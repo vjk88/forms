@@ -61,7 +61,9 @@ export const TEXT_TREATMENT_TOKENS = [
     '--c-accent-fill',
     '--c-on-accent-fill',
     '--c-accent-fill-page',
-    '--c-on-accent-fill-page'
+    '--c-on-accent-fill-page',
+    // conditional: the author set "Text on accent" themselves (kept)
+    '--c-on-accent-fixed'
 ];
 
 /**

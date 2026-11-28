@@ -132,7 +132,9 @@
 
 .step-btn.done .step-marker {
     border-color: var(--c-accent-mark, var(--c-accent));
-    color: var(--c-accent-mark, var(--c-accent));
+    /* the step number is words: the readable accent TEXT (4.5 : 1), not the
+       3 : 1 mark (compact fit shows numbers alone) */
+    color: var(--c-accent-text, var(--c-accent-mark, var(--c-accent)));
 }
 
 /* — Dots mode: compact unlabeled markers — */

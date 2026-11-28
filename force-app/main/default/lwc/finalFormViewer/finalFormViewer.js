@@ -31,7 +31,11 @@ import {
     openPageTokens,
     sectionFocusStyle
 } from 'c/finalFocusTreatment';
-import { openPageTextTokens, sectionTextStyle } from 'c/finalReadableText';
+import {
+    openPageTextTokens,
+    sectionTextStyle,
+    withFillPair
+} from 'c/finalReadableText';
 import {
     getLayout,
     isOnePerScreen,
@@ -1184,7 +1188,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 drawn = neutralFocusTokens();
             }
         }
-        this.tokens = localizeAssetUrls(drawn);
+        // a snapshot from before DEFERRED 44 gets its chosen-fill pair (a
+        // no-op on anything newer, and on one from before the text marker)
+        this.tokens = withFillPair(localizeAssetUrls(drawn));
 
         // Surveys are ALWAYS top-labeled (owner 2026-07-31): a theme carrying
         // labelPosition 'left' must not sneak sideways labels in. Patched on

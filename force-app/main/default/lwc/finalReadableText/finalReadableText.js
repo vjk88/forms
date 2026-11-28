@@ -277,6 +277,8 @@ export const CAP_STEPS = 25;
  *           author's own muted or label colour never is)
  *   onAccent the ink the look writes on its accent; kept on the selected
  *           fill when it reads there, else the readable ink (DEFERRED 44)
+ *   inkFixed the author set that ink themselves: it is always kept (an
+ *           author's own colour wins, owner ruling 2026-10-25)
  * `{ ok, tokens, italic, mutedSteps, wordsSteps }`; ok=false means main
  * text itself can't read here, and nothing is promised.
  */
@@ -288,7 +290,8 @@ export function scopeColours({
     sectionFill,
     fieldFills,
     roles,
-    onAccent
+    onAccent,
+    inkFixed
 }) {
     const scope = textScope({
         container,
@@ -321,7 +324,9 @@ export function scopeColours({
         // words on it travel as one pair, so a snapshot published before
         // keeps today's fill AND ink (never a new fill under the old ink).
         tokens['--c-accent-fill'] = marks.color;
-        tokens['--c-on-accent-fill'] = fillInk(onAccent, marks.color);
+        tokens['--c-on-accent-fill'] = inkFixed
+            ? onAccent
+            : fillInk(onAccent, marks.color);
     }
     if (idle.ok) {
         tokens['--c-mark-idle'] = idle.color;
@@ -440,6 +445,35 @@ export const PAGE_TEXT_TOKENS = [
 ];
 
 /**
+ * A snapshot published between the text treatment (2026-10-27) and DEFERRED
+ * 44 (2026-11-28) carries the readable mark but not the chosen-fill pair:
+ * its lines would turn readable while its filled chips kept the raw accent.
+ * Build the pair from what it carries, exactly as the engine would (fill =
+ * mark, words = the look's ink where it reads, else black or white), so a
+ * live form gets the whole fix with no republish. A no-op on a bag that has
+ * the pair, and on one without the marker (published before: unchanged).
+ */
+export function withFillPair(tokens) {
+    const t = tokens || {};
+    if (!t['--c-text-treatment']) {
+        return t;
+    }
+    let out = t;
+    ['', '-page'].forEach((sfx) => {
+        const mark = t[`--c-accent-mark${sfx}`];
+        if (mark && t[`--c-accent-fill${sfx}`] === undefined) {
+            out = out === t ? { ...t } : out;
+            out[`--c-accent-fill${sfx}`] = mark;
+            out[`--c-on-accent-fill${sfx}`] =
+                t['--c-on-accent-fixed'] === '1'
+                    ? t['--c-on-accent']
+                    : fillInk(t['--c-on-accent'], mark);
+        }
+    });
+    return out;
+}
+
+/**
  * The One at a time open page: questions sit on the page (or its backing),
  * so its colours replace the card's. A no-op without the text marker, so a
  * snapshot published before keeps exactly what it had.
@@ -487,7 +521,8 @@ export function sectionTextStyle(tokens, surfaceBg) {
         sectionFill: null,
         fieldFills: [t['--c-input-bg'], t['--c-field-bg']],
         roles: { muted, label: treatment.includes('label') },
-        onAccent: t['--c-on-accent']
+        onAccent: t['--c-on-accent'],
+        inkFixed: t['--c-on-accent-fixed'] === '1'
     });
     if (!r.ok) {
         return '';

@@ -931,6 +931,12 @@ function computeReadableText({
             : inkFor(text);
 
     const roles = { muted: mutedRole, label: labelRole };
+    // the author's own "Text on accent" is kept on a chosen fill too; the
+    // marker tells sections and published snapshots (DEFERRED 44)
+    const inkFixed = Boolean(userPal.onAccent);
+    if (inkFixed) {
+        out['--c-on-accent-fixed'] = '1';
+    }
     const judge = (container) =>
         scopeColours({
             container,
@@ -943,7 +949,8 @@ function computeReadableText({
                 : null,
             fieldFills,
             roles,
-            onAccent
+            onAccent,
+            inkFixed
         });
     // Where main text can't read (a white glass card over a photo or a glow,
     // the open page over a photo), the text gets a backing: the look's card

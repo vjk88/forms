@@ -24,6 +24,7 @@ import {
     worstOn,
     sectionTextStyle,
     openPageTextTokens,
+    withFillPair,
     TEXT,
     MARK
 } from 'c/finalReadableText';
@@ -238,5 +239,79 @@ describe('DEFERRED 44: the CSS reads the readable accent', () => {
             expect(ratio('#ffffff', c)).toBeGreaterThanOrEqual(TEXT);
         });
         expect(tone('nps-passive')).toBe('#a96404');
+    });
+});
+
+// The gallery's theme cards draw a chosen answer, a step and a tab: they
+// promise what the form paints, so they read the same tokens (PR 496 review).
+describe('DEFERRED 44: the theme cards paint what the form paints', () => {
+    it.each([
+        ['.tc-choice', /var\(--c-accent-mark,/],
+        ['.tc-radio', /var\(--c-accent-mark,/],
+        ['.tc-dot', /var\(--c-accent-fill,[\s\S]*var\(--c-on-accent-fill,/],
+        ['.tc-tab.on', /var\(--c-accent-text,[\s\S]*var\(--c-accent-mark,/],
+        ['.tc-nav-item.on', /var\(--c-accent-mark,/],
+        ['.tc-progress-fill', /var\(--c-accent-mark,/]
+    ])('%s', (sel, re) => {
+        const decls = rule('finalThemeCard', sel);
+        expect(decls).toMatch(re);
+        expect(decls).not.toMatch(/:\s*var\(--c-accent, #6366f1\)/);
+    });
+});
+
+// A form published 2026-10-27..11-28 has the mark but not the pair. The
+// viewer builds the pair from it: identical to what a republish writes.
+describe('DEFERRED 44: published snapshots get the whole fix, no republish', () => {
+    const PAIR = [
+        '--c-accent-fill',
+        '--c-on-accent-fill',
+        '--c-accent-fill-page',
+        '--c-on-accent-fill-page'
+    ];
+    it.each(GALLERY)('%s: rebuilt pair equals the engine pair', (key) => {
+        const now = resolve(key);
+        const old = { ...now };
+        PAIR.forEach((k) => delete old[k]);
+        const rebuilt = withFillPair(old);
+        expect(PAIR.map((k) => rebuilt[k])).toEqual(PAIR.map((k) => now[k]));
+    });
+
+    it('leaves a bag that already has the pair, or has no marker, untouched', () => {
+        const now = resolve('oceanBreeze');
+        expect(withFillPair(now)).toBe(now);
+        const before = {
+            '--c-accent': '#06b6d4',
+            '--c-accent-mark': '#0a96b3'
+        };
+        expect(withFillPair(before)).toBe(before);
+    });
+});
+
+// Owner ruling 2026-10-25: an author's own colour wins. An author who set
+// "Text on accent" keeps it on a chosen fill too; the fill still darkens.
+describe('DEFERRED 44: an author-set "Text on accent" is kept', () => {
+    const own = (key = 'oceanBreeze') =>
+        resolveTokens(getBuiltinTheme(key), {
+            palette: { onAccent: '#ffffff' }
+        });
+    it('the engine keeps it and marks it', () => {
+        const t = own();
+        expect(t['--c-on-accent']).toBe('#ffffff');
+        expect(t['--c-on-accent-fixed']).toBe('1');
+        expect(t['--c-on-accent-fill']).toBe('#ffffff');
+        expect(t['--c-accent-fill']).toBe(t['--c-accent-mark']);
+    });
+    it('sections and published snapshots keep it as well', () => {
+        const t = own();
+        expect(sectionTextStyle(own('sunsetDunes'), '#e0f2fe')).toMatch(
+            /--c-on-accent-fill: #ffffff/
+        );
+        const old = { ...t };
+        delete old['--c-accent-fill'];
+        delete old['--c-on-accent-fill'];
+        expect(withFillPair(old)['--c-on-accent-fill']).toBe('#ffffff');
+    });
+    it('a look the author left alone carries no marker', () => {
+        expect(resolve('oceanBreeze')['--c-on-accent-fixed']).toBeUndefined();
     });
 });

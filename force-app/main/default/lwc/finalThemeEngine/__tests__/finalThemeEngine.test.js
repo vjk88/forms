@@ -133,6 +133,8 @@ const CONTRACT_V1 = [
     '--c-accent-mark-page',
     '--c-accent-fill-page',
     '--c-on-accent-fill-page',
+    // conditional: only when the author set "Text on accent"
+    '--c-on-accent-fixed',
     '--c-mark-idle-page',
     '--c-mark-idle-stroke-page',
     '--c-idle-value-style-page',
@@ -234,7 +236,8 @@ describe('c-final-theme-engine', () => {
                 '--c-page-backing-radius',
                 '--c-page-backing-chip-pad',
                 '--c-page-backing-on',
-                '--c-header-plate'
+                '--c-header-plate',
+                '--c-on-accent-fixed'
             ];
             const keys = Object.keys(resolveTokens(theme(), null)).sort();
             expect(keys).toEqual(
@@ -756,7 +759,8 @@ describe('c-final-theme-engine', () => {
                 '--c-page-backing-radius',
                 '--c-page-backing-chip-pad',
                 '--c-page-backing-on',
-                '--c-header-plate'
+                '--c-header-plate',
+                '--c-on-accent-fixed'
             ];
             expect(Object.keys(t).sort()).toEqual(
                 CONTRACT_V1.filter((k) => !conditional.includes(k)).sort()
