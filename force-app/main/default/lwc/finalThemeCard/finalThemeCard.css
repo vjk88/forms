@@ -159,13 +159,15 @@
     cursor: pointer;
 }
 
-/* A chosen answer in the highlight colour (accentSample) */
+/* A chosen answer in the highlight colour (accentSample). Chosen states
+   paint what the form paints (DEFERRED 44): lines and dots the readable
+   mark, a fill with words the fill pair, words the readable accent text. */
 .tc-choice {
     display: flex;
     align-items: center;
     gap: 5px;
     padding: 3px 6px;
-    border: 1px solid var(--c-accent, #6366f1);
+    border: 1px solid var(--c-accent-mark, var(--c-accent, #6366f1));
     border-radius: calc(var(--c-radius, 8px) * 0.6);
     background: var(--c-field-bg, #ffffff);
 }
@@ -174,10 +176,10 @@
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: var(--c-accent, #6366f1);
+    background: var(--c-accent-mark, var(--c-accent, #6366f1));
     box-shadow:
         inset 0 0 0 2px var(--c-field-bg, #ffffff),
-        0 0 0 1px var(--c-accent, #6366f1);
+        0 0 0 1px var(--c-accent-mark, var(--c-accent, #6366f1));
 }
 .tc-choice-label {
     font-size: 0.58rem;
@@ -210,8 +212,8 @@
     place-items: center;
     font-size: 0.55rem;
     font-weight: 700;
-    background: var(--c-accent, #6366f1);
-    color: var(--c-on-accent, #ffffff);
+    background: var(--c-accent-fill, var(--c-accent, #6366f1));
+    color: var(--c-on-accent-fill, var(--c-on-accent, #ffffff));
 }
 .tc-step-off .tc-dot {
     background: var(--c-text-weak, #9ca3af);
@@ -243,8 +245,8 @@
     border-bottom: 2px solid transparent;
 }
 .tc-tab.on {
-    color: var(--c-accent, #6366f1);
-    border-bottom-color: var(--c-accent, #6366f1);
+    color: var(--c-accent-text, var(--c-accent, #6366f1));
+    border-bottom-color: var(--c-accent-mark, var(--c-accent, #6366f1));
 }
 
 /* Accordion */
@@ -283,7 +285,7 @@
     background: var(--c-field-border, #d1d5db);
 }
 .tc-nav-item.on {
-    background: var(--c-accent, #6366f1);
+    background: var(--c-accent-mark, var(--c-accent, #6366f1));
 }
 
 /* One at a time, full-bleed: the open page, with no card around the
@@ -312,7 +314,7 @@
     height: 100%;
     width: 45%;
     border-radius: 2px;
-    background: var(--c-accent, #6366f1);
+    background: var(--c-accent-mark, var(--c-accent, #6366f1));
 }
 
 /* Split: the brand pane takes Pane width's share (--pv-pane: Half 50%,

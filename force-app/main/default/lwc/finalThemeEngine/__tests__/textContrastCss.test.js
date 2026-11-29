@@ -205,7 +205,7 @@ const SWAPS = [
         'finalNavStepper',
         '.step-btn.done .step-marker',
         'color',
-        'var(--c-accent-mark, var(--c-accent))'
+        'var(--c-accent-text, var(--c-accent-mark, var(--c-accent)))'
     ],
     [
         'finalNavStepper',
