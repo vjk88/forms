@@ -159,13 +159,14 @@ describe('c-final-form-viewer Autofill runtime integration', () => {
         expect(el.answers.el_email).toBe('default@test.com');
     });
 
-    it('applies injected autofill context and static default precedence', async () => {
+    it('applies injected autofill context over an untouched default (rule 8)', async () => {
         const el = mount();
         await flush();
         await flush();
 
-        // Inject link autofill context:
-        // el_first_name gets applied; el_email has a static default so static default wins.
+        // Inject link autofill context: both values apply. el_email held only
+        // its untouched default, and Autofill beats a default (DEFERRED 56,
+        // owner 2026-11-30). This test used to expect the default to win.
         //
         // R6 — `values` is keyed by DESTINATION element id. That is what
         // IMPL_PLAN_AUTOFILL_RULES §7 documents the guest server returning, and
@@ -187,7 +188,7 @@ describe('c-final-form-viewer Autofill runtime integration', () => {
         await flush();
 
         expect(el.answers.el_first_name).toBe('Taylor');
-        expect(el.answers.el_email).toBe('default@test.com');
+        expect(el.answers.el_email).toBe('taylor@external.com');
     });
 
     it('clearing the injected context removes the values Autofill applied', async () => {

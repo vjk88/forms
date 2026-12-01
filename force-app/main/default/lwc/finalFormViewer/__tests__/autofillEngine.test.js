@@ -208,17 +208,46 @@ describe('autofillEngine — pure state machine and patch engine', () => {
             });
         });
 
-        it('static defaults win initial link Autofill (even under alwaysReplace)', () => {
-            const alwaysReplaceRule = {
-                ...contactRule,
-                policy: POLICY_ALWAYS_REPLACE
-            };
+        // DEFERRED 56, rule 8 (owner 2026-11-30): Autofill beats a default.
+        // This used to assert the opposite ("static defaults win initial link
+        // Autofill"); that rule was dormant until authors could set defaults.
+        it.each([POLICY_PRESERVE_EDITS, POLICY_ALWAYS_REPLACE])(
+            'a personal link replaces an untouched default (%s)',
+            (policy) => {
+                const session = createAutofillSession({
+                    sessionId: 's1',
+                    rules: [{ ...contactRule, policy }],
+                    initialDefaults: { el_last_name: 'DefaultLastName' }
+                });
+
+                const { requestIdentity } = onSourceChanged(
+                    session,
+                    'af_contact',
+                    'contact_token_1'
+                );
+                const result = onResult(
+                    session,
+                    requestIdentity,
+                    { FirstName: 'Jane', LastName: 'Doe' },
+                    { el_last_name: 'DefaultLastName' }
+                );
+
+                expect(result.applied).toBe(true);
+                expect(result.patch.el_first_name).toBe('Jane');
+                expect(result.patch.el_last_name).toBe('Doe');
+                // the answer is Autofill's now, no longer a starting value
+                expect(session.staticDefaults.el_last_name).toBeUndefined();
+                expect(session.owner.el_last_name.ruleId).toBe('af_contact');
+            }
+        );
+
+        it('an edited default is preserved under preserveEdits', () => {
             const session = createAutofillSession({
                 sessionId: 's1',
-                rules: [alwaysReplaceRule],
+                rules: [contactRule],
                 initialDefaults: { el_last_name: 'DefaultLastName' }
             });
-
+            onManualEdit(session, 'el_last_name', 'Typed');
             const { requestIdentity } = onSourceChanged(
                 session,
                 'af_contact',
@@ -227,15 +256,55 @@ describe('autofillEngine — pure state machine and patch engine', () => {
             const result = onResult(
                 session,
                 requestIdentity,
-                { FirstName: 'Jane', LastName: 'Doe' },
-                { el_last_name: 'DefaultLastName' },
-                true // isInitialLinkLoad
+                { LastName: 'Doe' },
+                { el_last_name: 'Typed' }
             );
-
-            expect(result.applied).toBe(true);
-            expect(result.patch.el_first_name).toBe('Jane');
-            // el_last_name must NOT be overwritten by initial link load when an explicit default exists
             expect(result.patch.el_last_name).toBeUndefined();
+        });
+
+        it('a default that no longer holds its starting value is not replaced', () => {
+            const session = createAutofillSession({
+                sessionId: 's1',
+                rules: [contactRule],
+                initialDefaults: { el_last_name: 'DefaultLastName' }
+            });
+            const { requestIdentity } = onSourceChanged(
+                session,
+                'af_contact',
+                'contact_token_1'
+            );
+            const result = onResult(
+                session,
+                requestIdentity,
+                { LastName: 'Doe' },
+                { el_last_name: 'Something else' }
+            );
+            expect(result.patch.el_last_name).toBeUndefined();
+        });
+
+        it('an empty source field leaves an untouched default alone', () => {
+            const session = createAutofillSession({
+                sessionId: 's1',
+                rules: [{ ...contactRule, policy: POLICY_ALWAYS_REPLACE }],
+                initialDefaults: { el_last_name: 'DefaultLastName' }
+            });
+            const { requestIdentity } = onSourceChanged(
+                session,
+                'af_contact',
+                'contact_token_1'
+            );
+            const result = onResult(
+                session,
+                requestIdentity,
+                { LastName: null },
+                { el_last_name: 'DefaultLastName' }
+            );
+            expect(
+                Object.prototype.hasOwnProperty.call(
+                    result.patch,
+                    'el_last_name'
+                )
+            ).toBe(false);
         });
     });
 

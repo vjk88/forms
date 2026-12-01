@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>DEFERRED 56: link prefill + default value (mock)</title>
+        <style>
+            :root {
+                --surface: #fff;
+                --subtle: #f8fafc;
+                --workspace: #f1f5f9;
+                --hover: #eef2f6;
+                --text: #1f2937;
+                --weak: #526071;
+                --edge: #7c8999;
+                --line: #dce2e9;
+                --faint: #e8edf2;
+                --accent: #0f766e;
+                --accent-text: #115e59;
+                --accent-surface: #e8f5f2;
+                --warn-text: #8a4b0f;
+                --warn-surface: #fff7ed;
+                --warn-border: #f2c48d;
+                --info-text: #1d4f91;
+                --info-surface: #eef5ff;
+                --mono: ui-monospace, Consolas, monospace;
+                --font:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--workspace);
+                color: var(--text);
+                font: 13px/1.45 var(--font);
+                padding: 32px;
+            }
+            h1 {
+                font-size: 20px;
+                font-weight: 600;
+                margin: 0 0 4px;
+            }
+            h2 {
+                font-size: 16px;
+                font-weight: 600;
+                margin: 32px 0 4px;
+            }
+            p {
+                margin: 0;
+            }
+            .weak {
+                color: var(--weak);
+            }
+            .small {
+                font-size: 12px;
+            }
+            .mono {
+                font-family: var(--mono);
+                font-size: 12px;
+            }
+            .order {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                margin: 16px 0 0;
+                flex-wrap: wrap;
+            }
+            .chip {
+                padding: 2px 8px;
+                border-radius: 4px;
+                background: var(--surface);
+                border: 1px solid var(--line);
+                font-size: 12px;
+            }
+            .chip.on {
+                background: var(--accent-surface);
+                color: var(--accent-text);
+                border-color: transparent;
+                font-weight: 600;
+            }
+            .grid {
+                display: flex;
+                gap: 24px;
+                flex-wrap: wrap;
+                align-items: flex-start;
+                margin-top: 16px;
+            }
+            .pane {
+                width: 340px;
+                background: var(--surface);
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                overflow: hidden;
+            }
+            .pane.wide {
+                width: 420px;
+            }
+            .ph {
+                min-height: 56px;
+                padding: 8px 16px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                border-bottom: 1px solid var(--line);
+            }
+            .ph b {
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .ph span {
+                font-size: 12px;
+                color: var(--weak);
+            }
+            .body {
+                padding: 16px;
+            }
+            .stub {
+                font-size: 12px;
+                color: var(--weak);
+                padding: 8px 12px;
+                background: var(--subtle);
+                border: 1px dashed var(--line);
+                border-radius: 8px;
+                margin-bottom: 24px;
+            }
+            .gt {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-weight: 600;
+                margin-bottom: 12px;
+            }
+            .gt::after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: var(--line);
+            }
+            .row {
+                margin-bottom: 16px;
+            }
+            .row:last-child {
+                margin-bottom: 0;
+            }
+            label.l {
+                display: block;
+                margin-bottom: 4px;
+            }
+            .help {
+                font-size: 12px;
+                color: var(--weak);
+                margin-top: 4px;
+            }
+            .ctl {
+                height: 32px;
+                width: 100%;
+                border: 1px solid var(--edge);
+                border-radius: 8px;
+                padding: 0 12px;
+                display: flex;
+                align-items: center;
+                background: var(--surface);
+            }
+            .ctl.ph-text {
+                color: var(--weak);
+            }
+            .ctl.mono {
+                font-family: var(--mono);
+                font-size: 13px;
+            }
+            .ctl .caret {
+                margin-left: auto;
+                color: var(--weak);
+            }
+            .with-btn {
+                display: flex;
+                gap: 8px;
+            }
+            .ibtn {
+                width: 32px;
+                height: 32px;
+                flex: none;
+                border: 0;
+                background: transparent;
+                border-radius: 8px;
+                color: var(--weak);
+                display: grid;
+                place-items: center;
+                font-size: 16px;
+            }
+            .ibtn:hover {
+                background: var(--hover);
+            }
+            .toggle-row {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+                align-items: flex-start;
+            }
+            .toggle-row .t b {
+                font-weight: 400;
+                display: block;
+            }
+            .sw {
+                width: 32px;
+                height: 18px;
+                border-radius: 999px;
+                background: #c3ccd6;
+                position: relative;
+                flex: none;
+                margin-top: 2px;
+            }
+            .sw::after {
+                content: '';
+                position: absolute;
+                width: 14px;
+                height: 14px;
+                border-radius: 50%;
+                background: #fff;
+                top: 2px;
+                left: 2px;
+            }
+            .sw.on {
+                background: var(--accent);
+            }
+            .sw.on::after {
+                left: 16px;
+            }
+            .seg {
+                display: flex;
+                border: 1px solid var(--edge);
+                border-radius: 8px;
+                overflow: hidden;
+                height: 32px;
+            }
+            .seg span {
+                flex: 1;
+                display: grid;
+                place-items: center;
+                padding: 0 12px;
+                font-weight: 600;
+                border-left: 1px solid var(--edge);
+            }
+            .seg span:first-child {
+                border-left: 0;
+            }
+            .seg span.on {
+                background: var(--accent);
+                color: #fff;
+            }
+            .example {
+                background: var(--subtle);
+                border: 1px solid var(--faint);
+                border-radius: 8px;
+                padding: 8px 12px;
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .example .mono {
+                flex: 1;
+                overflow-wrap: anywhere;
+            }
+            .quiet {
+                border: 0;
+                background: none;
+                color: var(--accent-text);
+                font-weight: 600;
+                padding: 0 4px;
+                font: inherit;
+                font-weight: 600;
+            }
+            .fact {
+                background: var(--subtle);
+                border: 1px solid var(--faint);
+                border-radius: 8px;
+                padding: 12px;
+            }
+            .fact b {
+                font-weight: 600;
+            }
+            .notice {
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-size: 12px;
+                border: 1px solid;
+            }
+            .notice.warn {
+                background: var(--warn-surface);
+                color: var(--warn-text);
+                border-color: var(--warn-border);
+            }
+            .badge {
+                display: inline-flex;
+                align-items: center;
+                height: 20px;
+                padding: 0 6px;
+                border-radius: 4px;
+                font-size: 11px;
+                background: var(--workspace);
+                color: var(--text);
+                margin-left: 6px;
+                vertical-align: 1px;
+            }
+            .tag {
+                font-size: 11px;
+                text-transform: none;
+                color: var(--weak);
+                display: block;
+                margin-top: 8px;
+                font-weight: 600;
+            }
+            .fieldpick {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                height: auto;
+                min-height: 32px;
+                padding: 6px 12px;
+            }
+            .fieldpick .mono {
+                color: var(--weak);
+            }
+            .note {
+                max-width: 340px;
+                font-size: 12px;
+                color: var(--weak);
+                margin-top: 8px;
+            }
+            .pane-label {
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--accent-text);
+                margin: 0 0 8px;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Item 56: fill from a link, plus a default value</h1>
+        <p class="weak">
+            Quick desktop sketch for picking a direction. A new
+            <b>Starting value</b> group sits in the question inspector, right
+            after Rules. Every other inspector group stays as it is.
+        </p>
+        <div class="order">
+            <span class="small weak">Who wins, first to last:</span>
+            <span class="chip">Record edit</span>›<span class="chip"
+                >Autofill rules</span
+            >›<span class="chip on">Link value</span>›<span class="chip on"
+                >Default value</span
+            >
+        </div>
+
+        <h2>The question inspector</h2>
+        <div class="grid">
+            <!-- A. Survey text question -->
+            <div>
+                <p class="pane-label">A · Survey, short text</p>
+                <div class="pane">
+                    <div class="ph">
+                        <b>Your email</b><span>Short text</span>
+                    </div>
+                    <div class="body">
+                        <div class="stub">Question, Rules: unchanged</div>
+                        <div class="gt">Starting value</div>
+                        <div class="row">
+                            <label class="l">Default value</label>
+                            <div class="ctl ph-text">Empty</div>
+                            <p class="help">
+                                Filled in when the form opens. A link value
+                                replaces it.
+                            </p>
+                        </div>
+                        <div class="row toggle-row">
+                            <div class="t">
+                                <b>Prefill from link</b>
+                                <p class="help">
+                                    A link that carries this tag fills the
+                                    answer.
+                                </p>
+                            </div>
+                            <span
+                                class="sw on"
+                                role="img"
+                                aria-label="On"
+                            ></span>
+                        </div>
+                        <div class="row">
+                            <label class="l">Link tag</label>
+                            <div class="with-btn">
+                                <div class="ctl mono">
+                                    <span aria-label="Fixed prefix">q-</span
+                                    >k7q2
+                                </div>
+                                <button
+                                    class="ibtn"
+                                    title="New random tag"
+                                    aria-label="New random tag"
+                                >
+                                    ↻
+                                </button>
+                            </div>
+                            <p class="help">
+                                Random so nobody can tell which question it
+                                fills. Rename it if you like.
+                            </p>
+                        </div>
+                        <div class="row example">
+                            <span class="mono"
+                                >…/survey?<b>q-k7q2</b>=jane@acme.com</span
+                            ><button class="quiet">Copy</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- B. Signed-in Form -->
+            <div>
+                <p class="pane-label">B · Form, signed-in only</p>
+                <div class="pane">
+                    <div class="ph">
+                        <b>Web email</b><span>Case field</span>
+                    </div>
+                    <div class="body">
+                        <div class="stub">Question, Rules: unchanged</div>
+                        <div class="gt">Starting value</div>
+                        <div class="row">
+                            <label class="l">Default value</label>
+                            <div class="ctl ph-text">Empty</div>
+                            <p class="help">
+                                Filled in when the form opens. A link value
+                                replaces it.
+                            </p>
+                        </div>
+                        <div class="row fact">
+                            <b>Fills from links by its field name</b>
+                            <p class="mono" style="margin-top: 4px">
+                                …?c__SuppliedEmail=jane@acme.com
+                            </p>
+                            <p class="help">
+                                Every field on a signed-in Form works this way.
+                                There's nothing to switch on.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <p class="note">
+                    No tag switch here: field names are enough when only
+                    signed-in people open the form.
+                </p>
+            </div>
+
+            <!-- C. Public Form, read only -->
+            <div>
+                <p class="pane-label">
+                    C · Form marked Public, read-only question
+                </p>
+                <div class="pane">
+                    <div class="ph">
+                        <b>Campaign code</b><span>Case field · Read only</span>
+                    </div>
+                    <div class="body">
+                        <div class="stub">
+                            Question, Rules (Read only on): unchanged
+                        </div>
+                        <div class="gt">Starting value</div>
+                        <div class="row">
+                            <label class="l">Default value</label>
+                            <div class="ctl ph-text">Empty</div>
+                        </div>
+                        <div class="row toggle-row">
+                            <div class="t">
+                                <b>Prefill from link</b>
+                                <p class="help">
+                                    Guest links need a tag. Field names never
+                                    appear in a public link.
+                                </p>
+                            </div>
+                            <span
+                                class="sw on"
+                                role="img"
+                                aria-label="On"
+                            ></span>
+                        </div>
+                        <div class="row">
+                            <label class="l">Link tag</label>
+                            <div class="with-btn">
+                                <div class="ctl mono">
+                                    <span aria-label="Fixed prefix">q-</span
+                                    >c9xw
+                                </div>
+                                <button
+                                    class="ibtn"
+                                    title="New random tag"
+                                    aria-label="New random tag"
+                                >
+                                    ↻
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row notice warn">
+                            This question is read only, but anyone can edit a
+                            link. Treat a value that came from a link like one
+                            the person typed.
+                        </div>
+                        <div class="row example">
+                            <span class="mono"
+                                >Guests: ?<b>q-c9xw</b>=spring<br />Signed in on
+                                the site: ?q-c9xw= or ?Campaign_Code__c=<br />Inside
+                                Salesforce: ?c__q-c9xw= or
+                                ?c__Campaign_Code__c=</span
+                            >
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- D. Date -->
+            <div>
+                <p class="pane-label">D · Date</p>
+                <div class="pane">
+                    <div class="ph"><b>Visit date</b><span>Date</span></div>
+                    <div class="body">
+                        <div class="gt">Starting value</div>
+                        <div class="row">
+                            <label class="l">Default value</label>
+                            <div class="seg">
+                                <span>None</span><span class="on">Today</span
+                                ><span>A date</span>
+                            </div>
+                            <p class="help">
+                                "Today" is the day the person opens the form, in
+                                their time zone.
+                            </p>
+                        </div>
+                        <div class="row toggle-row">
+                            <div class="t">
+                                <b>Prefill from link</b>
+                                <p class="help">
+                                    A link that carries this tag fills the
+                                    answer.
+                                </p>
+                            </div>
+                            <span class="sw" role="img" aria-label="Off"></span>
+                        </div>
+                    </div>
+                </div>
+                <p class="note">
+                    Number questions get a plain number box. "A date" shows a
+                    date picker under the switch.
+                </p>
+            </div>
+
+            <!-- E. Choice -->
+            <div>
+                <p class="pane-label">E · Dropdown or choice</p>
+                <div class="pane">
+                    <div class="ph"><b>Plan</b><span>Dropdown</span></div>
+                    <div class="body">
+                        <div class="gt">Starting value</div>
+                        <div class="row">
+                            <label class="l">Default value</label>
+                            <div class="ctl">
+                                Gold
+                                <span class="mono weak" style="margin-left: 8px"
+                                    >gold</span
+                                ><span class="caret">▾</span>
+                            </div>
+                            <p class="help">
+                                Picked from this question's options. It's saved
+                                by value, so renaming the label keeps it.
+                            </p>
+                        </div>
+                        <div class="row toggle-row">
+                            <div class="t">
+                                <b>Prefill from link</b>
+                                <p class="help">
+                                    The link must carry the option's value.
+                                </p>
+                            </div>
+                            <span
+                                class="sw on"
+                                role="img"
+                                aria-label="On"
+                            ></span>
+                        </div>
+                        <div class="row">
+                            <label class="l">Link tag</label>
+                            <div class="with-btn">
+                                <div class="ctl mono">
+                                    <span aria-label="Fixed prefix">q-</span
+                                    >p3mz
+                                </div>
+                                <button
+                                    class="ibtn"
+                                    aria-label="New random tag"
+                                >
+                                    ↻
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row example">
+                            <span class="mono">…?<b>q-p3mz</b>=gold</span
+                            ><button class="quiet">Copy</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="note">
+                    Multiple choice: the default picks several options, and the
+                    link separates them with commas (?q-p3mz=gold,silver). A
+                    value that isn't one of the options is ignored.
+                </p>
+            </div>
+
+            <!-- F. Checkbox -->
+            <div>
+                <p class="pane-label">F · Checkbox, Yes/No, consent</p>
+                <div class="pane">
+                    <div class="ph">
+                        <b>Send me updates</b><span>Checkbox</span>
+                    </div>
+                    <div class="body">
+                        <div class="gt">Starting value</div>
+                        <div class="row">
+                            <label class="l">Default value</label>
+                            <div class="seg">
+                                <span class="on">Not ticked</span
+                                ><span>Ticked</span>
+                            </div>
+                        </div>
+                        <div class="row toggle-row">
+                            <div class="t">
+                                <b>Prefill from link</b>
+                                <p class="help">
+                                    true / false, yes / no or 1 / 0.
+                                </p>
+                            </div>
+                            <span class="sw" role="img" aria-label="Off"></span>
+                        </div>
+                    </div>
+                </div>
+                <p class="note">Yes/No reads "None | Yes | No".</p>
+            </div>
+
+            <!-- G. Freeform lookup -->
+            <div>
+                <p class="pane-label">G · Freeform record lookup</p>
+                <div class="pane">
+                    <div class="ph">
+                        <b>Account</b><span>Record lookup · Account</span>
+                    </div>
+                    <div class="body">
+                        <div class="gt">Starting value</div>
+                        <div class="row toggle-row">
+                            <div class="t">
+                                <b
+                                    >Prefill from link
+                                    <span class="badge">Signed in only</span></b
+                                >
+                                <p class="help">
+                                    The link carries the record's Id. It's
+                                    filled only if the person can see that
+                                    record.
+                                </p>
+                            </div>
+                            <span
+                                class="sw on"
+                                role="img"
+                                aria-label="On"
+                            ></span>
+                        </div>
+                        <div class="row">
+                            <label class="l">Link tag</label>
+                            <div class="with-btn">
+                                <div class="ctl mono">
+                                    <span aria-label="Fixed prefix">q-</span
+                                    >a8tv
+                                </div>
+                                <button
+                                    class="ibtn"
+                                    aria-label="New random tag"
+                                >
+                                    ↻
+                                </button>
+                            </div>
+                            <p class="help">
+                                Guest links skip this question, so a record's
+                                name never reaches the public. Filling it also
+                                runs any Autofill rules that use this lookup.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <p class="note">
+                    Lookups have no default value. On a signed-in Form, a lookup
+                    field fills from its field name like any other
+                    (?c__AccountId=001…).
+                </p>
+            </div>
+        </div>
+
+        <h2>Where people came from</h2>
+        <p class="weak">
+            A new group at the end of Settings ›
+            <b>Access &amp; invitations</b>, under what's already there. Links
+            from ChatGPT, Google and email tools already carry these tags.
+        </p>
+        <div class="grid">
+            <div>
+                <p class="pane-label">H · Form: the author picks the fields</p>
+                <div class="pane wide">
+                    <div class="ph">
+                        <b>Access &amp; invitations</b><span>Settings</span>
+                    </div>
+                    <div class="body">
+                        <div class="stub">
+                            Public switch, record links: unchanged
+                        </div>
+                        <div class="gt">Where people came from</div>
+                        <p class="help" style="margin: -4px 0 16px">
+                            Saved on the new Case when the link carries it.
+                            Leave a box empty to skip it.
+                        </p>
+                        <div class="row">
+                            <label class="l"
+                                >Source
+                                <span class="mono weak">utm_source</span></label
+                            >
+                            <div class="ctl fieldpick">
+                                <span>Web source</span
+                                ><span class="mono">Web_Source__c</span>
+                            </div>
+                            <p class="help">
+                                For example, chatgpt.com or newsletter
+                            </p>
+                        </div>
+                        <div class="row">
+                            <label class="l"
+                                >Medium
+                                <span class="mono weak">utm_medium</span></label
+                            >
+                            <div class="ctl ph-text">
+                                Don't save<span class="caret">▾</span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label class="l"
+                                >Campaign
+                                <span class="mono weak"
+                                    >utm_campaign</span
+                                ></label
+                            >
+                            <div class="ctl ph-text">
+                                Don't save<span class="caret">▾</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="note">
+                    Only text fields on the Form's object are listed.
+                </p>
+            </div>
+            <div>
+                <p class="pane-label">I · Survey and Freeform: automatic</p>
+                <div class="pane wide">
+                    <div class="ph">
+                        <b>Access &amp; invitations</b><span>Settings</span>
+                    </div>
+                    <div class="body">
+                        <div class="stub">
+                            Public switch, invitations, record links: unchanged
+                        </div>
+                        <div class="gt">Where people came from</div>
+                        <div class="fact">
+                            <b>Saved on every response automatically</b>
+                            <p class="help">
+                                Source, Medium and Campaign go on the response
+                                record, ready for reports. There's nothing to
+                                set up.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

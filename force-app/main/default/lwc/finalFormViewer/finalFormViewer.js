@@ -66,8 +66,41 @@ import {
     onSourceChanged,
     onResult,
     isRequestCurrent,
-    onRequestFailure
+    onRequestFailure,
+    isEmptyAnswer,
+    sameAnswer,
+    isUntouchedStartingValue,
+    clearStartingMarker
 } from './autofillEngine';
+import {
+    normalizeParams,
+    readUtm,
+    linkDescriptors,
+    buildLinkPlan,
+    linkValues
+} from './linkPrefill';
+import resolveLinked from '@salesforce/apex/FinalLookupController.resolveLinked';
+
+/** How long a link fill (member plan, lookup check) may hold the form. */
+const LINK_WAIT_MS = 10000;
+
+/** The address bar's query, decoded the standard way (first value wins). */
+function rawQuery() {
+    const out = {};
+    try {
+        const search = window.location && window.location.search;
+        if (search) {
+            new URLSearchParams(search).forEach((v, k) => {
+                if (!Object.prototype.hasOwnProperty.call(out, k)) {
+                    out[k] = v;
+                }
+            });
+        }
+    } catch {
+        // no readable location (a locked-down host): the page state serves
+    }
+    return out;
+}
 
 /** Numbers each blocked click's jump to the first red question. Module-level,
  *  so two viewers on one page never hand out the same number — the renderers
@@ -734,6 +767,23 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _lookupStale = {};
     /** elementId → the resolved name of a restored selection. */
     _lookupLabels = {};
+    // ---- DEFERRED 56: fill from a link (IMPL_PLAN_LINK_PREFILL §5) ----
+    /** The page state: lower-cased keys, one `c__` stripped. */
+    _urlParams = {};
+    /** `{ source, medium, campaign }` from the link, or null. */
+    _utm = null;
+    /** The members-only plan from the site host (field names, lookup tags). */
+    _memberLinkPlan = null;
+    /** True while the site host fetches that plan (capped at LINK_WAIT_MS). */
+    _linkPlanWaiting = false;
+    _linkPlanTimer;
+    /** Link lookups being checked on the server: elementId → { gen, timer }. */
+    _linkLookups = {};
+    _linkLookupGen = 0;
+    /** Lookups the current link fills, kept for the step after seeding. */
+    _seededLinkLookups = {};
+    /** Record-page Autofill replies that arrived before the record did. */
+    _heldOpening = [];
     _editObject = null;
     _editFields = [];
     _editFieldByElement = [];
@@ -799,6 +849,17 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._urlExistingRecordId = ref?.state?.c__existingRecordId;
         this._urlSurveyContextRecordId = ref?.state?.c__surveyContextRecordId;
         this._urlLinkToken = ref?.state?.c__rt || undefined;
+        // DEFERRED 56: what the link carries, read once per load. The
+        // address bar's own query wins over the page state: the public
+        // site hands `+` through undecoded (`Hello+from+a+link`, org-proven
+        // 2026-12-01) while LEX decodes it to a space, so only the standard
+        // decoder (`+` = space, `%2B` = a literal plus) gives both hosts the
+        // same value.
+        this._urlParams = normalizeParams({
+            ...(ref?.state || {}),
+            ...rawQuery()
+        });
+        this._utm = readUtm(this._urlParams);
         this._recordInputsChanged();
         this._load();
     }
@@ -866,6 +927,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._submitGeneration += 1;
         this._submitting = false;
         clearTimeout(this._redirectTimer);
+        clearTimeout(this._linkPlanTimer);
+        this._cancelLinkLookups();
+        this._heldOpening = [];
         for (const timerId of this._autofillTimers.values()) {
             clearTimeout(timerId);
         }
@@ -1426,15 +1490,48 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 destinations: extractDestinations(spec)
             });
         }
+        // Starting values (DEFERRED 56): the author's defaults, then what the
+        // link carries — a link value beats a default. Both fill only answers
+        // that don't exist yet, and both stay marked as starting values until
+        // Autofill, a stored record or the person replaces them.
         const defaults = seedStaticDefaults(spec, this.answers);
+        const link = this._linkFill(spec);
+        this._seededLinkLookups = link.lookups;
+        const starting = {};
+        const sources = {};
+        for (const [elId, v] of Object.entries(defaults)) {
+            starting[elId] = v;
+            sources[elId] = 'default';
+        }
+        for (const [elId, v] of Object.entries(link.values)) {
+            if (this.answers[elId] === undefined) {
+                starting[elId] = v;
+                sources[elId] = 'link';
+            }
+        }
         if (this._autofillSession) {
-            this._autofillSession.staticDefaults = defaults;
+            // A same-session reapply (the Studio preview) keeps the markers
+            // of answers that still hold their starting value.
+            const session = this._autofillSession;
+            const keptValues = {};
+            const keptSources = {};
+            for (const [elId, v] of Object.entries(
+                session.staticDefaults || {}
+            )) {
+                if (sameAnswer(this.answers[elId], v)) {
+                    keptValues[elId] = v;
+                    keptSources[elId] =
+                        (session.startingSource || {})[elId] || 'default';
+                }
+            }
+            session.staticDefaults = { ...keptValues, ...starting };
+            session.startingSource = { ...keptSources, ...sources };
         }
         let defaultsApplied = false;
         const seededAnswers = { ...this.answers };
-        for (const [elId, defVal] of Object.entries(defaults)) {
+        for (const [elId, value] of Object.entries(starting)) {
             if (seededAnswers[elId] === undefined) {
-                seededAnswers[elId] = defVal;
+                seededAnswers[elId] = value;
                 defaultsApplied = true;
             }
         }
@@ -1643,6 +1740,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this.error = undefined;
         this._prepareEditMode(spec, true);
         this._executeLookupRulesFromAnswers();
+        // Link lookups go last: every other link value is already placed, so
+        // a dependent lookup filter sees the answers the same link filled.
+        this._startLinkLookups(this._seededLinkLookups, seq);
 
         if (preview) {
             this.pageIndex = restorePage(
@@ -1710,8 +1810,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     const merged = { ...this.answers };
                     let any = false;
                     for (const k of Object.keys(values)) {
-                        if (merged[k] === undefined) {
+                        // record prefill outranks a starting value (rule 8);
+                        // an empty record field leaves it alone
+                        if (
+                            merged[k] === undefined ||
+                            (this._isStartingValue(k) &&
+                                !isEmptyAnswer(values[k]))
+                        ) {
                             merged[k] = values[k];
+                            clearStartingMarker(this._autofillSession, k);
                             any = true;
                         }
                     }
@@ -1802,8 +1909,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         this._userRulesKey = key;
 
+        // On a record page the signed-in person's values are an OPENING
+        // fill: they never replace what the record stores (rule 9).
+        const opening = this._isRecordPage();
         const identities = rules
-            .map((r) => onSourceChanged(session, r.id, USER_ID).requestIdentity)
+            .map(
+                (r) =>
+                    onSourceChanged(session, r.id, USER_ID, { opening })
+                        .requestIdentity
+            )
             .filter(Boolean);
         if (!identities.length) {
             return;
@@ -1825,20 +1939,41 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 ) {
                     continue;
                 }
-                // replies are keyed by question; the engine reads by source
-                const values = this._toSourceKeyed(
-                    identity.ruleId,
-                    (byRule && byRule[identity.ruleId]) || {}
-                );
-                const res = onResult(
-                    this._autofillSession,
-                    identity,
-                    values,
-                    this.answers,
-                    false
-                );
-                if (res.applied && res.patch && Object.keys(res.patch).length) {
-                    this._applyAutofillPatch(res.patch);
+                const apply = () => {
+                    // rechecked: a record switch or a newer request since the
+                    // reply was held makes it stale
+                    if (
+                        seq !== this._applySeq ||
+                        !this.isConnected ||
+                        !isRequestCurrent(this._autofillSession, identity)
+                    ) {
+                        return;
+                    }
+                    // replies are keyed by question; the engine reads by source
+                    const values = this._toSourceKeyed(
+                        identity.ruleId,
+                        (byRule && byRule[identity.ruleId]) || {}
+                    );
+                    const res = onResult(
+                        this._autofillSession,
+                        identity,
+                        values,
+                        this.answers
+                    );
+                    if (
+                        res.applied &&
+                        res.patch &&
+                        Object.keys(res.patch).length
+                    ) {
+                        this._applyAutofillPatch(res.patch);
+                    }
+                };
+                // Arrived before the record: hold it until hydration, so the
+                // stored values are in place when it decides (review 1).
+                if (this._isRecordPage() && this._editState === 'loading') {
+                    this._heldOpening.push(apply);
+                } else {
+                    apply();
                 }
             }
         }).catch(() => {
@@ -2124,7 +2259,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         });
         const defaults = seedStaticDefaults(spec);
         this._autofillSession.staticDefaults = defaults;
+        this._autofillSession.startingSource = Object.fromEntries(
+            Object.keys(defaults).map((k) => [k, 'default'])
+        );
         this._answers = { ...defaults };
+        // A record page never takes link values (rule 9), and Autofill
+        // replies held for the previous record must not reach this one.
+        this._heldOpening = [];
+        this._cancelLinkLookups();
         if (switching) this._injectedCtx = null;
         this._ruleFacts = null;
         this._recordCtx = null;
@@ -2480,6 +2622,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     handleEditRecordError(event) {
         if (!this._isCurrentEditResponse(event.detail)) return;
         this._editState = 'error';
+        // a record that never loaded must not receive held Autofill replies
+        this._heldOpening = [];
     }
 
     async handleEditRetry() {
@@ -2526,8 +2670,21 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 patch[pair.elementId] = v === undefined ? null : v;
             }
         }
+        // A value the record supplies is stored data, never a starting value:
+        // nothing may replace it as "an untouched default" (review 1).
+        for (const elementId of Object.keys(patch)) {
+            clearStartingMarker(this._autofillSession, elementId);
+        }
         this._applyAutofillPatch(patch);
         this._editState = 'ready';
+        // Replies that arrived while the record loaded (the signed-in person,
+        // a personal link) apply now, under the same opening rule as a late
+        // reply: they fill only what the record left empty (rule 9).
+        const held = this._heldOpening;
+        this._heldOpening = [];
+        for (const apply of held) {
+            apply();
+        }
         this._applyInjectedContext();
         this._executeLookupRulesFromAnswers();
     }
@@ -2557,8 +2714,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const merged = { ...this.answers };
         let any = false;
         for (const k of Object.keys(values)) {
-            if (merged[k] === undefined) {
+            // Record prefill outranks a starting value (rule 8, DEFERRED 56);
+            // an empty record field leaves it alone
+            if (
+                merged[k] === undefined ||
+                (this._isStartingValue(k) && !isEmptyAnswer(values[k]))
+            ) {
                 merged[k] = values[k];
+                clearStartingMarker(this._autofillSession, k);
                 any = true;
             }
         }
@@ -2566,7 +2729,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this._answers = merged;
         }
 
-        // Autofill rules from guest context or injected link context
+        // Autofill rules from guest context or injected link context. On a
+        // record page this runs only once the record has loaded (the
+        // isEditBlocked return above holds it), and it is an OPENING
+        // request: it fills only what the record left empty (rule 9).
         if (Array.isArray(ctx.autofill) && this._autofillSession) {
             for (const item of ctx.autofill) {
                 if (!item || !item.ruleId || !item.values) {
@@ -2575,15 +2741,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 const { requestIdentity } = onSourceChanged(
                     this._autofillSession,
                     item.ruleId,
-                    'injected_link'
+                    'injected_link',
+                    { opening: this._isRecordPage() }
                 );
                 if (requestIdentity) {
                     const res = onResult(
                         this._autofillSession,
                         requestIdentity,
                         this._toSourceKeyed(item.ruleId, item.values),
-                        this.answers,
-                        true // isInitialLinkLoad
+                        this.answers
                     );
                     if (
                         res.applied &&
@@ -4650,6 +4816,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         if (this._lang) {
             meta.lang = this._lang;
         }
+        // Where the click came from (DEFERRED 56): the server cuts each value
+        // to its field's real length and writes it on create only.
+        if (this._utm && !this.authoring && !this.preservePreview) {
+            meta.utm = { ...this._utm };
+        }
         if (this._recordCtx) {
             // survey-object writeback context — server re-validates the type
             // and walks the SPEC for mappings; never guest (guard in _apply)
@@ -4738,9 +4909,254 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     get isAutofillPending() {
         return (
             this._linkLoading ||
+            this._linkPlanWaiting ||
+            Object.keys(this._linkLookups || {}).length > 0 ||
             (this.activeAutofillRequests || []).length > 0 ||
             (this.userAutofillPending || []).length > 0
         );
+    }
+
+    // ----- Fill from a link (DEFERRED 56, IMPL_PLAN_LINK_PREFILL §5) -----
+
+    /** A record page that edits an existing record (rule 9). */
+    _isRecordPage() {
+        return Boolean(this._editRecordId) && this._editState !== 'inactive';
+    }
+
+    /** The answer is still the untouched default or link value placed on open. */
+    _isStartingValue(elementId) {
+        return isUntouchedStartingValue(
+            this._autofillSession,
+            elementId,
+            this.answers
+        );
+    }
+
+    /**
+     * What the current link fills on this spec: `{ values, lookups }`.
+     * Nothing in the Studio (authoring, preview) and nothing on a record
+     * page (rule 9). Who may fill what depends only on whether the person
+     * is signed in (rule 1); a site member's field names and lookup tags
+     * come from the members-only plan (`linkPlan`).
+     */
+    _linkFill(spec) {
+        const none = { values: {}, lookups: {} };
+        const params = this._urlParams || {};
+        if (
+            !spec ||
+            this.authoring ||
+            this.preservePreview ||
+            !Object.keys(params).length ||
+            this._requiresEditRecord(spec)
+        ) {
+            return none;
+        }
+        const descriptors = linkDescriptors(spec);
+        const memberPlan = this._currentMemberPlan();
+        const plan = buildLinkPlan(spec, descriptors, {
+            signedIn: !IS_GUEST,
+            memberPlan
+        });
+        return linkValues(plan, params, descriptors);
+    }
+
+    /** The member plan, only when it belongs to the version on screen. */
+    _currentMemberPlan() {
+        const plan = this._memberLinkPlan;
+        if (!plan) {
+            return null;
+        }
+        const version = this.effectiveVersionId;
+        if (plan.versionId && version && plan.versionId !== version) {
+            return null;
+        }
+        return plan;
+    }
+
+    /**
+     * The members-only link plan from the site host (`getLinkPlan`): field
+     * names and lookup tags the projected spec withholds. It can arrive after
+     * the form opened, so it is applied as a second pass (below).
+     */
+    @api
+    get linkPlan() {
+        return this._memberLinkPlan;
+    }
+    set linkPlan(value) {
+        this._memberLinkPlan = value || null;
+        this._applyLateLinkPlan();
+    }
+
+    /** Set by the site host while it fetches `linkPlan`: the form waits for
+     *  it like any other Autofill, for at most LINK_WAIT_MS. */
+    @api
+    get linkPlanPending() {
+        return this._linkPlanWaiting;
+    }
+    set linkPlanPending(value) {
+        clearTimeout(this._linkPlanTimer);
+        this._linkPlanWaiting = Boolean(value);
+        if (this._linkPlanWaiting) {
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            this._linkPlanTimer = setTimeout(() => {
+                this._linkPlanWaiting = false;
+            }, LINK_WAIT_MS);
+        }
+    }
+
+    /**
+     * A member plan that arrived after the form opened. It fills a question
+     * only when that question is still unanswered and untouched, or still
+     * holds its untouched AUTHOR default. It never replaces an Autofill
+     * result, a person's edit (an explicit clear included), or a value a tag
+     * already placed — so the same link gives the same answers whenever the
+     * plan arrives (review 2, comment 2).
+     */
+    _applyLateLinkPlan() {
+        const spec = this._editSpec;
+        const session = this._autofillSession;
+        if (!this.model || !session || !spec || this._isRecordPage()) {
+            return;
+        }
+        // ids, option values and tags are the same in every language
+        const link = this._linkFill(spec);
+        const patch = {};
+        const lookups = {};
+        const fillable = (elId) => {
+            if (session.touched[elId] || session.owner[elId]) {
+                return false;
+            }
+            const current = this.answers[elId];
+            if (isEmptyAnswer(current)) {
+                return true;
+            }
+            return (
+                (session.startingSource || {})[elId] === 'default' &&
+                this._isStartingValue(elId)
+            );
+        };
+        for (const [elId, v] of Object.entries(link.values)) {
+            if (fillable(elId) && !sameAnswer(this.answers[elId], v)) {
+                patch[elId] = v;
+                session.staticDefaults[elId] = v;
+                session.startingSource[elId] = 'link';
+            }
+        }
+        for (const [elId, id] of Object.entries(link.lookups)) {
+            if (fillable(elId)) {
+                lookups[elId] = id;
+            }
+        }
+        if (Object.keys(patch).length) {
+            this._applyAutofillPatch(patch);
+        }
+        this._startLinkLookups(lookups, this._applySeq);
+    }
+
+    /**
+     * Checks each link-filled lookup on the server (signed-in only) before
+     * it is placed: the record must exist, be visible to this person, and
+     * pass the lookup's filter judged on the answers the same link filled.
+     * The form waits meanwhile (Submit off, at most LINK_WAIT_MS). A reply
+     * that arrives after the PERSON changed anything on the form (that
+     * lookup, or an answer its filter may read) is dropped; Autofill filling
+     * other questions meanwhile is not a reason to drop it.
+     */
+    _startLinkLookups(lookups, seq) {
+        const formId = this.effectiveFormId;
+        const versionId = this.effectiveVersionId;
+        if (IS_GUEST || !lookups || !formId || !versionId) {
+            return;
+        }
+        for (const [elementId, recordId] of Object.entries(lookups)) {
+            // a newer check replaces an older one for the same question
+            const older = this._linkLookups[elementId];
+            if (older) {
+                clearTimeout(older.timer);
+            }
+            const gen = ++this._linkLookupGen;
+            const editsBefore = this._personEdits();
+            const revisionBefore =
+                this._autofillSession?.editRevision?.[elementId] || 0;
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            const timer = setTimeout(() => {
+                this._finishLinkLookup(elementId, gen);
+            }, LINK_WAIT_MS);
+            this._linkLookups = {
+                ...this._linkLookups,
+                [elementId]: { gen, timer }
+            };
+            resolveLinked({
+                formId,
+                versionId,
+                elementId,
+                recordId,
+                answersJson: JSON.stringify(this.answers)
+            })
+                .then((row) => {
+                    if (!this._finishLinkLookup(elementId, gen)) return;
+                    const session = this._autofillSession;
+                    if (
+                        !row ||
+                        !row.id ||
+                        seq !== this._applySeq ||
+                        !this.isConnected ||
+                        !session ||
+                        (session.editRevision?.[elementId] || 0) !==
+                            revisionBefore ||
+                        !isEmptyAnswer(this.answers[elementId]) ||
+                        this._personEdits() !== editsBefore
+                    ) {
+                        return;
+                    }
+                    this._lookupLabels = {
+                        ...this._lookupLabels,
+                        [elementId]: row.title || ''
+                    };
+                    session.staticDefaults[elementId] = row.id;
+                    session.startingSource[elementId] = 'link';
+                    this._applyAutofillPatch({ [elementId]: row.id });
+                    // an accepted record starts its Autofill rules like a pick
+                    this._handleSourceLookupChange(elementId, row.id);
+                })
+                .catch(() => {
+                    // unreadable, filtered out or refused: the lookup stays
+                    // empty and editable
+                    this._finishLinkLookup(elementId, gen);
+                });
+        }
+    }
+
+    /** Ends one lookup check; false when a newer check replaced it. */
+    _finishLinkLookup(elementId, gen) {
+        const entry = this._linkLookups[elementId];
+        if (!entry || entry.gen !== gen) {
+            return false;
+        }
+        clearTimeout(entry.timer);
+        const next = { ...this._linkLookups };
+        delete next[elementId];
+        this._linkLookups = next;
+        return true;
+    }
+
+    _cancelLinkLookups() {
+        for (const entry of Object.values(this._linkLookups || {})) {
+            clearTimeout(entry.timer);
+        }
+        this._linkLookups = {};
+    }
+
+    /**
+     * How many edits the PERSON has made so far. Only a person's edits count
+     * (onManualEdit); Autofill filling another question while a lookup is
+     * checked must not drop the check — the signed-in person's values often
+     * land in exactly that window (org-proven 2026-12-01: a snapshot of every
+     * answer threw away a valid linked Account).
+     */
+    _personEdits() {
+        const revisions = this._autofillSession?.editRevision || {};
+        return Object.values(revisions).reduce((n, r) => n + (r || 0), 0);
     }
 
     get effectiveSubmitConfig() {
@@ -4769,17 +5185,24 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         if (!this._autofillSession || !this._autofillSession.rules) {
             return;
         }
+        // On a record page the lookup's value came from the stored record,
+        // not from the person: an OPENING fill (rule 9).
+        const opening = this._isRecordPage();
         for (const rule of this._autofillSession.rules) {
             if (rule.source?.type === 'lookup' && rule.source?.elementId) {
                 const val = this.answers[rule.source.elementId];
                 if (val) {
-                    this._handleSourceLookupChange(rule.source.elementId, val);
+                    this._handleSourceLookupChange(
+                        rule.source.elementId,
+                        val,
+                        opening
+                    );
                 }
             }
         }
     }
 
-    _handleSourceLookupChange(elementId, value) {
+    _handleSourceLookupChange(elementId, value, opening = false) {
         if (this.isEditBlocked) return;
         if (!this._autofillSession || !this._autofillSession.rules) {
             return;
@@ -4800,7 +5223,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             const { clearedPatch, requestIdentity } = onSourceChanged(
                 this._autofillSession,
                 rule.id,
-                sourceRecordId
+                sourceRecordId,
+                { opening }
             );
             if (clearedPatch && Object.keys(clearedPatch).length > 0) {
                 this._applyAutofillPatch(clearedPatch);

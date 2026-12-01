@@ -6,6 +6,7 @@ import getGuestAutofillContext from '@salesforce/apex/FinalGuestController.getGu
 import submitGuest from '@salesforce/apex/FinalGuestController.submitGuest';
 import guestTicket from '@salesforce/apex/FinalGuestController.guestTicket';
 import getLookupPlan from '@salesforce/apex/FinalAutofillController.getLookupPlan';
+import getLinkPlan from '@salesforce/apex/FinalAutofillController.getLinkPlan';
 import isGuest from '@salesforce/user/isGuest';
 import { t } from 'c/finalTranslate';
 import { solveTicket } from 'c/finalProofOfWork';
@@ -65,6 +66,9 @@ export default class FinalGuestHost extends LightningElement {
     /** R4: authenticated Autofill plan (source object/field names), fetched
      *  only for a logged-in respondent — never for an anonymous one. */
     autofillPlan;
+    /** DEFERRED 56: the members-only link plan, and whether it's on its way. */
+    linkPlan;
+    linkPlanPending = false;
     _urlFormId;
     _token;
     _langParam;
@@ -200,6 +204,32 @@ export default class FinalGuestHost extends LightningElement {
         return this._urlFormId || this.formId;
     }
 
+    /**
+     * DEFERRED 56: the members-only link plan (field names, lookup tags).
+     * `isGuest` only ROUTES; getLinkPlan refuses an anonymous caller on the
+     * server regardless. A failure just means the link fills by tag only.
+     */
+    async _fetchLinkPlan(formId, gen) {
+        this.linkPlanPending = true;
+        try {
+            const plan = await getLinkPlan({
+                formId,
+                versionId: this.versionId
+            });
+            if (this._loadGen === gen) {
+                this.linkPlan = plan || undefined;
+            }
+        } catch {
+            if (this._loadGen === gen) {
+                this.linkPlan = undefined;
+            }
+        } finally {
+            if (this._loadGen === gen) {
+                this.linkPlanPending = false;
+            }
+        }
+    }
+
     async _load() {
         const formId = this.effectiveFormId;
         const token = this._token;
@@ -229,6 +259,8 @@ export default class FinalGuestHost extends LightningElement {
         this.recordContext = undefined;
         this.versionId = undefined;
         this.autofillPlan = undefined;
+        this.linkPlan = undefined;
+        this.linkPlanPending = false;
         this.error = undefined;
 
         try {
@@ -254,6 +286,14 @@ export default class FinalGuestHost extends LightningElement {
                     ? JSON.parse(runtimeRes.spec)
                     : runtimeRes.spec;
             this.error = undefined;
+
+            // DEFERRED 56: a signed-in member's link may fill by field name
+            // and fill lookups, which the projected spec withholds. Started
+            // without awaiting: the viewer is already up and waits for it
+            // (Submit off, at most 10s) via `link-plan-pending`.
+            if (!isGuest) {
+                this._fetchLinkPlan(formId, currentGen);
+            }
 
             // R4 — a LOGGED-IN respondent can be sitting on this public host,
             // and they read source records through LDS with their own access.
