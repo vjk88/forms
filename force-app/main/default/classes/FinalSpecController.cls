@@ -139,6 +139,15 @@ public with sharing class FinalSpecController {
             throw FinalMappingRules.refusal(badChoices[0].text);
         }
 
+        // Fill from a link (DEFERRED 56): tags, link-fillable questions,
+        // choice defaults and tracking fields. Imported specs included.
+        List<FinalPublishWarnings.ChoiceProblem> badLinks = FinalPublishWarnings.linkProblems(
+            spec
+        );
+        if (!badLinks.isEmpty()) {
+            throw FinalMappingRules.refusal(badLinks[0].text);
+        }
+
         // A record lookup must say what it searches (IMPL_PLAN_F2_AUTOFILL
         // 6.0); the publish dialog shows the same, but this is the gate.
         List<Map<String, Object>> unnamed = FinalPublishWarnings.lookupsWithoutObject(

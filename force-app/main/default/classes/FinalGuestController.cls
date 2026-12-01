@@ -793,6 +793,7 @@ public without sharing class FinalGuestController {
      * and repeat-child object names, and prefill config. Display keys, layout,
      * theme tokens, header, and completion copy all stay.
      */
+    @TestVisible
     private static void projectForGuest(Map<String, Object> spec) {
         // Which objects and fields a form writes, and how it searches for
         // records, are never a guest's business (F2 plan, decision 2).
@@ -861,6 +862,10 @@ public without sharing class FinalGuestController {
             // client never needs the window/cap. spamProtection STAYS — the
             // host reads it to render the honeypot.
             settings.remove('availability');
+            // DEFERRED 56: which fields a link's utm values land in are field
+            // API names, never a guest's business; the server reads them from
+            // the published spec on submit.
+            settings.remove('linkTracking');
         }
         for (Object pageObj : asList(spec.get('pages'))) {
             Map<String, Object> page = asMap(pageObj);
@@ -881,6 +886,16 @@ public without sharing class FinalGuestController {
                     Map<String, Object> el = asMap(elObj);
                     if (el != null) {
                         el.remove('binding');
+                        // DEFERRED 56: guests never fill a lookup from a link
+                        // (a record Id would reveal a record's name), so a
+                        // lookup's tag never reaches them. Other tags stay.
+                        Map<String, Object> cfg = asMap(el.get('config'));
+                        Object input = cfg == null
+                            ? null
+                            : cfg.get('inputType');
+                        if (input == 'reference' || input == 'lookup') {
+                            el.remove('linkPrefill');
+                        }
                     }
                 }
             }

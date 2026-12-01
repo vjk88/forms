@@ -331,6 +331,9 @@ public inherited sharing class FinalSubmitService {
         // fields the SPEC binds are ever collected — this is the guest
         // allow-list, by construction (a client-named field is impossible).
         Map<String, Object> parentBindings = new Map<String, Object>();
+        // every field a question binds, answered or not (lower-cased): a
+        // tracking value never competes with a question's own field
+        Set<String> boundFields = new Set<String>();
         List<RepeatPlan> repeatPlans = new List<RepeatPlan>();
         for (Object pageObj : asList(spec.get('pages'))) {
             for (Object secObj : asList(asMap(pageObj).get('sections'))) {
@@ -352,6 +355,14 @@ public inherited sharing class FinalSubmitService {
                     Map<String, Object> el = asMap(elObj);
                     Map<String, Object> binding = asMap(el.get('binding'));
                     String elId = (String) el.get('id');
+                    if (
+                        binding != null &&
+                        String.isNotBlank((String) binding.get('field'))
+                    ) {
+                        boundFields.add(
+                            ((String) binding.get('field')).toLowerCase()
+                        );
+                    }
                     if (
                         binding == null ||
                         String.isBlank((String) binding.get('field')) ||
@@ -421,6 +432,16 @@ public inherited sharing class FinalSubmitService {
                 refused.errors = listSave.errors;
                 return refused;
             }
+        } else {
+            // Where the click came from (DEFERRED 56): written on CREATE
+            // only, into the fields the published spec names.
+            addLinkTracking(
+                spec,
+                meta,
+                parentType,
+                parentBindings,
+                boundFields
+            );
         }
 
         // Limits, the cap, the minimum and the row budget, before anything
@@ -1328,6 +1349,7 @@ public inherited sharing class FinalSubmitService {
             Completion_Time_Seconds__c = completionSeconds(meta),
             Language__c = FinalSpecLanguage.stored(spec, getStr(meta, 'lang'))
         );
+        applyUtm(response, meta);
         if (!isAnonymous(spec) && mode == Posture.INTERNAL) {
             // capture what the channel knows: internal = the running user;
             // guests stay null (the site guest user id is noise; IP is v2)
@@ -1528,6 +1550,7 @@ public inherited sharing class FinalSubmitService {
             Completion_Time_Seconds__c = completionSeconds(meta),
             Language__c = FinalSpecLanguage.stored(spec, getStr(meta, 'lang'))
         );
+        applyUtm(submission, meta);
         if (String.isNotBlank(submissionKey)) {
             submission.Submission_Key__c = submissionKey.abbreviate(64);
         }
@@ -2429,6 +2452,113 @@ public inherited sharing class FinalSubmitService {
             }
         }
         Database.insert(records, true, AccessLevel.SYSTEM_MODE);
+    }
+
+    // ------------------------------------- where the click came from (56)
+
+    /** meta.utm key → the field it lands in on a response / submission. */
+    private static final Map<String, String> UTM_FIELDS = new Map<String, String>{
+        'source' => 'UTM_Source__c',
+        'medium' => 'UTM_Medium__c',
+        'campaign' => 'UTM_Campaign__c'
+    };
+
+    /** A tracking value: trimmed, and cut to what the field can hold. */
+    @TestVisible
+    private static String cutTo(String value, Integer length) {
+        String v = value == null ? null : value.trim();
+        if (String.isBlank(v)) {
+            return null;
+        }
+        return length != null &&
+            length > 0 &&
+            v.length() > length
+            ? v.left(length)
+            : v;
+    }
+
+    /** The link's utm values as { source, medium, campaign }, or null. */
+    private static Map<String, Object> utmOf(Map<String, Object> meta) {
+        return meta == null ? null : asMap(meta.get('utm'));
+    }
+
+    /**
+     * Survey and Freeform (DEFERRED 56): the link's utm values onto the
+     * response / submission, each cut to its field's REAL length (describe),
+     * so a value the browser didn't cut can never fail the insert.
+     */
+    @TestVisible
+    private static void applyUtm(SObject record, Map<String, Object> meta) {
+        Map<String, Object> utm = utmOf(meta);
+        if (utm == null) {
+            return;
+        }
+        Map<String, Schema.SObjectField> fields = record.getSObjectType()
+            .getDescribe()
+            .fields.getMap();
+        for (String key : UTM_FIELDS.keySet()) {
+            Object raw = utm.get(key);
+            Schema.SObjectField f = fields.get(UTM_FIELDS.get(key));
+            if (!(raw instanceof String) || f == null) {
+                continue;
+            }
+            String v = cutTo((String) raw, f.getDescribe().getLength());
+            if (v != null) {
+                record.put(f, v);
+            }
+        }
+    }
+
+    /**
+     * A Form (DEFERRED 56): the published spec's `settings.linkTracking`
+     * names a text field on the Form's object for each utm value. Each value
+     * is cut to that field's length. A field a question binds is skipped (the
+     * answer wins), as is anything that isn't a plain, non-formula text field
+     * (publish refuses those; this is the runtime belt). Create only — the
+     * caller never runs this for an edit. Internal submits still go through
+     * stripForCreate (FLS); for a guest the published spec is the allow-list.
+     */
+    @TestVisible
+    private static void addLinkTracking(
+        Map<String, Object> spec,
+        Map<String, Object> meta,
+        Schema.SObjectType parentType,
+        Map<String, Object> bindings,
+        Set<String> boundFields
+    ) {
+        Map<String, Object> settings = asMap(spec.get('settings'));
+        Map<String, Object> tracking = settings == null
+            ? null
+            : asMap(settings.get('linkTracking'));
+        Map<String, Object> utm = utmOf(meta);
+        if (tracking == null || utm == null) {
+            return;
+        }
+        Map<String, Schema.SObjectField> fields = parentType.getDescribe()
+            .fields.getMap();
+        for (String key : UTM_FIELDS.keySet()) {
+            Object fieldName = tracking.get(key);
+            Object raw = utm.get(key);
+            if (!(fieldName instanceof String) || !(raw instanceof String)) {
+                continue;
+            }
+            String name = (String) fieldName;
+            if (boundFields.contains(name.toLowerCase())) {
+                continue;
+            }
+            Schema.SObjectField f = fields.get(name);
+            if (f == null) {
+                continue;
+            }
+            Schema.DescribeFieldResult d = f.getDescribe();
+            if (d.getType() != Schema.DisplayType.STRING || d.isCalculated()) {
+                continue;
+            }
+            String v = cutTo((String) raw, d.getLength());
+            if (v != null) {
+                bindings.put(d.getName(), v);
+            }
+        }
     }
 
     /** An object reached the fenced insert that has no business there. */
