@@ -56,6 +56,69 @@ export default class FinalStudioSettingsPanel extends LightningElement {
     @api linkNotice;
     @api specSaveText;
 
+    // ---- DEFERRED 56: where people came from ----
+
+    /** `settings.linkTracking`: { source, medium, campaign } field names. */
+    @api linkTracking;
+    /** Fields questions already bind (lower-cased): a tracking value must
+     *  never compete with an answer. */
+    @api boundFields = [];
+
+    /** Only plain text fields can hold a utm value. */
+    trackingTypes = ['string'];
+    /** The form's own object only: a utm value lands on the new record. */
+    trackingDepth = 0;
+
+    get isFormType() {
+        return !this.formType || this.formType === 'form';
+    }
+
+    get trackingRows() {
+        const tracking = this.linkTracking || {};
+        const bound = new Set(
+            (this.boundFields || []).map((f) => String(f).toLowerCase())
+        );
+        const rows = [
+            ['source', 'Source (utm_source)'],
+            ['medium', 'Medium (utm_medium)'],
+            ['campaign', 'Campaign (utm_campaign)']
+        ];
+        const seen = new Map();
+        return rows.map(([key, label]) => {
+            const value = tracking[key] || '';
+            const lower = value.toLowerCase();
+            let problem = null;
+            if (value && bound.has(lower)) {
+                problem =
+                    'A question already fills this field. Pick another one.';
+            } else if (value && seen.has(lower)) {
+                problem = `Already picked for ${seen.get(lower)}. Pick another field.`;
+            }
+            if (value && !seen.has(lower)) {
+                seen.set(lower, label.split(' ')[0]);
+            }
+            return { key, label, value, problem };
+        });
+    }
+
+    handleTrackingPick(event) {
+        event.stopPropagation();
+        this._emitTracking(
+            event.currentTarget.dataset.key,
+            (event.detail && event.detail.value) || null
+        );
+    }
+
+    handleTrackingClear(event) {
+        this._emitTracking(event.currentTarget.dataset.key, null);
+    }
+
+    _emitTracking(key, field) {
+        this.dispatchEvent(
+            new CustomEvent('linktrackingchange', { detail: { key, field } })
+        );
+    }
+
     _availability = {};
     dateError = '';
 

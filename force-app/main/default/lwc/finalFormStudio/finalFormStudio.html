@@ -486,6 +486,8 @@
                                         onguestprefillchange={handleGuestPrefillChange}
                                         onpropchange={handlePropChange}
                                         onconfigchange={handleConfigChange}
+                                        link-tags={selectionOtherLinkTags}
+                                        onstartingvaluechange={handleStartingValueChange}
                                         onrepeatchange={handleRepeatChange}
                                         onblockstylechange={handleBlockStyleChange}
                                         onaddchildfield={handleAddChildField}
@@ -636,6 +638,9 @@
                             link-error={linkError}
                             link-notice={linkNotice}
                             onsettingschange={handleSettingsChange}
+                            link-tracking={linkTracking}
+                            bound-fields={boundFieldNames}
+                            onlinktrackingchange={handleLinkTrackingChange}
                             onobjectpick={handleObjectPick}
                             onobjectclear={handleObjectClear}
                             onobjectconfirm={handleObjectConfirm}

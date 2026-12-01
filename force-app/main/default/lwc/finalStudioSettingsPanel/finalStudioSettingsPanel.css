@@ -103,6 +103,45 @@
     color: var(--c-studio-error);
 }
 
+/* DEFERRED 56: a group under what the section already shows (5.5) */
+.sp-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-4);
+    margin-top: var(--c-studio-space-6);
+    padding-top: var(--c-studio-space-4);
+    border-top: 1px solid var(--c-studio-border);
+}
+
+.sp-group-title {
+    margin: 0;
+    color: var(--c-studio-text);
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.sp-track-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-2);
+}
+
+.sp-track-row lightning-button {
+    align-self: flex-start;
+}
+
+/* a neutral fact (5.25): nothing to set up */
+.sp-fact {
+    padding: var(--c-studio-space-4) var(--c-studio-space-5);
+    border: 1px solid var(--c-studio-border-subtle);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-surface-subtle);
+}
+
+.sp-fact .sp-label {
+    margin-top: 0;
+}
+
 .sp-empty {
     margin-top: 1.25rem;
     padding: 1rem;

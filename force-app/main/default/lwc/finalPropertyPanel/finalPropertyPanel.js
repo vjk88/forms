@@ -228,6 +228,20 @@ export default class FinalPropertyPanel extends LightningElement {
     @api ruleIndex;
     /** The repeat section this node lives inside, or null (lint scoping). */
     @api hostRepeatSectionId;
+    /** DEFERRED 56: the link tags OTHER questions use (lower-cased), so a
+     *  tag typed here can be refused as a duplicate on the spot. */
+    @api linkTags = [];
+
+    /** A question inside a repeating group takes no starting value. */
+    get inRepeatSection() {
+        return Boolean(this.hostRepeatSectionId);
+    }
+
+    /** Re-emitted as-is: the Studio writes the spec (one mutate path). */
+    handleStartingValue(event) {
+        event.stopPropagation();
+        this._emit('startingvaluechange', { ...event.detail });
+    }
 
     _node;
     _childObject;

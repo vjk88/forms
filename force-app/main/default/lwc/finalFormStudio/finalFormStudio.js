@@ -1323,6 +1323,56 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         });
     }
 
+    /**
+     * DEFERRED 56: Settings › Access & invitations › Where people came from.
+     * One row per utm value; null removes it, and an empty set removes the
+     * whole `linkTracking` block so an untouched form's spec stays as it was.
+     */
+    handleLinkTrackingChange(event) {
+        const { key, field } = event.detail || {};
+        if (!['source', 'medium', 'campaign'].includes(key)) {
+            return;
+        }
+        this._mutate((spec) => {
+            const settings = { ...(spec.settings || {}) };
+            const tracking = { ...(settings.linkTracking || {}) };
+            if (field) {
+                tracking[key] = field;
+            } else {
+                delete tracking[key];
+            }
+            if (Object.keys(tracking).length) {
+                settings.linkTracking = tracking;
+            } else {
+                delete settings.linkTracking;
+            }
+            spec.settings = settings;
+        });
+    }
+
+    get linkTracking() {
+        return (
+            (this.spec &&
+                this.spec.settings &&
+                this.spec.settings.linkTracking) ||
+            {}
+        );
+    }
+
+    /** Every field a question binds (lower-cased), for the tracking rows. */
+    get boundFieldNames() {
+        const out = [];
+        for (const page of (this.spec && this.spec.pages) || []) {
+            for (const section of page.sections || []) {
+                for (const el of section.elements || []) {
+                    const field = el && el.binding && el.binding.field;
+                    if (field) out.push(String(field).toLowerCase());
+                }
+            }
+        }
+        return out;
+    }
+
     handleOpenConnectionFromContext() {
         this.settingsSection = 'connection';
         this.settingsDrawerOpen = true;
@@ -2197,6 +2247,69 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this._patchSelection((t) => {
             t.node.config = { ...(t.node.config || {}), ...patch };
         });
+    }
+
+    /**
+     * DEFERRED 56: the inspector's Starting value group. One atomic write:
+     * a default lands on the element's own `defaultValue` (undefined clears
+     * it), and any legacy `config.defaultValue` goes in the same edit so a
+     * cleared default can never revive it; `false` and `0` are kept. The
+     * link switch + tag land on `linkPrefill`.
+     */
+    handleStartingValueChange(event) {
+        const detail = event.detail || {};
+        this._patchSelection((t) => {
+            if (t.kind !== 'element') {
+                return;
+            }
+            if (Object.prototype.hasOwnProperty.call(detail, 'defaultValue')) {
+                if (t.node.config && 'defaultValue' in t.node.config) {
+                    const config = { ...t.node.config };
+                    delete config.defaultValue;
+                    t.node.config = config;
+                }
+                if (
+                    detail.defaultValue === undefined ||
+                    detail.defaultValue === null
+                ) {
+                    delete t.node.defaultValue;
+                } else {
+                    t.node.defaultValue = detail.defaultValue;
+                }
+            }
+            if (detail.linkPrefill) {
+                t.node.linkPrefill = {
+                    enabled: Boolean(detail.linkPrefill.enabled),
+                    tag: detail.linkPrefill.tag
+                };
+            }
+        });
+    }
+
+    /** The link tags every OTHER question uses, lower-cased (the inspector
+     *  refuses a duplicate on the spot; publish refuses it again). */
+    get selectionOtherLinkTags() {
+        const selectedId =
+            this.selection && this.selection.kind === 'element'
+                ? this.selection.id
+                : null;
+        const tags = [];
+        const walk = (elements) => {
+            for (const el of elements || []) {
+                if (!el) continue;
+                walk(el.elements);
+                const tag = el.linkPrefill && el.linkPrefill.tag;
+                if (el.id !== selectedId && typeof tag === 'string' && tag) {
+                    tags.push(tag.toLowerCase());
+                }
+            }
+        };
+        for (const page of (this.spec && this.spec.pages) || []) {
+            for (const section of page.sections || []) {
+                walk(section.elements);
+            }
+        }
+        return tags;
     }
 
     /** Survey-object mapping (SURVEY_OBJECT_SPEC): a question either maps to
