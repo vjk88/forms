@@ -1,6 +1,6 @@
 # IMPL_PLAN: fill from a link, and an author default value (DEFERRED 56)
 
-**Status: AWAITING OWNER REVIEW (revision 6: q- tags). Plan and mock updated. Slice 1 (engine + viewer + server reads) built, deployed and checked live on the LEX tab 2026-12-01; slices 2–3 pending.**
+**Status: AWAITING OWNER REVIEW (revision 6: q- tags). Plan and mock updated. Slice 1 (engine + viewer + server reads, PR 497) and slice 2 (UTM fields, submit writes, projection, publish checks) built and deployed 2026-12-01; slice 3 (Studio) pending.**
 Mock: [mocks/link-prefill-mock.html](./mocks/link-prefill-mock.html) (direction approved 2026-11-30).
 DEFERRED row: [DEFERRED.md](./DEFERRED.md) item 56.
 
@@ -160,7 +160,7 @@ The schema's `defaultValue` note ("defaultValue WINS over form-level prefill") i
   - a tag that breaks the format (missing `q-` prefix, bad characters, a double underscore, too long)
   - `linkPrefill` on a File, Address, repeat-section or Form lookup question
   - a choice default that isn't an option value
-- **Blocking, server** (`FinalSpecDescribeValidator`): reject missing, non-STRING, calculated, or non-createable tracking targets using the existing describe checks. Also reject a field bound by a question or used in two tracking rows. Apply these checks to imported specs.
+- **Blocking, server** (`FinalPublishWarnings.linkProblems`, as built in slice 2; the plan first named `FinalSpecDescribeValidator`, but one method now feeds both the publish dialog and the publish gate): reject missing, non-STRING, calculated, or non-createable tracking targets. Also reject a field bound by a question or used in two tracking rows. Publish runs it on every spec, so imported specs are covered.
 
 ## 8. Server
 

@@ -196,6 +196,22 @@ public with sharing class FinalPublishWarnings {
             check.items.add(i);
         }
 
+        // Fill from a link (DEFERRED 56): bad or repeated tags, tags where no
+        // link may fill, stale choice defaults, unusable tracking fields.
+        // Publish refuses these too (FinalSpecController.publishSpec).
+        for (ChoiceProblem p : linkProblems(draft)) {
+            check.blockers.add(p.text);
+            Item i = new Item();
+            i.severity = FinalMappingValidator.BLOCKER;
+            // a tracking problem belongs to no question: the dialog shows
+            // just its text (which names Settings › Access & invitations)
+            i.area = p.elementId == null ? '' : 'build';
+            i.text = p.text;
+            i.elementId = p.elementId;
+            i.elementLabel = p.elementId == null ? null : p.label;
+            check.items.add(i);
+        }
+
         // A record lookup that doesn't say what it searches can't be used:
         // signed-in people get an error, guests get nothing, and a required
         // one can never be answered (IMPL_PLAN_F2_AUTOFILL 6.0). Publish
@@ -512,6 +528,274 @@ public with sharing class FinalPublishWarnings {
                 out.add(p);
             }
         }
+    }
+
+    // -------------------------------- fill from a link (DEFERRED 56)
+
+    /**
+     * A tag: `q-`, then a letter or digit, then letters, digits, `-` or `_`,
+     * at most 30 characters, and never a double underscore. Inside Salesforce
+     * a link says `c__q-…`, and Lightning drops a `c__` parameter that holds
+     * a double underscore (org-proven 2026-12-01).
+     */
+    private static final Pattern TAG_SHAPE = Pattern.compile(
+        '(?i)^q-[a-z0-9][a-z0-9_-]{0,27}$'
+    );
+
+    /**
+     * What blocks publishing in "fill from a link" (IMPL_PLAN_LINK_PREFILL
+     * §7.3): a tag that breaks its shape or repeats another (ignoring case);
+     * a tag switched on where no link may fill (a File, an Address, a
+     * question in a repeating group, a Form lookup); a choice default that
+     * isn't one of its question's option values; and, on a Form, a tracking
+     * field that is missing, not plain text, a formula, not creatable, used
+     * by a question, or named twice. Publish runs this on every spec, so an
+     * imported one can't slip past it.
+     */
+    public static List<ChoiceProblem> linkProblems(Map<String, Object> spec) {
+        List<ChoiceProblem> out = new List<ChoiceProblem>();
+        if (spec == null) {
+            return out;
+        }
+        Boolean isForm =
+            FinalFormTypes.fromSpecOrDefault(spec, FinalFormTypes.FORM) ==
+            FinalFormTypes.FORM;
+        Map<String, String> tagOwner = new Map<String, String>();
+        Set<String> boundFields = new Set<String>();
+        for (Object pageObj : asList(spec.get('pages'))) {
+            Map<String, Object> page = asMap(pageObj);
+            for (
+                Object secObj : asList(
+                    page == null ? null : page.get('sections')
+                )
+            ) {
+                Map<String, Object> sec = asMap(secObj);
+                if (sec == null) {
+                    continue;
+                }
+                collectLinkProblems(
+                    asList(sec.get('elements')),
+                    sec.get('repeat') != null,
+                    isForm,
+                    tagOwner,
+                    boundFields,
+                    out
+                );
+            }
+        }
+        if (isForm) {
+            collectTrackingProblems(spec, boundFields, out);
+        }
+        return out;
+    }
+
+    private static void collectLinkProblems(
+        List<Object> elements,
+        Boolean inRepeat,
+        Boolean isForm,
+        Map<String, String> tagOwner,
+        Set<String> boundFields,
+        List<ChoiceProblem> out
+    ) {
+        for (Object elObj : elements) {
+            Map<String, Object> el = asMap(elObj);
+            if (el == null) {
+                continue;
+            }
+            collectLinkProblems(
+                asList(el.get('elements')),
+                inRepeat,
+                isForm,
+                tagOwner,
+                boundFields,
+                out
+            );
+            Map<String, Object> binding = asMap(el.get('binding'));
+            String field = binding == null
+                ? null
+                : textOf(binding.get('field'));
+            if (String.isNotBlank(field)) {
+                boundFields.add(field.toLowerCase());
+            }
+            String label = labelOf(el, 'A question');
+            Map<String, Object> cfg = asMap(el.get('config'));
+            String input = cfg == null ? null : textOf(cfg.get('inputType'));
+            Map<String, Object> lp = asMap(el.get('linkPrefill'));
+            if (lp != null && lp.get('enabled') == true) {
+                String tag = textOf(lp.get('tag'));
+                Boolean isLookup = input == 'reference' || input == 'lookup';
+                if (
+                    String.isBlank(tag) ||
+                    !TAG_SHAPE.matcher(tag).matches() ||
+                    tag.contains('__')
+                ) {
+                    addProblem(
+                        out,
+                        el,
+                        label,
+                        'The link tag of “' +
+                            label +
+                            '” must start with q-, then use only letters, digits, - or _ (never two _ in a row), up to 30 characters.'
+                    );
+                } else if (tagOwner.containsKey(tag.toLowerCase())) {
+                    addProblem(
+                        out,
+                        el,
+                        label,
+                        '“' +
+                            label +
+                            '” and “' +
+                            tagOwner.get(tag.toLowerCase()) +
+                            '” use the same link tag “' +
+                            tag +
+                            '”. Each tag must be different.'
+                    );
+                } else {
+                    tagOwner.put(tag.toLowerCase(), label);
+                }
+                if (
+                    el.get('type') == 'file' ||
+                    input == 'address' ||
+                    inRepeat ||
+                    (isForm && isLookup)
+                ) {
+                    addProblem(
+                        out,
+                        el,
+                        label,
+                        '“' +
+                            label +
+                            '” can’t be filled from a link. Turn off “Prefill from link” for it.'
+                    );
+                }
+            }
+            String bad = badChoiceDefault(el, cfg);
+            if (bad != null) {
+                addProblem(
+                    out,
+                    el,
+                    label,
+                    'The default “' +
+                        bad +
+                        '” of “' +
+                        label +
+                        '” isn’t one of its options any more. Pick a new default.'
+                );
+            }
+        }
+    }
+
+    /** A default value that isn't an option value, or null when all fit. */
+    private static String badChoiceDefault(
+        Map<String, Object> el,
+        Map<String, Object> cfg
+    ) {
+        if (cfg == null || !el.containsKey('defaultValue')) {
+            return null;
+        }
+        List<Object> options = asList(cfg.get('options'));
+        Object def = el.get('defaultValue');
+        if (options.isEmpty() || def == null) {
+            return null; // nothing authored to check against
+        }
+        Set<String> values = new Set<String>();
+        for (Object o : options) {
+            Map<String, Object> opt = asMap(o);
+            if (opt != null && opt.get('value') != null) {
+                values.add(String.valueOf(opt.get('value')));
+            }
+        }
+        List<Object> picked = def instanceof List<Object>
+            ? (List<Object>) def
+            : new List<Object>{ def };
+        for (Object v : picked) {
+            if (
+                v != null &&
+                !(v instanceof Map<String, Object>) &&
+                !values.contains(String.valueOf(v))
+            ) {
+                return String.valueOf(v);
+            }
+        }
+        return null;
+    }
+
+    private static void collectTrackingProblems(
+        Map<String, Object> spec,
+        Set<String> boundFields,
+        List<ChoiceProblem> out
+    ) {
+        Map<String, Object> settings = asMap(spec.get('settings'));
+        Map<String, Object> tracking = settings == null
+            ? null
+            : asMap(settings.get('linkTracking'));
+        if (tracking == null) {
+            return;
+        }
+        Map<String, Object> form = asMap(spec.get('form'));
+        String target = form == null ? null : textOf(form.get('targetObject'));
+        Schema.SObjectType tp = String.isBlank(target)
+            ? null
+            : Schema.getGlobalDescribe().get(target);
+        Map<String, String> rowOf = new Map<String, String>{
+            'source' => 'Source',
+            'medium' => 'Medium',
+            'campaign' => 'Campaign'
+        };
+        Map<String, String> used = new Map<String, String>();
+        for (String key : rowOf.keySet()) {
+            String name = textOf(tracking.get(key));
+            if (String.isBlank(name)) {
+                continue;
+            }
+            String row = rowOf.get(key);
+            Schema.SObjectField f = tp == null
+                ? null
+                : tp.getDescribe().fields.getMap().get(name);
+            Schema.DescribeFieldResult d = f == null ? null : f.getDescribe();
+            String why = null;
+            if (d == null) {
+                why = 'doesn’t exist on this form’s object';
+            } else if (
+                d.getType() != Schema.DisplayType.STRING || d.isCalculated()
+            ) {
+                why = 'isn’t a plain text field';
+            } else if (!d.isCreateable()) {
+                why = 'can’t be filled in when a record is created';
+            } else if (boundFields.contains(name.toLowerCase())) {
+                why = 'is already used by a question';
+            } else if (used.containsKey(name.toLowerCase())) {
+                why = 'is already picked for ' + used.get(name.toLowerCase());
+            }
+            if (why != null) {
+                ChoiceProblem p = new ChoiceProblem();
+                p.label = row;
+                p.text =
+                    'Access & invitations › Where people came from › ' +
+                    row +
+                    ': the field ' +
+                    name +
+                    ' ' +
+                    why +
+                    '. Pick another field or “Don’t save”.';
+                out.add(p);
+            } else {
+                used.put(name.toLowerCase(), row);
+            }
+        }
+    }
+
+    private static void addProblem(
+        List<ChoiceProblem> out,
+        Map<String, Object> el,
+        String label,
+        String text
+    ) {
+        ChoiceProblem p = new ChoiceProblem();
+        p.elementId = (String) el.get('id');
+        p.label = label;
+        p.text = text;
+        out.add(p);
     }
 
     private static String textOf(Object o) {
