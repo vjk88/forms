@@ -176,9 +176,8 @@
             <h3 class="sp-group-title">Where people came from</h3>
             <template lwc:if={isFormType}>
                 <p class="sp-description">
-                    Links from ChatGPT, Google and email tools carry utm_source,
-                    utm_medium and utm_campaign. Pick a text field on the new
-                    record for each one you want to keep.
+                    Saved on the new record when the link carries it. Leave a
+                    box empty to skip it.
                 </p>
                 <template for:each={trackingRows} for:item="row">
                     <div class="sp-track-row" key={row.key}>
@@ -187,22 +186,19 @@
                             object-api={objectApi}
                             max-depth={trackingDepth}
                             allowed-types={trackingTypes}
+                            extra-items={trackingNone}
                             placeholder="Don’t save"
                             value={row.value}
                             data-key={row.key}
                             onfieldchange={handleTrackingPick}
                         ></c-final-field-picker>
-                        <template lwc:if={row.value}>
-                            <lightning-button
-                                variant="base"
-                                label="Don’t save"
-                                data-key={row.key}
-                                onclick={handleTrackingClear}
-                            ></lightning-button>
-                        </template>
                         <template lwc:if={row.problem}>
-                            <p class="sp-error" role="alert">{row.problem}</p>
+                            <p class="sp-error">{row.problem}</p>
                         </template>
+                        <p class="sp-description sp-track-hint">
+                            <span class="sp-tech">{row.param}</span>
+                            {row.example}
+                        </p>
                     </div>
                 </template>
             </template>

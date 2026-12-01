@@ -79,14 +79,34 @@ export function tagProblem(body, taken) {
     }
     const used = new Set((taken || []).map((t) => String(t).toLowerCase()));
     if (used.has(TAG_PREFIX + b)) {
-        return 'Another question already uses this tag.';
+        return 'Another question already uses this tag. Type another, or press New random tag.';
     }
     return null;
 }
 
 export default class FinalStartingValue extends LightningElement {
-    /** The selected element (read-only; never mutated). */
-    @api node;
+    _node;
+
+    /**
+     * The selected element (read-only; never mutated). The inspector reuses
+     * this component when another question is picked, so anything typed or
+     * chosen here for the last question (a draft tag and its error, "A date"
+     * mode, "Copied") is forgotten when the question changes.
+     */
+    @api
+    get node() {
+        return this._node;
+    }
+    set node(value) {
+        const changed = (this._node && this._node.id) !== (value && value.id);
+        this._node = value;
+        if (changed) {
+            this._draftTag = null;
+            this.tagError = null;
+            this._dateModePicked = null;
+            this.copyState = null;
+        }
+    }
     /** 'form' | 'survey' | 'freeform' */
     @api formType;
     @api formIsPublic = false;
@@ -98,7 +118,8 @@ export default class FinalStartingValue extends LightningElement {
     /** The tag body being typed, when it isn't valid yet. */
     _draftTag = null;
     tagError = null;
-    copied = false;
+    /** null | 'copied' | 'failed' */
+    copyState = null;
 
     get n() {
         return this.node || {};
@@ -322,8 +343,21 @@ export default class FinalStartingValue extends LightningElement {
     // ------------------------------------------------------------- link
 
     /** A signed-in person's link fills a Form field by its API name. */
+    /**
+     * The fact box, whenever the tag switch isn't there to carry the field
+     * name: a private Form, and a public Form's lookup (no switch). A public
+     * Form's other questions fold the field name into the example lines
+     * instead (mock C), next to the tag guests use.
+     */
     get showFieldNameFact() {
-        return this.isForm && Boolean(this.boundField);
+        return this.isForm && Boolean(this.boundField) && !this.showSwitch;
+    }
+
+    /** The toggle's accessible name says what the badge shows. */
+    get switchLabel() {
+        return this.isLookup
+            ? 'Prefill from link (signed in only)'
+            : 'Prefill from link';
     }
 
     get fieldNameParam() {
@@ -397,17 +431,58 @@ export default class FinalStartingValue extends LightningElement {
         return this.switchOn || this.showFieldNameFact;
     }
 
+    /** The help under the default, in plain view (it also says who wins). */
+    get defaultHint() {
+        if (this.kind === 'choice' || this.kind === 'multi') {
+            return 'Picked from this question’s options and saved by value, so renaming a label keeps it. A link value replaces it.';
+        }
+        if (this.kind === 'date') {
+            return '“Today” is the day the person opens the form, in their time zone. A link value replaces it.';
+        }
+        return 'Filled in when the form opens. A link value replaces it.';
+    }
+
+    /** What Copy copies, and exactly what the box shows first. */
     get exampleLine() {
         if (!this.switchOn) return null;
-        return `${this.fullTag}=`;
+        return `?${this.fullTag}=`;
+    }
+
+    /** "Guests:" on a Form whose fields fill by name; plain "Link:" else. */
+    get exampleLead() {
+        return this.isForm && this.boundField ? 'Guests:' : 'Link:';
+    }
+
+    /** The other ways to write it: inside Salesforce, and by field name. */
+    get exampleOthers() {
+        const field = this.isForm ? this.boundField : null;
+        if (field) {
+            return [
+                {
+                    key: 'site',
+                    label: 'Signed in on the site:',
+                    code: `?${this.fullTag}= or ?${field}=`
+                },
+                {
+                    key: 'sf',
+                    label: 'Inside Salesforce:',
+                    code: `?c__${this.fullTag}= or ?c__${field}=`
+                }
+            ];
+        }
+        return [
+            {
+                key: 'sf',
+                label: 'Inside Salesforce:',
+                code: `?c__${this.fullTag}=`
+            }
+        ];
     }
 
     get copyLabel() {
-        return this.copied ? 'Copied' : 'Copy';
-    }
-
-    get exampleInside() {
-        return `c__${this.fullTag}=`;
+        if (this.copyState === 'copied') return 'Copied';
+        if (this.copyState === 'failed') return 'Couldn’t copy';
+        return 'Copy';
     }
 
     handleSwitch(event) {
@@ -424,6 +499,14 @@ export default class FinalStartingValue extends LightningElement {
             .trim()
             .toLowerCase();
         const problem = tagProblem(body, this.otherTags);
+        // the error sits on the box itself (5.19): red edge + its message
+        const input = event.target;
+        if (input && typeof input.setCustomValidity === 'function') {
+            input.setCustomValidity(problem || '');
+            if (typeof input.reportValidity === 'function') {
+                input.reportValidity();
+            }
+        }
         if (problem) {
             // keep what they typed; nothing is written until it's valid
             this._draftTag = body;
@@ -447,9 +530,9 @@ export default class FinalStartingValue extends LightningElement {
     async handleCopy() {
         try {
             await navigator.clipboard.writeText(this.exampleLine);
-            this.copied = true;
+            this.copyState = 'copied';
         } catch {
-            this.copied = false;
+            this.copyState = 'failed';
         }
     }
 

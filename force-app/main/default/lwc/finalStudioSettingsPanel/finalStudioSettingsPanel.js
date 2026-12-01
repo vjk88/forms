@@ -3,6 +3,9 @@ import { usesAnswerStore, usesContextRecord } from 'c/finalFormTypes';
 
 const DEFAULT_CLOSED_MESSAGE = 'This form is no longer accepting responses.';
 
+/** The "Don't save" entry in a tracking picker: never a real field path. */
+const TRACKING_NONE = '__dont_save__';
+
 export default class FinalStudioSettingsPanel extends LightningElement {
     @api section = 'availability';
     @api uploads;
@@ -79,12 +82,22 @@ export default class FinalStudioSettingsPanel extends LightningElement {
             (this.boundFields || []).map((f) => String(f).toLowerCase())
         );
         const rows = [
-            ['source', 'Source (utm_source)'],
-            ['medium', 'Medium (utm_medium)'],
-            ['campaign', 'Campaign (utm_campaign)']
+            [
+                'source',
+                'Source',
+                'utm_source',
+                'For example, chatgpt.com or newsletter'
+            ],
+            [
+                'medium',
+                'Medium',
+                'utm_medium',
+                'For example, email or referral'
+            ],
+            ['campaign', 'Campaign', 'utm_campaign', 'For example, spring-sale']
         ];
         const seen = new Map();
-        return rows.map(([key, label]) => {
+        return rows.map(([key, label, param, example]) => {
             const value = tracking[key] || '';
             const lower = value.toLowerCase();
             let problem = null;
@@ -95,22 +108,31 @@ export default class FinalStudioSettingsPanel extends LightningElement {
                 problem = `Already picked for ${seen.get(lower)}. Pick another field.`;
             }
             if (value && !seen.has(lower)) {
-                seen.set(lower, label.split(' ')[0]);
+                seen.set(lower, label);
             }
-            return { key, label, value, problem };
+            return {
+                key,
+                label,
+                param,
+                example: `· ${example}`,
+                value,
+                problem
+            };
         });
     }
 
+    /** "Don't save" sits in the picker's own list, first. */
+    trackingNone = [
+        { value: TRACKING_NONE, label: 'Don’t save', type: 'string' }
+    ];
+
     handleTrackingPick(event) {
         event.stopPropagation();
+        const value = (event.detail && event.detail.value) || null;
         this._emitTracking(
             event.currentTarget.dataset.key,
-            (event.detail && event.detail.value) || null
+            value === TRACKING_NONE ? null : value
         );
-    }
-
-    handleTrackingClear(event) {
-        this._emitTracking(event.currentTarget.dataset.key, null);
     }
 
     _emitTracking(key, field) {

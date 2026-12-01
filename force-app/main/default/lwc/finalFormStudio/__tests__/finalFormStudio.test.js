@@ -1341,6 +1341,134 @@ describe('c-final-form-studio', () => {
         jest.useRealTimers();
     });
 
+    it('DEFERRED 56: starting value and link tracking land on the spec in one edit each', async () => {
+        jest.useFakeTimers();
+        const structured = JSON.parse(JSON.stringify(SPEC));
+        structured.pages = [
+            {
+                id: 'pg_1',
+                name: 'One',
+                sections: [
+                    {
+                        id: 'sec_1',
+                        title: 'A',
+                        columns: 1,
+                        elements: [
+                            {
+                                id: 'el_1',
+                                type: 'field',
+                                label: 'First',
+                                binding: {
+                                    object: 'Contact',
+                                    field: 'FirstName'
+                                },
+                                config: {
+                                    inputType: 'text',
+                                    defaultValue: 'Legacy'
+                                }
+                            },
+                            {
+                                id: 'el_2',
+                                type: 'field',
+                                label: 'Second',
+                                config: { inputType: 'text' },
+                                linkPrefill: { enabled: true, tag: 'q-Team' }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ];
+        loadStudio.mockResolvedValue({
+            name: 'Contact us',
+            objectApi: 'Contact',
+            specJson: JSON.stringify(structured),
+            draftVersionId: 'a0V1',
+            versionNumber: 2,
+            activeVersionNumber: 1
+        });
+        saveDraft.mockResolvedValue('a0V1');
+        const el = mount();
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await micro(4);
+        el.shadowRoot.querySelectorAll('.st-mode')[0].click(); // Build
+        await Promise.resolve();
+        el.shadowRoot.querySelector('c-final-builder-canvas').dispatchEvent(
+            new CustomEvent('select', {
+                detail: { kind: 'element', id: 'el_1' }
+            })
+        );
+        await Promise.resolve();
+        const panel = el.shadowRoot.querySelector('c-final-property-panel');
+        // the OTHER questions' tags reach the inspector, lower-cased
+        expect(panel.linkTags).toEqual(['q-team']);
+
+        // clearing the default also removes the legacy config default
+        panel.dispatchEvent(
+            new CustomEvent('startingvaluechange', {
+                detail: { defaultValue: undefined }
+            })
+        );
+        jest.advanceTimersByTime(1000);
+        await micro(4);
+        let elx = JSON.parse(saveDraft.mock.calls.at(-1)[0].specJson).pages[0]
+            .sections[0].elements[0];
+        expect('defaultValue' in elx).toBe(false);
+        expect('defaultValue' in elx.config).toBe(false);
+
+        // false is a real default; the link switch writes enabled + tag
+        panel.dispatchEvent(
+            new CustomEvent('startingvaluechange', {
+                detail: { defaultValue: false }
+            })
+        );
+        panel.dispatchEvent(
+            new CustomEvent('startingvaluechange', {
+                detail: { linkPrefill: { enabled: true, tag: 'q-k7q2' } }
+            })
+        );
+        jest.advanceTimersByTime(1000);
+        await micro(4);
+        elx = JSON.parse(saveDraft.mock.calls.at(-1)[0].specJson).pages[0]
+            .sections[0].elements[0];
+        expect(elx.defaultValue).toBe(false);
+        expect(elx.linkPrefill).toEqual({ enabled: true, tag: 'q-k7q2' });
+
+        // Where people came from: a row writes; clearing the last row
+        // removes the whole block
+        const drawer = () =>
+            el.shadowRoot.querySelector('c-final-studio-settings-panel');
+        el.shadowRoot.querySelector('[data-id="settings-trigger"]').click();
+        await Promise.resolve();
+        el.shadowRoot.querySelector('[data-section="access"]').click();
+        await Promise.resolve();
+        expect(drawer()).not.toBeNull();
+        {
+            expect(drawer().boundFields).toEqual(['firstname']);
+            drawer().dispatchEvent(
+                new CustomEvent('linktrackingchange', {
+                    detail: { key: 'source', field: 'Department' }
+                })
+            );
+            jest.advanceTimersByTime(1000);
+            await micro(4);
+            let saved = JSON.parse(saveDraft.mock.calls.at(-1)[0].specJson);
+            expect(saved.settings.linkTracking).toEqual({
+                source: 'Department'
+            });
+            drawer().dispatchEvent(
+                new CustomEvent('linktrackingchange', {
+                    detail: { key: 'source', field: null }
+                })
+            );
+            jest.advanceTimersByTime(1000);
+            await micro(4);
+            saved = JSON.parse(saveDraft.mock.calls.at(-1)[0].specJson);
+            expect('linkTracking' in saved.settings).toBe(false);
+        }
+        jest.useRealTimers();
+    });
+
     it('FormStudio port intents: Empty space routes INSIDE (never a wrapper); block style patches the wrapper; consent mints required', async () => {
         jest.useFakeTimers();
         const structured = JSON.parse(JSON.stringify(SPEC));

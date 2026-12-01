@@ -193,8 +193,9 @@ describe('c-final-starting-value', () => {
         });
         await flush();
         expect($(el, '.sv-error').textContent).toMatch(
-            /isn’t one of the options/
+            /isn’t one of the options any more\. Pick\s+another, or None/
         );
+        expect($(el, '.sv-error').getAttribute('role')).toBeNull();
         $(el, 'lightning-combobox').dispatchEvent(
             new CustomEvent('change', { detail: { value: 'silver' } })
         );
@@ -292,19 +293,81 @@ describe('c-final-starting-value', () => {
         await flush();
         const tag = $(el, 'lightning-input.sv-tag');
         expect(tag.value).toBe('k7q2'); // q- is fixed text in front
+        // the error sits on the box itself (red edge + message)
+        tag.setCustomValidity = jest.fn();
+        tag.reportValidity = jest.fn();
         tag.value = 'team';
         tag.dispatchEvent(new CustomEvent('change'));
         await flush();
-        expect($(el, '.sv-error').textContent).toMatch(/already uses/);
+        expect(tag.setCustomValidity).toHaveBeenLastCalledWith(
+            expect.stringMatching(/already uses this tag\. Type another/)
+        );
+        expect(tag.reportValidity).toHaveBeenCalled();
         tag.value = 'my__tag';
         tag.dispatchEvent(new CustomEvent('change'));
         await flush();
         expect(events).toEqual([]);
         tag.value = 'city';
         tag.dispatchEvent(new CustomEvent('change'));
+        expect(tag.setCustomValidity).toHaveBeenLastCalledWith('');
         expect(events).toEqual([
             { linkPrefill: { enabled: true, tag: 'q-city' } }
         ]);
+    });
+
+    it('forgets a draft tag when another question is picked', async () => {
+        const { el } = mount({
+            node: {
+                id: 'q1',
+                type: 'field',
+                config: { inputType: 'text' },
+                linkPrefill: { enabled: true, tag: 'q-one' }
+            },
+            formType: 'freeform',
+            otherTags: ['q-team']
+        });
+        await flush();
+        const tag = $(el, 'lightning-input.sv-tag');
+        tag.value = 'team'; // a duplicate: kept as a draft, not written
+        tag.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect($(el, 'lightning-input.sv-tag').value).toBe('team');
+        el.node = {
+            id: 'q2',
+            type: 'field',
+            config: { inputType: 'text' },
+            linkPrefill: { enabled: true, tag: 'q-two' }
+        };
+        await flush();
+        expect($(el, 'lightning-input.sv-tag').value).toBe('two');
+    });
+
+    it('the example shows exactly what Copy copies', async () => {
+        const writeText = jest.fn(() => Promise.resolve());
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText },
+            configurable: true
+        });
+        const { el } = mount({
+            node: {
+                id: 'el',
+                type: 'field',
+                config: { inputType: 'text' },
+                binding: { object: 'Case', field: 'Subject' },
+                linkPrefill: { enabled: true, tag: 'q-k7q2' }
+            },
+            formType: 'form',
+            formIsPublic: true
+        });
+        await flush();
+        const text = $(el, '.sv-example').textContent;
+        expect(text).toContain('Guests:');
+        expect(text).toContain('?q-k7q2=');
+        expect(text).toContain('?c__q-k7q2= or ?c__Subject=');
+        expect($(el, '.sv-fact')).toBeNull(); // folded into the example
+        $(el, '.sv-example lightning-button').click();
+        await flush();
+        expect(writeText).toHaveBeenCalledWith('?q-k7q2=');
     });
 
     it('a private Form shows the field-name fact and no switch', async () => {

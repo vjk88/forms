@@ -12,7 +12,6 @@
                         type={textInputType}
                         value={scalarDefault}
                         placeholder="Empty"
-                        field-level-help="Filled in when the form opens. A link value replaces it."
                         onchange={handleTextDefault}
                     ></lightning-input>
                 </template>
@@ -22,7 +21,6 @@
                         label="Default value"
                         value={scalarDefault}
                         placeholder="Empty"
-                        field-level-help="Filled in when the form opens. A link value replaces it."
                         onchange={handleTextDefault}
                     ></lightning-textarea>
                 </template>
@@ -33,7 +31,6 @@
                         type="number"
                         step="any"
                         value={scalarDefault}
-                        field-level-help="Filled in when the form opens. A link value replaces it."
                         onchange={handleNumberDefault}
                     ></lightning-input>
                 </template>
@@ -56,10 +53,6 @@
                                 onchange={handleDateDefault}
                             ></lightning-input>
                         </template>
-                        <p class="sv-hint">
-                            “Today” is the day the person opens the form, in
-                            their time zone.
-                        </p>
                     </div>
                 </template>
                 <template lwc:if={isChoiceDefault}>
@@ -68,7 +61,6 @@
                         label="Default value"
                         options={choiceOptions}
                         value={choiceValue}
-                        field-level-help="Picked from this question's options and saved by value, so renaming a label keeps it."
                         onchange={handleChoiceDefault}
                     ></lightning-combobox>
                 </template>
@@ -106,10 +98,12 @@
                     </div>
                 </template>
                 <template lwc:if={staleChoice}>
-                    <p class="sv-error" role="alert">
-                        This default isn’t one of the options any more.
+                    <p class="sv-error">
+                        This default isn’t one of the options any more. Pick
+                        another, or None.
                     </p>
                 </template>
+                <p class="sv-hint">{defaultHint}</p>
             </template>
 
             <!-- a signed-in person's link fills a Form field by its name -->
@@ -141,7 +135,7 @@
                     <lightning-input
                         type="toggle"
                         variant="label-hidden"
-                        label="Prefill from link"
+                        label={switchLabel}
                         checked={switchOn}
                         message-toggle-active=""
                         message-toggle-inactive=""
@@ -162,27 +156,35 @@
                             ></lightning-input>
                             <lightning-button-icon
                                 icon-name="utility:refresh"
-                                variant="bare"
+                                variant="border-filled"
                                 alternative-text="New random tag"
                                 title="New random tag"
                                 onclick={handleNewTag}
                             ></lightning-button-icon>
                         </div>
-                        <template lwc:if={tagError}>
-                            <p class="sv-error" role="alert">{tagError}</p>
-                        </template>
                         <p class="sv-hint">{tagHelp}</p>
                     </div>
                     <div class="sv-example">
-                        <span class="sv-mono"
-                            >?{exampleLine}…
-                            <span class="sv-weak"
-                                >Inside Salesforce: ?{exampleInside}…</span
-                            ></span
-                        >
+                        <div class="sv-example-lines">
+                            <span class="sv-example-line"
+                                ><span class="sv-example-label"
+                                    >{exampleLead}</span
+                                >
+                                <span class="sv-mono">{exampleLine}</span></span
+                            >
+                            <template for:each={exampleOthers} for:item="o">
+                                <span class="sv-example-line" key={o.key}
+                                    ><span class="sv-example-label"
+                                        >{o.label}</span
+                                    >
+                                    <span class="sv-mono">{o.code}</span></span
+                                >
+                            </template>
+                        </div>
                         <lightning-button
                             variant="base"
                             label={copyLabel}
+                            title="Copy the guest link part"
                             onclick={handleCopy}
                         ></lightning-button>
                     </div>

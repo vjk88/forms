@@ -134,6 +134,21 @@
     justify-content: space-between;
 }
 
+.sv-example-lines {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--c-studio-space-1);
+    min-width: 0;
+}
+
+/* the words in body font, the link part in mono (5.30) */
+.sv-example-label {
+    margin-right: var(--c-studio-space-2);
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text-weak);
+}
+
 /* field error (5.19) */
 .sv-error {
     margin: 0;

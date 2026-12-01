@@ -126,8 +126,15 @@
     gap: var(--c-studio-space-2);
 }
 
-.sp-track-row lightning-button {
-    align-self: flex-start;
+/* the parameter's technical name, quietly (5.30) */
+.sp-track-hint {
+    margin-top: 0;
+}
+
+.sp-tech {
+    margin-right: var(--c-studio-space-2);
+    font-family: var(--c-studio-font-mono);
+    font-size: var(--c-studio-fs-small);
 }
 
 /* a neutral fact (5.25): nothing to set up */
