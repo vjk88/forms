@@ -430,6 +430,16 @@
                     </div>
                 </template>
             </div>
+            <!-- DEFERRED 56: Yes/No and image choice take a starting value;
+                 the scales show nothing (the component hides itself) -->
+            <c-final-starting-value
+                node={n}
+                form-type={formType}
+                form-is-public={formIsPublic}
+                in-repeat={inRepeatSection}
+                other-tags={linkTags}
+                onstartingvaluechange={handleStartingValue}
+            ></c-final-starting-value>
         </template>
 
         <!-- FIELD (BUILDER_SURFACES §2 — the legacy surface, minus prefill) -->
@@ -902,6 +912,16 @@
                 </div>
             </div>
 
+            <!-- DEFERRED 56: default value + fill from a link -->
+            <c-final-starting-value
+                node={n}
+                form-type={formType}
+                form-is-public={formIsPublic}
+                in-repeat={inRepeatSection}
+                other-tags={linkTags}
+                onstartingvaluechange={handleStartingValue}
+            ></c-final-starting-value>
+
             <div class="pp-group pp-guidance">
                 <h4 class="pp-grouptitle">Text &amp; guidance</h4>
                 <lightning-input
@@ -1102,6 +1122,15 @@
                     ></c-final-button-group>
                 </div>
             </div>
+            <!-- DEFERRED 56: consent can start ticked, or from a link -->
+            <c-final-starting-value
+                node={n}
+                form-type={formType}
+                form-is-public={formIsPublic}
+                in-repeat={inRepeatSection}
+                other-tags={linkTags}
+                onstartingvaluechange={handleStartingValue}
+            ></c-final-starting-value>
         </template>
 
         <!-- DIVIDER -->

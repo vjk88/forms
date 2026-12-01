@@ -1,0 +1,203 @@
+<template>
+    <template lwc:if={show}>
+        <div class="sv-group">
+            <h4 class="sv-title">Starting value</h4>
+
+            <!-- the author's default (none for a lookup) -->
+            <template lwc:if={hasDefaultControl}>
+                <template lwc:if={isTextDefault}>
+                    <lightning-input
+                        class="sv-default"
+                        label="Default value"
+                        type={textInputType}
+                        value={scalarDefault}
+                        placeholder="Empty"
+                        onchange={handleTextDefault}
+                    ></lightning-input>
+                </template>
+                <template lwc:if={isTextareaDefault}>
+                    <lightning-textarea
+                        class="sv-default"
+                        label="Default value"
+                        value={scalarDefault}
+                        placeholder="Empty"
+                        onchange={handleTextDefault}
+                    ></lightning-textarea>
+                </template>
+                <template lwc:if={isNumberDefault}>
+                    <lightning-input
+                        class="sv-default"
+                        label="Default value"
+                        type="number"
+                        step="any"
+                        value={scalarDefault}
+                        onchange={handleNumberDefault}
+                    ></lightning-input>
+                </template>
+                <template lwc:if={isDateDefault}>
+                    <div class="sv-fld">
+                        <span class="sv-label">Default value</span>
+                        <c-final-button-group
+                            stretch
+                            label="Default value"
+                            options={dateSeg.options}
+                            value={dateSeg.value}
+                            onchange={handleDateMode}
+                        ></c-final-button-group>
+                        <template lwc:if={showDatePicker}>
+                            <lightning-input
+                                class="sv-default"
+                                type="date"
+                                label="Default date"
+                                value={dateValue}
+                                onchange={handleDateDefault}
+                            ></lightning-input>
+                        </template>
+                    </div>
+                </template>
+                <template lwc:if={isChoiceDefault}>
+                    <lightning-combobox
+                        class="sv-default"
+                        label="Default value"
+                        options={choiceOptions}
+                        value={choiceValue}
+                        onchange={handleChoiceDefault}
+                    ></lightning-combobox>
+                </template>
+                <template lwc:if={isMultiDefault}>
+                    <lightning-checkbox-group
+                        class="sv-default"
+                        label="Default value"
+                        options={options}
+                        value={multiValue}
+                        onchange={handleMultiDefault}
+                    ></lightning-checkbox-group>
+                </template>
+                <template lwc:if={isBooleanDefault}>
+                    <div class="sv-fld">
+                        <span class="sv-label">Default value</span>
+                        <c-final-button-group
+                            stretch
+                            label="Default value"
+                            options={booleanSeg.options}
+                            value={booleanSeg.value}
+                            onchange={handleBooleanDefault}
+                        ></c-final-button-group>
+                    </div>
+                </template>
+                <template lwc:if={isYesNoDefault}>
+                    <div class="sv-fld">
+                        <span class="sv-label">Default value</span>
+                        <c-final-button-group
+                            stretch
+                            label="Default value"
+                            options={yesNoSeg.options}
+                            value={yesNoSeg.value}
+                            onchange={handleYesNoDefault}
+                        ></c-final-button-group>
+                    </div>
+                </template>
+                <template lwc:if={staleChoice}>
+                    <p class="sv-error">
+                        This default isn’t one of the options any more. Pick
+                        another, or None.
+                    </p>
+                </template>
+                <p class="sv-hint">{defaultHint}</p>
+            </template>
+
+            <!-- a signed-in person's link fills a Form field by its name -->
+            <template lwc:if={showFieldNameFact}>
+                <div class="sv-fact">
+                    <span class="sv-fact-title"
+                        >Fills from links by its field name</span
+                    >
+                    <span class="sv-mono">{fieldNameParam}</span>
+                    <span class="sv-hint"
+                        >For people who are signed in. Every field on a Form
+                        works this way, with nothing to switch on.</span
+                    >
+                </div>
+            </template>
+
+            <!-- the tag: Survey, Freeform, and a public Form's guests -->
+            <template lwc:if={showSwitch}>
+                <div class="sv-rule">
+                    <span class="sv-rule-text">
+                        <span class="sv-rule-name" aria-hidden="true"
+                            >Prefill from link
+                            <template lwc:if={showLookupBadge}>
+                                <span class="sv-badge">Signed in only</span>
+                            </template>
+                        </span>
+                        <span class="sv-hint">{switchHint}</span>
+                    </span>
+                    <lightning-input
+                        type="toggle"
+                        variant="label-hidden"
+                        label={switchLabel}
+                        checked={switchOn}
+                        message-toggle-active=""
+                        message-toggle-inactive=""
+                        onchange={handleSwitch}
+                    ></lightning-input>
+                </div>
+                <template lwc:if={switchOn}>
+                    <div class="sv-fld">
+                        <span class="sv-label">Link tag</span>
+                        <div class="sv-tagrow">
+                            <span class="sv-prefix" aria-hidden="true">q-</span>
+                            <lightning-input
+                                class="sv-tag"
+                                variant="label-hidden"
+                                label="Link tag, after q-"
+                                value={tagBody}
+                                onchange={handleTagInput}
+                            ></lightning-input>
+                            <lightning-button-icon
+                                icon-name="utility:refresh"
+                                variant="border-filled"
+                                alternative-text="New random tag"
+                                title="New random tag"
+                                onclick={handleNewTag}
+                            ></lightning-button-icon>
+                        </div>
+                        <p class="sv-hint">{tagHelp}</p>
+                    </div>
+                    <div class="sv-example">
+                        <div class="sv-example-lines">
+                            <span class="sv-example-line"
+                                ><span class="sv-example-label"
+                                    >{exampleLead}</span
+                                >
+                                <span class="sv-mono">{exampleLine}</span></span
+                            >
+                            <template for:each={exampleOthers} for:item="o">
+                                <span class="sv-example-line" key={o.key}
+                                    ><span class="sv-example-label"
+                                        >{o.label}</span
+                                    >
+                                    <span class="sv-mono">{o.code}</span></span
+                                >
+                            </template>
+                        </div>
+                        <lightning-button
+                            variant="base"
+                            label={copyLabel}
+                            title="Copy the guest link part"
+                            onclick={handleCopy}
+                        ></lightning-button>
+                    </div>
+                </template>
+            </template>
+
+            <template lwc:if={showReadOnlyWarning}>
+                <p class="sv-notice" role="note">
+                    This question is read only, but anyone can edit a link.
+                    Treat a value that came from a link like one the person
+                    typed.
+                </p>
+            </template>
+        </div>
+    </template>
+</template>

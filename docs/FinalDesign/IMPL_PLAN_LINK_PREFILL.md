@@ -1,6 +1,6 @@
 # IMPL_PLAN: fill from a link, and an author default value (DEFERRED 56)
 
-**Status: AWAITING OWNER REVIEW (revision 6: q- tags). Plan and mock updated. Slice 1 (engine + viewer + server reads, PR 497) and slice 2 (UTM fields, submit writes, projection, publish checks) built and deployed 2026-12-01; slice 3 (Studio) pending.**
+**Status: AWAITING OWNER REVIEW (revision 6: q- tags). Plan and mock updated. Slice 1 (engine + viewer + server reads, PR 497) and slice 2 (UTM fields, submit writes, projection, publish checks) built and deployed 2026-12-01; slice 3 (Studio: Starting value group + Where people came from) built, deployed, UI-reviewed 2026-12-01.**
 Mock: [mocks/link-prefill-mock.html](./mocks/link-prefill-mock.html) (direction approved 2026-11-30).
 DEFERRED row: [DEFERRED.md](./DEFERRED.md) item 56.
 

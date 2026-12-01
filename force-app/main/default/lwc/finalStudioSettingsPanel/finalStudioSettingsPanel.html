@@ -170,5 +170,50 @@
                 </div>
             </template>
         </template>
+
+        <!-- DEFERRED 56: where people came from (utm_* on the link) -->
+        <div class="sp-group">
+            <h3 class="sp-group-title">Where people came from</h3>
+            <template lwc:if={isFormType}>
+                <p class="sp-description">
+                    Saved on the new record when the link carries it. Leave a
+                    box empty to skip it.
+                </p>
+                <template for:each={trackingRows} for:item="row">
+                    <div class="sp-track-row" key={row.key}>
+                        <c-final-field-picker
+                            label={row.label}
+                            object-api={objectApi}
+                            max-depth={trackingDepth}
+                            allowed-types={trackingTypes}
+                            extra-items={trackingNone}
+                            placeholder="Don’t save"
+                            value={row.value}
+                            data-key={row.key}
+                            onfieldchange={handleTrackingPick}
+                        ></c-final-field-picker>
+                        <template lwc:if={row.problem}>
+                            <p class="sp-error">{row.problem}</p>
+                        </template>
+                        <p class="sp-description sp-track-hint">
+                            <span class="sp-tech">{row.param}</span>
+                            {row.example}
+                        </p>
+                    </div>
+                </template>
+            </template>
+            <template lwc:else>
+                <div class="sp-fact">
+                    <p class="sp-label">
+                        Saved on every response automatically
+                    </p>
+                    <p class="sp-description">
+                        Source, Medium and Campaign from the link go on the
+                        response record, ready for reports. There’s nothing to
+                        set up.
+                    </p>
+                </div>
+            </template>
+        </div>
     </template>
 </template>

@@ -264,6 +264,8 @@ segmented: intensities (Subtle / Medium / Strong), glass blur, max content width
 
 **Chosen answers (2026-11-28, DEFERRED 44):** a respondent's chosen or active state paints the readable accent, never raw `--c-accent`: fills with words read the `--c-accent-fill` / `--c-on-accent-fill` pair, lines and dots read `--c-accent-mark` (ARCHITECTURE §3.2). A step still to come is a ring and a reached one a filled dot, the same rule as idle stars. Guard: `finalThemeEngine/__tests__/selectedStateContrast.test.js`.
 
+**Starting value and link tracking (2026-12-01, DEFERRED 56):** the inspector's "Starting value" group (`finalStartingValue`, right after Rules; mock: `mocks/link-prefill-mock.html`) and Settings › Access & invitations › "Where people came from" use no new pattern: a group (5.5), settings rows (5.4) with a toggle (5.8), `finalButtonGroup` for None / Today / A date and the Not ticked / Ticked and Yes / No defaults (5.7), the link tag as a mono technical name with its fixed `q-` in front (5.30), a neutral badge for "Signed in only" (5.22), the plain-summary look for the "fills by field name" fact and the example link (5.25), a warning notice for read-only questions a link can fill (5.19), and `finalFieldPicker` rows for the tracking fields (5.16).
+
 **File uploads (2026-11-25):** `finalFileUpload` is a respondent control using native `lightning-file-upload`, a text attachment list, verified/pending status, Retry, and named Remove actions. It reads only respondent tokens. The embedded `finalUploadSettings` section reuses Studio settings fields/actions and Studio tokens; guest defaults are separate from signed-in restrictions.
 
 ## 6. States

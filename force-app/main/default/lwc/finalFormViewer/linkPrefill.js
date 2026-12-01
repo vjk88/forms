@@ -42,6 +42,8 @@ const TEXT_INPUTS = new Set([
 const NUMBER_INPUTS = new Set(['number', 'currency', 'percent', 'slider']);
 const MULTI_RENDER = new Set(['Checkbox_Group', 'Custom_MultiSelect']);
 const ID_SHAPE = /^[a-zA-Z0-9]{15}(?:[a-zA-Z0-9]{3})?$/;
+/** A plain decimal: optional sign, digits, optional fraction. */
+const PLAIN_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 
 /**
  * The page state as lower-cased keys with ONE leading `c__` removed, so
@@ -240,7 +242,11 @@ export function parseLinkValue(raw, descriptor) {
                 options: descriptor.options
             });
         case 'number':
-            return fitValue(text, { answerType: 'Number' });
+            // plain decimals only: Number() alone would read `0x10` as 16
+            // and `1e3` as 1000 (independent review, finding 7)
+            return PLAIN_NUMBER.test(text.trim())
+                ? fitValue(text.trim(), { answerType: 'Number' })
+                : DOES_NOT_FIT;
         case 'date':
             return calendarDate(text.trim()) || DOES_NOT_FIT;
         case 'lookup':

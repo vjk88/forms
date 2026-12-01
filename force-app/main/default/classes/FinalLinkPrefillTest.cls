@@ -199,6 +199,40 @@ private class FinalLinkPrefillTest {
         );
     }
 
+    /** Runs in every org (no site guest user needed): the refusal itself. */
+    @isTest
+    static void theGuestRefusalAlwaysRuns() {
+        Map<String, Id> ids = contacts();
+        Form_Version__c plan = publish(
+            'form',
+            new List<Object>{ bound('el_email', 'email', 'Contact', 'Email') },
+            null
+        );
+        Form_Version__c lookup = filteredLookup();
+        FinalAutofillController.treatAsGuest = true;
+        FinalLookupController.treatAsGuest = true;
+        Boolean refused = false;
+        try {
+            FinalAutofillController.getLinkPlan(plan.Form__c, plan.Id);
+        } catch (AuraHandledException e) {
+            refused = true;
+        }
+        System.assert(refused, 'a guest never gets the link plan');
+        System.assertEquals(
+            null,
+            FinalLookupController.resolveLinked(
+                lookup.Form__c,
+                lookup.Id,
+                'el_contact',
+                ids.get('a'),
+                JSON.serialize(
+                    new Map<String, Object>{ 'el_mgr' => ids.get('boss') }
+                )
+            ),
+            'a guest never resolves a linked lookup'
+        );
+    }
+
     @isTest
     static void aGuestNeverGetsTheLinkPlan() {
         User guest = guestOrNull();

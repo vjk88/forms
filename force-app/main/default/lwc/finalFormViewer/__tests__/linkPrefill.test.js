@@ -408,6 +408,9 @@ describe('parseLinkValue drops what does not fit', () => {
         ['el_due', '2026-02-30'],
         ['el_due', '2026-13-01'],
         ['el_count', 'abc'],
+        ['el_count', '0x10'], // Number() alone reads this as 16
+        ['el_count', '1e3'], // ...and this as 1000
+        ['el_count', 'Infinity'],
         ['el_ok', 'maybe'],
         ['el_plan', 'Gold'], // a label never picks an option (#361)
         ['el_tiers', 'nope,never'],
@@ -429,5 +432,14 @@ describe('parseLinkValue drops what does not fit', () => {
     });
     it('accepts a real leap day', () => {
         expect(parseLinkValue('2028-02-29', d.el_due)).toBe('2028-02-29');
+    });
+    it.each([
+        ['42', 42],
+        ['-3.5', -3.5],
+        ['+2', 2],
+        ['.5', 0.5],
+        [' 7 ', 7]
+    ])('a plain decimal %p fills %p', (raw, expected) => {
+        expect(parseLinkValue(raw, d.el_count)).toBe(expected);
     });
 });

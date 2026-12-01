@@ -1,0 +1,169 @@
+@import 'c/finalStudioStyles';
+
+/* The inspector's group recipe (DESIGN_SYSTEM 5.5), copied from
+   finalPropertyPanel's .pp-group so the group sits flush with its
+   neighbours: a soft line above, the same row gap. */
+:host {
+    display: block;
+}
+
+.sv-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-4);
+    padding-top: var(--c-studio-space-3);
+    border-top: 1px solid var(--c-studio-border);
+}
+
+.sv-title {
+    margin: 0;
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.sv-fld {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-2);
+}
+
+.sv-label {
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text-weak);
+}
+
+.sv-hint {
+    margin: 0;
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+    color: var(--c-studio-text-weak);
+}
+
+.sv-weak {
+    display: block;
+    color: var(--c-studio-text-weak);
+}
+
+/* toggle row (5.4): name and hint left, the switch at the right edge */
+.sv-rule {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--c-studio-space-4);
+}
+
+.sv-rule-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--c-studio-space-1);
+    min-width: 0;
+}
+
+.sv-rule > lightning-input {
+    flex: none;
+}
+
+.sv-rule-name {
+    font-size: var(--c-studio-fs-body);
+}
+
+/* neutral badge (5.22) */
+.sv-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: var(--c-studio-space-2);
+    padding: 0 var(--c-studio-space-2);
+    min-height: 20px;
+    border-radius: var(--c-studio-radius-sm);
+    background: var(--c-studio-workspace);
+    font-size: var(--c-studio-fs-caption);
+    vertical-align: 1px;
+}
+
+/* the fixed q- sits in front of the box; the icon button after it */
+.sv-tagrow {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+}
+
+.sv-prefix,
+.sv-mono {
+    font-family: var(--c-studio-font-mono);
+    font-size: var(--c-studio-fs-small);
+}
+
+.sv-prefix {
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.sv-tag {
+    flex: 1 1 auto;
+    min-width: 0;
+    --slds-c-input-text-font-family: var(--c-studio-font-mono);
+}
+
+.sv-mono {
+    overflow-wrap: anywhere;
+}
+
+/* a quiet fact box: the plain-summary look (5.25), neutral only */
+.sv-fact,
+.sv-example {
+    display: flex;
+    gap: var(--c-studio-space-2);
+    padding: var(--c-studio-space-4) var(--c-studio-space-5);
+    border: 1px solid var(--c-studio-border-subtle);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-surface-subtle);
+}
+
+.sv-fact {
+    flex-direction: column;
+}
+
+.sv-fact-title {
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.sv-example {
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sv-example-lines {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--c-studio-space-1);
+    min-width: 0;
+}
+
+/* the words in body font, the link part in mono (5.30) */
+.sv-example-label {
+    margin-right: var(--c-studio-space-2);
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text-weak);
+}
+
+/* field error (5.19) */
+.sv-error {
+    margin: 0;
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-error-text);
+}
+
+/* warning notice (5.19) */
+.sv-notice {
+    margin: 0;
+    padding: var(--c-studio-space-3) var(--c-studio-space-4);
+    border: 1px solid var(--c-studio-warning-border);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-warning-surface);
+    color: var(--c-studio-warning-text);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}

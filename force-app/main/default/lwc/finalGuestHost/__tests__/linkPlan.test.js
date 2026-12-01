@@ -87,6 +87,7 @@ describe('c-final-guest-host link plan for a signed-in member', () => {
         const el = createElement('c-final-guest-host', { is: FinalGuestHost });
         el.formId = 'a0Xform';
         document.body.appendChild(el);
+        CurrentPageReference.emit({ state: { Email: 'jane@acme.com' } });
         await flush();
         await flush();
         expect(getLinkPlan).toHaveBeenCalledWith({
@@ -114,11 +115,40 @@ describe('c-final-guest-host link plan for a signed-in member', () => {
         const el = createElement('c-final-guest-host', { is: FinalGuestHost });
         el.formId = 'a0Xform';
         document.body.appendChild(el);
+        CurrentPageReference.emit({ state: { 'c__q-k7q2': 'x' } });
         await flush();
         await flush();
         await flush();
         const viewer = el.shadowRoot.querySelector('c-final-form-viewer');
+        expect(getLinkPlan).toHaveBeenCalled();
         expect(viewer.linkPlanPending).toBe(false);
         expect(viewer.linkPlan).toBeNull();
+    });
+
+    // independent review, finding 3: no Apex call and no held Submit when
+    // the link carries nothing a question could take
+    it.each([
+        ['no parameters', { formId: 'a0Xform' }],
+        [
+            'only the host’s own and utm',
+            {
+                c__formId: 'a0Xform',
+                c__lang: 'fr',
+                rt: 'tok',
+                utm_source: 'chatgpt.com',
+                c__utm_campaign: 'spring'
+            }
+        ]
+    ])('skips the plan with %s', async (label, state) => {
+        getGuestRuntimeSpec.mockResolvedValue({ versionId: 'v1', spec: SPEC });
+        const el = createElement('c-final-guest-host', { is: FinalGuestHost });
+        el.formId = 'a0Xform';
+        document.body.appendChild(el);
+        CurrentPageReference.emit({ state });
+        await flush();
+        await flush();
+        const viewer = el.shadowRoot.querySelector('c-final-form-viewer');
+        expect(getLinkPlan).not.toHaveBeenCalled();
+        expect(viewer.linkPlanPending).toBe(false);
     });
 });

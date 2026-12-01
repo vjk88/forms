@@ -1483,12 +1483,24 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             );
             this._dropCancelledAutofillRequests();
         } else {
+            // A language switch (keepSession) is the same visit: the
+            // person's edits, who owns each answer and which answers are
+            // still untouched starting values all carry over, or a late
+            // plan or Autofill would treat an old default as a typed answer
+            // (independent review, finding 1).
+            const previous = kept ? this._autofillSession : null;
             this._autofillSession = createAutofillSession({
                 specVersionId: this.effectiveVersionId || null,
                 rules: extractAutofillRules(spec),
                 initialAnswers: this.answers,
-                destinations: extractDestinations(spec)
+                destinations: extractDestinations(spec),
+                restoredSession: previous
             });
+            if (previous) {
+                this._autofillSession.staticDefaults = {
+                    ...(previous.staticDefaults || {})
+                };
+            }
         }
         // Starting values (DEFERRED 56): the author's defaults, then what the
         // link carries — a link value beats a default. Both fill only answers
@@ -1496,7 +1508,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // Autofill, a stored record or the person replaces them.
         const defaults = seedStaticDefaults(spec, this.answers);
         const link = this._linkFill(spec);
-        this._seededLinkLookups = link.lookups;
+        // Like every other link value, a lookup only fills a question that
+        // has no answer yet: a lookup the person CLEARED holds null, so a
+        // language switch must not check (and re-fill) it again.
+        this._seededLinkLookups = Object.fromEntries(
+            Object.entries(link.lookups).filter(
+                ([elId]) => this.answers[elId] === undefined
+            )
+        );
         const starting = {};
         const sources = {};
         for (const [elId, v] of Object.entries(defaults)) {
@@ -2638,6 +2657,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             if (generation !== this._editGeneration || !this.isConnected)
                 return;
             this._beginEditRead();
+            // The failed load dropped any held reply for the signed-in
+            // person, so ask again; the reply is held until this read lands
+            // and then fills only what the record leaves empty (rule 9).
+            this._userRulesKey = null;
+            this._loadUserValues(this._applySeq, this._editSpec);
         } catch {
             if (generation === this._editGeneration && this.isConnected)
                 this._editState = 'error';

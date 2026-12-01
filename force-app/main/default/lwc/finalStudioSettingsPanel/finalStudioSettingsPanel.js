@@ -3,6 +3,9 @@ import { usesAnswerStore, usesContextRecord } from 'c/finalFormTypes';
 
 const DEFAULT_CLOSED_MESSAGE = 'This form is no longer accepting responses.';
 
+/** The "Don't save" entry in a tracking picker: never a real field path. */
+const TRACKING_NONE = '__dont_save__';
+
 export default class FinalStudioSettingsPanel extends LightningElement {
     @api section = 'availability';
     @api uploads;
@@ -55,6 +58,88 @@ export default class FinalStudioSettingsPanel extends LightningElement {
     @api linkError;
     @api linkNotice;
     @api specSaveText;
+
+    // ---- DEFERRED 56: where people came from ----
+
+    /** `settings.linkTracking`: { source, medium, campaign } field names. */
+    @api linkTracking;
+    /** Fields questions already bind (lower-cased): a tracking value must
+     *  never compete with an answer. */
+    @api boundFields = [];
+
+    /** Only plain text fields can hold a utm value. */
+    trackingTypes = ['string'];
+    /** The form's own object only: a utm value lands on the new record. */
+    trackingDepth = 0;
+
+    get isFormType() {
+        return !this.formType || this.formType === 'form';
+    }
+
+    get trackingRows() {
+        const tracking = this.linkTracking || {};
+        const bound = new Set(
+            (this.boundFields || []).map((f) => String(f).toLowerCase())
+        );
+        const rows = [
+            [
+                'source',
+                'Source',
+                'utm_source',
+                'For example, chatgpt.com or newsletter'
+            ],
+            [
+                'medium',
+                'Medium',
+                'utm_medium',
+                'For example, email or referral'
+            ],
+            ['campaign', 'Campaign', 'utm_campaign', 'For example, spring-sale']
+        ];
+        const seen = new Map();
+        return rows.map(([key, label, param, example]) => {
+            const value = tracking[key] || '';
+            const lower = value.toLowerCase();
+            let problem = null;
+            if (value && bound.has(lower)) {
+                problem =
+                    'A question already fills this field. Pick another one.';
+            } else if (value && seen.has(lower)) {
+                problem = `Already picked for ${seen.get(lower)}. Pick another field.`;
+            }
+            if (value && !seen.has(lower)) {
+                seen.set(lower, label);
+            }
+            return {
+                key,
+                label,
+                param,
+                example: `· ${example}`,
+                value,
+                problem
+            };
+        });
+    }
+
+    /** "Don't save" sits in the picker's own list, first. */
+    trackingNone = [
+        { value: TRACKING_NONE, label: 'Don’t save', type: 'string' }
+    ];
+
+    handleTrackingPick(event) {
+        event.stopPropagation();
+        const value = (event.detail && event.detail.value) || null;
+        this._emitTracking(
+            event.currentTarget.dataset.key,
+            value === TRACKING_NONE ? null : value
+        );
+    }
+
+    _emitTracking(key, field) {
+        this.dispatchEvent(
+            new CustomEvent('linktrackingchange', { detail: { key, field } })
+        );
+    }
 
     _availability = {};
     dateError = '';
