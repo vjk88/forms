@@ -508,8 +508,16 @@ public with sharing class FinalAutofillController {
         };
     }
 
+    /**
+     * Tests only: run the guest refusal without a site guest user, so it is
+     * proven in every org (a scratch or packaging org has no site). Never set
+     * outside a test.
+     */
+    @TestVisible
+    private static Boolean treatAsGuest = false;
+
     private static void gateNotGuest() {
-        if (UserInfo.getUserType() == 'Guest') {
+        if (UserInfo.getUserType() == 'Guest' || treatAsGuest) {
             throw new AuraHandledException('Unauthorized');
         }
     }

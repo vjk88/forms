@@ -192,6 +192,35 @@ describe('record page: the stored record wins on open', () => {
         );
     });
 
+    it('Retry after a failed record load asks for the signed-in person again', async () => {
+        // independent review, finding 8
+        getUserValues.mockResolvedValue({ af_me: { el_title: 'Autofilled' } });
+        const el = mount(editSpec('preserveEdits'));
+        await flush();
+        await flush(); // the reply is held: the record hasn't loaded
+        expect(getUserValues).toHaveBeenCalledTimes(1);
+        const src = editSource(el);
+        src.dispatchEvent(
+            new CustomEvent('recorderror', {
+                detail: {
+                    ruleId: '__edit__',
+                    recordId: src.recordId,
+                    generation: src.generation,
+                    sessionId: src.sessionId,
+                    error: {}
+                }
+            })
+        );
+        await flush();
+        el.shadowRoot.querySelector('lightning-button').click(); // Retry
+        await flush();
+        await flush();
+        expect(getUserValues).toHaveBeenCalledTimes(2);
+        loadRecord(el, { Title: null });
+        await flush();
+        expect(el.answers.el_title).toBe('Autofilled');
+    });
+
     it('a record page ignores link values', async () => {
         getUserValues.mockResolvedValue({});
         const el = mount(editSpec('preserveEdits'));

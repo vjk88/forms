@@ -70,6 +70,8 @@ export default class FinalGuestHost extends LightningElement {
     linkPlan;
     linkPlanPending = false;
     _urlFormId;
+    /** The page state as the wire gave it (link parameters included). */
+    _pageState = {};
     _token;
     _langParam;
     _loadedKey;
@@ -94,6 +96,7 @@ export default class FinalGuestHost extends LightningElement {
 
     @wire(CurrentPageReference)
     wiredPageRef(ref) {
+        this._pageState = (ref && ref.state) || {};
         if (ref && ref.state) {
             this._urlFormId = ref.state.formId || ref.state.c__formId;
             // SO-4 record link token (opaque, encrypted; server resolves it).
@@ -205,6 +208,34 @@ export default class FinalGuestHost extends LightningElement {
     }
 
     /**
+     * DEFERRED 56: does the link carry anything a question could take? The
+     * host's own parameters (form, personal-link token, language) and the
+     * utm_* tracking values never fill a question, so a link with only those
+     * skips the members-only plan: no Apex call, and Submit isn't held for
+     * it (independent review, finding 3).
+     */
+    _linkCarriesValues() {
+        const own = new Set(['formid', 'rt', 'lang']);
+        const keys = new Set(Object.keys(this._pageState || {}));
+        try {
+            const search = window.location && window.location.search;
+            if (search) {
+                new URLSearchParams(search).forEach((v, k) => keys.add(k));
+            }
+        } catch {
+            // no readable location: the page state alone decides
+        }
+        for (const raw of keys) {
+            let key = String(raw).toLowerCase();
+            if (key.startsWith('c__')) key = key.slice(3);
+            if (key && !own.has(key) && !key.startsWith('utm_')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * DEFERRED 56: the members-only link plan (field names, lookup tags).
      * `isGuest` only ROUTES; getLinkPlan refuses an anonymous caller on the
      * server regardless. A failure just means the link fills by tag only.
@@ -291,7 +322,7 @@ export default class FinalGuestHost extends LightningElement {
             // and fill lookups, which the projected spec withholds. Started
             // without awaiting: the viewer is already up and waits for it
             // (Submit off, at most 10s) via `link-plan-pending`.
-            if (!isGuest) {
+            if (!isGuest && this._linkCarriesValues()) {
                 this._fetchLinkPlan(formId, currentGen);
             }
 

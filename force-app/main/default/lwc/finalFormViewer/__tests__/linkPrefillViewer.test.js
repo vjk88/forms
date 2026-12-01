@@ -225,6 +225,66 @@ describe('c-final-form-viewer fill from a link', () => {
         expect(el.answers.el_account).toBeUndefined();
     });
 
+    it('a language switch never re-fills a lookup the person cleared, and keeps the default marker', async () => {
+        // independent review, finding 1
+        resolveLinked.mockResolvedValue({
+            id: '001000000000001AAA',
+            title: 'Acme'
+        });
+        const rules = [
+            {
+                id: 'af_link',
+                enabled: true,
+                policy: 'preserveEdits',
+                source: { type: 'link', objectApiName: 'Contact' },
+                mappings: [{ from: 'MailingCity', to: 'el_city' }]
+            }
+        ];
+        const s = freeform(rules);
+        s.layout = { type: 'stepper', options: {} };
+        s.languages = { default: 'en_US', available: ['en_US', 'fr'] };
+        s.translations = { fr: { 'el:el_city.label': 'Ville' } };
+        const el = await open(s, { 'c__q-a8tv': '001000000000001AAA' });
+        await flush();
+        expect(el.answers.el_account).toBe('001000000000001AAA');
+        // the person clears the lookup
+        el.shadowRoot.querySelector('x-test').dispatchEvent(
+            new CustomEvent('valuechange', {
+                detail: { elementId: 'el_account', value: null }
+            })
+        );
+        await flush();
+        expect(resolveLinked).toHaveBeenCalledTimes(1);
+        // ...then switches language (the menu lives inside the layout)
+        const find = (root) => {
+            const hit = root.querySelector('c-final-language-menu');
+            if (hit) return hit;
+            for (const n of root.querySelectorAll('*')) {
+                if (n.shadowRoot) {
+                    const deep = find(n.shadowRoot);
+                    if (deep) return deep;
+                }
+            }
+            return null;
+        };
+        const select = find(el.shadowRoot).shadowRoot.querySelector('select');
+        select.value = 'fr';
+        select.dispatchEvent(new Event('change'));
+        await flush();
+        await flush();
+        expect(resolveLinked).toHaveBeenCalledTimes(1); // not checked again
+        expect(el.answers.el_account).toBeNull(); // stays cleared
+        // the untouched default is still a starting value: Autofill
+        // replaces it after the switch (rule 8)
+        expect(el.answers.el_city).toBe('Default city');
+        el.recordContext = {
+            status: 'applied',
+            autofill: [{ ruleId: 'af_link', values: { el_city: 'Lyon' } }]
+        };
+        await flush();
+        expect(el.answers.el_city).toBe('Lyon');
+    });
+
     it('decodes the address bar the standard way: + is a space, %2B a plus', async () => {
         // the public site hands `+` through undecoded in the page state
         window.history.replaceState(

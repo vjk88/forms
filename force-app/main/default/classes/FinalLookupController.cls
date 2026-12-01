@@ -17,6 +17,14 @@
 public with sharing class FinalLookupController {
     private static final String UNAVAILABLE = 'This form is not available.';
 
+    /**
+     * Tests only: run resolveLinked's guest refusal without a site guest
+     * user, so it is proven in every org (a scratch or packaging org has no
+     * site). Never set outside a test.
+     */
+    @TestVisible
+    private static Boolean treatAsGuest = false;
+
     @AuraEnabled
     public static List<FinalLookupService.Row> search(
         Id formId,
@@ -57,7 +65,7 @@ public with sharing class FinalLookupController {
         String recordId,
         String answersJson
     ) {
-        if (UserInfo.getUserType() == 'Guest') {
+        if (UserInfo.getUserType() == 'Guest' || treatAsGuest) {
             return null;
         }
         Id rid;
