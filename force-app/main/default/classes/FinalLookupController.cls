@@ -42,6 +42,46 @@ public with sharing class FinalLookupController {
     }
 
     /**
+     * DEFERRED 56: a lookup filled from a link (`?_a8tv=001…`, or a Form's
+     * `?c__AccountId=001…`). Signed-in people only: a guest gets null, so a
+     * public link can never reveal a record's name. The record must be of the
+     * lookup's object, readable by this person (USER_MODE), and pass the
+     * published filter judged on the answers the same link filled. Returns
+     * the row a search would show, or null when it doesn't qualify.
+     */
+    @AuraEnabled
+    public static FinalLookupService.Row resolveLinked(
+        Id formId,
+        Id versionId,
+        String elementId,
+        String recordId,
+        String answersJson
+    ) {
+        if (UserInfo.getUserType() == 'Guest') {
+            return null;
+        }
+        Id rid;
+        try {
+            rid = Id.valueOf(recordId);
+        } catch (Exception e) {
+            return null;
+        }
+        Map<String, Object> cfg = configFor(
+            publishedSpec(formId, versionId),
+            elementId,
+            rid
+        );
+        if (cfg == null) {
+            return null;
+        }
+        try {
+            return FinalLookupService.row(cfg, rid, answersOf(answersJson));
+        } catch (FinalLookupService.LookupException e) {
+            return null;
+        }
+    }
+
+    /**
      * The Studio preview: search with the draft's own lookup config. Fields
      * are still checked against describe and every value is bound
      * (FinalLookupService), and the query runs as the signed-in user.
@@ -302,7 +342,23 @@ public with sharing class FinalLookupController {
         Id versionId,
         String elementId
     ) {
-        if (formId == null || versionId == null || String.isBlank(elementId)) {
+        if (String.isBlank(elementId)) {
+            throw new AuraHandledException(UNAVAILABLE);
+        }
+        Map<String, Object> cfg = configFor(
+            publishedSpec(formId, versionId),
+            elementId,
+            null
+        );
+        if (cfg == null) {
+            throw new AuraHandledException(UNAVAILABLE);
+        }
+        return cfg;
+    }
+
+    /** The active published version's spec, or UNAVAILABLE. */
+    private static Map<String, Object> publishedSpec(Id formId, Id versionId) {
+        if (formId == null || versionId == null) {
             throw new AuraHandledException(UNAVAILABLE);
         }
         List<Form_Version__c> versions = [
@@ -321,17 +377,92 @@ public with sharing class FinalLookupController {
         ) {
             throw new AuraHandledException(UNAVAILABLE);
         }
-        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+        return (Map<String, Object>) JSON.deserializeUntyped(
             FinalSpecStore.read(versions[0])
         );
-        Map<String, Object> cfg = findLookupConfig(spec, elementId);
-        if (cfg == null) {
-            throw new AuraHandledException(UNAVAILABLE);
-        }
-        return cfg;
     }
 
-    private static Map<String, Object> findLookupConfig(
+    /**
+     * The lookup config for one published element (DEFERRED 56, plan §5.6).
+     *
+     * `lookupConfig` when it names an object. Otherwise a minimal config built
+     * from the element itself: the bound field's reference target (a plain
+     * bound Form lookup has no `lookupConfig` at all), or an unbound lookup's
+     * `config.referenceTo`. That minimal config searches the object's name
+     * field with no extra filter. Before this, a plain bound lookup on the
+     * site — drawn as our own search box because the guest spec strips the
+     * binding — threw "This form is not available." on every search.
+     *
+     * A polymorphic field has several targets: `recordId` picks the one it
+     * belongs to; without one there is no single object, so null.
+     * Salesforce's own lookup filters on the field stay enforced at save.
+     */
+    @TestVisible
+    private static Map<String, Object> configFor(
+        Map<String, Object> spec,
+        String elementId,
+        Id recordId
+    ) {
+        Map<String, Object> el = findElement(spec, elementId);
+        if (el == null) {
+            return null;
+        }
+        Map<String, Object> cfg = asMap(el.get('lookupConfig'));
+        if (
+            cfg != null && String.isNotBlank((String) cfg.get('targetObject'))
+        ) {
+            return cfg;
+        }
+        Map<String, Object> elCfg = asMap(el.get('config'));
+        String input = elCfg == null ? null : (String) elCfg.get('inputType');
+        if (cfg == null && input != 'reference' && input != 'lookup') {
+            return null; // not a lookup
+        }
+        String target = boundTarget(asMap(el.get('binding')), recordId);
+        if (target == null && elCfg != null) {
+            Object ref = elCfg.get('referenceTo');
+            target = ref instanceof String ? (String) ref : null;
+        }
+        if (String.isBlank(target)) {
+            return null;
+        }
+        Map<String, Object> out = cfg == null
+            ? new Map<String, Object>()
+            : cfg.clone();
+        out.put('targetObject', target);
+        return out;
+    }
+
+    /** The object a bound reference field points at (one, or the record's). */
+    private static String boundTarget(
+        Map<String, Object> binding,
+        Id recordId
+    ) {
+        if (binding == null) {
+            return null;
+        }
+        String objectName = (String) binding.get('object');
+        String fieldName = (String) binding.get('field');
+        Schema.SObjectType tp = String.isBlank(objectName)
+            ? null
+            : Schema.getGlobalDescribe().get(objectName);
+        Schema.SObjectField f = tp == null || String.isBlank(fieldName)
+            ? null
+            : tp.getDescribe().fields.getMap().get(fieldName);
+        if (f == null) {
+            return null;
+        }
+        List<Schema.SObjectType> targets = f.getDescribe().getReferenceTo();
+        if (targets.size() == 1) {
+            return targets[0].getDescribe().getName();
+        }
+        if (recordId != null && targets.contains(recordId.getSobjectType())) {
+            return recordId.getSobjectType().getDescribe().getName();
+        }
+        return null;
+    }
+
+    private static Map<String, Object> findElement(
         Map<String, Object> spec,
         String elementId
     ) {
@@ -350,7 +481,7 @@ public with sharing class FinalLookupController {
                     if (el == null || elementId != (String) el.get('id')) {
                         continue;
                     }
-                    return asMap(el.get('lookupConfig'));
+                    return el;
                 }
             }
         }

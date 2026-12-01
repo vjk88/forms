@@ -83,8 +83,28 @@ function dateOf(value) {
             ? null
             : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     }
-    const m = /^(\d{4}-\d{2}-\d{2})$/.exec(text.trim());
-    return m ? m[1] : null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
+    if (!m) {
+        return null;
+    }
+    // A real calendar day only: the shape alone let 2026-02-30 through,
+    // and a link carrying it would have beaten a valid default (DEFERRED 56).
+    const [, y, mo, d] = m.map(Number);
+    const day = new Date(Date.UTC(y, mo - 1, d));
+    return day.getUTCFullYear() === y &&
+        day.getUTCMonth() === mo - 1 &&
+        day.getUTCDate() === d
+        ? m[0]
+        : null;
+}
+
+/** 'YYYY-MM-DD' for a real calendar day, or null (shape AND calendar). */
+export function calendarDate(value) {
+    if (value === null || value === undefined) {
+        return null;
+    }
+    const text = String(value);
+    return text.includes('T') ? null : dateOf(text);
 }
 
 /**

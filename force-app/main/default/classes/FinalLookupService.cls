@@ -194,6 +194,59 @@ public inherited sharing class FinalLookupService {
         return ok;
     }
 
+    // ---------------------------------------------------------------- row
+
+    /**
+     * One record as the row a search would show, or null when it doesn't
+     * qualify for this user right now (wrong object, unreadable, filtered
+     * out). DEFERRED 56: a lookup filled from a link is checked through the
+     * same `verify` a pick is, judged on the answers the link filled.
+     */
+    public static Row row(
+        Map<String, Object> cfg,
+        Id recordId,
+        Map<String, Object> answers
+    ) {
+        if (cfg == null || recordId == null) {
+            return null;
+        }
+        if (!verify(cfg, new Set<Id>{ recordId }, answers).contains(recordId)) {
+            return null;
+        }
+        String objectName = requireObject(cfg);
+        List<String> displayFields = displayFieldsOf(cfg, objectName);
+        List<String> selectFields = new List<String>{ 'Id' };
+        for (String f : displayFields) {
+            if (!selectFields.contains(f)) {
+                selectFields.add(f);
+            }
+        }
+        List<SObject> found;
+        try {
+            found = Database.queryWithBinds(
+                'SELECT ' +
+                    String.join(selectFields, ', ') +
+                    ' FROM ' +
+                    objectName +
+                    ' WHERE Id = :rid LIMIT 1',
+                new Map<String, Object>{ 'rid' => recordId },
+                AccessLevel.USER_MODE
+            );
+        } catch (Exception e) {
+            return null; // refuse rather than leak a reason
+        }
+        if (found.isEmpty()) {
+            return null;
+        }
+        Row r = new Row();
+        r.id = (String) found[0].get('Id');
+        r.title = stringify(readPath(found[0], displayFields[0]));
+        if (displayFields.size() > 1) {
+            r.subtitle = stringify(readPath(found[0], displayFields[1]));
+        }
+        return r;
+    }
+
     // -------------------------------------------------------------- compile
 
     /**

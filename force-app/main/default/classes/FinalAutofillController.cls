@@ -430,6 +430,84 @@ public with sharing class FinalAutofillController {
         return out;
     }
 
+    /**
+     * DEFERRED 56: the members-only link plan (IMPL_PLAN_LINK_PREFILL §5.2, §8).
+     *
+     * A signed-in member on the public site gets the guest projection, which
+     * strips field API names and the tags on lookup questions. Whether a link
+     * may fill by field name or fill a lookup depends only on being signed in
+     * (owner 2026-11-30), so this hands those two things back, read from the
+     * PUBLISHED version — the same pattern as getLookupPlan. Guests are
+     * refused whatever the browser claims.
+     *
+     * Shape: { versionId, fields: { lowerFieldApiName: elementId },
+     *          lookupTags: { lowerTag: elementId } }.
+     * Repeating sections are left out: a link can't say which entry it means.
+     */
+    @AuraEnabled
+    public static Map<String, Object> getLinkPlan(Id formId, Id versionId) {
+        gateNotGuest();
+        if (formId == null || versionId == null) {
+            throw new AuraHandledException(
+                'Form Id and Version Id are required.'
+            );
+        }
+        Form_Version__c version = loadActivePublishedVersion(formId, versionId);
+        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+            FinalSpecStore.read(version)
+        );
+        // A spec from before the type was written into it is a Form.
+        Boolean isForm =
+            FinalFormTypes.fromSpecOrDefault(spec, FinalFormTypes.FORM) ==
+            FinalFormTypes.FORM;
+        Map<String, String> fields = new Map<String, String>();
+        Map<String, String> lookupTags = new Map<String, String>();
+        for (Object pageObj : asList(spec.get('pages'))) {
+            Map<String, Object> page = asMap(pageObj);
+            if (page == null)
+                continue;
+            for (Object secObj : asList(page.get('sections'))) {
+                Map<String, Object> sec = asMap(secObj);
+                if (sec == null || sec.get('repeat') != null)
+                    continue;
+                for (Object elObj : asList(sec.get('elements'))) {
+                    Map<String, Object> el = asMap(elObj);
+                    String elId = el == null ? null : (String) el.get('id');
+                    if (String.isBlank(elId))
+                        continue;
+                    Map<String, Object> binding = asMap(el.get('binding'));
+                    String field = binding == null
+                        ? null
+                        : (String) binding.get('field');
+                    if (isForm && String.isNotBlank(field)) {
+                        fields.put(field.toLowerCase(), elId);
+                    }
+                    Map<String, Object> cfg = asMap(el.get('config'));
+                    String input = cfg == null
+                        ? null
+                        : (String) cfg.get('inputType');
+                    Map<String, Object> lp = asMap(el.get('linkPrefill'));
+                    Object tag = lp == null ? null : lp.get('tag');
+                    if (
+                        (input == 'reference' ||
+                        input == 'lookup') &&
+                        lp != null &&
+                        lp.get('enabled') == true &&
+                        tag instanceof String &&
+                        ((String) tag).startsWithIgnoreCase('q-')
+                    ) {
+                        lookupTags.put(((String) tag).toLowerCase(), elId);
+                    }
+                }
+            }
+        }
+        return new Map<String, Object>{
+            'versionId' => versionId,
+            'fields' => fields,
+            'lookupTags' => lookupTags
+        };
+    }
+
     private static void gateNotGuest() {
         if (UserInfo.getUserType() == 'Guest') {
             throw new AuraHandledException('Unauthorized');

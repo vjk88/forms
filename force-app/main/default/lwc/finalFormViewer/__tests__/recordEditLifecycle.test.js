@@ -482,9 +482,10 @@ describe('record lifecycle boundaries', () => {
             expect(src.recordId).toBe('001000000000001AAA');
             emit(src, 'recordsuccess', { values: { Phone: 'Autofilled' } });
             await flush();
-            expect(el.answers.el_title).toBe(
-                policy === 'preserveEdits' ? 'Record value' : 'Autofilled'
-            );
+            // DEFERRED 56, rule 9 (owner 2026-11-30): the stored record wins
+            // on open under BOTH policies. This used to expect alwaysReplace
+            // to overwrite the stored value the moment the page opened.
+            expect(el.answers.el_title).toBe('Record value');
             loadRecord(el, {
                 AccountId: '001000000000009AAA',
                 Title: 'Refresh'

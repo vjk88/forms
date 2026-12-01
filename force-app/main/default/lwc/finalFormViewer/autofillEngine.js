@@ -94,13 +94,106 @@ export function createAutofillSession({
         owner: { ...(restoredSession?.owner || {}) },
         // requests[ruleId] = { generation, sourceKey, startedRevisions, status }
         requests: {},
-        // staticDefaults[elementId] tracks explicit initial defaults
+        // staticDefaults[elementId] = the STARTING value placed when the form
+        // opened (an author default or a link value) that nobody has replaced
+        // since. Cleared when Autofill takes the answer, a record supplies
+        // it, or the person edits it (DEFERRED 56).
         staticDefaults: {
             ...(initialDefaults || restoredSession?.staticDefaults || {})
-        }
+        },
+        // startingSource[elementId] = 'default' | 'link': who placed it
+        startingSource: { ...(restoredSession?.startingSource || {}) }
     };
 
     return session;
+}
+
+/** True for an answer nothing has filled yet. `false` and `0` are answers. */
+export function isEmptyAnswer(v) {
+    return (
+        v === undefined ||
+        v === null ||
+        v === '' ||
+        (Array.isArray(v) && v.length === 0)
+    );
+}
+
+/** Answer equality that treats two equal selections as the same answer. */
+export function sameAnswer(a, b) {
+    if (Array.isArray(a) && Array.isArray(b)) {
+        return a.length === b.length && a.every((v, i) => v === b[i]);
+    }
+    return a === b;
+}
+
+/**
+ * The answer is still the starting value placed when the form opened (an
+ * author default or a link value): nobody has edited it, no Autofill rule
+ * owns it, and it still holds that exact value. Autofill may replace it
+ * under either policy (rule 8: Autofill beats a default).
+ */
+export function isUntouchedStartingValue(session, elementId, currentAnswers) {
+    if (
+        !session ||
+        !Object.prototype.hasOwnProperty.call(
+            session.staticDefaults || {},
+            elementId
+        )
+    ) {
+        return false;
+    }
+    if (session.touched?.[elementId] || session.owner?.[elementId]) {
+        return false;
+    }
+    return sameAnswer(
+        (currentAnswers || {})[elementId],
+        session.staticDefaults[elementId]
+    );
+}
+
+/** Forgets that an answer was a starting value (it was replaced). */
+export function clearStartingMarker(session, elementId) {
+    if (!session) {
+        return;
+    }
+    if (session.staticDefaults) delete session.staticDefaults[elementId];
+    if (session.startingSource) delete session.startingSource[elementId];
+}
+
+/** Today in the viewer's own time zone, as 'YYYY-MM-DD'. */
+function localToday() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/**
+ * An element's authored default, resolved, or undefined when it has none.
+ * A top-level `defaultValue` key is final even when it is null (a cleared
+ * default must never revive the legacy `config.defaultValue`). `{ today:
+ * true }` becomes today's local date; any other object (the legacy
+ * `{ fromSource }` shape) is not a value and is ignored.
+ */
+export function resolveDefault(el) {
+    if (!el) {
+        return undefined;
+    }
+    const def = Object.prototype.hasOwnProperty.call(el, 'defaultValue')
+        ? el.defaultValue
+        : el.config?.defaultValue;
+    if (def === undefined || def === null) {
+        return undefined;
+    }
+    if (Array.isArray(def)) {
+        return def.length ? [...def] : undefined;
+    }
+    if (typeof def === 'object') {
+        return def.today === true ? localToday() : undefined;
+    }
+    if (typeof def === 'string' && def.trim() === '') {
+        return undefined;
+    }
+    return def;
 }
 
 /**
@@ -129,12 +222,10 @@ export function seedStaticDefaults(spec, currentAnswers = {}) {
                         el.id
                     ) && currentAnswers[el.id] !== undefined;
                 if (!hasExisting) {
-                    const def = el.defaultValue ?? el.config?.defaultValue;
-                    // Treat explicit false, zero, or non-empty string as an authored default
-                    if (def !== undefined && def !== null) {
-                        if (typeof def === 'string' && def.trim() === '') {
-                            continue;
-                        }
+                    // Explicit false, zero, a non-empty string or a selection
+                    // is an authored default (resolveDefault).
+                    const def = resolveDefault(el);
+                    if (def !== undefined) {
                         defaults[el.id] = def;
                     }
                 }
@@ -156,6 +247,8 @@ export function onManualEdit(session, elementId) {
         (session.editRevision[elementId] || 0) + 1;
     session.touched[elementId] = true;
     delete session.owner[elementId];
+    // an edited (or cleared) answer is the person's, never a starting value
+    clearStartingMarker(session, elementId);
 }
 
 /**
@@ -165,7 +258,12 @@ export function onManualEdit(session, elementId) {
  * Invalidates previous generation for the rule, clears untouched values owned
  * by the previous source for this rule, and records the new request identity.
  */
-export function onSourceChanged(session, ruleId, sourceKey) {
+export function onSourceChanged(session, ruleId, sourceKey, options = {}) {
+    // `opening`: this request was started by a record page OPENING (record
+    // hydration, the signed-in person, a personal link), not by the person.
+    // Its result may only fill empty answers or untouched starting values,
+    // under either policy (rule 9: the stored record wins on open).
+    const opening = Boolean(options && options.opening);
     if (!session || !ruleId) {
         return { clearedPatch: {}, requestIdentity: null };
     }
@@ -235,7 +333,8 @@ export function onSourceChanged(session, ruleId, sourceKey) {
         generation: newGeneration,
         sourceKey,
         startedRevisions,
-        status: 'pending'
+        status: 'pending',
+        opening
     };
 
     const requestIdentity = {
@@ -292,15 +391,17 @@ export function isRequestCurrent(session, identity) {
  * @param {Object} identity - Request identity passed with the fetch
  * @param {Object} fieldValues - Map of field API name -> value (omitted fields are absent)
  * @param {Object} currentAnswers - Current form answers keyed by elementId
- * @param {Boolean} isInitialLinkLoad - True if this is the first link prefill run
  * @returns {Object} { applied: boolean, patch: Object, newOwners: Object, reason: string }
+ *
+ * A fifth argument (the old `isInitialLinkLoad`) is ignored: starting values
+ * no longer outrank a personal link (DEFERRED 56, rule 8). Whether a result
+ * came from a record page opening is read from the request (`opening`).
  */
 export function onResult(
     session,
     identity,
     fieldValues = {},
-    currentAnswers = {},
-    isInitialLinkLoad = false
+    currentAnswers = {}
 ) {
     if (!isRequestCurrent(session, identity)) {
         return {
@@ -322,6 +423,7 @@ export function onResult(
     }
 
     const req = session.requests[identity.ruleId];
+    const opening = Boolean(req && req.opening);
     const patch = {};
     const newOwners = {};
     const policy = rule.policy || POLICY_PRESERVE_EDITS;
@@ -352,12 +454,23 @@ export function onResult(
             continue;
         }
 
-        // Check static default precedence on initial link load
+        // Rule 8 (DEFERRED 56): Autofill beats a starting value. The old
+        // "static defaults win initial link Autofill" skip is gone; an
+        // untouched default or link value is replaceable under both policies.
+        const startingUntouched = isUntouchedStartingValue(
+            session,
+            destId,
+            currentAnswers
+        );
+
+        // Rule 9: a result started by a record page OPENING fills only an
+        // empty answer or an untouched starting value — never a stored
+        // value, whatever the rule's policy.
         if (
-            isInitialLinkLoad &&
-            Object.prototype.hasOwnProperty.call(session.staticDefaults, destId)
+            opening &&
+            !isEmptyAnswer(currentAnswers[destId]) &&
+            !startingUntouched
         ) {
-            // Static defaults win initial link Autofill, including alwaysReplace
             continue;
         }
 
@@ -388,23 +501,33 @@ export function onResult(
             if (session.touched[destId]) {
                 continue;
             }
-            // If destination already has an answer that wasn't owned by this rule -> preserve it
+            // An answer this rule didn't put there is preserved — unless it
+            // is still the untouched starting value (rule 8).
+            // (An empty string or empty selection is not an answer to keep.)
             if (
-                hasAnswer &&
-                (!currentOwner || currentOwner.ruleId !== rule.id)
+                !isEmptyAnswer(currentAnswers[destId]) &&
+                (!currentOwner || currentOwner.ruleId !== rule.id) &&
+                !startingUntouched
             ) {
                 continue;
             }
         }
 
-        // If field value is null -> clear untouched owned value
+        // If field value is null -> clear untouched owned value. A starting
+        // value is never cleared by an empty source field: there is nothing
+        // to fill it with, so it stays.
         if (rawValue === null) {
+            if (startingUntouched) {
+                continue;
+            }
             if (currentOwner?.ruleId === rule.id || hasAnswer) {
                 patch[destId] = null;
             }
             delete session.owner[destId];
         } else {
-            // Apply mapped value
+            // Apply mapped value; ownership passes to the rule, so the answer
+            // is no longer a starting value (a late link plan must keep it).
+            clearStartingMarker(session, destId);
             patch[destId] = rawValue;
             newOwners[destId] = {
                 ruleId: rule.id,
@@ -512,6 +635,13 @@ export function reconcileAutofillSession(session, nextSpec) {
             delete session.owner[elId];
             delete session.editRevision[elId];
             delete session.touched[elId];
+        }
+    }
+    // ...and from the starting-value markers, which otherwise survive a
+    // same-session reapply unchanged (DEFERRED 56, §5.4)
+    for (const elId of Object.keys(session.staticDefaults || {})) {
+        if (!validElementIds.has(elId)) {
+            clearStartingMarker(session, elId);
         }
     }
 
