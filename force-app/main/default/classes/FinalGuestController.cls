@@ -655,10 +655,10 @@ public without sharing class FinalGuestController {
             if (c == null) {
                 return empty;
             }
-            return FinalGuestContextService.compute(
+            // guests see aliased record sources, never field names
+            return aliasRuleFacts(
                 spec,
-                targetObject,
-                c.recordId
+                FinalGuestContextService.compute(spec, targetObject, c.recordId)
             );
         } catch (Exception e) {
             return empty; // never leak why; never block the render
@@ -689,8 +689,12 @@ public without sharing class FinalGuestController {
                 };
             }
 
-            // Links are shared with signed-in users: FinalLinkService.
-            return FinalLinkService.contextFor(f.Id, version, token);
+            // Links are shared with signed-in users: FinalLinkService. The
+            // fact keys follow the projected spec's aliased record sources.
+            return aliasRuleFacts(
+                parseSpec(FinalSpecStore.read(version)),
+                FinalLinkService.contextFor(f.Id, version, token)
+            );
         } catch (Exception e) {
             return new Map<String, Object>{
                 'versionId' => versionId,
@@ -798,6 +802,18 @@ public without sharing class FinalGuestController {
         // Which objects and fields a form writes, and how it searches for
         // records, are never a guest's business (F2 plan, decision 2).
         spec.remove('mapping');
+        // Rules that read the linked record name its fields
+        // (`record:Applicant_Name__c`). The guest gets an alias instead
+        // (`record:r1`); the verdicts the server sends use the same alias
+        // (aliasRuleFacts), so the rules still match (review 1-2).
+        Map<String, String> aliases = recordSourceAliases(spec);
+        for (
+            Map<String, Object> row : FinalSurveyObjectController.recordRuleRows(
+                spec
+            )
+        ) {
+            row.put('source', aliases.get((String) row.get('source')));
+        }
         Map<String, Object> form = asMap(spec.get('form'));
         if (form != null) {
             form.remove('targetObject');
@@ -886,10 +902,33 @@ public without sharing class FinalGuestController {
                     Map<String, Object> el = asMap(elObj);
                     if (el != null) {
                         el.remove('binding');
+                        // A survey question's "Map to field" names an object
+                        // and field. Guests never write back (DEFERRED 28)
+                        // and their prefill comes from the server, so they
+                        // need none of it (review 1-1).
+                        el.remove('mapping');
+                        // A lookup's object, display/search fields and filter
+                        // fields stay on the server, which re-reads the real
+                        // config by question id. The guest keeps only what
+                        // the viewer reads: that it IS our lookup, and which
+                        // answers its filter follows (review 1-3).
+                        if (el.containsKey('lookupConfig')) {
+                            el.put(
+                                'lookupConfig',
+                                guestLookupStub(asMap(el.get('lookupConfig')))
+                            );
+                        }
                         // DEFERRED 56: guests never fill a lookup from a link
                         // (a record Id would reveal a record's name), so a
                         // lookup's tag never reaches them. Other tags stay.
                         Map<String, Object> cfg = asMap(el.get('config'));
+                        if (cfg != null) {
+                            // The older lookup shape kept inside config
+                            // (searched object + search field); nothing in
+                            // the browser reads it at run time.
+                            cfg.remove('lookupConfig');
+                            cfg.remove('searchField');
+                        }
                         Object input = cfg == null
                             ? null
                             : cfg.get('inputType');
@@ -900,6 +939,109 @@ public without sharing class FinalGuestController {
                 }
             }
         }
+    }
+
+    /**
+     * `record:<FieldPath>` → `record:r<n>`, numbered in the order the rule
+     * rows appear in the PUBLISHED spec. The projection and the fact keys
+     * both build it from that same spec, so they always agree.
+     */
+    @TestVisible
+    private static Map<String, String> recordSourceAliases(
+        Map<String, Object> spec
+    ) {
+        Map<String, String> out = new Map<String, String>();
+        for (
+            Map<String, Object> row : FinalSurveyObjectController.recordRuleRows(
+                spec
+            )
+        ) {
+            String source = (String) row.get('source');
+            if (!out.containsKey(source)) {
+                out.put(source, 'record:r' + (out.size() + 1));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Renames a context's `ruleFacts` keys (`source|operator|value`) to the
+     * aliased source the guest's spec carries. A key that matches no rule row
+     * is dropped, never sent under its field name. Mutates and returns ctx.
+     * @param spec the PUBLISHED (unprojected) spec the context was built from
+     */
+    @TestVisible
+    private static Map<String, Object> aliasRuleFacts(
+        Map<String, Object> spec,
+        Map<String, Object> ctx
+    ) {
+        if (ctx == null || ctx.get('ruleFacts') == null) {
+            return ctx;
+        }
+        Map<String, Object> facts = (Map<String, Object>) ctx.get('ruleFacts');
+        Map<String, String> aliases = recordSourceAliases(spec);
+        Map<String, Boolean> renamed = new Map<String, Boolean>();
+        for (
+            Map<String, Object> row : FinalSurveyObjectController.recordRuleRows(
+                spec
+            )
+        ) {
+            String source = (String) row.get('source');
+            String operator = (String) row.get('operator');
+            Object value = row.get('value');
+            String key = FinalSurveyObjectController.factKey(
+                source,
+                operator,
+                value
+            );
+            if (facts.containsKey(key)) {
+                renamed.put(
+                    FinalSurveyObjectController.factKey(
+                        aliases.get(source),
+                        operator,
+                        value
+                    ),
+                    (Boolean) facts.get(key)
+                );
+            }
+        }
+        ctx.put('ruleFacts', renamed);
+        return ctx;
+    }
+
+    /**
+     * What a guest's lookup question keeps of its config: a marker that it is
+     * our filtered search, the guest switch, and each filter row's `$field.`
+     * value (the question whose answer it follows). No object or field names.
+     */
+    private static Map<String, Object> guestLookupStub(
+        Map<String, Object> cfg
+    ) {
+        Map<String, Object> stub = new Map<String, Object>();
+        if (cfg == null) {
+            return stub;
+        }
+        if (cfg.get('allowGuest') == true) {
+            stub.put('allowGuest', true);
+        }
+        Map<String, Object> filter = asMap(cfg.get('filter'));
+        List<Object> rows = new List<Object>();
+        for (
+            Object rowObj : asList(filter == null ? null : filter.get('rows'))
+        ) {
+            Map<String, Object> row = asMap(rowObj);
+            Object value = row == null ? null : row.get('value');
+            if (
+                value instanceof String &&
+                ((String) value).startsWith('$field.')
+            ) {
+                rows.add(new Map<String, Object>{ 'value' => value });
+            }
+        }
+        if (!rows.isEmpty()) {
+            stub.put('filter', new Map<String, Object>{ 'rows' => rows });
+        }
+        return stub;
     }
 
     // ----- serve-time image URL rewrite (IMPL_PLAN find #4) -----

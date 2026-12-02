@@ -183,10 +183,16 @@ private class FinalGuestLinkTest {
         Test.stopTest();
         Map<String, Object> facts = (Map<String, Object>) ctx.get('ruleFacts');
         Map<String, Object> prefill = (Map<String, Object>) ctx.get('prefill');
+        // Guests see the rule's source as an alias, never the field name
+        // (review 1-2); the verdict rides under the same alias.
         System.assertEquals(
             true,
-            facts.get('record:Applicant_Name__c|equals|Ada Lovelace'),
+            facts.get('record:r1|equals|Ada Lovelace'),
             'record rule froze to a TRUE verdict'
+        );
+        System.assert(
+            !JSON.serialize(facts).contains('Applicant_Name__c'),
+            'no field API name in the fact keys'
         );
         System.assertEquals(
             'Ada Lovelace',
@@ -542,6 +548,297 @@ private class FinalGuestLinkTest {
             [SELECT COUNT() FROM Survey_Invitation__c WHERE Form__c = :form.Id],
             'only the accepted tracked row saved an invitation'
         );
+    }
+
+    // Review 1-1 / 1-2: the guest's survey spec names no object or field:
+    // no "Map to field" mapping and no record: field in a rule source.
+    @isTest
+    static void guestSurveySpecCarriesNoObjectOrFieldNames() {
+        // the survey fixture's spec (mapping + a record: rule), projected
+        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+            specJson()
+        );
+        System.assert(
+            JSON.serialize(spec).contains('Applicant_Name__c'),
+            'fixture really carries the field names'
+        );
+        Test.startTest();
+        FinalGuestController.projectForGuest(spec);
+        Test.stopTest();
+        String json = JSON.serialize(spec);
+        for (
+            String name : new List<String>{
+                'Job_Application__c',
+                'Applicant_Name__c',
+                'Desired_Salary__c'
+            }
+        ) {
+            System.assert(!json.contains(name), 'guest spec leaks ' + name);
+        }
+        System.assert(
+            json.contains('"source":"record:r1"'),
+            'the record rule keeps an aliased source: ' + json
+        );
+    }
+
+    // Review 1-2 on the version-aware endpoint the public site calls: the
+    // verdict for a record rule arrives under the projected spec's alias.
+    @isTest
+    static void guestAutofillContextUsesTheAliasedRecordSource() {
+        grantJobAppAccess();
+        Form__c form = makeGuestClassicFormWithAutofill('Alias ctx');
+        Form_Version__c v = [
+            SELECT Id, Spec_JSON__c
+            FROM Form_Version__c
+            WHERE Form__c = :form.Id AND Is_Active__c = TRUE
+            LIMIT 1
+        ];
+        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+            v.Spec_JSON__c
+        );
+        Map<String, Object> page = (Map<String, Object>) ((List<Object>) spec.get(
+            'pages'
+        ))[0];
+        Map<String, Object> sec = (Map<String, Object>) ((List<Object>) page.get(
+            'sections'
+        ))[0];
+        Map<String, Object> elSalary = (Map<String, Object>) ((List<Object>) sec.get(
+            'elements'
+        ))[1];
+        elSalary.put(
+            'visibility',
+            new Map<String, Object>{
+                'action' => 'show',
+                'logic' => 'all',
+                'rules' => new List<Object>{
+                    new Map<String, Object>{
+                        'source' => 'record:Applicant_Name__c',
+                        'operator' => 'equals',
+                        'value' => 'Ada Lovelace'
+                    }
+                }
+            }
+        );
+        v.Spec_JSON__c = JSON.serialize(spec);
+        update v;
+        String token;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Job_Application__c ja = makeRecord();
+            token = (String) FinalStudioController.mintRecordLink(
+                    form.Id,
+                    ja.Id
+                )
+                .get('token');
+        }
+
+        Test.startTest();
+        Map<String, Object> runtime = FinalGuestController.getGuestRuntimeSpecForLangs(
+            form.Id,
+            null
+        );
+        Map<String, Object> ctx = FinalGuestController.getGuestAutofillContext(
+            form.Id,
+            v.Id,
+            token
+        );
+        Test.stopTest();
+
+        String specJson = JSON.serialize(runtime.get('spec'));
+        System.assert(
+            !specJson.contains('Applicant_Name__c'),
+            'projected spec names no field: ' + specJson
+        );
+        System.assert(specJson.contains('"source":"record:r1"'), specJson);
+        System.assertEquals('applied', (String) ctx.get('status'));
+        Map<String, Object> facts = (Map<String, Object>) ctx.get('ruleFacts');
+        System.assertEquals(
+            true,
+            facts.get('record:r1|equals|Ada Lovelace'),
+            'verdict under the alias: ' + JSON.serialize(facts)
+        );
+        System.assert(
+            !JSON.serialize(facts).contains('Applicant_Name__c'),
+            'no field API name in the fact keys'
+        );
+    }
+
+    // Review 1-2: with several fields, places and operators, every rule row
+    // the guest's spec carries finds its verdict under the same alias, and a
+    // verdict that matches no row is dropped rather than sent by field name.
+    @isTest
+    static void aliasesAgreeAcrossFieldsPlacesAndOperators() {
+        Map<String, Object> el = new Map<String, Object>{
+            'id' => 'el_a',
+            'type' => 'field',
+            'visibility' => new Map<String, Object>{
+                'rules' => new List<Object>{
+                    new Map<String, Object>{
+                        'source' => 'record:Desired_Salary__c',
+                        'operator' => 'greaterThan',
+                        'value' => 100
+                    }
+                }
+            },
+            'validation' => new List<Object>{
+                new Map<String, Object>{
+                    'when' => new Map<String, Object>{
+                        'rules' => new List<Object>{
+                            new Map<String, Object>{
+                                'source' => 'record:Applicant_Name__c',
+                                'operator' => 'notEquals',
+                                'value' => null
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        Map<String, Object> spec = new Map<String, Object>{
+            'pages' => new List<Object>{
+                new Map<String, Object>{
+                    'id' => 'p1',
+                    'visibility' => new Map<String, Object>{
+                        'rules' => new List<Object>{
+                            new Map<String, Object>{
+                                'source' => 'record:Applicant_Name__c',
+                                'operator' => 'equals',
+                                'value' => 'Ada'
+                            }
+                        }
+                    },
+                    'sections' => new List<Object>{
+                        new Map<String, Object>{
+                            'id' => 's1',
+                            'elements' => new List<Object>{ el }
+                        }
+                    }
+                }
+            }
+        };
+        Map<String, Object> ctx = new Map<String, Object>{
+            'ruleFacts' => new Map<String, Boolean>{
+                'record:Applicant_Name__c|equals|Ada' => true,
+                'record:Desired_Salary__c|greaterThan|100' => false,
+                'record:Applicant_Name__c|notEquals|' => true,
+                'record:Stray__c|equals|x' => true
+            }
+        };
+        Test.startTest();
+        FinalGuestController.aliasRuleFacts(spec, ctx);
+        FinalGuestController.projectForGuest(spec);
+        Test.stopTest();
+
+        Map<String, Object> facts = (Map<String, Object>) ctx.get('ruleFacts');
+        // first-seen numbering; the stray verdict is dropped
+        System.assertEquals(3, facts.size(), JSON.serialize(facts));
+        System.assertEquals(true, facts.get('record:r1|equals|Ada'));
+        System.assertEquals(false, facts.get('record:r2|greaterThan|100'));
+        System.assertEquals(true, facts.get('record:r1|notEquals|'));
+        // every projected row's own key (as the browser builds it) resolves
+        Integer rows = 0;
+        for (
+            Map<String, Object> row : FinalSurveyObjectController.recordRuleRows(
+                spec
+            )
+        ) {
+            rows++;
+            String key = FinalSurveyObjectController.factKey(
+                (String) row.get('source'),
+                (String) row.get('operator'),
+                row.get('value')
+            );
+            System.assert(facts.containsKey(key), 'no verdict for ' + key);
+        }
+        System.assertEquals(3, rows, 'all three rows are record rows');
+        System.assert(
+            !JSON.serialize(spec).contains('__c'),
+            'no field name left in the spec: ' + JSON.serialize(spec)
+        );
+    }
+
+    // Review 1-3: a guest's lookup question keeps only the filter rows'
+    // $field. answers; object, display, search and filter fields stay home.
+    @isTest
+    static void guestLookupConfigIsAStub() {
+        Map<String, Object> lookupEl = new Map<String, Object>{
+            'id' => 'el_lookup',
+            'type' => 'field',
+            'config' => new Map<String, Object>{
+                'inputType' => 'lookup',
+                // the older shape kept inside config
+                'searchField' => 'Email',
+                'lookupConfig' => new Map<String, Object>{
+                    'targetObject' => 'Contact',
+                    'searchField' => 'Email'
+                }
+            },
+            'lookupConfig' => new Map<String, Object>{
+                'targetObject' => 'Contact',
+                'displayFields' => new List<Object>{ 'Name', 'Email' },
+                'searchFields' => new List<Object>{ 'Name', 'Title' },
+                'allowGuest' => true,
+                'filter' => new Map<String, Object>{
+                    'logic' => 'all',
+                    'rows' => new List<Object>{
+                        new Map<String, Object>{
+                            'field' => 'AccountId',
+                            'operator' => 'equals',
+                            'value' => '$field.el_account'
+                        },
+                        new Map<String, Object>{
+                            'field' => 'Department',
+                            'operator' => 'equals',
+                            'value' => 'Sales'
+                        }
+                    }
+                }
+            }
+        };
+        Map<String, Object> spec = new Map<String, Object>{
+            'form' => new Map<String, Object>{ 'type' => 'form' },
+            'pages' => new List<Object>{
+                new Map<String, Object>{
+                    'id' => 'p1',
+                    'sections' => new List<Object>{
+                        new Map<String, Object>{
+                            'id' => 's1',
+                            'elements' => new List<Object>{ lookupEl }
+                        }
+                    }
+                }
+            }
+        };
+        Test.startTest();
+        FinalGuestController.projectForGuest(spec);
+        Test.stopTest();
+        System.assertEquals(
+            JSON.serialize(
+                new Map<String, Object>{
+                    'allowGuest' => true,
+                    'filter' => new Map<String, Object>{
+                        'rows' => new List<Object>{
+                            new Map<String, Object>{
+                                'value' => '$field.el_account'
+                            }
+                        }
+                    }
+                }
+            ),
+            JSON.serialize(lookupEl.get('lookupConfig')),
+            'only the guest switch and the $field. values remain'
+        );
+        String json = JSON.serialize(spec);
+        for (
+            String name : new List<String>{
+                'Contact',
+                'Email',
+                'Title',
+                'AccountId',
+                'Department'
+            }
+        ) {
+            System.assert(!json.contains(name), 'guest spec leaks ' + name);
+        }
     }
 
     // ---------------------------------------------------------- Tier 2
