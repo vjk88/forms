@@ -662,6 +662,84 @@ private class FinalGuestLinkTest {
         );
     }
 
+    // Round 2, gap 3: a rule on the signed-in person (`user:Title`) reaches a
+    // guest as `user:uN` (first-seen order) on pages, sections, questions and
+    // validation gates; record rows keep their own aliases.
+    @isTest
+    static void guestUserRuleSourcesAreAliased() {
+        Map<String, Object> pageRule = userRow('user:Title', 'Boss');
+        Map<String, Object> secRule = userRow('user:Profile.Name', 'Admin');
+        Map<String, Object> elRule = userRow('user:Title', 'CEO');
+        Map<String, Object> whenRule = userRow('user:Department', 'Ops');
+        Map<String, Object> recordRule = new Map<String, Object>{
+            'source' => 'record:Applicant_Name__c',
+            'operator' => 'equals',
+            'value' => 'Ada'
+        };
+        Map<String, Object> spec = new Map<String, Object>{
+            'pages' => new List<Object>{
+                new Map<String, Object>{
+                    'id' => 'p1',
+                    'visibility' => rulesOf(pageRule),
+                    'sections' => new List<Object>{
+                        new Map<String, Object>{
+                            'id' => 's1',
+                            'visibility' => rulesOf(secRule),
+                            'elements' => new List<Object>{
+                                new Map<String, Object>{
+                                    'id' => 'el_a',
+                                    'type' => 'field',
+                                    'visibility' => new Map<String, Object>{
+                                        'rules' => new List<Object>{
+                                            elRule,
+                                            recordRule
+                                        }
+                                    },
+                                    'validation' => new List<Object>{
+                                        new Map<String, Object>{
+                                            'when' => rulesOf(whenRule)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        Test.startTest();
+        FinalGuestController.projectForGuest(spec);
+        Test.stopTest();
+        System.assertEquals('user:u1', pageRule.get('source'));
+        System.assertEquals('user:u2', secRule.get('source'));
+        System.assertEquals('user:u1', elRule.get('source'), 'same field');
+        System.assertEquals('user:u3', whenRule.get('source'));
+        System.assertEquals('record:r1', recordRule.get('source'));
+        String json = JSON.serialize(spec);
+        for (
+            String name : new List<String>{
+                'Title',
+                'Profile',
+                'Department',
+                'Applicant'
+            }
+        ) {
+            System.assert(!json.contains(name), 'guest spec leaks ' + name);
+        }
+    }
+
+    private static Map<String, Object> userRow(String source, String value) {
+        return new Map<String, Object>{
+            'source' => source,
+            'operator' => 'equals',
+            'value' => value
+        };
+    }
+
+    private static Map<String, Object> rulesOf(Map<String, Object> row) {
+        return new Map<String, Object>{ 'rules' => new List<Object>{ row } };
+    }
+
     // Review 1-2: with several fields, places and operators, every rule row
     // the guest's spec carries finds its verdict under the same alias, and a
     // verdict that matches no row is dropped rather than sent by field name.

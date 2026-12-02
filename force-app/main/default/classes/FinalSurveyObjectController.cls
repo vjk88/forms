@@ -297,29 +297,38 @@ public with sharing class FinalSurveyObjectController {
     public static List<Map<String, Object>> recordRuleRows(
         Map<String, Object> spec
     ) {
+        return ruleRowsWithSource(spec, 'record:');
+    }
+
+    /** The same walk for rows whose source starts with `prefix`
+     *  (`record:`, `user:`), in spec order. */
+    public static List<Map<String, Object>> ruleRowsWithSource(
+        Map<String, Object> spec,
+        String prefix
+    ) {
         List<Map<String, Object>> out = new List<Map<String, Object>>();
         for (Object pageObj : toList(spec.get('pages'))) {
             Map<String, Object> page = toMap(pageObj);
             if (page == null) {
                 continue;
             }
-            collectRows(toMap(page.get('visibility')), out);
+            collectRows(toMap(page.get('visibility')), prefix, out);
             for (Object secObj : toList(page.get('sections'))) {
                 Map<String, Object> sec = toMap(secObj);
                 if (sec == null) {
                     continue;
                 }
-                collectRows(toMap(sec.get('visibility')), out);
+                collectRows(toMap(sec.get('visibility')), prefix, out);
                 for (Object elObj : toList(sec.get('elements'))) {
                     Map<String, Object> el = toMap(elObj);
                     if (el == null) {
                         continue;
                     }
-                    collectRows(toMap(el.get('visibility')), out);
+                    collectRows(toMap(el.get('visibility')), prefix, out);
                     for (Object vObj : toList(el.get('validation'))) {
                         Map<String, Object> v = toMap(vObj);
                         if (v != null) {
-                            collectRows(toMap(v.get('when')), out);
+                            collectRows(toMap(v.get('when')), prefix, out);
                         }
                     }
                 }
@@ -330,6 +339,7 @@ public with sharing class FinalSurveyObjectController {
 
     private static void collectRows(
         Map<String, Object> config,
+        String prefix,
         List<Map<String, Object>> out
     ) {
         if (config == null) {
@@ -341,7 +351,7 @@ public with sharing class FinalSurveyObjectController {
                 continue;
             }
             String source = (String) rule.get('source');
-            if (source != null && source.startsWith('record:')) {
+            if (source != null && source.startsWith(prefix)) {
                 out.add(rule);
             }
         }

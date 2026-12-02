@@ -814,6 +814,23 @@ public without sharing class FinalGuestController {
         ) {
             row.put('source', aliases.get((String) row.get('source')));
         }
+        // Rules on the signed-in person (`user:Title`) name User fields. A
+        // guest has no user details, so the browser treats every such row as
+        // unknown whatever it is called; the alias keeps the rows distinct
+        // and the field names home (guest leaks round 2).
+        Map<String, String> userAliases = new Map<String, String>();
+        for (
+            Map<String, Object> row : FinalSurveyObjectController.ruleRowsWithSource(
+                spec,
+                'user:'
+            )
+        ) {
+            String source = (String) row.get('source');
+            if (!userAliases.containsKey(source)) {
+                userAliases.put(source, 'user:u' + (userAliases.size() + 1));
+            }
+            row.put('source', userAliases.get(source));
+        }
         Map<String, Object> form = asMap(spec.get('form'));
         if (form != null) {
             form.remove('targetObject');
