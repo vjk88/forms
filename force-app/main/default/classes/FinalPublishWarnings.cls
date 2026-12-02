@@ -229,6 +229,20 @@ public with sharing class FinalPublishWarnings {
             check.items.add(i);
         }
 
+        // A question linked to a field that's gone or that the author can
+        // no longer use: submit would quietly drop its answers (review
+        // 7-6). Publish refuses it too (FinalSpecController.publishSpec).
+        for (ChoiceProblem p : bindingProblems(draft)) {
+            check.blockers.add(p.text);
+            Item i = new Item();
+            i.severity = FinalMappingValidator.BLOCKER;
+            i.area = p.elementId == null ? '' : 'build';
+            i.text = p.text;
+            i.elementId = p.elementId;
+            i.elementLabel = p.elementId == null ? null : p.label;
+            check.items.add(i);
+        }
+
         // Mapping (FREEFORM_F2_MAPPING_SPEC section 7): the same validator
         // publishSpec runs, without throwing, so the author sees it first.
         try {
@@ -983,6 +997,300 @@ public with sharing class FinalPublishWarnings {
             }
         }
         return out;
+    }
+
+    /**
+     * Questions linked to a field the person publishing can no longer use:
+     * deleted, unreadable, or not writable (review 2026-12-01, 7-6). Submit
+     * quietly skips a field that is gone ("spec drift — never a crash"), so
+     * the answer would be lost with no error; publish is the last moment the
+     * author can hear about it. Runs in the publisher's own access.
+     *
+     * Form: each question's `binding`, on the form's object, or on the
+     * group's child object inside a repeating group (the group itself is
+     * checked by publishSpec's repeat check). Survey: each `mapping` on the
+     * connected object; prefill-only needs the field readable, the others
+     * writable, because submit updates that record. Mappings on any other
+     * object are ignored by submit, so they are ignored here too. Freeform
+     * questions link no fields; its mapping steps are FinalMappingValidator's.
+     *
+     * Read-only: the validators canonicalize what they check, so they get
+     * copies and the spec is published exactly as sent.
+     */
+    public static List<ChoiceProblem> bindingProblems(
+        Map<String, Object> spec
+    ) {
+        List<ChoiceProblem> out = new List<ChoiceProblem>();
+        if (spec == null) {
+            return out;
+        }
+        String formType = FinalFormTypes.fromSpecOrDefault(
+            spec,
+            FinalFormTypes.FORM
+        );
+        Boolean isSurvey = formType == FinalFormTypes.SURVEY;
+        if (formType != FinalFormTypes.FORM && !isSurvey) {
+            return out;
+        }
+        Map<String, Object> form = asMap(spec.get('form'));
+        String target = form == null
+            ? null
+            : stringOrNull(form.get('targetObject'));
+        String saveMode = form == null
+            ? null
+            : stringOrNull(form.get('saveMode'));
+        saveMode = saveMode == 'update' ? 'update' : 'create';
+        if (isSurvey && target == null) {
+            return out; // a disconnected survey writes nothing
+        }
+        // each object is checked once: its verdict (null = usable), and one
+        // problem per broken object, not one per question on it
+        Map<String, String> brokenObjects = new Map<String, String>();
+        for (Object pageObj : asList(spec.get('pages'))) {
+            Map<String, Object> page = asMap(pageObj);
+            for (
+                Object secObj : asList(
+                    page == null ? null : page.get('sections')
+                )
+            ) {
+                Map<String, Object> sec = asMap(secObj);
+                if (sec == null) {
+                    continue;
+                }
+                Map<String, Object> repeat = asMap(sec.get('repeat'));
+                if (isSurvey && repeat != null) {
+                    continue; // survey groups are not mappable (submit skips them)
+                }
+                for (Object elObj : asList(sec.get('elements'))) {
+                    Map<String, Object> el = asMap(elObj);
+                    if (el == null) {
+                        continue;
+                    }
+                    ChoiceProblem p = isSurvey
+                        ? surveyMappingProblem(el, target, brokenObjects)
+                        : formBindingProblem(
+                              el,
+                              repeat == null
+                                  ? target
+                                  : stringOrNull(repeat.get('childObject')),
+                              repeat == null ? saveMode : 'create',
+                              repeat != null,
+                              brokenObjects
+                          );
+                    if (p != null) {
+                        out.add(p);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private static ChoiceProblem formBindingProblem(
+        Map<String, Object> el,
+        String expectedObject,
+        String saveMode,
+        Boolean inGroup,
+        Map<String, String> brokenObjects
+    ) {
+        Map<String, Object> binding = asMap(el.get('binding'));
+        if (binding == null) {
+            return null;
+        }
+        String objectApi = stringOrNull(binding.get('object'));
+        String fieldApi = stringOrNull(binding.get('field'));
+        if (expectedObject == null) {
+            if (inGroup) {
+                return null; // the repeat check names the group's missing object
+            }
+            expectedObject = objectApi; // an old spec with no form object
+        }
+        if (expectedObject == null) {
+            return null;
+        }
+        String objectProblem = objectProblem(
+            expectedObject,
+            saveMode,
+            false,
+            brokenObjects
+        );
+        if (objectProblem == ALREADY_REPORTED) {
+            return null; // already reported for an earlier question
+        }
+        if (objectProblem != null) {
+            return linkProblem(el, objectApi, fieldApi, objectProblem);
+        }
+        // a copy: validateBinding canonicalizes the binding in place
+        Map<String, Object> probe = new Map<String, Object>{
+            'binding' => new Map<String, Object>(binding)
+        };
+        try {
+            FinalSpecDescribeValidator.validateBinding(
+                probe,
+                canonicalObject(expectedObject),
+                saveMode
+            );
+            return null;
+        } catch (FinalSpecDescribeValidator.DescribeException e) {
+            return linkProblem(
+                el,
+                objectApi,
+                fieldApi,
+                plainReason(e.getMessage(), inGroup)
+            );
+        }
+    }
+
+    private static ChoiceProblem surveyMappingProblem(
+        Map<String, Object> el,
+        String target,
+        Map<String, String> brokenObjects
+    ) {
+        Map<String, Object> mapping = asMap(el.get('mapping'));
+        if (mapping == null) {
+            return null;
+        }
+        String objectApi = stringOrNull(mapping.get('object'));
+        String fieldApi = stringOrNull(mapping.get('field'));
+        if (
+            objectApi == null ||
+            fieldApi == null ||
+            !objectApi.equalsIgnoreCase(target)
+        ) {
+            return null; // submit only writes mappings on the connected object
+        }
+        String objectProblem = objectProblem(
+            target,
+            'update',
+            true,
+            brokenObjects
+        );
+        if (objectProblem == ALREADY_REPORTED) {
+            return null;
+        }
+        if (objectProblem != null) {
+            return linkProblem(el, objectApi, fieldApi, objectProblem);
+        }
+        if (stringOrNull(mapping.get('mode')) == 'prefill') {
+            // read-only: the field must still be there and readable
+            Schema.SObjectField field = FinalSpecDescribeValidator.fieldMap(
+                    target
+                )
+                .get(fieldApi);
+            if (field == null) {
+                return linkProblem(el, objectApi, fieldApi, GONE);
+            }
+            if (!field.getDescribe().isAccessible()) {
+                return linkProblem(el, objectApi, fieldApi, UNREADABLE);
+            }
+            return null;
+        }
+        Map<String, Object> probe = new Map<String, Object>{
+            'binding' => new Map<String, Object>{
+                'object' => canonicalObject(target),
+                'field' => fieldApi
+            }
+        };
+        try {
+            FinalSpecDescribeValidator.validateBinding(
+                probe,
+                canonicalObject(target),
+                'update'
+            );
+            return null;
+        } catch (FinalSpecDescribeValidator.DescribeException e) {
+            return linkProblem(
+                el,
+                objectApi,
+                fieldApi,
+                plainReason(e.getMessage(), false)
+            );
+        }
+    }
+
+    private static final String GONE = 'that field no longer exists';
+    private static final String UNREADABLE = 'you can’t see that field';
+    private static final String UNWRITABLE = 'you can’t edit that field';
+    /** objectProblem's "broken, and already said once" marker. */
+    private static final String ALREADY_REPORTED = '';
+
+    /** Null when the object is usable; the plain reason the first time it
+     *  isn't; ALREADY_REPORTED on later calls for the same broken object. */
+    private static String objectProblem(
+        String objectApi,
+        String saveMode,
+        Boolean surveyContext,
+        Map<String, String> brokenObjects
+    ) {
+        String key = objectApi.toLowerCase() + '|' + saveMode;
+        if (brokenObjects.containsKey(key)) {
+            // usable (null), or broken and already said once
+            return brokenObjects.get(key) == null ? null : ALREADY_REPORTED;
+        }
+        try {
+            FinalSpecDescribeValidator.validateObject(
+                objectApi,
+                saveMode,
+                surveyContext
+            );
+            brokenObjects.put(key, null);
+            return null;
+        } catch (FinalSpecDescribeValidator.DescribeException e) {
+            brokenObjects.put(key, e.getMessage());
+            return e.getMessage().contains('does not exist') ||
+                e.getMessage().contains('invalid')
+                ? 'its object ' + objectApi + ' no longer exists'
+                : 'you can’t save records of ' + objectApi;
+        }
+    }
+
+    /** The validator's sentence, in the words the publish dialog uses. */
+    private static String plainReason(String message, Boolean inGroup) {
+        if (message.startsWith('A mapped field does not exist')) {
+            return GONE;
+        }
+        if (message.startsWith('A mapped field is not writable')) {
+            return UNWRITABLE;
+        }
+        if (message.startsWith('An element binding points outside')) {
+            return inGroup
+                ? 'that object isn’t the one this repeating group saves to'
+                : 'that object isn’t the one this form saves to';
+        }
+        return message;
+    }
+
+    private static ChoiceProblem linkProblem(
+        Map<String, Object> el,
+        String objectApi,
+        String fieldApi,
+        String reason
+    ) {
+        ChoiceProblem p = new ChoiceProblem();
+        p.elementId = el.get('id') instanceof String
+            ? (String) el.get('id')
+            : null;
+        p.label = labelOf(el, 'A question');
+        p.text =
+            '“' +
+            p.label +
+            '” is linked to ' +
+            (objectApi == null ? '' : objectApi + '.') +
+            (fieldApi == null ? 'a field' : fieldApi) +
+            ', but ' +
+            reason +
+            '. Link it to another field or remove the link.';
+        return p;
+    }
+
+    private static String canonicalObject(String objectApi) {
+        return FinalSpecDescribeValidator.canonicalName(objectApi);
+    }
+
+    private static String stringOrNull(Object o) {
+        return o instanceof String && String.isNotBlank((String) o)
+            ? ((String) o).trim()
+            : null;
     }
 
     private static Map<String, Object> asMap(Object o) {

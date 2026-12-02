@@ -193,6 +193,45 @@ private class FinalSpecControllerTest {
     }
 
     @IsTest
+    static void publishRefusesAQuestionLinkedToAMissingField() {
+        // review 7-6: submit silently dropped answers to a deleted field
+        Form__c form = [SELECT Id FROM Form__c LIMIT 1];
+        String spec =
+            '{"specVersion":1,"form":{"type":"form","targetObject":"Contact"},' +
+            '"pages":[{"id":"pg_1","sections":[{"id":"sec_1","elements":[' +
+            '{"id":"el_ok","type":"field","label":"Last name",' +
+            '"binding":{"object":"Contact","field":"LastName"},"config":{"inputType":"text"}},' +
+            '{"id":"el_gone","type":"field","label":"Shoe size",' +
+            '"binding":{"object":"Contact","field":"Shoe_Size_Gone__c"},"config":{"inputType":"text"}}' +
+            ']}]}],' +
+            '"resolved":{"tokens":{"--c-accent":"#123456"},"engineVersion":1}}';
+
+        String message;
+        try {
+            FinalSpecController.publishSpec(form.Id, spec);
+        } catch (AuraHandledException e) {
+            message = e.getMessage();
+        }
+        Assert.areEqual(
+            '“Shoe size” is linked to Contact.Shoe_Size_Gone__c, but that field no longer exists. Link it to another field or remove the link.',
+            message,
+            'refused, naming the question by its label'
+        );
+        Assert.areEqual(
+            2,
+            [SELECT COUNT() FROM Form_Version__c WHERE Form__c = :form.Id],
+            'no version was created'
+        );
+
+        // the same form with the link fixed publishes
+        Id ok = FinalSpecController.publishSpec(
+            form.Id,
+            spec.replace('Shoe_Size_Gone__c', 'Email')
+        );
+        Assert.isNotNull(ok, 'a working link publishes');
+    }
+
+    @IsTest
     static void publishActivatesNewVersionAndDeactivatesPrior() {
         Form__c form = [SELECT Id FROM Form__c LIMIT 1];
 

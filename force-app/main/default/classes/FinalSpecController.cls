@@ -176,6 +176,16 @@ public with sharing class FinalSpecController {
         }
         validateRepeatLinks(spec);
 
+        // Every field a question is linked to still exists and the author
+        // can use it; submit would silently drop answers to a missing one
+        // (review 7-6). The publish dialog shows the same list.
+        List<FinalPublishWarnings.ChoiceProblem> badFields = FinalPublishWarnings.bindingProblems(
+            spec
+        );
+        if (!badFields.isEmpty()) {
+            throw FinalMappingRules.refusal(badFields[0].text);
+        }
+
         Savepoint sp = Database.setSavepoint();
         try {
             List<AggregateResult> maxRows = [
