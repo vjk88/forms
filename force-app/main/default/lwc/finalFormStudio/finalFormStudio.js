@@ -4,7 +4,6 @@ import { CurrentPageReference, NavigationMixin } from 'lightning/navigation';
 import loadStudio from '@salesforce/apex/FinalStudioController.loadStudio';
 import saveDraft from '@salesforce/apex/FinalStudioController.saveDraft';
 import setContextObject from '@salesforce/apex/FinalStudioController.setContextObject';
-import discardDraft from '@salesforce/apex/FinalStudioController.discardDraft';
 import listVersions from '@salesforce/apex/FinalStudioController.listVersions';
 import setGuestAccess from '@salesforce/apex/FinalStudioController.setGuestAccess';
 import mintRecordLink from '@salesforce/apex/FinalStudioController.mintRecordLink';
@@ -160,7 +159,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     loading = true;
     publishing = false;
     publishError = '';
-    publishNeedsCleanup = false;
     _publishBlockedBySave = false;
     _confirmingPublish = false;
 
@@ -296,7 +294,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         };
         this._saveSession = session;
         this.publishError = '';
-        this.publishNeedsCleanup = false;
         this._publishBlockedBySave = false;
         this.closeSettings();
         this.closeActionDialog(false);
@@ -464,7 +461,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     get editorLocked() {
-        return this.publishing || this.publishNeedsCleanup;
+        return this.publishing;
     }
 
     /** UI-only lock for the controls that would conflict with "Back to forms"
@@ -488,8 +485,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     get publishLabel() {
-        if (this.publishNeedsCleanup)
-            return this.publishing ? 'Finishing…' : 'Finish publishing';
         return this.publishing ? 'Publishing…' : 'Publish';
     }
 
@@ -591,7 +586,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     get publishRetryLabel() {
-        return this.publishNeedsCleanup ? 'Retry cleanup' : 'Retry publishing';
+        return 'Retry publishing';
     }
 
     handleRetrySave() {
@@ -3833,49 +3828,46 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             return; // publish belongs to the editable state only
         }
         const session = this._saveSession;
-        if (!this.publishNeedsCleanup) {
-            this._confirmingPublish = true;
-            try {
-                // Warnings describe consequences the canvas cannot show:
-                // answers already collected under a different shape, a
-                // question with answers being removed, or file questions on a
-                // form open to people who cannot upload (FREEFORM_SPEC 6.3).
-                // They never block - the author is told, then decides.
-                const { blockers, warnings, items } =
-                    await this._publishCheck();
-                // Publish is the one confirmation in this app whose CONTENT
-                // varies: the others are fixed sentences, this one carries
-                // nought to N consequences and D26 promises a fourth the day
-                // a change-type control lands. LightningConfirm takes a
-                // plain string and cannot render a list, so the warnings ran
-                // together into one paragraph with the bullets reading as
-                // stray dots. Rather than switch dialogs by count - which
-                // would move the buttons and change the wording out from
-                // under an author between two publishes of the same form -
-                // publish always asks the same way.
-                const ok = await FinalPublishDialog.open({
-                    size: 'small',
-                    label: blockers.length
-                        ? 'Can’t publish yet'
-                        : warnings.length
-                          ? 'Publish anyway?'
-                          : 'Publish form',
-                    formName: this.formName,
-                    blockers,
-                    warnings,
-                    items
-                });
-                if (ok && ok.goTo) {
-                    this._goTo(ok.goTo);
-                    return;
-                }
-                if (ok !== true) return;
-            } catch {
-                this.publishError = 'Publishing couldn’t start. Try again.';
+        this._confirmingPublish = true;
+        try {
+            // Warnings describe consequences the canvas cannot show:
+            // answers already collected under a different shape, a
+            // question with answers being removed, or file questions on a
+            // form open to people who cannot upload (FREEFORM_SPEC 6.3).
+            // They never block - the author is told, then decides.
+            const { blockers, warnings, items } = await this._publishCheck();
+            // Publish is the one confirmation in this app whose CONTENT
+            // varies: the others are fixed sentences, this one carries
+            // nought to N consequences and D26 promises a fourth the day
+            // a change-type control lands. LightningConfirm takes a
+            // plain string and cannot render a list, so the warnings ran
+            // together into one paragraph with the bullets reading as
+            // stray dots. Rather than switch dialogs by count - which
+            // would move the buttons and change the wording out from
+            // under an author between two publishes of the same form -
+            // publish always asks the same way.
+            const ok = await FinalPublishDialog.open({
+                size: 'small',
+                label: blockers.length
+                    ? 'Can’t publish yet'
+                    : warnings.length
+                      ? 'Publish anyway?'
+                      : 'Publish form',
+                formName: this.formName,
+                blockers,
+                warnings,
+                items
+            });
+            if (ok && ok.goTo) {
+                this._goTo(ok.goTo);
                 return;
-            } finally {
-                this._confirmingPublish = false;
             }
+            if (ok !== true) return;
+        } catch {
+            this.publishError = 'Publishing couldn’t start. Try again.';
+            return;
+        } finally {
+            this._confirmingPublish = false;
         }
         if (session !== this._saveSession) return;
         this.publishing = true;
@@ -3884,46 +3876,40 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.closeSettings();
         try {
             clearTimeout(this._saveTimer);
-            if (!this.publishNeedsCleanup) {
-                // A save must not finish after publish and recreate its draft.
-                const saved = await this._save();
-                if (session !== this._saveSession) return;
-                if (!saved) {
-                    if (this.archived) return;
-                    this._publishBlockedBySave = true;
-                    this.publishError =
-                        'Publishing didn’t start because the draft couldn’t be saved. Retry saving your draft first.';
-                    return;
-                }
-                let customProps = null;
-                const theme = this.spec.theme || {};
-                if (theme.source === 'custom' && theme.name) {
-                    const json = await getCustomTheme({ themeId: theme.name });
-                    customProps = json ? JSON.parse(json) : null;
-                }
-                if (session !== this._saveSession) return;
-                const resolved = resolveSpecForPublish(this.spec, customProps);
-                await publishSpec({
-                    formId: session.formId,
-                    specJson: JSON.stringify(resolved)
-                });
-                if (session !== this._saveSession) return;
-                this.publishNeedsCleanup = true;
+            // A save must not finish after publish and recreate its draft.
+            const saved = await this._save();
+            if (session !== this._saveSession) return;
+            if (!saved) {
+                if (this.archived) return;
+                this._publishBlockedBySave = true;
+                this.publishError =
+                    'Publishing didn’t start because the draft couldn’t be saved. Retry saving your draft first.';
+                return;
             }
-            if (this.draftVersionId) {
-                await discardDraft({ draftVersionId: this.draftVersionId });
+            let customProps = null;
+            const theme = this.spec.theme || {};
+            if (theme.source === 'custom' && theme.name) {
+                const json = await getCustomTheme({ themeId: theme.name });
+                customProps = json ? JSON.parse(json) : null;
             }
+            if (session !== this._saveSession) return;
+            const resolved = resolveSpecForPublish(this.spec, customProps);
+            await publishSpec({
+                formId: session.formId,
+                specJson: JSON.stringify(resolved)
+            });
+            // The draft row IS the published version now (review 7-1):
+            // there is no draft to delete, so a reload finishes publishing.
             if (session !== this._saveSession) return;
             await this._load();
         } catch (error) {
             if (session === this._saveSession) {
-                if (!this.publishNeedsCleanup && isArchivedRefusal(error)) {
+                if (isArchivedRefusal(error)) {
                     this._showArchivedKeepingEdits();
                     return;
                 }
-                this.publishError = this.publishNeedsCleanup
-                    ? 'The form was published, but its draft couldn’t be cleared. Retry cleanup to finish.'
-                    : 'Publishing failed. Your form is still open for editing.';
+                this.publishError =
+                    'Publishing failed. Your form is still open for editing.';
             }
         } finally {
             this.publishing = false;
