@@ -928,6 +928,13 @@ public without sharing class FinalGuestController {
                             // the browser reads it at run time.
                             cfg.remove('lookupConfig');
                             cfg.remove('searchField');
+                            // The object a lookup searches. A guest's search
+                            // runs on the server, which re-reads the published
+                            // config by question id (FinalLookupController),
+                            // and guests get no Autofill plan, so nothing in
+                            // the browser needs it (guest leaks round 2).
+                            cfg.remove('referenceTo');
+                            cfg.remove('targetObject');
                         }
                         Object input = cfg == null
                             ? null
