@@ -249,6 +249,59 @@ private class FinalStudioControllerTest {
     }
 
     @IsTest
+    static void saveRefusesAnArchivedForm() {
+        // review 7-5: a Studio left open after Archive kept autosaving
+        Form__c f = makeForm('Archived save');
+        Form_Version__c draft = makeVersion(
+            f.Id,
+            2,
+            false,
+            '{"specVersion":1,"marker":"before"}'
+        );
+        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        f.Status__c = 'Archived';
+        update f;
+
+        String message;
+        try {
+            FinalStudioController.saveDraft(
+                f.Id,
+                '{"specVersion":1,"marker":"after"}'
+            );
+        } catch (AuraHandledException e) {
+            message = e.getMessage();
+        }
+        Assert.areEqual(
+            FinalStudioController.ARCHIVED_REFUSAL,
+            message,
+            'an archived form refuses the save, in words the Studio knows'
+        );
+        Assert.isTrue(
+            [SELECT Spec_JSON__c FROM Form_Version__c WHERE Id = :draft.Id]
+                .Spec_JSON__c.contains('"before"'),
+            'the draft is untouched'
+        );
+        Assert.areEqual(
+            'Archived',
+            [SELECT Status__c FROM Form__c WHERE Id = :f.Id].Status__c,
+            'still archived'
+        );
+    }
+
+    @IsTest
+    static void saveStillWorksAfterRestore() {
+        Form__c f = makeForm('Restored save');
+        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        f.Status__c = 'Draft';
+        update f;
+        Id draftId = FinalStudioController.saveDraft(
+            f.Id,
+            '{"specVersion":1,"marker":"kept"}'
+        );
+        Assert.isNotNull(draftId, 'a non-archived form saves as before');
+    }
+
+    @IsTest
     static void loadArchivedFormReturnsReadOnlyFlag() {
         Form__c f = makeForm('Archived load');
         makeVersion(f.Id, 1, true, '{"specVersion":1}');

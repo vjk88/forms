@@ -30,6 +30,13 @@
                 private draft — it does not re-open public access or revive the
                 old guest links, so you would publish and re-share.
             </p>
+            <template lwc:if={keptEdits}>
+                <p data-id="archived-kept-edits">
+                    Your latest edits weren’t saved because the form was
+                    archived. They’re still here: Restore form saves them to the
+                    draft.
+                </p>
+            </template>
             <template lwc:if={restoreError}>
                 <p class="st-archive-error" role="alert">{restoreError}</p>
             </template>

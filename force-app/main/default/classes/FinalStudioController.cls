@@ -12,6 +12,36 @@
  * lives there); this class only manages the working copy around it.
  */
 public with sharing class FinalStudioController {
+    /**
+     * The refusal an archived form gets from saveDraft and publishSpec
+     * (review 2026-12-01, 7-5). The Studio matches this exact text
+     * (finalFormStudio.js ARCHIVED_REFUSAL) to switch to its archived
+     * screen, so change both together.
+     */
+    public static final String ARCHIVED_REFUSAL = 'This form was archived, so it can’t be saved or published. Restore it to keep editing.';
+
+    /**
+     * Refuses a draft or publish write on an archived form. A Studio left
+     * open in another tab would otherwise keep autosaving, and Publish would
+     * flip the form back to Published without the restore flow.
+     */
+    public static void refuseIfArchived(Id formId) {
+        List<Form__c> forms = [
+            SELECT Status__c
+            FROM Form__c
+            WHERE Id = :formId
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        if (!forms.isEmpty() && forms[0].Status__c == 'Archived') {
+            AuraHandledException refusal = new AuraHandledException(
+                ARCHIVED_REFUSAL
+            );
+            refusal.setMessage(ARCHIVED_REFUSAL);
+            throw refusal;
+        }
+    }
+
     /** Studio bootstrap: form identity + the spec to edit (draft, else active). */
     @AuraEnabled
     public static Map<String, Object> loadStudio(Id formId) {
@@ -169,6 +199,7 @@ public with sharing class FinalStudioController {
         if (!(parsed instanceof Map<String, Object>)) {
             throw new AuraHandledException('The spec must be a JSON object.');
         }
+        refuseIfArchived(formId);
         Savepoint sp = Database.setSavepoint();
         try {
             List<Form_Version__c> versions = [
