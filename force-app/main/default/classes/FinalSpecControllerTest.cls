@@ -248,7 +248,11 @@ private class FinalSpecControllerTest {
             WHERE Id = :publishedId
         ];
         Assert.isTrue(published.Is_Active__c, 'New version active');
-        Assert.areEqual(3, published.Version_Number__c.intValue(), 'max+1');
+        Assert.areEqual(
+            3,
+            published.Version_Number__c.intValue(),
+            'no draft: the next number'
+        );
         Assert.areEqual(
             1,
             [
@@ -262,6 +266,52 @@ private class FinalSpecControllerTest {
         Assert.isTrue(
             FinalSpecController.getSpec(form.Id, null)
                 .contains('"marker":"published"')
+        );
+    }
+
+    @IsTest
+    static void publishPromotesTheDraftAndKeepsItsNumber() {
+        // review 7-1: publish used to insert a NEW row (max + 1) and delete
+        // the draft, so with v2 live and draft v3 the result was v4
+        Form__c form = [SELECT Id FROM Form__c LIMIT 1];
+        Id draftId = FinalStudioController.saveDraft(
+            form.Id,
+            '{"specVersion":1,"marker":"draft"}'
+        );
+
+        Test.startTest();
+        Id publishedId = FinalSpecController.publishSpec(
+            form.Id,
+            resolvedSpec('published')
+        );
+        Test.stopTest();
+
+        Assert.areEqual(draftId, publishedId, 'the draft row itself goes live');
+        Form_Version__c published = [
+            SELECT Name, Version_Number__c, Is_Active__c, Status__c
+            FROM Form_Version__c
+            WHERE Id = :publishedId
+        ];
+        Assert.areEqual(3, published.Version_Number__c.intValue(), 'kept v3');
+        Assert.areEqual('v3', published.Name);
+        Assert.isTrue(published.Is_Active__c);
+        Assert.areEqual('Published', published.Status__c);
+        Form_Version__c previous = [
+            SELECT Is_Active__c, Status__c
+            FROM Form_Version__c
+            WHERE Form__c = :form.Id AND Version_Number__c = 2
+        ];
+        Assert.isFalse(previous.Is_Active__c);
+        Assert.areEqual('Archived', previous.Status__c, 'old live archived');
+        Assert.areEqual(
+            3,
+            [SELECT COUNT() FROM Form_Version__c WHERE Form__c = :form.Id],
+            'no extra row, no skipped number'
+        );
+        Assert.isTrue(
+            FinalSpecController.getSpec(form.Id, null)
+                .contains('"marker":"published"'),
+            'the promoted row carries the published spec'
         );
     }
 

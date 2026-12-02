@@ -82,11 +82,13 @@ public with sharing class FinalSpecController {
     }
 
     /**
-     * Resolve-at-publish (BUILD_PHASES P2): activates a new version carrying
+     * Resolve-at-publish (BUILD_PHASES P2): publishes
      * the given spec. The contract is enforced HERE, not trusted from the
      * client: a publishable spec must be v1 and carry a non-empty
      * `resolved.tokens` snapshot — the published render never runs the theme
-     * pipeline. Deactivates prior versions in the same transaction.
+     * pipeline. The draft row itself becomes the Published version (keeping
+     * its number) and FormVersionTrigger archives the previous one, all in
+     * one transaction under a lock on the form (review 2026-12-01, 7-1).
      */
     @AuraEnabled
     public static Id publishSpec(Id formId, String specJson) {
@@ -188,30 +190,43 @@ public with sharing class FinalSpecController {
 
         Savepoint sp = Database.setSavepoint();
         try {
-            List<AggregateResult> maxRows = [
-                SELECT MAX(Version_Number__c) latest
+            // One publish (or first draft save) at a time per form: two
+            // clicks at once would otherwise each make their own live
+            // version (review 2026-12-01, 7-1). The second waits here.
+            FinalStudioController.lockForm(formId);
+            List<Form_Version__c> versions = [
+                SELECT
+                    Id,
+                    Version_Number__c,
+                    Is_Active__c,
+                    Status__c,
+                    Spec_JSON__c,
+                    Spec_JSON_2__c,
+                    Spec_JSON_3__c
                 FROM Form_Version__c
                 WHERE Form__c = :formId
                 WITH USER_MODE
+                ORDER BY Version_Number__c DESC NULLS LAST
             ];
-            Decimal latest = (Decimal) maxRows[0].get('latest');
-            Decimal nextNumber = latest == null ? 1 : latest + 1;
-
-            List<Form_Version__c> actives = [
-                SELECT Id, Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
-                FROM Form_Version__c
-                WHERE Form__c = :formId AND Is_Active__c = TRUE
-                WITH USER_MODE
-            ];
+            Form_Version__c active;
+            for (Form_Version__c v : versions) {
+                if (v.Is_Active__c) {
+                    active = v;
+                    break;
+                }
+            }
+            Form_Version__c draft = FinalStudioController.draftOf(
+                versions,
+                active
+            );
 
             Boolean disclosureChanged = false;
             if (
-                !actives.isEmpty() &&
-                String.isNotBlank(FinalSpecStore.read(actives[0]))
+                active != null && String.isNotBlank(FinalSpecStore.read(active))
             ) {
                 try {
                     Map<String, Object> oldSpec = (Map<String, Object>) JSON.deserializeUntyped(
-                        FinalSpecStore.read(actives[0])
+                        FinalSpecStore.read(active)
                     );
                     disclosureChanged = FinalAutofillService.hasGuestDisclosureChanged(
                         oldSpec,
@@ -222,28 +237,34 @@ public with sharing class FinalSpecController {
                 }
             }
 
-            for (Form_Version__c v : actives) {
-                v.Is_Active__c = false;
-            }
-            if (!actives.isEmpty()) {
-                update as user actives;
-            }
-
             Decimal engineVersion;
             Object ev = resolved.get('engineVersion');
             engineVersion = ev instanceof Decimal
                 ? (Decimal) ev
                 : (ev instanceof Integer ? Decimal.valueOf((Integer) ev) : 1);
 
+            // Publish PROMOTES the draft: it keeps the number it got when it
+            // was created, so numbers never skip. With no draft (a publish
+            // straight after the last one), the next number is minted here,
+            // under the lock. FormVersionTrigger archives the old live one.
+            Decimal number_x = draft != null
+                ? draft.Version_Number__c
+                : FinalStudioController.nextVersionNumber(versions);
             Form_Version__c published = new Form_Version__c(
-                Name = 'v' + nextNumber.intValue(),
-                Form__c = formId,
-                Version_Number__c = nextNumber,
+                Name = 'v' + number_x.intValue(),
+                Status__c = FormVersionTriggerHandler.PUBLISHED,
                 Is_Active__c = true,
                 Engine_Version__c = engineVersion
             );
             FinalSpecStore.write(published, specJson);
-            insert as user published;
+            if (draft != null) {
+                published.Id = draft.Id;
+                update as user published;
+            } else {
+                published.Form__c = formId;
+                published.Version_Number__c = number_x;
+                insert as user published;
+            }
 
             // Gate writer (Phase A1.5): publishing marks the form Published and
             // stamps when. Status__c = 'Published' is the guest gate's FIRST

@@ -2,10 +2,11 @@
  * FinalStudioController — the builder's draft plumbing (BUILD_PHASES P3,
  * spec-first ruling 2026-07-08 in DATA_MODEL_DELTA §2).
  *
- * The draft is a Form_Version__c row (Is_Active__c=false) whose Spec_JSON__c
- * holds the complete working spec. Convention (no new fields): the draft is
- * the single INACTIVE version numbered ABOVE the active one — deactivated
- * older versions are history and are never touched.
+ * The draft is a Form_Version__c row (Status__c = Draft, Is_Active__c=false)
+ * whose Spec_JSON__c holds the complete working spec, numbered ABOVE the
+ * live one. Publish promotes that same row to Published and the previous
+ * live version becomes Archived (FormVersionTrigger, review 7-1). Archived
+ * versions are history and are never touched.
  *
  * INTERNAL builders only: `with sharing` + USER_MODE everywhere. Publishing
  * stays FinalSpecController.publishSpec (the resolve-at-publish contract
@@ -78,13 +79,14 @@ public with sharing class FinalStudioController {
                     Id,
                     Version_Number__c,
                     Is_Active__c,
+                    Status__c,
                     Spec_JSON__c,
                     Spec_JSON_2__c,
                     Spec_JSON_3__c
                 FROM Form_Version__c
                 WHERE Form__c = :formId
                 WITH USER_MODE
-                ORDER BY Version_Number__c DESC
+                ORDER BY Version_Number__c DESC NULLS LAST
             ];
             Form_Version__c active;
             for (Form_Version__c v : versions) {
@@ -148,11 +150,11 @@ public with sharing class FinalStudioController {
         }
         try {
             List<Form_Version__c> versions = [
-                SELECT Id, Version_Number__c, Is_Active__c
+                SELECT Id, Version_Number__c, Is_Active__c, Status__c
                 FROM Form_Version__c
                 WHERE Form__c = :formId
                 WITH USER_MODE
-                ORDER BY Version_Number__c DESC
+                ORDER BY Version_Number__c DESC NULLS LAST
             ];
             Form_Version__c active;
             for (Form_Version__c v : versions) {
@@ -202,12 +204,15 @@ public with sharing class FinalStudioController {
         refuseIfArchived(formId);
         Savepoint sp = Database.setSavepoint();
         try {
+            // Same lock as publish: two first saves at once would each
+            // create a draft (review 7-1).
+            lockForm(formId);
             List<Form_Version__c> versions = [
-                SELECT Id, Version_Number__c, Is_Active__c
+                SELECT Id, Version_Number__c, Is_Active__c, Status__c
                 FROM Form_Version__c
                 WHERE Form__c = :formId
                 WITH USER_MODE
-                ORDER BY Version_Number__c DESC
+                ORDER BY Version_Number__c DESC NULLS LAST
             ];
             Form_Version__c active;
             for (Form_Version__c v : versions) {
@@ -222,12 +227,10 @@ public with sharing class FinalStudioController {
                 update as user draft;
                 return draft.Id;
             }
-            Decimal maxNumber = versions.isEmpty()
-                ? 0
-                : versions[0].Version_Number__c;
             Form_Version__c fresh = new Form_Version__c(
                 Form__c = formId,
-                Version_Number__c = maxNumber + 1,
+                Version_Number__c = nextVersionNumber(versions),
+                Status__c = FormVersionTriggerHandler.DRAFT,
                 Is_Active__c = false,
                 Engine_Version__c = 1
             );
@@ -616,7 +619,12 @@ public with sharing class FinalStudioController {
         }
     }
 
-    /** Post-publish cleanup: the working copy is transient — delete it. */
+    /**
+     * Deletes an unpublished working copy. Publish no longer calls this: it
+     * promotes the draft row itself (review 7-1). An older Studio tab that
+     * still calls it after publishing is harmless, because the promoted row
+     * is live and live rows are refused here.
+     */
     @AuraEnabled
     public static void discardDraft(Id draftVersionId) {
         if (draftVersionId == null) {
@@ -1003,18 +1011,55 @@ public with sharing class FinalStudioController {
         }
     }
 
-    /** Draft = the single inactive version numbered above the active one. */
-    private static Form_Version__c draftOf(
+    /**
+     * Draft = the inactive, not-Archived version numbered above the live one.
+     * Rows from before Status__c existed have no status and still count.
+     */
+    public static Form_Version__c draftOf(
         List<Form_Version__c> versionsDesc,
         Form_Version__c active
     ) {
         Decimal floorNumber = active != null ? active.Version_Number__c : 0;
         for (Form_Version__c v : versionsDesc) {
-            if (!v.Is_Active__c && v.Version_Number__c > floorNumber) {
+            if (
+                !v.Is_Active__c &&
+                v.Status__c != FormVersionTriggerHandler.ARCHIVED &&
+                v.Version_Number__c != null &&
+                v.Version_Number__c > floorNumber
+            ) {
                 return v;
             }
         }
         return null;
+    }
+
+    /** One above the highest number the form has used. */
+    public static Decimal nextVersionNumber(List<Form_Version__c> versions) {
+        Decimal highest = 0;
+        for (Form_Version__c v : versions) {
+            if (v.Version_Number__c != null && v.Version_Number__c > highest) {
+                highest = v.Version_Number__c;
+            }
+        }
+        return highest + 1;
+    }
+
+    /**
+     * Locks the form's row until this transaction ends, so a second publish
+     * or first draft save on the same form waits for this one to finish
+     * instead of reading the same versions and writing its own copy.
+     */
+    public static void lockForm(Id formId) {
+        List<Form__c> locked = [
+            SELECT Id
+            FROM Form__c
+            WHERE Id = :formId
+            WITH USER_MODE
+            FOR UPDATE
+        ];
+        if (locked.isEmpty()) {
+            throw new AuraHandledException('FORM_NOT_FOUND');
+        }
     }
 
     // ---- survey topics (S2c — the managed tag vocabulary, round-6 model) ----

@@ -92,6 +92,102 @@ private class FinalStudioControllerTest {
     }
 
     @IsTest
+    static void aNewDraftIsMarkedDraft() {
+        Form__c f = makeForm('Draft status');
+        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        Id draftId = FinalStudioController.saveDraft(f.Id, '{"specVersion":1}');
+        Assert.areEqual(
+            'Draft',
+            [SELECT Status__c FROM Form_Version__c WHERE Id = :draftId]
+            .Status__c
+        );
+    }
+
+    @IsTest
+    static void triggerFillsTheStatusAWriterLeftOut() {
+        Form__c f = makeForm('Trigger status');
+        Form_Version__c history = makeVersion(f.Id, 1, false, '{}');
+        Form_Version__c live = makeVersion(f.Id, 2, true, '{}');
+        Form_Version__c below = makeVersion(f.Id, 1, false, '{}');
+        Form_Version__c above = makeVersion(f.Id, 3, false, '{}');
+        Map<Id, Form_Version__c> rows = new Map<Id, Form_Version__c>(
+            [SELECT Status__c FROM Form_Version__c WHERE Form__c = :f.Id]
+        );
+        Assert.areEqual(
+            'Draft',
+            rows.get(history.Id).Status__c,
+            'inserted before any live version: a draft'
+        );
+        Assert.areEqual('Published', rows.get(live.Id).Status__c);
+        Assert.areEqual(
+            'Archived',
+            rows.get(below.Id).Status__c,
+            'inactive at or below the live number is history'
+        );
+        Assert.areEqual('Draft', rows.get(above.Id).Status__c);
+    }
+
+    @IsTest
+    static void goingLiveArchivesThePreviousVersionWhicheverFieldIsSet() {
+        Form__c f = makeForm('Trigger archive');
+        Form_Version__c v1 = makeVersion(f.Id, 1, true, '{}');
+        Form_Version__c v2 = makeVersion(f.Id, 2, false, '{}');
+
+        // a writer that only sets Status__c
+        update new Form_Version__c(Id = v2.Id, Status__c = 'Published');
+        Form_Version__c v2After = [
+            SELECT Is_Active__c, Status__c
+            FROM Form_Version__c
+            WHERE Id = :v2.Id
+        ];
+        Assert.isTrue(v2After.Is_Active__c, 'Published means live');
+        Form_Version__c v1After = [
+            SELECT Is_Active__c, Status__c
+            FROM Form_Version__c
+            WHERE Id = :v1.Id
+        ];
+        Assert.isFalse(v1After.Is_Active__c);
+        Assert.areEqual('Archived', v1After.Status__c);
+
+        // a writer that only sets Is_Active__c (older code paths)
+        Form_Version__c v3 = makeVersion(f.Id, 3, false, '{}');
+        update new Form_Version__c(Id = v3.Id, Is_Active__c = true);
+        Assert.areEqual(
+            'Published',
+            [SELECT Status__c FROM Form_Version__c WHERE Id = :v3.Id].Status__c
+        );
+        Assert.areEqual(
+            'Archived',
+            [SELECT Status__c FROM Form_Version__c WHERE Id = :v2.Id].Status__c
+        );
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM Form_Version__c
+                WHERE Form__c = :f.Id AND Is_Active__c = TRUE
+            ]
+        );
+    }
+
+    @IsTest
+    static void anArchivedRowAboveTheLiveOneIsNotADraft() {
+        Form__c f = makeForm('Archived above live');
+        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        Form_Version__c stray = makeVersion(f.Id, 2, false, '{}');
+        update new Form_Version__c(Id = stray.Id, Status__c = 'Archived');
+        Map<String, Object> out = FinalStudioController.loadStudio(f.Id);
+        Assert.isNull(out.get('draftVersionId'), 'Archived is history');
+        Id draftId = FinalStudioController.saveDraft(f.Id, '{"specVersion":1}');
+        Assert.areEqual(
+            3,
+            [SELECT Version_Number__c FROM Form_Version__c WHERE Id = :draftId]
+            .Version_Number__c,
+            'a new draft above every used number'
+        );
+    }
+
+    @IsTest
     static void saveRejectsNonObjectJson() {
         Form__c f = makeForm('Bad json');
         try {

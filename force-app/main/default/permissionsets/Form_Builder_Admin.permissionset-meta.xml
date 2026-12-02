@@ -508,6 +508,11 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
+        <field>Form_Version__c.Status__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
         <field>Form__c.Allowed_Adapters__c</field>
         <readable>true</readable>
     </fieldPermissions>

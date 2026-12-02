@@ -3229,7 +3229,7 @@ describe('c-final-form-studio', () => {
             ).toContain('archived');
         });
 
-        it('waits for the current and queued saves before publishing, then clears the draft', async () => {
+        it('waits for the current and queued saves before publishing, then reloads without deleting the draft', async () => {
             const first = deferred();
             const second = deferred();
             saveDraft
@@ -3259,10 +3259,9 @@ describe('c-final-form-studio', () => {
             expect(
                 JSON.parse(publishSpec.mock.calls[0][0].specJson).submit.label
             ).toBe('Latest');
-            expect(discardDraft).toHaveBeenCalledWith({
-                draftVersionId: 'a0V2'
-            });
-            expect(discardDraft.mock.invocationCallOrder[0]).toBeGreaterThan(
+            // publish promotes the draft row itself (review 7-1)
+            expect(discardDraft).not.toHaveBeenCalled();
+            expect(loadStudio.mock.invocationCallOrder[1]).toBeGreaterThan(
                 publishSpec.mock.invocationCallOrder[0]
             );
             expect(
@@ -3324,29 +3323,16 @@ describe('c-final-form-studio', () => {
             expect(publishSpec).not.toHaveBeenCalled();
         });
 
-        it('retries draft cleanup without publishing a second version', async () => {
-            discardDraft.mockRejectedValueOnce(new Error('cleanup refused'));
+        it('a reload failure after publish never publishes a second version', async () => {
             const element = await ready();
+            loadStudio.mockRejectedValueOnce(new Error('offline'));
             publish(element);
             await micro(24);
-            expect(
-                element.shadowRoot.querySelector('.st-publish-error')
-                    .textContent
-            ).toContain('The form was published');
-            expect(
-                element.shadowRoot
-                    .querySelector('.st-body')
-                    .hasAttribute('inert')
-            ).toBe(true);
-            element.shadowRoot
-                .querySelector('.st-publish-error .st-retry')
-                .click();
-            await micro(24);
             expect(publishSpec).toHaveBeenCalledTimes(1);
-            expect(discardDraft).toHaveBeenCalledTimes(2);
+            expect(discardDraft).not.toHaveBeenCalled();
             expect(
-                element.shadowRoot.querySelector('.st-publish-error')
-            ).toBeNull();
+                element.shadowRoot.querySelector('.st-notfound')
+            ).not.toBeNull();
         });
 
         // Publish always asks the same way. Switching dialogs by warning
