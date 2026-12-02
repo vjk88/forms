@@ -91,6 +91,132 @@ private class FinalStudioControllerTest {
         );
     }
 
+    // ----- review 7-2: a stale tab may not replace newer work -----
+
+    @IsTest
+    static void checkedSavesChainTheirStamps() {
+        Form__c f = makeForm('Stamp chain');
+        makeVersion(f.Id, 1, true, '{"specVersion":1,"v":"live"}');
+        String loaded = (String) FinalStudioController.loadStudio(f.Id)
+            .get('stamp');
+        Assert.areEqual(
+            FinalStudioController.stampOf('{"specVersion":1,"v":"live"}'),
+            loaded,
+            'load stamps the spec it hands out'
+        );
+
+        Map<String, Object> first = FinalStudioController.saveDraftChecked(
+            f.Id,
+            '{"specVersion":1,"n":1}',
+            loaded
+        );
+        Assert.areEqual(2, first.get('versionNumber'), 'a new draft, max + 1');
+        Assert.areEqual(
+            FinalStudioController.stampOf('{"specVersion":1,"n":1}'),
+            first.get('stamp'),
+            'the stamp of what was stored'
+        );
+        Map<String, Object> second = FinalStudioController.saveDraftChecked(
+            f.Id,
+            '{"specVersion":1,"n":2}',
+            (String) first.get('stamp')
+        );
+        Assert.areEqual(
+            first.get('draftVersionId'),
+            second.get('draftVersionId'),
+            'same draft row'
+        );
+    }
+
+    @IsTest
+    static void aStaleTabIsRefusedAndTheNewerWorkStays() {
+        Form__c f = makeForm('Stale tab');
+        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        Form_Version__c draft = makeVersion(
+            f.Id,
+            2,
+            false,
+            '{"specVersion":1,"v":"loaded"}'
+        );
+        // two tabs open the same draft
+        String tabA = (String) FinalStudioController.loadStudio(f.Id)
+            .get('stamp');
+        String tabB = (String) FinalStudioController.loadStudio(f.Id)
+            .get('stamp');
+        // tab B saves an hour of work
+        FinalStudioController.saveDraftChecked(
+            f.Id,
+            '{"specVersion":1,"v":"tab B"}',
+            tabB
+        );
+        // tab A, left open, autosaves its old copy
+        String refusal;
+        try {
+            FinalStudioController.saveDraftChecked(
+                f.Id,
+                '{"specVersion":1,"v":"tab A"}',
+                tabA
+            );
+        } catch (AuraHandledException e) {
+            refusal = e.getMessage();
+        }
+        Assert.areEqual(FinalStudioController.STALE_REFUSAL, refusal);
+        Assert.isTrue(
+            [SELECT Spec_JSON__c FROM Form_Version__c WHERE Id = :draft.Id]
+                .Spec_JSON__c.contains('tab B'),
+            'tab B’s work is still there'
+        );
+    }
+
+    @IsTest
+    static void aDraftStartedElsewhereMakesALiveOnlyTabStale() {
+        Form__c f = makeForm('Live-only tab');
+        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        // both tabs open the live version; no draft yet
+        String tabA = (String) FinalStudioController.loadStudio(f.Id)
+            .get('stamp');
+        String tabB = (String) FinalStudioController.loadStudio(f.Id)
+            .get('stamp');
+        FinalStudioController.saveDraftChecked(
+            f.Id,
+            '{"specVersion":1,"v":"tab B"}',
+            tabB
+        );
+        String refusal;
+        try {
+            FinalStudioController.saveDraftChecked(
+                f.Id,
+                '{"specVersion":1,"v":"tab A"}',
+                tabA
+            );
+        } catch (AuraHandledException e) {
+            refusal = e.getMessage();
+        }
+        Assert.areEqual(FinalStudioController.STALE_REFUSAL, refusal);
+        Assert.areEqual(
+            2,
+            [SELECT COUNT() FROM Form_Version__c WHERE Form__c = :f.Id],
+            'no second draft'
+        );
+    }
+
+    @IsTest
+    static void aCheckedSaveNeedsAStamp() {
+        Form__c f = makeForm('No stamp');
+        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        Boolean refused = false;
+        try {
+            FinalStudioController.saveDraftChecked(
+                f.Id,
+                '{"specVersion":1}',
+                ''
+            );
+        } catch (AuraHandledException e) {
+            refused = true;
+        }
+        Assert.isTrue(refused);
+    }
+
     @IsTest
     static void aNewDraftIsMarkedDraft() {
         Form__c f = makeForm('Draft status');
