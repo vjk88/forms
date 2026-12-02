@@ -19,7 +19,31 @@ public with sharing class FinalSurveyInvitationService {
         String recipient,
         Boolean singleUse
     ) {
-        Survey_Invitation__c inv = new Survey_Invitation__c(
+        Survey_Invitation__c inv = newInvitation(
+            formId,
+            recordId,
+            sObjectType,
+            expiresOn,
+            recipient,
+            singleUse
+        );
+        insert as user inv;
+        return inv.Id;
+    }
+
+    /**
+     * An unsaved invitation row, so a batch caller (Flow) can insert many in
+     * ONE statement instead of one insert per link.
+     */
+    public static Survey_Invitation__c newInvitation(
+        Id formId,
+        Id recordId,
+        String sObjectType,
+        Datetime expiresOn,
+        String recipient,
+        Boolean singleUse
+    ) {
+        return new Survey_Invitation__c(
             Form__c = formId,
             Record_Id__c = String.valueOf(recordId),
             Record_Type__c = sObjectType,
@@ -30,8 +54,6 @@ public with sharing class FinalSurveyInvitationService {
             Single_Use__c = singleUse == true,
             Sent_On__c = Datetime.now()
         );
-        insert as user inv;
-        return inv.Id;
     }
 
     /** Emit an invitation event ('minted' | 'responded'). Best-effort. */
@@ -41,18 +63,36 @@ public with sharing class FinalSurveyInvitationService {
         Id invitationId,
         Id recordId
     ) {
+        publishEvents(
+            new List<Survey_Invitation_Event__e>{
+                newEvent(eventType, formId, invitationId, recordId)
+            }
+        );
+    }
+
+    /** One unpublished invitation event, for publishEvents. */
+    public static Survey_Invitation_Event__e newEvent(
+        String eventType,
+        Id formId,
+        Id invitationId,
+        Id recordId
+    ) {
+        return new Survey_Invitation_Event__e(
+            Event_Type__c = eventType,
+            Form_Id__c = String.valueOf(formId),
+            Invitation_Id__c = String.valueOf(invitationId),
+            Record_Id__c = recordId == null ? null : String.valueOf(recordId),
+            Occurred_On__c = Datetime.now()
+        );
+    }
+
+    /** Emit many events in ONE publish call. Best-effort, never throws. */
+    public static void publishEvents(List<Survey_Invitation_Event__e> events) {
+        if (events == null || events.isEmpty()) {
+            return;
+        }
         try {
-            EventBus.publish(
-                new Survey_Invitation_Event__e(
-                    Event_Type__c = eventType,
-                    Form_Id__c = String.valueOf(formId),
-                    Invitation_Id__c = String.valueOf(invitationId),
-                    Record_Id__c = recordId == null
-                        ? null
-                        : String.valueOf(recordId),
-                    Occurred_On__c = Datetime.now()
-                )
-            );
+            EventBus.publish(events);
         } catch (Exception e) {
             System.debug(
                 LoggingLevel.WARN,

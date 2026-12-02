@@ -6,7 +6,9 @@
  * Same law as the studio minter: the RUNNING USER must be able to read each
  * record (UserRecordAccess row-level check, batched) — you can't issue a link
  * for data you can't see. A record the user can't access yields a blank token
- * + an error string, never a link and never a thrown batch failure.
+ * + an error string, never a link and never a thrown batch failure. Tracked
+ * rows are saved in ONE insert and announced in ONE event publish, so the
+ * statement count does not grow with the batch (a 200-row Flow fits).
  */
 public with sharing class FinalSurveyLinkInvocable {
     public class Request {
@@ -168,6 +170,13 @@ public with sharing class FinalSurveyLinkInvocable {
             }
         }
 
+        // Pass 1: check every row and build the tracked invitations. Nothing
+        // is written per row: a 200-row Flow batch costs ONE insert and ONE
+        // event publish (it used to cost two statements per row and died at
+        // about 75 rows on the uncatchable 150-statement limit).
+        List<Pending> pendings = new List<Pending>();
+        List<Survey_Invitation__c> invitations = new List<Survey_Invitation__c>();
+        List<Pending> trackedPendings = new List<Pending>();
         for (Request r : requests) {
             Result res = new Result();
             out.add(res);
@@ -209,37 +218,125 @@ public with sharing class FinalSurveyLinkInvocable {
                 res.error = 'No access to this record.';
                 continue;
             }
-            String canonical = t.getDescribe().getName();
-            Integer ttl = (r.ttlDays == null ||
+            if (r.ttlDays != null && r.ttlDays > MAX_TTL_DAYS) {
+                res.error =
+                    'Link lifetime can be at most ' +
+                    MAX_TTL_DAYS +
+                    ' days.';
+                continue;
+            }
+            Pending p = new Pending();
+            p.request = r;
+            p.result = res;
+            p.canonical = t.getDescribe().getName();
+            p.ttl = (r.ttlDays == null ||
                 r.ttlDays <= 0)
                 ? FinalSurveyTokenService.DEFAULT_TTL_DAYS
                 : r.ttlDays;
-            Id invitationId = null;
+            pendings.add(p);
             if (r.tracked == true) {
-                invitationId = FinalSurveyInvitationService.createInvitation(
-                    r.formId,
-                    r.recordId,
-                    canonical,
-                    Datetime.now().addDays(ttl),
-                    r.recipient,
-                    r.singleUse == true
+                invitations.add(
+                    FinalSurveyInvitationService.newInvitation(
+                        r.formId,
+                        r.recordId,
+                        p.canonical,
+                        Datetime.now().addDays(p.ttl),
+                        r.recipient,
+                        r.singleUse == true
+                    )
                 );
-                FinalSurveyInvitationService.publishEvent(
-                    'minted',
-                    r.formId,
-                    invitationId,
-                    r.recordId
+                trackedPendings.add(p);
+            }
+        }
+
+        // Pass 2: ONE insert for every tracked row, as the running user, and
+        // each failure stays on its own row (allOrNone = false).
+        saveInvitations(invitations, trackedPendings);
+
+        // Pass 3: ONE best-effort publish for every saved invitation.
+        List<Survey_Invitation_Event__e> events = new List<Survey_Invitation_Event__e>();
+        for (Pending p : trackedPendings) {
+            if (p.invitationId != null) {
+                events.add(
+                    FinalSurveyInvitationService.newEvent(
+                        'minted',
+                        p.request.formId,
+                        p.invitationId,
+                        p.request.recordId
+                    )
                 );
             }
-            res.token = FinalSurveyTokenService.mint(
-                r.formId,
-                r.recordId,
-                canonical,
-                ttl,
-                invitationId
+        }
+        FinalSurveyInvitationService.publishEvents(events);
+
+        // Pass 4: tokens, for every row still standing. A tracked row whose
+        // invitation did not save gets its error, never an untracked link.
+        for (Pending p : pendings) {
+            if (p.result.error != null) {
+                continue;
+            }
+            p.result.token = FinalSurveyTokenService.mint(
+                p.request.formId,
+                p.request.recordId,
+                p.canonical,
+                p.ttl,
+                p.invitationId
             );
-            res.query = '?c__formId=' + r.formId + '&c__rt=' + res.token;
+            p.result.query =
+                '?c__formId=' +
+                p.request.formId +
+                '&c__rt=' +
+                p.result.token;
         }
         return out;
+    }
+
+    /** Longest link the Flow action mints: 10 years. */
+    @TestVisible
+    private static final Integer MAX_TTL_DAYS = 3650;
+
+    /** A row that passed every check, waiting for its token. */
+    private class Pending {
+        Request request;
+        Result result;
+        String canonical;
+        Integer ttl;
+        Id invitationId;
+    }
+
+    private static void saveInvitations(
+        List<Survey_Invitation__c> invitations,
+        List<Pending> trackedPendings
+    ) {
+        if (invitations.isEmpty()) {
+            return;
+        }
+        List<Database.SaveResult> saved;
+        try {
+            saved = Database.insert(invitations, false, AccessLevel.USER_MODE);
+        } catch (Exception e) {
+            // e.g. no Create on Survey_Invitation__c: every tracked row fails,
+            // each with its own error, and untracked rows still get links.
+            for (Pending p : trackedPendings) {
+                p.result.error =
+                    'Could not create the tracked invitation: ' +
+                    e.getMessage();
+            }
+            return;
+        }
+        for (Integer i = 0; i < saved.size(); i++) {
+            Pending p = trackedPendings[i];
+            if (saved[i].isSuccess()) {
+                p.invitationId = saved[i].getId();
+            } else {
+                List<String> why = new List<String>();
+                for (Database.Error err : saved[i].getErrors()) {
+                    why.add(err.getMessage());
+                }
+                p.result.error =
+                    'Could not create the tracked invitation: ' +
+                    String.join(why, '; ');
+            }
+        }
     }
 }
