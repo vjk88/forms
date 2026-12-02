@@ -134,7 +134,7 @@
                             onclick={handleRetrySave}
                             disabled={editorLocked}
                         >
-                            Retry save
+                            {retrySaveLabel}
                         </button>
                     </template>
                 </div>
@@ -660,7 +660,7 @@
                         <template lwc:if={saveFailed}>
                             <lightning-button
                                 variant="destructive-text"
-                                label="Retry save"
+                                label={retrySaveLabel}
                                 data-id="drawer-retry-save"
                                 onclick={handleRetrySave}
                             ></lightning-button>

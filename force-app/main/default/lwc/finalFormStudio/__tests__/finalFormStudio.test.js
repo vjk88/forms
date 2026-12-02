@@ -2,7 +2,7 @@ import { createElement } from 'lwc';
 import FinalFormStudio from 'c/finalFormStudio';
 import { CurrentPageReference } from 'lightning/navigation';
 import loadStudio from '@salesforce/apex/FinalStudioController.loadStudio';
-import saveDraft from '@salesforce/apex/FinalStudioController.saveDraft';
+import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
 import publishSpec from '@salesforce/apex/FinalSpecController.publishSpec';
 import discardDraft from '@salesforce/apex/FinalStudioController.discardDraft';
 import LightningConfirm from 'lightning/confirm';
@@ -87,7 +87,7 @@ jest.mock(
     { virtual: true }
 );
 jest.mock(
-    '@salesforce/apex/FinalStudioController.saveDraft',
+    '@salesforce/apex/FinalStudioController.saveDraftChecked',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -181,6 +181,13 @@ const VERSIONS = [
     { id: 'a0V2', versionNumber: 2, isActive: false, isDraft: true },
     { id: 'a0V1', versionNumber: 1, isActive: true, isDraft: false }
 ];
+
+/** What saveDraftChecked returns (review 7-2). */
+const savedDraft = (draftVersionId, versionNumber = 2) => ({
+    draftVersionId,
+    versionNumber,
+    stamp: `stamp-${draftVersionId}`
+});
 
 function mount() {
     const el = createElement('c-final-form-studio', { is: FinalFormStudio });
@@ -280,7 +287,7 @@ describe('c-final-form-studio', () => {
                 versionNumber: 2
             });
             listVersions.mockResolvedValue([]);
-            saveDraft.mockResolvedValue('a0V2');
+            saveDraft.mockResolvedValue(savedDraft('a0V2'));
             const el = mount();
             CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
             await micro(25);
@@ -569,7 +576,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 1
         });
         listVersions.mockResolvedValue([]);
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(40);
@@ -641,7 +648,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 1,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V9');
+        saveDraft.mockResolvedValue(savedDraft('a0V9'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -678,7 +685,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -736,7 +743,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -797,7 +804,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -838,7 +845,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -888,7 +895,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -947,7 +954,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -988,7 +995,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -1081,7 +1088,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -1162,7 +1169,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -1307,7 +1314,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(4);
@@ -1387,7 +1394,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(4);
@@ -1496,7 +1503,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(4);
@@ -1615,7 +1622,7 @@ describe('c-final-form-studio', () => {
                 versionNumber: 2,
                 activeVersionNumber: 1
             });
-            saveDraft.mockResolvedValue('a0V1');
+            saveDraft.mockResolvedValue(savedDraft('a0V1'));
             const el = mount();
             CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
             await micro(4);
@@ -1769,7 +1776,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(4);
@@ -1864,7 +1871,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(4);
@@ -1956,7 +1963,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await Promise.resolve();
@@ -2018,7 +2025,7 @@ describe('c-final-form-studio', () => {
             activeVersionNumber: 1
         });
         listVersions.mockResolvedValue(VERSIONS);
-        saveDraft.mockResolvedValue('a0V2');
+        saveDraft.mockResolvedValue(savedDraft('a0V2'));
         const published = JSON.parse(JSON.stringify(SPEC));
         published.resolved = {
             tokens: { '--c-page-bg': '#111' },
@@ -2145,7 +2152,7 @@ describe('c-final-form-studio', () => {
             });
             listVersions.mockResolvedValue(VERSIONS);
             getSpec.mockResolvedValue(JSON.stringify(FIELD_SPEC));
-            saveDraft.mockResolvedValue('a0V2');
+            saveDraft.mockResolvedValue(savedDraft('a0V2'));
             const el = mount();
             CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
             await flush();
@@ -2495,7 +2502,7 @@ describe('c-final-form-studio', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(4);
@@ -2570,7 +2577,7 @@ describe('c-final-form-studio', () => {
             activeVersionNumber: 1,
             isPublic: false
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(4);
@@ -3065,10 +3072,11 @@ describe('c-final-form-studio', () => {
                 specJson: JSON.stringify(SPEC),
                 draftVersionId: 'a0V2',
                 versionNumber: 2,
-                activeVersionNumber: 1
+                activeVersionNumber: 1,
+                stamp: 'stamp-load'
             });
             listVersions.mockReset().mockResolvedValue(VERSIONS);
-            saveDraft.mockReset().mockResolvedValue('a0V2');
+            saveDraft.mockReset().mockResolvedValue(savedDraft('a0V2'));
             publishSpec.mockReset().mockResolvedValue('a0V3');
             discardDraft.mockReset().mockResolvedValue();
             LightningConfirm.open.mockReset().mockResolvedValue(true);
@@ -3090,14 +3098,14 @@ describe('c-final-form-studio', () => {
             edit(element, 'Latest');
             jest.advanceTimersByTime(900);
             expect(saveDraft).toHaveBeenCalledTimes(1);
-            first.resolve('a0V2');
+            first.resolve(savedDraft('a0V2'));
             await micro(12);
             expect(saveDraft).toHaveBeenCalledTimes(2);
             expect(
                 JSON.parse(saveDraft.mock.calls[1][0].specJson).submit.label
             ).toBe('Latest');
             expect(status(element)).not.toContain('All changes saved');
-            second.resolve('a0V2');
+            second.resolve(savedDraft('a0V2'));
             await micro(12);
             expect(status(element)).toBe('✓ All changes saved');
             jest.advanceTimersByTime(2000);
@@ -3134,7 +3142,7 @@ describe('c-final-form-studio', () => {
                 element.shadowRoot.querySelector('c-final-design-panel').spec
                     .submit.label
             ).toBe('Latest after failure');
-            retry.resolve('a0V2');
+            retry.resolve(savedDraft('a0V2'));
             await micro(12);
             expect(status(element)).toBe('✓ All changes saved');
             jest.advanceTimersByTime(2000);
@@ -3217,6 +3225,79 @@ describe('c-final-form-studio', () => {
             expect(element.shadowRoot.querySelector('.st-notfound')).toBeNull();
         });
 
+        // review 7-2: the exact text FinalStudioController.STALE_REFUSAL sends
+        const staleRefusal = () => ({
+            body: {
+                message:
+                    'This form was changed in another tab. Reload to see the latest; edits made here since then weren’t saved.'
+            }
+        });
+
+        it('sends the loaded stamp, then the stamp each save returns', async () => {
+            const element = await ready();
+            edit(element, 'One');
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            saveDraft.mockResolvedValueOnce(savedDraft('a0V2-next'));
+            edit(element, 'Two');
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            edit(element, 'Three');
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            expect(saveDraft.mock.calls.map((c) => c[0].baseStamp)).toEqual([
+                'stamp-load',
+                'stamp-a0V2',
+                'stamp-a0V2-next'
+            ]);
+        });
+
+        it('a stale tab stops autosaving, says so, and Reload loads the latest', async () => {
+            saveDraft.mockRejectedValueOnce(staleRefusal());
+            const element = await ready();
+            edit(element, 'Old tab edit');
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            expect(status(element)).toContain(
+                'This form was changed in another tab'
+            );
+            const button = element.shadowRoot.querySelector(
+                '.st-save-status .st-retry'
+            );
+            expect(button.textContent.trim()).toBe('Reload');
+            // more typing never sends the old copy again
+            edit(element, 'Still typing');
+            jest.advanceTimersByTime(5000);
+            await micro(6);
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+
+            button.click();
+            await micro(12);
+            expect(loadStudio).toHaveBeenCalledTimes(2);
+            expect(status(element)).toBe('✓ All changes saved');
+            // the fresh load re-arms autosave with the fresh stamp
+            edit(element, 'After reload');
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            expect(saveDraft).toHaveBeenCalledTimes(2);
+            expect(saveDraft.mock.calls[1][0].baseStamp).toBe('stamp-load');
+        });
+
+        it('Publish saves first even with nothing pending, and a stale tab never publishes', async () => {
+            saveDraft.mockRejectedValueOnce(staleRefusal());
+            const element = await ready();
+            publish(element);
+            await micro(24);
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+            expect(publishSpec).not.toHaveBeenCalled();
+            expect(status(element)).toContain(
+                'This form was changed in another tab'
+            );
+            expect(element.shadowRoot.textContent).not.toContain(
+                'Publishing didn’t start'
+            );
+        });
+
         it('switches to the archived screen when Publish is refused as archived', async () => {
             publishSpec.mockReset().mockRejectedValue(archivedRefusal());
             const element = await ready();
@@ -3250,10 +3331,10 @@ describe('c-final-form-studio', () => {
             expect(element.shadowRoot.querySelector('.st-undo').disabled).toBe(
                 true
             );
-            first.resolve('a0V2');
+            first.resolve(savedDraft('a0V2'));
             await micro(12);
             expect(publishSpec).not.toHaveBeenCalled();
-            second.resolve('a0V2');
+            second.resolve(savedDraft('a0V2'));
             await micro(24);
             expect(publishSpec).toHaveBeenCalledTimes(1);
             expect(
@@ -3480,7 +3561,8 @@ describe('c-final-form-studio', () => {
                 CurrentPageReference.emit({ state: { c__formId: 'a0F2' } });
                 await micro(12);
                 edit(element, 'New form');
-                if (outcome === 'resolve') oldSave.resolve('oldDraftId');
+                if (outcome === 'resolve')
+                    oldSave.resolve(savedDraft('oldDraftId'));
                 else oldSave.reject(new Error('Old form failed'));
                 await micro(12);
                 expect(status(element)).toBe('Unsaved changes');
@@ -3542,7 +3624,7 @@ describe('c-final-form-studio', () => {
                     JSON.parse(saveDraft.mock.calls[0][0].specJson).submit.label
                 ).toBe('Just typed');
                 expect(NAVIGATE).toHaveLength(0); // still waiting for the save
-                pending.resolve('a0V2');
+                pending.resolve(savedDraft('a0V2'));
                 await micro(12);
                 expect(NAVIGATE).toHaveLength(1);
                 expect(saveDraft).toHaveBeenCalledTimes(1);
@@ -3560,7 +3642,7 @@ describe('c-final-form-studio', () => {
                 await micro(12);
                 expect(saveDraft).toHaveBeenCalledTimes(1);
                 expect(NAVIGATE).toHaveLength(0);
-                first.resolve('a0V2');
+                first.resolve(savedDraft('a0V2'));
                 await micro(12);
                 expect(NAVIGATE).toHaveLength(1);
             });
@@ -3577,14 +3659,14 @@ describe('c-final-form-studio', () => {
                 await micro(12);
 
                 edit(element, 'Late'); // mid-save: must still be recorded
-                first.resolve('a0V2');
+                first.resolve(savedDraft('a0V2'));
                 await micro(12);
                 expect(saveDraft).toHaveBeenCalledTimes(2);
                 expect(
                     JSON.parse(saveDraft.mock.calls[1][0].specJson).submit.label
                 ).toBe('Late');
                 expect(NAVIGATE).toHaveLength(0);
-                second.resolve('a0V2');
+                second.resolve(savedDraft('a0V2'));
                 await micro(12);
                 expect(NAVIGATE).toHaveLength(1);
             });
@@ -3649,7 +3731,7 @@ describe('c-final-form-studio', () => {
                 ).toBe(true);
 
                 exitButton(element).click();
-                pending.resolve('a0V2');
+                pending.resolve(savedDraft('a0V2'));
                 await micro(12);
                 expect(saveDraft).toHaveBeenCalledTimes(1);
                 expect(NAVIGATE).toHaveLength(1);
@@ -3665,7 +3747,7 @@ describe('c-final-form-studio', () => {
 
                 CurrentPageReference.emit({ state: { c__formId: 'a0F2' } });
                 await micro(12);
-                pending.resolve('oldDraftId');
+                pending.resolve(savedDraft('oldDraftId'));
                 await micro(12);
                 expect(NAVIGATE).toHaveLength(0);
                 expect(exitButton(element).disabled).toBe(false);
@@ -3932,7 +4014,7 @@ describe('Validation rule ids on load', () => {
             versionNumber: 1
         });
         listVersions.mockResolvedValue([]);
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(40);
@@ -4001,7 +4083,7 @@ describe('c-final-form-studio Translate mode', () => {
             versionNumber: 1
         });
         listVersions.mockResolvedValue([]);
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await micro(40);
@@ -4256,7 +4338,7 @@ describe('rule values: live choice lists (DEFERRED 29)', () => {
             versionNumber: 2,
             activeVersionNumber: 1
         });
-        saveDraft.mockResolvedValue('a0V1');
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
         listVersions.mockResolvedValue(VERSIONS);
         publishWarnings.mockResolvedValue({ blockers: [], warnings: [] });
         const el = mount();
@@ -4469,7 +4551,7 @@ describe('c-final-form-studio narrow Editor / Preview tabs (DEFERRED 49)', () =>
         });
         listVersions.mockResolvedValue(VERSIONS);
         getSpec.mockResolvedValue(JSON.stringify(FIELD_SPEC));
-        saveDraft.mockResolvedValue('a0V2');
+        saveDraft.mockResolvedValue(savedDraft('a0V2'));
         const el = mount();
         CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
         await flush();

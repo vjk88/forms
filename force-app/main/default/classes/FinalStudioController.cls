@@ -22,6 +22,39 @@ public with sharing class FinalStudioController {
     public static final String ARCHIVED_REFUSAL = 'This form was archived, so it can’t be saved or published. Restore it to keep editing.';
 
     /**
+     * The refusal saveDraftChecked gives a stale tab: the stored spec moved
+     * since this tab loaded or last saved it (review 2026-12-01, 7-2). The
+     * Studio matches this exact text (finalFormStudio.js STALE_REFUSAL);
+     * change both together.
+     */
+    public static final String STALE_REFUSAL = 'This form was changed in another tab. Reload to see the latest; edits made here since then weren’t saved.';
+
+    /**
+     * Fingerprint of a stored spec. The Studio gets one from loadStudio and
+     * from each save, and sends it back with the next save (review 7-2).
+     */
+    public static String stampOf(String specJson) {
+        if (String.isBlank(specJson)) {
+            return '';
+        }
+        return EncodingUtil.convertToHex(
+            Crypto.generateDigest('SHA-256', Blob.valueOf(specJson))
+        );
+    }
+
+    /** The stamp of what is stored on one version row right now. */
+    private static String storedStamp(Id versionId) {
+        List<Form_Version__c> rows = [
+            SELECT Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
+            FROM Form_Version__c
+            WHERE Id = :versionId
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        return rows.isEmpty() ? '' : stampOf(FinalSpecStore.read(rows[0]));
+    }
+
+    /**
      * Refuses a draft or publish write on an archived form. A Studio left
      * open in another tab would otherwise keep autosaving, and Publish would
      * flip the form back to Published without the restore flow.
@@ -110,6 +143,8 @@ public with sharing class FinalStudioController {
                 // lack form.targetObject; the palette needs SOME object
                 'objectApi' => forms[0].Primary_Context_Object__c,
                 'specJson' => FinalSpecStore.read(source),
+                // sent back with each save to catch a stale tab (review 7-2)
+                'stamp' => stampOf(FinalSpecStore.read(source)),
                 'draftVersionId' => draft != null ? (Object) draft.Id : null,
                 'versionNumber' => source.Version_Number__c,
                 'activeVersionNumber' => active != null
@@ -184,11 +219,43 @@ public with sharing class FinalStudioController {
     }
 
     /**
-     * Autosave: update the draft row, creating it (max version + 1) on the
-     * first edit. Returns the draft version Id.
+     * Autosave without the stale-tab check: update the draft row, creating it
+     * (max version + 1) on the first edit. Returns the draft version Id. The
+     * Studio uses saveDraftChecked; this stays for Apex callers and for a
+     * Studio tab still running the code from before review 7-2.
      */
     @AuraEnabled
     public static Id saveDraft(Id formId, String specJson) {
+        return (Id) writeDraft(formId, specJson, null).get('draftVersionId');
+    }
+
+    /**
+     * The Studio's autosave (review 2026-12-01, 7-2). `baseStamp` is the
+     * stamp of the spec this tab loaded or last saved. If the stored draft
+     * (or, with no draft, the live version) no longer matches it, another
+     * tab or person saved or published since, and the save is refused with
+     * STALE_REFUSAL instead of silently replacing their work.
+     *
+     * @return draftVersionId, versionNumber and the new stamp
+     */
+    @AuraEnabled
+    public static Map<String, Object> saveDraftChecked(
+        Id formId,
+        String specJson,
+        String baseStamp
+    ) {
+        if (String.isBlank(baseStamp)) {
+            throw new AuraHandledException('A stamp is required.');
+        }
+        return writeDraft(formId, specJson, baseStamp);
+    }
+
+    /** `baseStamp` null skips the stale-tab check. */
+    private static Map<String, Object> writeDraft(
+        Id formId,
+        String specJson,
+        String baseStamp
+    ) {
         if (formId == null || String.isBlank(specJson)) {
             throw new AuraHandledException('A form Id and spec are required.');
         }
@@ -222,21 +289,40 @@ public with sharing class FinalStudioController {
                 }
             }
             Form_Version__c draft = draftOf(versions, active);
+            if (baseStamp != null) {
+                // the row this tab's copy came from: the draft, else live
+                Form_Version__c base = draft != null ? draft : active;
+                String current = base == null ? '' : storedStamp(base.Id);
+                if (current != baseStamp) {
+                    AuraHandledException stale = new AuraHandledException(
+                        STALE_REFUSAL
+                    );
+                    stale.setMessage(STALE_REFUSAL);
+                    throw stale;
+                }
+            }
+            Form_Version__c saved;
             if (draft != null) {
                 FinalSpecStore.write(draft, specJson);
                 update as user draft;
-                return draft.Id;
+                saved = draft;
+            } else {
+                saved = new Form_Version__c(
+                    Form__c = formId,
+                    Version_Number__c = nextVersionNumber(versions),
+                    Status__c = FormVersionTriggerHandler.DRAFT,
+                    Is_Active__c = false,
+                    Engine_Version__c = 1
+                );
+                FinalSpecStore.write(saved, specJson);
+                insert as user saved;
             }
-            Form_Version__c fresh = new Form_Version__c(
-                Form__c = formId,
-                Version_Number__c = nextVersionNumber(versions),
-                Status__c = FormVersionTriggerHandler.DRAFT,
-                Is_Active__c = false,
-                Engine_Version__c = 1
-            );
-            FinalSpecStore.write(fresh, specJson);
-            insert as user fresh;
-            return fresh.Id;
+            return new Map<String, Object>{
+                'draftVersionId' => saved.Id,
+                'versionNumber' => saved.Version_Number__c,
+                // read back, so the next check compares like with like
+                'stamp' => baseStamp == null ? null : storedStamp(saved.Id)
+            };
         } catch (AuraHandledException e) {
             Database.rollback(sp);
             throw e;

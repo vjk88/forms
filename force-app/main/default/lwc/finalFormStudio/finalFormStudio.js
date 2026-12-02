@@ -2,7 +2,7 @@ import { LightningElement, api, track, wire } from 'lwc';
 import { canMoveElement } from 'c/finalBuilderCanvas';
 import { CurrentPageReference, NavigationMixin } from 'lightning/navigation';
 import loadStudio from '@salesforce/apex/FinalStudioController.loadStudio';
-import saveDraft from '@salesforce/apex/FinalStudioController.saveDraft';
+import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
 import setContextObject from '@salesforce/apex/FinalStudioController.setContextObject';
 import listVersions from '@salesforce/apex/FinalStudioController.listVersions';
 import setGuestAccess from '@salesforce/apex/FinalStudioController.setGuestAccess';
@@ -68,6 +68,11 @@ const SAVE_DEBOUNCE_MS = 900;
 const ARCHIVED_REFUSAL =
     'This form was archived, so it can’t be saved or published. Restore it to keep editing.';
 const isArchivedRefusal = (error) => error?.body?.message === ARCHIVED_REFUSAL;
+/** saveDraftChecked refuses a stale tab with exactly this text
+ *  (FinalStudioController.STALE_REFUSAL, review 7-2); change both. */
+const STALE_REFUSAL =
+    'This form was changed in another tab. Reload to see the latest; edits made here since then weren’t saved.';
+const isStaleRefusal = (error) => error?.body?.message === STALE_REFUSAL;
 /** Workspace width under which Build and Design show Editor / Preview tabs. */
 const NARROW_WORKSPACE_PX = 700;
 
@@ -290,7 +295,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             formId: this.formId,
             revision: 0,
             savedRevision: 0,
-            inFlight: null
+            inFlight: null,
+            // fingerprint of the stored spec this tab last saw (review 7-2)
+            stamp: null
         };
         this._saveSession = session;
         this.publishError = '';
@@ -313,6 +320,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 this.archived = true;
                 return;
             }
+            session.stamp = out.stamp;
             this.draftVersionId = out.draftVersionId;
             this.versionNumber = out.versionNumber;
             this.activeVersionNumber = out.activeVersionNumber;
@@ -571,12 +579,24 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             saved: '✓ All changes saved',
             dirty: 'Unsaved changes',
             saving: 'Saving…',
-            error: 'Draft couldn’t be saved. Your edits are still here.'
+            error: 'Draft couldn’t be saved. Your edits are still here.',
+            stale: STALE_REFUSAL
         }[this.saveState];
     }
 
+    /** Covers a stale tab too: both show the error style and one button. */
     get saveFailed() {
-        return this.saveState === 'error';
+        return this.saveState === 'error' || this.isStale;
+    }
+
+    /** Another tab saved or published since this one loaded (review 7-2).
+     *  Autosave stays off until Reload: saving would replace their work. */
+    get isStale() {
+        return this.saveState === 'stale';
+    }
+
+    get retrySaveLabel() {
+        return this.isStale ? 'Reload' : 'Retry save';
     }
 
     get saveStatusClass() {
@@ -590,7 +610,12 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleRetrySave() {
-        if (!this.editorLocked) {
+        if (this.editorLocked) {
+            return;
+        }
+        if (this.isStale) {
+            this._load();
+        } else {
             this._save();
         }
     }
@@ -1676,8 +1701,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (this.exitDisabled) {
             return;
         }
-        // History (any read-only view) has nothing to save.
-        if (this.isReadOnly) {
+        // History (any read-only view) has nothing to save, and a stale tab
+        // has nothing it may save (review 7-2): saving would never settle.
+        if (this.isReadOnly || this.isStale) {
             this.handleExit();
             return;
         }
@@ -3641,6 +3667,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     _queueSave() {
         this._saveSession.revision += 1;
+        // a stale tab never saves again: Reload is the only way on
+        if (this.isStale) return;
         // Keep a failure actionable until an actual retry begins.
         if (!this.saveFailed) this.saveState = 'dirty';
         clearTimeout(this._saveTimer);
@@ -3651,7 +3679,13 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     _save() {
         clearTimeout(this._saveTimer);
         const session = this._saveSession;
-        if (!session || this.isReadOnly || !this.spec || this.archived) {
+        if (
+            !session ||
+            this.isReadOnly ||
+            !this.spec ||
+            this.archived ||
+            this.isStale
+        ) {
             return Promise.resolve(false);
         }
         if (!session.inFlight) {
@@ -3672,15 +3706,17 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             try {
                 // Serialization is deliberate: concurrent requests can overwrite newer edits.
                 // eslint-disable-next-line no-await-in-loop
-                const id = await saveDraft({
+                const out = await saveDraft({
                     formId: session.formId,
-                    specJson: JSON.stringify(this.spec)
+                    specJson: JSON.stringify(this.spec),
+                    baseStamp: session.stamp
                 });
                 if (session !== this._saveSession) return false;
-                this.draftVersionId = id;
+                session.stamp = out.stamp;
+                this.draftVersionId = out.draftVersionId;
                 session.savedRevision = revision;
                 if (!hadDraft) {
-                    this.versionNumber = (this.activeVersionNumber || 0) + 1;
+                    this.versionNumber = out.versionNumber;
                     this._refreshVersions();
                 }
             } catch (error) {
@@ -3688,6 +3724,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                     clearTimeout(this._saveTimer);
                     if (isArchivedRefusal(error)) {
                         this._showArchivedKeepingEdits();
+                    } else if (isStaleRefusal(error)) {
+                        this.saveState = 'stale';
                     } else {
                         this.saveState = 'error';
                     }
@@ -3876,11 +3914,16 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.closeSettings();
         try {
             clearTimeout(this._saveTimer);
-            // A save must not finish after publish and recreate its draft.
+            // Always save first, even with nothing pending: the save's stale
+            // check stops a tab left open from publishing its old copy over
+            // newer work (review 7-2). It also means a save can't finish
+            // after publish and recreate its draft.
+            if (!this.isStale) session.revision += 1;
             const saved = await this._save();
             if (session !== this._saveSession) return;
             if (!saved) {
-                if (this.archived) return;
+                // archived and stale each already say what happened
+                if (this.archived || this.isStale) return;
                 this._publishBlockedBySave = true;
                 this.publishError =
                     'Publishing didn’t start because the draft couldn’t be saved. Retry saving your draft first.';
