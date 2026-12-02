@@ -398,6 +398,39 @@ describe('c-final-form-viewer — reference default and the form-level override'
         expect(getSpecEnvelope).toHaveBeenCalledTimes(1);
     });
 
+    it('a plain lookup with no filter set up still searches by form, version and question', async () => {
+        // What a site visitor gets: the binding is stripped and there is no
+        // lookupConfig, only the input type. It used to search with no form
+        // or version, which the server rejected, so the box never answered.
+        jest.useFakeTimers();
+        const spec = JSON.parse(JSON.stringify(SPEC));
+        const lookupEl = spec.pages[0].sections[0].elements[1];
+        delete lookupEl.binding;
+        delete lookupEl.lookupConfig;
+        lookupEl.config = { inputType: 'reference' };
+        getSpecEnvelope.mockResolvedValue({
+            versionId: 'a0Vserved',
+            spec: JSON.stringify(spec)
+        });
+        search.mockResolvedValue([
+            { id: '001a', title: 'Edge Communications', subtitle: '' }
+        ]);
+        const el = createElement('c-final-form-viewer', {
+            is: FinalFormViewer
+        });
+        el.formId = 'a0Fx';
+        document.body.appendChild(el);
+        await flush();
+        await flush();
+        await pickContact(el);
+        expect(search).toHaveBeenCalled();
+        const args = search.mock.calls[0][0];
+        expect(args.formId).toBe('a0Fx');
+        expect(args.versionId).toBe('a0Vserved');
+        expect(args.elementId).toBe('el_contact');
+        jest.useRealTimers();
+    });
+
     it('opened by version alone, searches with the form the server named', async () => {
         jest.useFakeTimers();
         getSpecEnvelope.mockResolvedValue({
@@ -419,5 +452,28 @@ describe('c-final-form-viewer — reference default and the form-level override'
         expect(search.mock.calls[0][0].formId).toBe('a0Fserved');
         expect(search.mock.calls[0][0].versionId).toBe('a0Vonly');
         jest.useRealTimers();
+    });
+});
+
+describe('previewLookupConfig', () => {
+    const { previewLookupConfig } = require('c/finalFormViewer');
+
+    it("keeps a lookup's own config", () => {
+        const cfg = { targetObject: 'Contact', filter: { rows: [] } };
+        expect(previewLookupConfig({ lookupConfig: cfg })).toBe(cfg);
+    });
+
+    it('a plain lookup searches the object it points at', () => {
+        expect(
+            previewLookupConfig({
+                config: { inputType: 'reference', referenceTo: 'Account' }
+            })
+        ).toEqual({ targetObject: 'Account' });
+    });
+
+    it('knows nothing when neither is set', () => {
+        expect(
+            previewLookupConfig({ config: { inputType: 'reference' } })
+        ).toBeNull();
     });
 });

@@ -50,6 +50,35 @@ public with sharing class FinalLookupController {
     }
 
     /**
+     * A site guest's search, for FinalGuestController.lookupSearch: the
+     * caller has already gated the form (published AND public) and read its
+     * active spec in system mode, because a guest cannot read form versions
+     * itself. Same rule as `search`: nothing unless the author switched
+     * "Allow guests" on, and never a reason why. The records themselves are
+     * still read as the guest (USER_MODE, FinalLookupService).
+     */
+    public static List<FinalLookupService.Row> guestSearch(
+        Map<String, Object> spec,
+        String elementId,
+        String term,
+        String answersJson
+    ) {
+        Map<String, Object> cfg = String.isBlank(elementId)
+            ? null
+            : configFor(spec, elementId, null);
+        if (cfg == null || cfg.get('allowGuest') != true) {
+            return new List<FinalLookupService.Row>();
+        }
+        try {
+            return FinalLookupService.search(cfg, term, answersOf(answersJson));
+        } catch (Exception e) {
+            // Any failure, including a guest who can't read the object (the
+            // platform's message would name it): nothing, never a reason.
+            return new List<FinalLookupService.Row>();
+        }
+    }
+
+    /**
      * DEFERRED 56: a lookup filled from a link (`?_a8tv=001…`, or a Form's
      * `?c__AccountId=001…`). Signed-in people only: a guest gets null, so a
      * public link can never reveal a record's name. The record must be of the

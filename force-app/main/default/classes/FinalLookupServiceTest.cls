@@ -749,6 +749,120 @@ private class FinalLookupServiceTest {
         return v;
     }
 
+    // ---- the guest route: FinalGuestController.lookupSearch (the guest
+    // profile can only call that class; it reads the spec after its gate)
+
+    @isTest
+    static void guestRouteAnswersWhenTheAuthorAllowsGuests() {
+        setup();
+        Form_Version__c v = publishedForm(true);
+        Test.startTest();
+        List<FinalLookupService.Row> found = FinalGuestController.lookupSearch(
+            v.Form__c,
+            v.Id,
+            'el_contact',
+            'Principals',
+            '{}'
+        );
+        Test.stopTest();
+        System.assertEquals(2, found.size(), 'both Principals contacts');
+    }
+
+    @isTest
+    static void guestRouteSaysNothingWithoutAllowGuests() {
+        setup();
+        Form_Version__c v = publishedForm(false);
+        Test.startTest();
+        List<FinalLookupService.Row> found = FinalGuestController.lookupSearch(
+            v.Form__c,
+            v.Id,
+            'el_contact',
+            'Principals',
+            '{}'
+        );
+        Test.stopTest();
+        System.assert(found.isEmpty(), 'no rows and no reason');
+    }
+
+    // A visitor who can't read the searched object gets nothing - never the
+    // platform's error, which would name the object.
+    @isTest
+    static void guestRouteHidesAnObjectTheVisitorCannotRead() {
+        setup();
+        Form_Version__c v = publishedForm(true);
+        Profile minimum = [
+            SELECT Id
+            FROM Profile
+            WHERE Name = 'Minimum Access - Salesforce'
+            LIMIT 1
+        ];
+        User noAccess = new User(
+            Alias = 'noacc',
+            Email = 'noaccess@example.com',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'NoAccess',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            ProfileId = minimum.Id,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            Username = 'noaccess' + DateTime.now().getTime() + '@example.com'
+        );
+        insert noAccess;
+        List<FinalLookupService.Row> found;
+        Test.startTest();
+        System.runAs(noAccess) {
+            found = FinalGuestController.lookupSearch(
+                v.Form__c,
+                v.Id,
+                'el_contact',
+                'Principals',
+                '{}'
+            );
+        }
+        Test.stopTest();
+        System.assert(found.isEmpty(), 'empty, and no error escaped');
+    }
+
+    @isTest
+    static void guestRouteIsEmptyForAPageFromAnOlderVersion() {
+        setup();
+        Form_Version__c v = publishedForm(true);
+        Test.startTest();
+        List<FinalLookupService.Row> found = FinalGuestController.lookupSearch(
+            v.Form__c,
+            null,
+            'el_contact',
+            'Principals',
+            '{}'
+        );
+        Test.stopTest();
+        System.assert(found.isEmpty(), 'the page must name the live version');
+    }
+
+    @isTest
+    static void guestRouteRefusesAFormThatIsNotPublic() {
+        setup();
+        Form_Version__c v = publishedForm(true);
+        update new Form__c(Id = v.Form__c, Is_Public__c = false);
+        Boolean refused = false;
+        List<FinalLookupService.Row> found = null;
+        Test.startTest();
+        try {
+            found = FinalGuestController.lookupSearch(
+                v.Form__c,
+                v.Id,
+                'el_contact',
+                'Principals',
+                '{}'
+            );
+        } catch (AuraHandledException e) {
+            refused = true;
+        }
+        Test.stopTest();
+        System.assert(refused, 'the public-form gate runs first');
+        System.assertEquals(null, found, 'nothing came back');
+    }
+
     @isTest
     static void searchReadsItsConfigFromThePublishedSpec() {
         setup();

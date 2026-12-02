@@ -1,6 +1,10 @@
 import { LightningElement, api } from 'lwc';
 import search from '@salesforce/apex/FinalLookupController.search';
 import searchPreview from '@salesforce/apex/FinalLookupController.searchPreview';
+// A site guest may call FinalGuestController only (GUEST_SITE_SETUP.md):
+// it gates the public form and reads the published spec on the guest's behalf.
+import guestSearch from '@salesforce/apex/FinalGuestController.lookupSearch';
+import IS_GUEST from '@salesforce/user/isGuest';
 import { t } from 'c/finalTranslate';
 
 const DEBOUNCE_MS = 300;
@@ -375,7 +379,7 @@ export default class FinalLookup extends LightningElement {
                       term,
                       answersJson
                   })
-                : await search({
+                : await (IS_GUEST ? guestSearch : search)({
                       formId: this.formId || null,
                       versionId: this.versionId || null,
                       elementId: this.elementId,

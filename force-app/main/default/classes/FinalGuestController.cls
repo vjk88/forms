@@ -401,6 +401,36 @@ public without sharing class FinalGuestController {
         }
     }
 
+    // ----- lookup search (guests) -----
+
+    /**
+     * A guest's lookup search. The lookup box can't call FinalLookupController
+     * itself: the guest profile reaches this class only, and the published
+     * spec is read here in system mode after the public-form gate (a guest
+     * can't read form versions). Only lookups with "Allow guests" answer;
+     * anything else, or a page from an older version, gets an empty list.
+     */
+    @AuraEnabled
+    public static List<FinalLookupService.Row> lookupSearch(
+        Id formId,
+        Id versionId,
+        String elementId,
+        String term,
+        String answersJson
+    ) {
+        Form__c f = gate(formId);
+        Form_Version__c version = activeVersion(f.Id);
+        if (versionId == null || versionId != version.Id) {
+            return new List<FinalLookupService.Row>();
+        }
+        return FinalLookupController.guestSearch(
+            parseSpec(FinalSpecStore.read(version)),
+            elementId,
+            term,
+            answersJson
+        );
+    }
+
     /** NOT_ALLOWED unless the elementId is an address question with search on
      *  in the form's active spec. */
     private static void requireAddressQuestion(Id formId, String elementId) {
