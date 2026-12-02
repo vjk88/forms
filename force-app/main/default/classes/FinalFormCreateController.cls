@@ -269,7 +269,9 @@ public with sharing class FinalFormCreateController {
             }
             Boolean isRequired = !fd.isNillable() && !fd.isDefaultedOnCreate();
             Map<String, Object> el = new Map<String, Object>{
-                'id' => 'el_' + fd.getName(),
+                // Random, never `el_<Field>`: question ids reach guests on a
+                // public form, and guests never see field API names.
+                'id' => FinalSpecTransferValidator.freshId('el_'),
                 'type' => 'field',
                 'binding' => new Map<String, Object>{
                     'object' => objectApi,

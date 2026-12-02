@@ -117,6 +117,51 @@ private class FinalFormCreateControllerTest {
         System.assert(!els.isEmpty(), 'starter should seed some fields');
     }
 
+    // Question ids reach guests on a public form, so a starter question's id
+    // must not be built from the field it saves to.
+    @isTest
+    static void createForm_starterQuestionIdsNeverNameTheirField() {
+        Test.startTest();
+        Map<String, Object> res = FinalFormCreateController.createForm(
+            'Starter Ids',
+            'Contact',
+            'stepper',
+            'nordic',
+            null
+        );
+        Test.stopTest();
+
+        Form_Version__c v = [
+            SELECT Spec_JSON__c
+            FROM Form_Version__c
+            WHERE Id = :(Id) res.get('versionId')
+        ];
+        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+            v.Spec_JSON__c
+        );
+        Map<String, Object> page = (Map<String, Object>) ((List<Object>) spec.get(
+            'pages'
+        ))[0];
+        Map<String, Object> section = (Map<String, Object>) ((List<Object>) page.get(
+            'sections'
+        ))[0];
+        List<Object> els = (List<Object>) section.get('elements');
+        System.assert(!els.isEmpty(), 'starter should seed some fields');
+        Set<String> seen = new Set<String>();
+        for (Object o : els) {
+            Map<String, Object> el = (Map<String, Object>) o;
+            String id = (String) el.get('id');
+            String field = (String) ((Map<String, Object>) el.get('binding'))
+                .get('field');
+            System.assert(id.startsWith('el_'), 'question ids keep el_: ' + id);
+            System.assert(
+                !id.toLowerCase().contains(field.toLowerCase()),
+                'id must not name its field: ' + id + ' / ' + field
+            );
+            System.assert(seen.add(id), 'ids stay unique: ' + id);
+        }
+    }
+
     @isTest
     static void createForm_splitHeroPaneFlow_landsInLayoutOptions() {
         Test.startTest();
