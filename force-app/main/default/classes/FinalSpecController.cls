@@ -95,6 +95,8 @@ public with sharing class FinalSpecController {
                 'A form Id and a specification are required.'
             );
         }
+        // An archived form stays archived until Restore (review 7-5).
+        FinalStudioController.refuseIfArchived(formId);
         Map<String, Object> spec;
         try {
             spec = (Map<String, Object>) JSON.deserializeUntyped(specJson);

@@ -3162,6 +3162,73 @@ describe('c-final-form-studio', () => {
             expect(status(element)).toBe('✓ All changes saved');
         });
 
+        // review 7-5: the exact text FinalStudioController.ARCHIVED_REFUSAL sends
+        const archivedRefusal = () => ({
+            body: {
+                message:
+                    'This form was archived, so it can’t be saved or published. Restore it to keep editing.'
+            }
+        });
+
+        it('switches to the archived screen when a save is refused, stops autosaving, and Restore saves the kept edits', async () => {
+            saveDraft.mockRejectedValueOnce(archivedRefusal());
+            restoreForm.mockReset().mockResolvedValue();
+            const element = await ready();
+            edit(element, 'Typed after archive');
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            expect(
+                element.shadowRoot.querySelector('.st-notfound h2').textContent
+            ).toContain('archived');
+            expect(
+                element.shadowRoot.querySelector(
+                    '[data-id="archived-kept-edits"]'
+                )
+            ).not.toBeNull();
+            // no retry loop: nothing else is sent while archived
+            jest.advanceTimersByTime(5000);
+            await micro(6);
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+
+            element.shadowRoot
+                .querySelector('[data-id="restore-form"]')
+                .click();
+            await micro(24);
+            expect(restoreForm).toHaveBeenCalledWith({ formId: 'a0F1' });
+            expect(saveDraft).toHaveBeenCalledTimes(2);
+            expect(
+                JSON.parse(saveDraft.mock.calls[1][0].specJson).submit.label
+            ).toBe('Typed after archive');
+            expect(restoreForm.mock.invocationCallOrder[0]).toBeLessThan(
+                saveDraft.mock.invocationCallOrder[1]
+            );
+            // then the Studio reloads the (now restored) form
+            expect(loadStudio).toHaveBeenCalledTimes(2);
+            expect(element.shadowRoot.querySelector('.st-notfound')).toBeNull();
+        });
+
+        it('a plain save failure still shows the retry banner, not the archived screen', async () => {
+            saveDraft.mockRejectedValueOnce({ body: { message: 'offline' } });
+            const element = await ready();
+            edit(element, 'Offline edit');
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            expect(status(element)).toContain('Draft couldn’t be saved');
+            expect(element.shadowRoot.querySelector('.st-notfound')).toBeNull();
+        });
+
+        it('switches to the archived screen when Publish is refused as archived', async () => {
+            publishSpec.mockReset().mockRejectedValue(archivedRefusal());
+            const element = await ready();
+            publish(element);
+            await micro(24);
+            expect(publishSpec).toHaveBeenCalledTimes(1);
+            expect(discardDraft).not.toHaveBeenCalled();
+            expect(
+                element.shadowRoot.querySelector('.st-notfound h2').textContent
+            ).toContain('archived');
+        });
+
         it('waits for the current and queued saves before publishing, then clears the draft', async () => {
             const first = deferred();
             const second = deferred();

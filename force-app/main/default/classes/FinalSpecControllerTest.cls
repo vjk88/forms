@@ -163,6 +163,36 @@ private class FinalSpecControllerTest {
     }
 
     @IsTest
+    static void publishRefusesAnArchivedForm() {
+        // review 7-5: Publish used to flip Archived back to Published
+        Form__c form = [SELECT Id FROM Form__c LIMIT 1];
+        form.Status__c = 'Archived';
+        update form;
+
+        String message;
+        try {
+            FinalSpecController.publishSpec(form.Id, resolvedSpec('nope'));
+        } catch (AuraHandledException e) {
+            message = e.getMessage();
+        }
+        Assert.areEqual(
+            FinalStudioController.ARCHIVED_REFUSAL,
+            message,
+            'publish is refused with the archived message'
+        );
+        Assert.areEqual(
+            'Archived',
+            [SELECT Status__c FROM Form__c WHERE Id = :form.Id].Status__c,
+            'the form stays archived'
+        );
+        Assert.areEqual(
+            2,
+            [SELECT COUNT() FROM Form_Version__c WHERE Form__c = :form.Id],
+            'no version was created'
+        );
+    }
+
+    @IsTest
     static void publishActivatesNewVersionAndDeactivatesPrior() {
         Form__c form = [SELECT Id FROM Form__c LIMIT 1];
 

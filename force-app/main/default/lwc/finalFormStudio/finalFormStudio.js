@@ -64,6 +64,11 @@ import listLanguages from '@salesforce/apex/FinalStudioController.listLanguages'
 
 const FORMS_TAB = 'Final_Forms';
 const SAVE_DEBOUNCE_MS = 900;
+/** saveDraft / publishSpec refuse an archived form with exactly this text
+ *  (FinalStudioController.ARCHIVED_REFUSAL, review 7-5); change both. */
+const ARCHIVED_REFUSAL =
+    'This form was archived, so it can’t be saved or published. Restore it to keep editing.';
+const isArchivedRefusal = (error) => error?.body?.message === ARCHIVED_REFUSAL;
 /** Workspace width under which Build and Design show Editor / Preview tabs. */
 const NARROW_WORKSPACE_PX = 700;
 
@@ -149,6 +154,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     saveState = 'saved'; // saved | dirty | saving | error
     notFound = false;
     archived = false;
+    /** The form was archived while open here: the unsaved edits stay in
+     *  memory and Restore saves them (review 7-5). */
+    keptEdits = false;
     loading = true;
     publishing = false;
     publishError = '';
@@ -295,6 +303,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.loading = true;
         this.notFound = false;
         this.archived = false;
+        this.keptEdits = false;
         this.restoreError = '';
         this.spec = undefined;
         try {
@@ -1603,16 +1612,49 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.handleExit();
     }
 
+    /**
+     * Another tab (or person) archived this form while it was open here, and
+     * a save or publish was refused. Autosave stops - no retry loop - and the
+     * archived screen takes over. The spec stays in memory, still marked
+     * unsaved, so Restore can save it (review 7-5).
+     */
+    _showArchivedKeepingEdits() {
+        clearTimeout(this._saveTimer);
+        this.saveState = 'dirty';
+        this.keptEdits = true;
+        this.closeSettings();
+        this.closeActionDialog(false);
+        this.archived = true;
+    }
+
     async handleRestoreArchived() {
         if (this.restoreBusy) return;
         this.restoreBusy = true;
         this.restoreError = '';
         try {
             await restoreForm({ formId: this.formId });
-            await this._load();
         } catch (error) {
             this.restoreError =
                 error?.body?.message || 'The form could not be restored.';
+            this.restoreBusy = false;
+            return;
+        }
+        try {
+            if (this.keptEdits && this.spec) {
+                // the edits made after the archive go into the draft first
+                this.archived = false;
+                this.keptEdits = false;
+                const saved = await this._save();
+                if (!saved) {
+                    // Restored, but the save failed: the editor stays open
+                    // with the usual "Your edits are still here" + Retry.
+                    // Restore always lands a private draft.
+                    this.isPublic = false;
+                    this.isPublished = false;
+                    return;
+                }
+            }
+            await this._load();
         } finally {
             this.restoreBusy = false;
         }
@@ -3614,7 +3656,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     _save() {
         clearTimeout(this._saveTimer);
         const session = this._saveSession;
-        if (!session || this.isReadOnly || !this.spec) {
+        if (!session || this.isReadOnly || !this.spec || this.archived) {
             return Promise.resolve(false);
         }
         if (!session.inFlight) {
@@ -3646,10 +3688,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                     this.versionNumber = (this.activeVersionNumber || 0) + 1;
                     this._refreshVersions();
                 }
-            } catch {
+            } catch (error) {
                 if (session === this._saveSession) {
                     clearTimeout(this._saveTimer);
-                    this.saveState = 'error';
+                    if (isArchivedRefusal(error)) {
+                        this._showArchivedKeepingEdits();
+                    } else {
+                        this.saveState = 'error';
+                    }
                 }
                 return false;
             }
@@ -3843,6 +3889,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 const saved = await this._save();
                 if (session !== this._saveSession) return;
                 if (!saved) {
+                    if (this.archived) return;
                     this._publishBlockedBySave = true;
                     this.publishError =
                         'Publishing didn’t start because the draft couldn’t be saved. Retry saving your draft first.';
@@ -3868,8 +3915,12 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             }
             if (session !== this._saveSession) return;
             await this._load();
-        } catch {
+        } catch (error) {
             if (session === this._saveSession) {
+                if (!this.publishNeedsCleanup && isArchivedRefusal(error)) {
+                    this._showArchivedKeepingEdits();
+                    return;
+                }
                 this.publishError = this.publishNeedsCleanup
                     ? 'The form was published, but its draft couldn’t be cleared. Retry cleanup to finish.'
                     : 'Publishing failed. Your form is still open for editing.';
