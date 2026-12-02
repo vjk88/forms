@@ -99,14 +99,17 @@ private class FinalSpecTransferServiceTest {
 
     @IsTest
     static void shouldRejectOversizedSpec_BeforeParsing() {
-        String oversized = '{"padding":"' + ''.leftPad(131073, 'x') + '"}';
+        String oversized =
+            '{"padding":"' +
+            ''.leftPad(FinalSpecStore.MAX + 1, 'x') +
+            '"}';
         Test.startTest();
         try {
             FinalSpecTransferService.prepareClone(oversized, 'form');
             Assert.fail('Oversized specifications must be rejected.');
         } catch (FinalSpecTransferService.TransferException e) {
             Assert.isTrue(
-                e.getMessage().contains('131,072'),
+                e.getMessage().contains(FinalSpecStore.MAX.format()),
                 'Error should state the storage limit.'
             );
         }
@@ -275,6 +278,121 @@ private class FinalSpecTransferServiceTest {
             );
         }
         Test.stopTest();
+    }
+
+    // Review 7-4: a clone gives every page, section and question a fresh id;
+    // the translation keys must follow, or the copy has no translations.
+    @IsTest
+    static void shouldRenameTranslationKeys_WhenCloned() {
+        Map<String, Object> spec = baseSpec('form', 'Contact');
+        Map<String, Object> fr = new Map<String, Object>{
+            'page:pg_source.name' => 'Page un',
+            'sec:sec_source.title' => 'Titre',
+            'el:el_source.label' => 'Nom',
+            'el:el_source.opt:yes' => 'Oui',
+            'submit.label' => 'Envoyer'
+        };
+        spec.put('translations', new Map<String, Object>{ 'fr' => fr.clone() });
+        spec.put(
+            'translationSources',
+            new Map<String, Object>{ 'fr' => fr.clone() }
+        );
+
+        Test.startTest();
+        FinalSpecTransferService.PreparedSpec prepared = FinalSpecTransferService.prepareClone(
+            JSON.serialize(spec),
+            'form'
+        );
+        Test.stopTest();
+
+        Map<String, Object> page = (Map<String, Object>) listAt(
+            prepared.spec,
+            'pages'
+        )[0];
+        Map<String, Object> section = firstSection(prepared.spec);
+        Map<String, Object> element = (Map<String, Object>) listAt(
+            section,
+            'elements'
+        )[0];
+        String pageId = (String) page.get('id');
+        String secId = (String) section.get('id');
+        String elId = (String) element.get('id');
+        Assert.areNotEqual('el_source', elId, 'the clone has fresh ids');
+        for (
+            String block : new List<String>{
+                'translations',
+                'translationSources'
+            }
+        ) {
+            Map<String, Object> table = (Map<String, Object>) ((Map<String, Object>) prepared.spec.get(
+                    block
+                ))
+                .get('fr');
+            Assert.areEqual(5, table.size(), block + ' keeps every key');
+            Assert.areEqual(
+                'Page un',
+                table.get('page:' + pageId + '.name'),
+                block + ': page key follows the new id'
+            );
+            Assert.areEqual(
+                'Titre',
+                table.get('sec:' + secId + '.title'),
+                block + ': section key follows the new id'
+            );
+            Assert.areEqual(
+                'Nom',
+                table.get('el:' + elId + '.label'),
+                block + ': question key follows the new id'
+            );
+            Assert.areEqual(
+                'Oui',
+                table.get('el:' + elId + '.opt:yes'),
+                block + ': option key follows the new id'
+            );
+            Assert.areEqual(
+                'Envoyer',
+                table.get('submit.label'),
+                block + ': a key with no id is untouched'
+            );
+            Assert.isFalse(
+                table.containsKey('el:el_source.label'),
+                block + ': no key is left on the old id'
+            );
+        }
+    }
+
+    // Review 7-3: clone used to refuse anything over 131,072 characters,
+    // while save and publish allow FinalSpecStore.MAX.
+    @IsTest
+    static void shouldCloneASpecAboveTheOldCap() {
+        Map<String, Object> spec = baseSpec('form', 'Contact');
+        spec.put(
+            'translations',
+            new Map<String, Object>{
+                'fr' => new Map<String, Object>{
+                    'el:el_source.help' => ''.leftPad(200000, 'x')
+                }
+            }
+        );
+        String specJson = JSON.serialize(spec);
+        Assert.isTrue(specJson.length() > 131072, 'fixture is above old cap');
+
+        Test.startTest();
+        FinalSpecTransferService.PreparedSpec prepared = FinalSpecTransferService.prepareClone(
+            specJson,
+            'form'
+        );
+        String stored = FinalSpecTransferService.bindIdentityAndSerialize(
+            prepared,
+            UserInfo.getUserId(),
+            'Big copy'
+        );
+        Test.stopTest();
+
+        Assert.isTrue(
+            stored.length() > 131072,
+            'a large form clones within the storage cap'
+        );
     }
 
     private static Map<String, Object> baseSpec(

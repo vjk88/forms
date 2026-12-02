@@ -3,7 +3,9 @@
  * pure service performs no SOQL or DML.
  */
 public with sharing class FinalSpecTransferService {
-    private static final Integer MAX_SPEC_CHARS = 131072;
+    /** Same cap as save and publish (FinalSpecStore): a form that can be
+     *  saved can also be cloned, exported and imported. */
+    private static final Integer MAX_SPEC_CHARS = FinalSpecStore.MAX;
 
     /** Prepared, validated authoring state used by the action transaction. */
     public class PreparedSpec {
@@ -51,7 +53,9 @@ public with sharing class FinalSpecTransferService {
         }
         if (specJson.length() > MAX_SPEC_CHARS) {
             throw new TransferException(
-                'The form design exceeds 131,072 characters.'
+                'The form design exceeds ' +
+                    MAX_SPEC_CHARS.format() +
+                    ' characters.'
             );
         }
 
@@ -120,7 +124,9 @@ public with sharing class FinalSpecTransferService {
         String specJson = JSON.serialize(prepared.spec);
         if (specJson.length() > MAX_SPEC_CHARS) {
             throw new TransferException(
-                'The new form design exceeds 131,072 characters.'
+                'The new form design exceeds ' +
+                    MAX_SPEC_CHARS.format() +
+                    ' characters.'
             );
         }
         return specJson;
@@ -210,6 +216,76 @@ public with sharing class FinalSpecTransferService {
             }
         }
         rewriteAutofill(spec, validation);
+        rewriteTranslationKeys(spec, validation.freshIdByOld);
+    }
+
+    /** The structural parts a translation key can name (finalTranslate). */
+    private static final Set<String> TRANSLATED_PARTS = new Set<String>{
+        'page',
+        'sec',
+        'el'
+    };
+
+    /**
+     * Translations are keyed by structural id (`page:<id>.name`,
+     * `sec:<id>.title`, `el:<id>.label`, `el:<id>.opt:<value>`). Every page,
+     * section and question gets a fresh id above, so without this a clone or
+     * import kept every translation under ids that no longer exist and the
+     * copy showed none. Renames the keys in every language of `translations`
+     * and `translationSources`; keys that name no structural id (header,
+     * buttons, closed message) are left as they are.
+     */
+    private static void rewriteTranslationKeys(
+        Map<String, Object> spec,
+        Map<String, String> freshIdByOld
+    ) {
+        for (
+            String block : new List<String>{
+                'translations',
+                'translationSources'
+            }
+        ) {
+            Object byLangObj = spec.get(block);
+            if (!(byLangObj instanceof Map<String, Object>)) {
+                continue;
+            }
+            Map<String, Object> byLang = (Map<String, Object>) byLangObj;
+            for (String lang : byLang.keySet()) {
+                Object tableObj = byLang.get(lang);
+                if (!(tableObj instanceof Map<String, Object>)) {
+                    continue;
+                }
+                Map<String, Object> table = (Map<String, Object>) tableObj;
+                Map<String, Object> renamed = new Map<String, Object>();
+                for (String key : table.keySet()) {
+                    renamed.put(
+                        renameTranslationKey(key, freshIdByOld),
+                        table.get(key)
+                    );
+                }
+                byLang.put(lang, renamed);
+            }
+        }
+    }
+
+    private static String renameTranslationKey(
+        String key,
+        Map<String, String> freshIdByOld
+    ) {
+        Integer colon = key.indexOf(':');
+        if (colon <= 0 || !TRANSLATED_PARTS.contains(key.left(colon))) {
+            return key;
+        }
+        String rest = key.substring(colon + 1);
+        Integer dot = rest.indexOf('.');
+        String oldId = dot < 0 ? rest : rest.left(dot);
+        String freshId = freshIdByOld.get(oldId);
+        if (freshId == null) {
+            return key;
+        }
+        return key.left(colon + 1) +
+            freshId +
+            (dot < 0 ? '' : rest.substring(dot));
     }
 
     private static void rewriteAutofill(
