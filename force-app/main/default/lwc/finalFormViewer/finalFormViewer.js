@@ -2286,7 +2286,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // replies held for the previous record must not reach this one.
         this._heldOpening = [];
         this._cancelLinkLookups();
-        if (switching) this._injectedCtx = null;
+        if (switching) {
+            this._injectedCtx = null;
+            this._resetRecordSession();
+        }
         this._ruleFacts = null;
         this._recordCtx = null;
         this._revealed = [];
@@ -2351,6 +2354,26 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         if (hasRepeats && rid && !this._editConfigurationError && !IS_GUEST) {
             this._loadRelatedLists();
         }
+    }
+
+    /**
+     * The same viewer moved to ANOTHER record (review 6-1): everything kept
+     * about the previous record's lists, lookups and server refusals goes.
+     * Without this, rows marked "Will be deleted" on record A were sent as
+     * deletes when saving record B, which failed against a row not on screen
+     * until a reload. A re-render on the same record keeps them.
+     */
+    _resetRecordSession() {
+        this._listDeletes = {};
+        this._listBaseline = {};
+        this._sentKeys = {};
+        this._repeatKeys = {};
+        this._lookupStale = {};
+        this._lookupLabels = {};
+        this._serverFieldErrors = {};
+        this._serverEntryErrors = {};
+        this._serverItems = [];
+        this._submitEntryKeys = {};
     }
 
     /** Loads the lists of the record being edited: all of them at first,
