@@ -536,6 +536,87 @@ private class FinalSubmitControllerTest {
         );
     }
 
+    // Review 2-1: emptying a field on a record page must CLEAR it. It used to
+    // keep the old value while the save reported success.
+    private static final String CLEAR_PAGES =
+        '[{"id":"pg_1","sections":[{"id":"sec_1","elements":[' +
+        '{"id":"el_title","type":"field","binding":{"object":"Contact","field":"Title"}},' +
+        '{"id":"el_phone","type":"field","binding":{"object":"Contact","field":"Phone"}},' +
+        '{"id":"el_dept","type":"field","binding":{"object":"Contact","field":"Department"}},' +
+        '{"id":"el_ln","type":"field","binding":{"object":"Contact","field":"LastName"}}' +
+        ']}]}]';
+
+    @IsTest
+    static void updateModeClearsAFieldThePersonEmptied() {
+        Contact c = new Contact(
+            LastName = 'Okafor',
+            Title = 'Engineer',
+            Phone = '555-0100',
+            Department = 'R&D'
+        );
+        insert c;
+        Id versionId = makeActiveUpdateVersion('Contact', CLEAR_PAGES);
+        Map<String, Object> answers = new Map<String, Object>{
+            'el_title' => '', // emptied in the text box
+            'el_phone' => null // cleared to nothing
+            // el_dept not sent at all: must be left alone
+        };
+
+        Test.startTest();
+        FinalSubmitController.submitForm(
+            null,
+            versionId,
+            JSON.serialize(
+                new Map<String, Object>{
+                    'answers' => answers,
+                    'meta' => new Map<String, Object>{
+                        'existingRecordId' => c.Id
+                    }
+                }
+            )
+        );
+        Test.stopTest();
+
+        Contact after = [
+            SELECT Title, Phone, Department
+            FROM Contact
+            WHERE Id = :c.Id
+        ];
+        Assert.isNull(after.Title, 'an emptied text answer clears the field');
+        Assert.isNull(after.Phone, 'a null answer clears the field');
+        Assert.areEqual(
+            'R&D',
+            after.Department,
+            'a field that was not sent keeps its value'
+        );
+    }
+
+    @IsTest
+    static void createModeStillSkipsBlankAnswers() {
+        Id versionId = makeActiveVersion('Contact', CLEAR_PAGES);
+        Map<String, Object> answers = new Map<String, Object>{
+            'el_ln' => 'Mbeki',
+            'el_title' => '',
+            'el_phone' => '555-0199'
+        };
+
+        Test.startTest();
+        FinalSubmitController.SubmitResult res = FinalSubmitController.submitForm(
+            null,
+            versionId,
+            JSON.serialize(new Map<String, Object>{ 'answers' => answers })
+        );
+        Test.stopTest();
+
+        Contact created = [
+            SELECT Title, Phone
+            FROM Contact
+            WHERE Id = :res.recordId
+        ];
+        Assert.isNull(created.Title, 'a blank answer writes nothing on create');
+        Assert.areEqual('555-0199', created.Phone, 'filled answers still save');
+    }
+
     @IsTest
     static void updateModeRefusesARecordOfTheWrongObject() {
         // A Job_Application__c id handed to a Contact form. Without the shape
