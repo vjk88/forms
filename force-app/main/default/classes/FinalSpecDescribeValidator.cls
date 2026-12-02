@@ -88,9 +88,7 @@ public with sharing class FinalSpecDescribeValidator {
             repeat.get('relationshipField'),
             'The repeat relationship field'
         );
-        Schema.DescribeSObjectResult childDescribe = getSObjectType(childObject)
-            .getDescribe();
-        Schema.SObjectField relationship = childDescribe.fields.getMap()
+        Schema.SObjectField relationship = fieldMap(childObject)
             .get(relationshipField);
         if (relationship == null) {
             throw new DescribeException(
@@ -159,8 +157,7 @@ public with sharing class FinalSpecDescribeValidator {
                 expectedObject
             )
             .getDescribe();
-        Schema.SObjectField field = objectDescribe.fields.getMap()
-            .get(fieldApi);
+        Schema.SObjectField field = fieldMap(expectedObject).get(fieldApi);
         if (field == null) {
             throw new DescribeException(
                 'A mapped field does not exist: ' + fieldApi + '.'
@@ -204,10 +201,7 @@ public with sharing class FinalSpecDescribeValidator {
                 'A record rule contains an invalid field name.'
             );
         }
-        Schema.SObjectField field = getSObjectType(targetObject)
-            .getDescribe()
-            .fields.getMap()
-            .get(fieldApi);
+        Schema.SObjectField field = fieldMap(targetObject).get(fieldApi);
         if (field == null || !field.getDescribe().isAccessible()) {
             throw new DescribeException(
                 'A record rule references an unavailable field.'
@@ -215,12 +209,47 @@ public with sharing class FinalSpecDescribeValidator {
         }
     }
 
+    // Describe caches for one transaction. Publish checks every linked
+    // question (review 7-6), and a fresh global describe plus field map per
+    // question cost a large form about a second of CPU.
+    private static Map<String, Schema.SObjectType> globalDescribe;
+    private static Map<String, Map<String, Schema.SObjectField>> fieldMaps = new Map<String, Map<String, Schema.SObjectField>>();
+
     private static Schema.SObjectType getSObjectType(String objectApi) {
-        Map<String, Schema.SObjectType> globalDescribe = Schema.getGlobalDescribe();
+        if (globalDescribe == null) {
+            globalDescribe = Schema.getGlobalDescribe();
+        }
         Schema.SObjectType objectType = globalDescribe.get(objectApi);
         return objectType == null
             ? globalDescribe.get(objectApi.toLowerCase())
             : objectType;
+    }
+
+    /**
+     * An object's fields by API name (case-insensitive), cached for the
+     * transaction; null when the object doesn't exist.
+     */
+    public static Map<String, Schema.SObjectField> fieldMap(String objectApi) {
+        String key = objectApi == null ? null : objectApi.toLowerCase();
+        if (key == null) {
+            return null;
+        }
+        if (!fieldMaps.containsKey(key)) {
+            Schema.SObjectType t = getSObjectType(objectApi);
+            fieldMaps.put(
+                key,
+                t == null ? null : t.getDescribe().fields.getMap()
+            );
+        }
+        return fieldMaps.get(key);
+    }
+
+    /** The object's API name as Salesforce spells it, or the input when unknown. */
+    public static String canonicalName(String objectApi) {
+        Schema.SObjectType t = String.isBlank(objectApi)
+            ? null
+            : getSObjectType(objectApi);
+        return t == null ? objectApi : t.getDescribe().getName();
     }
 
     private static String stringValue(Object value, String label) {

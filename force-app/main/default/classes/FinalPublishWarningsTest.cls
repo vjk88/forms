@@ -458,4 +458,397 @@ private class FinalPublishWarningsTest {
                 .text.contains('can’t contain “;”')
         );
     }
+
+    // ----- field links re-checked at publish (review 2026-12-01, 7-6) -----
+
+    private static Map<String, Object> linked(
+        String elId,
+        String label,
+        String key,
+        String objectApi,
+        String fieldApi,
+        String mode
+    ) {
+        Map<String, Object> link = new Map<String, Object>{
+            'object' => objectApi,
+            'field' => fieldApi
+        };
+        if (mode != null) {
+            link.put('mode', mode);
+        }
+        return new Map<String, Object>{
+            'id' => elId,
+            'type' => 'field',
+            'label' => label,
+            key => link,
+            'config' => new Map<String, Object>{ 'inputType' => 'text' }
+        };
+    }
+
+    private static Map<String, Object> typedSpec(
+        String type,
+        String target,
+        List<Map<String, Object>> sections
+    ) {
+        return new Map<String, Object>{
+            'specVersion' => 1,
+            'form' => new Map<String, Object>{
+                'type' => type,
+                'targetObject' => target
+            },
+            'pages' => new List<Object>{
+                new Map<String, Object>{
+                    'id' => 'pg_1',
+                    'sections' => sections
+                }
+            }
+        };
+    }
+
+    private static Map<String, Object> section(List<Object> elements) {
+        return new Map<String, Object>{
+            'id' => 'sec_1',
+            'elements' => elements
+        };
+    }
+
+    @IsTest
+    static void aFormQuestionLinkedToAMissingFieldIsNamedByItsLabel() {
+        Map<String, Object> spec = typedSpec(
+            'form',
+            'Contact',
+            new List<Map<String, Object>>{
+                section(
+                    new List<Object>{
+                        linked(
+                            'el_ok',
+                            'Last name',
+                            'binding',
+                            'Contact',
+                            'LastName',
+                            null
+                        ),
+                        linked(
+                            'el_gone',
+                            'Shoe size',
+                            'binding',
+                            'Contact',
+                            'Shoe_Size_Gone__c',
+                            null
+                        ),
+                        linked(
+                            'el_ro',
+                            'Created',
+                            'binding',
+                            'Contact',
+                            'CreatedDate',
+                            null
+                        )
+                    }
+                )
+            }
+        );
+        List<FinalPublishWarnings.ChoiceProblem> found = FinalPublishWarnings.bindingProblems(
+            spec
+        );
+        Assert.areEqual(2, found.size(), 'the gone and the read-only field');
+        Assert.areEqual(
+            'el_gone',
+            found[0].elementId,
+            'placed on the question'
+        );
+        Assert.areEqual(
+            '“Shoe size” is linked to Contact.Shoe_Size_Gone__c, but that field no longer exists. Link it to another field or remove the link.',
+            found[0].text,
+            'names the question, the field and the fix'
+        );
+        Assert.isTrue(
+            found[1].text.contains('you can’t edit that field'),
+            'a field the author cannot write: ' + found[1].text
+        );
+    }
+
+    @IsTest
+    static void workingLinksSayNothingAndTheSpecIsLeftAsSent() {
+        Map<String, Object> spec = typedSpec(
+            'form',
+            'Contact',
+            new List<Map<String, Object>>{
+                section(
+                    new List<Object>{
+                        linked(
+                            'el_a',
+                            'Last name',
+                            'binding',
+                            'contact',
+                            'lastname',
+                            null
+                        ),
+                        linked(
+                            'el_b',
+                            'Email',
+                            'binding',
+                            'Contact',
+                            'Email',
+                            null
+                        )
+                    }
+                )
+            }
+        );
+        String before = JSON.serialize(spec);
+        Assert.areEqual(
+            0,
+            FinalPublishWarnings.bindingProblems(spec).size(),
+            'nothing to say about working links'
+        );
+        Assert.areEqual(
+            before,
+            JSON.serialize(spec),
+            'publish stores the spec exactly as sent (no canonicalizing)'
+        );
+    }
+
+    @IsTest
+    static void aRepeatingGroupChecksItsQuestionsAgainstTheChildObject() {
+        Map<String, Object> grp = section(
+            new List<Object>{
+                linked(
+                    'el_c1',
+                    'Child name',
+                    'binding',
+                    'Contact',
+                    'LastName',
+                    null
+                ),
+                linked(
+                    'el_c2',
+                    'Old note',
+                    'binding',
+                    'Contact',
+                    'Old_Note_Gone__c',
+                    null
+                ),
+                linked(
+                    'el_c3',
+                    'Wrong object',
+                    'binding',
+                    'Account',
+                    'Name',
+                    null
+                )
+            }
+        );
+        grp.put(
+            'repeat',
+            new Map<String, Object>{
+                'childObject' => 'Contact',
+                'relationshipField' => 'AccountId'
+            }
+        );
+        List<FinalPublishWarnings.ChoiceProblem> found = FinalPublishWarnings.bindingProblems(
+            typedSpec('form', 'Account', new List<Map<String, Object>>{ grp })
+        );
+        Assert.areEqual(2, found.size(), 'gone field + wrong object');
+        Assert.isTrue(
+            found[0].text.contains('Old_Note_Gone__c'),
+            found[0].text
+        );
+        Assert.isTrue(
+            found[1]
+                .text.contains('isn’t the one this repeating group saves to'),
+            found[1].text
+        );
+    }
+
+    @IsTest
+    static void aGoneObjectIsSaidOnceNotOncePerQuestion() {
+        List<FinalPublishWarnings.ChoiceProblem> found = FinalPublishWarnings.bindingProblems(
+            typedSpec(
+                'form',
+                'Gone_Object_Xyz__c',
+                new List<Map<String, Object>>{
+                    section(
+                        new List<Object>{
+                            linked(
+                                'el_1',
+                                'One',
+                                'binding',
+                                'Gone_Object_Xyz__c',
+                                'A__c',
+                                null
+                            ),
+                            linked(
+                                'el_2',
+                                'Two',
+                                'binding',
+                                'Gone_Object_Xyz__c',
+                                'B__c',
+                                null
+                            )
+                        }
+                    )
+                }
+            )
+        );
+        Assert.areEqual(1, found.size(), 'one sentence for the object');
+        Assert.isTrue(
+            found[0]
+                .text.contains(
+                    'its object Gone_Object_Xyz__c no longer exists'
+                ),
+            found[0].text
+        );
+    }
+
+    @IsTest
+    static void surveyMappingsAreCheckedByDirectionOnTheConnectedObjectOnly() {
+        List<FinalPublishWarnings.ChoiceProblem> found = FinalPublishWarnings.bindingProblems(
+            typedSpec(
+                'survey',
+                'Contact',
+                new List<Map<String, Object>>{
+                    section(
+                        new List<Object>{
+                            linked(
+                                'el_w',
+                                'Rating',
+                                'mapping',
+                                'Contact',
+                                'Rating_Gone__c',
+                                'both'
+                            ),
+                            // read-only field, prefill only: fine
+                            linked(
+                                'el_p',
+                                'Created',
+                                'mapping',
+                                'Contact',
+                                'CreatedDate',
+                                'prefill'
+                            ),
+                            // read-only field, written back: refused
+                            linked(
+                                'el_x',
+                                'Created again',
+                                'mapping',
+                                'Contact',
+                                'CreatedDate',
+                                'write'
+                            ),
+                            linked(
+                                'el_pg',
+                                'Old prefill',
+                                'mapping',
+                                'Contact',
+                                'Prefill_Gone__c',
+                                'prefill'
+                            ),
+                            // another object: submit ignores it, so do we
+                            linked(
+                                'el_o',
+                                'Elsewhere',
+                                'mapping',
+                                'Account',
+                                'Gone__c',
+                                'both'
+                            )
+                        }
+                    )
+                }
+            )
+        );
+        Assert.areEqual(
+            3,
+            found.size(),
+            'gone (both), read-only (write), gone (prefill)'
+        );
+        Assert.areEqual('el_w', found[0].elementId, 'first: gone field');
+        Assert.areEqual(
+            'el_x',
+            found[1].elementId,
+            'second: unwritable write-back'
+        );
+        Assert.isTrue(
+            found[1].text.contains('you can’t edit that field'),
+            found[1].text
+        );
+        Assert.areEqual(
+            'el_pg',
+            found[2].elementId,
+            'third: gone prefill field'
+        );
+    }
+
+    @IsTest
+    static void freeformQuestionsAreLeftToTheMappingValidator() {
+        Assert.areEqual(
+            0,
+            FinalPublishWarnings.bindingProblems(
+                    typedSpec(
+                        'freeform',
+                        null,
+                        new List<Map<String, Object>>{
+                            section(
+                                new List<Object>{
+                                    linked(
+                                        'el_f',
+                                        'Any',
+                                        'binding',
+                                        'Contact',
+                                        'Gone__c',
+                                        null
+                                    )
+                                }
+                            )
+                        }
+                    )
+                )
+                .size(),
+            'Freeform links no fields to questions'
+        );
+    }
+
+    @IsTest
+    static void aMissingFieldIsABlockerInThePublishDialog() {
+        Form__c f = new Form__c(
+            Name = 'Field link dialog',
+            Form_Type__c = 'Form',
+            Primary_Context_Object__c = 'Contact'
+        );
+        insert f;
+        FinalPublishWarnings.PublishCheck check = FinalPublishWarnings.forPublish(
+            f.Id,
+            JSON.serialize(
+                typedSpec(
+                    'form',
+                    'Contact',
+                    new List<Map<String, Object>>{
+                        section(
+                            new List<Object>{
+                                linked(
+                                    'el_gone',
+                                    'Shoe size',
+                                    'binding',
+                                    'Contact',
+                                    'Shoe_Size_Gone__c',
+                                    null
+                                )
+                            }
+                        )
+                    }
+                )
+            )
+        );
+        Assert.areEqual(1, check.blockers.size(), 'blocks: ' + check.blockers);
+        FinalPublishWarnings.Item item;
+        for (FinalPublishWarnings.Item i : check.items) {
+            if (i.elementId == 'el_gone') {
+                item = i;
+            }
+        }
+        Assert.isNotNull(item, 'placed on the question for Go there');
+        Assert.areEqual('build', item.area, 'fixed on Build');
+        Assert.areEqual('Shoe size', item.elementLabel, 'named by its label');
+    }
 }
