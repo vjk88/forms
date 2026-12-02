@@ -38,15 +38,24 @@ Site → **Administration → Pages → (Guest profile)**, or Builder →
 
 - **Add:** `FinalGuestController` — the only class the guest needs. It reads the
   published spec (projected — no field/object names), and inserts the response in
-  system mode behind its hard gate.
+  system mode behind its hard gate. Address search (`addressSuggest`) and lookup
+  search (`lookupSearch`) go through it too.
 - **Do NOT add:** `FinalSpecController`, `FinalSubmitController`,
-  `FinalStudioController`, or any other class. The guest path is deliberately a
+  `FinalStudioController`, `FinalLookupController` or any other class. The
+  lookup box calls `FinalGuestController.lookupSearch` for guests:
+  `FinalLookupController` runs `with sharing`, and a guest can't read form
+  versions, so it could never load the spec (and granting that read would hand
+  guests the unprojected spec). The guest path is deliberately a
   single, minimal, auditable surface (this matters for the AppExchange Security
   Review).
 
 > Object/field permissions: the guest profile needs **no** CRUD/FLS on the
 > target object. `FinalGuestController` inserts in `SYSTEM_MODE` with the
 > published spec as the allow-list, so guests own nothing and can name nothing.
+> The one exception is a lookup with **Allow guests** on: its search reads
+> records AS the guest (`USER_MODE`), so the guest profile needs Read on that
+> object and a guest sharing rule for the records it should find. Without
+> them the guest just sees "No matches".
 
 ## 3a. Why there are two components, and which one to use
 

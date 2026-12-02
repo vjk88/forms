@@ -306,6 +306,25 @@ const STILL_SENDING_MS = 5000;
  * this string changes and a record is still held, that record may no longer
  * qualify and the respondent is told so immediately rather than at submit.
  */
+/** A question answered by picking a record. */
+export function isLookupInput(el) {
+    const input = el && el.config && el.config.inputType;
+    return input === 'reference' || input === 'lookup';
+}
+
+/**
+ * What the Studio preview searches: the question's own lookup config, or for
+ * a plain lookup the object it points at (the server's minimal config,
+ * FinalLookupController.configFor). Null when neither is known.
+ */
+export function previewLookupConfig(el) {
+    if (el && el.lookupConfig) {
+        return el.lookupConfig;
+    }
+    const ref = el && el.config && el.config.referenceTo;
+    return typeof ref === 'string' && ref ? { targetObject: ref } : null;
+}
+
 export function lookupFilterKey(el, answers) {
     const rows =
         el && el.lookupConfig && el.lookupConfig.filter
@@ -3145,7 +3164,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                         // Our lookup needs a little runtime context.
                                         // Stamping it on the element beats threading
                                         // four more props through every layout layer.
-                                        if (base.lookupConfig) {
+                                        // A plain lookup (no filter set up) needs it
+                                        // too: on the site the binding is stripped,
+                                        // so it draws as our search box, and the
+                                        // server searches it by form, version and
+                                        // question id (FinalLookupController.configFor).
+                                        if (
+                                            base.lookupConfig ||
+                                            isLookupInput(base)
+                                        ) {
                                             base = {
                                                 ...base,
                                                 lookup: {
@@ -3161,7 +3188,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                                     previewConfig:
                                                         this.preservePreview ||
                                                         this.authoring
-                                                            ? base.lookupConfig
+                                                            ? previewLookupConfig(
+                                                                  base
+                                                              )
                                                             : null,
                                                     answers: this.answers,
                                                     filterKey: lookupFilterKey(
