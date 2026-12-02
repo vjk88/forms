@@ -482,7 +482,7 @@ public inherited sharing class FinalSubmitService {
 
         Savepoint sp = Database.setSavepoint();
         try {
-            SObject parent = buildRecord(parentType, parentBindings);
+            SObject parent = buildRecord(parentType, parentBindings, isUpdate);
             SObject written = parent;
             Id parentId;
             if (isUpdate) {
@@ -3145,6 +3145,23 @@ public inherited sharing class FinalSubmitService {
         Schema.SObjectType type,
         Map<String, Object> bindings
     ) {
+        return buildRecord(type, bindings, false);
+    }
+
+    /**
+     * @param writeBlanks true when UPDATING an existing record: a bound field
+     *        the person sent empty is written as blank, so emptying a field on
+     *        a record page clears it instead of keeping the old value while
+     *        the save reports success. A new record never writes blanks (they
+     *        would only override field defaults). Checkboxes are excluded: an
+     *        unticked box arrives as false, and null means "no answer".
+     *        Field security still strips what the user can't edit.
+     */
+    private static SObject buildRecord(
+        Schema.SObjectType type,
+        Map<String, Object> bindings,
+        Boolean writeBlanks
+    ) {
         SObject record = type.newSObject();
         Map<String, Schema.SObjectField> fields = type.getDescribe()
             .fields.getMap();
@@ -3153,12 +3170,15 @@ public inherited sharing class FinalSubmitService {
             if (field == null) {
                 continue; // spec drift — never a crash
             }
-            Object coerced = coerce(
-                field.getDescribe().getType(),
-                bindings.get(fieldName)
-            );
+            Schema.DisplayType fieldType = field.getDescribe().getType();
+            Object coerced = coerce(fieldType, bindings.get(fieldName));
             if (coerced != null) {
                 record.put(fieldName, coerced);
+            } else if (
+                writeBlanks == true &&
+                fieldType != Schema.DisplayType.BOOLEAN
+            ) {
+                record.put(fieldName, null);
             }
         }
         return record;
