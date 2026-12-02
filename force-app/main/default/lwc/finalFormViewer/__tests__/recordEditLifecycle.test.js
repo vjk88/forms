@@ -1139,6 +1139,44 @@ describe('explicit record configuration', () => {
         expect(payload.repeatDeletes).toBeUndefined();
     });
 
+    // Review 6-1: the same viewer reused for another record must not carry
+    // record A's "Will be deleted" marks into record B's Save.
+    it('moving to another record drops the previous record delete marks', async () => {
+        loadRelatedLists.mockResolvedValue([listResult('sec_cases')]);
+        const el = await mountEditable(listSpec({ min: 0, allowDelete: true }));
+        markDelete(el, 'sec_cases', CASE_A);
+        await flush();
+        expect(casesOf(el).entries[0].existing.deleted).toBe(true);
+
+        el.existingRecordId = B;
+        await flush();
+        await flush();
+        loadRecord(el, { Title: 'Other', Department: 'Ops' });
+        await flush();
+        expect(casesOf(el).entries[0].existing.deleted).toBe(false);
+
+        nav(el).dispatchEvent(new CustomEvent('submit'));
+        await flush();
+        await flush();
+        const payload = JSON.parse(submitForm.mock.calls[0][0].payloadJson);
+        expect(payload.meta.existingRecordId).toBe(B);
+        expect(payload.repeatDeletes).toBeUndefined();
+    });
+
+    it('a re-render on the same record keeps the delete marks', async () => {
+        loadRelatedLists.mockResolvedValue([listResult('sec_cases')]);
+        const el = await mountEditable(listSpec({ min: 0, allowDelete: true }));
+        markDelete(el, 'sec_cases', CASE_A);
+        await flush();
+        el.existingRecordId = RECORD; // same record set again
+        await flush();
+        nav(el).dispatchEvent(new CustomEvent('submit'));
+        await flush();
+        await flush();
+        const payload = JSON.parse(submitForm.mock.calls[0][0].payloadJson);
+        expect(payload.repeatDeletes).toEqual({ sec_cases: [CASE_A] });
+    });
+
     it('a list without Allow delete offers no delete', async () => {
         loadRelatedLists.mockResolvedValue([listResult('sec_cases')]);
         const el = await mountEditable(listSpec({ min: 0 }));
