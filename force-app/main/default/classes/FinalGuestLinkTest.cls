@@ -460,6 +460,90 @@ private class FinalGuestLinkTest {
         Assert.isTrue(results[2].query.contains('c__rt='), 'query is ready');
     }
 
+    // Review 9-1: a Flow batch of 200 tracked links used to die at about 75
+    // rows (one insert + one event publish per row → 150 DML statements).
+    @isTest
+    static void invocableMintsTwoHundredTrackedLinksInOneInsert() {
+        grantJobAppAccess();
+        Form__c form = makeGuestSurvey('Invoke 200');
+        List<FinalSurveyLinkInvocable.Result> results;
+        Integer dmlUsed;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Job_Application__c ja = makeRecord();
+            List<FinalSurveyLinkInvocable.Request> reqs = new List<FinalSurveyLinkInvocable.Request>();
+            for (Integer i = 0; i < 200; i++) {
+                FinalSurveyLinkInvocable.Request r = new FinalSurveyLinkInvocable.Request();
+                r.formId = form.Id;
+                r.recordId = ja.Id;
+                r.tracked = true;
+                r.recipient = 'person' + i + '@example.com';
+                reqs.add(r);
+            }
+            Test.startTest();
+            results = FinalSurveyLinkInvocable.createLinks(reqs);
+            dmlUsed = Limits.getDmlStatements();
+            Test.stopTest();
+        }
+        Assert.areEqual(200, results.size(), 'one result per request');
+        for (FinalSurveyLinkInvocable.Result r : results) {
+            Assert.isNull(r.error, 'no row fails: ' + r.error);
+            Assert.isTrue(String.isNotBlank(r.token), 'every row mints');
+        }
+        Assert.areEqual(
+            200,
+            [SELECT COUNT() FROM Survey_Invitation__c WHERE Form__c = :form.Id],
+            'every tracked row saved its invitation'
+        );
+        // one insert + one event publish, whatever the batch size, plus the
+        // link key's one-time setup (FinalLinkKeys inserts it on first use)
+        Assert.isTrue(dmlUsed <= 3, 'DML statements used: ' + dmlUsed);
+    }
+
+    @isTest
+    static void invocableRefusesAnOverlongLifetimePerRow() {
+        grantJobAppAccess();
+        Form__c form = makeGuestSurvey('Invoke ttl');
+        List<FinalSurveyLinkInvocable.Result> results;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Job_Application__c ja = makeRecord();
+            FinalSurveyLinkInvocable.Request huge = new FinalSurveyLinkInvocable.Request();
+            huge.formId = form.Id;
+            huge.recordId = ja.Id;
+            huge.tracked = true;
+            huge.ttlDays = 2000000000;
+            FinalSurveyLinkInvocable.Request longest = new FinalSurveyLinkInvocable.Request();
+            longest.formId = form.Id;
+            longest.recordId = ja.Id;
+            longest.tracked = true;
+            longest.ttlDays = FinalSurveyLinkInvocable.MAX_TTL_DAYS;
+            FinalSurveyLinkInvocable.Request plain = new FinalSurveyLinkInvocable.Request();
+            plain.formId = form.Id;
+            plain.recordId = ja.Id;
+            Test.startTest();
+            results = FinalSurveyLinkInvocable.createLinks(
+                new List<FinalSurveyLinkInvocable.Request>{
+                    huge,
+                    longest,
+                    plain
+                }
+            );
+            Test.stopTest();
+        }
+        Assert.areEqual(
+            'Link lifetime can be at most 3650 days.',
+            results[0].error
+        );
+        Assert.isNull(results[0].token, 'no token for the refused row');
+        Assert.isNull(results[1].error, 'the cap itself is allowed');
+        Assert.isTrue(String.isNotBlank(results[1].token), 'cap row mints');
+        Assert.isTrue(String.isNotBlank(results[2].token), 'untracked mints');
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM Survey_Invitation__c WHERE Form__c = :form.Id],
+            'only the accepted tracked row saved an invitation'
+        );
+    }
+
     // ---------------------------------------------------------- Tier 2
 
     private static String subPayload(String token) {
