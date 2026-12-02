@@ -526,7 +526,12 @@ public with sharing class FinalSpecTransferValidator {
         return oldId;
     }
 
-    private static String freshId(String prefix) {
+    /**
+     * A new random structural id: the prefix plus 16 hex characters. Clone,
+     * import and the new-form starter all use it, so an id never carries a
+     * field or object name (guests see question ids).
+     */
+    public static String freshId(String prefix) {
         return prefix +
             EncodingUtil.convertToHex(Crypto.generateAesKey(128))
                 .substring(0, 16);
