@@ -841,6 +841,54 @@ private class FinalGuestLinkTest {
         }
     }
 
+    // Round 2, gap 2: the object a lookup searches (`config.referenceTo`,
+    // or `config.targetObject`) never reaches a guest. The guest search runs
+    // on the server, which re-reads the published config by question id.
+    @isTest
+    static void guestLookupConfigCarriesNoObjectName() {
+        Map<String, Object> cfg = new Map<String, Object>{
+            'inputType' => 'reference',
+            'referenceTo' => 'Account',
+            'targetObject' => 'Account',
+            'polymorphic' => false
+        };
+        Map<String, Object> spec = new Map<String, Object>{
+            'form' => new Map<String, Object>{ 'type' => 'form' },
+            'pages' => new List<Object>{
+                new Map<String, Object>{
+                    'id' => 'p1',
+                    'sections' => new List<Object>{
+                        new Map<String, Object>{
+                            'id' => 's1',
+                            'elements' => new List<Object>{
+                                new Map<String, Object>{
+                                    'id' => 'el_acct',
+                                    'type' => 'field',
+                                    'config' => cfg
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        Test.startTest();
+        FinalGuestController.projectForGuest(spec);
+        Test.stopTest();
+        System.assert(!cfg.containsKey('referenceTo'), 'referenceTo removed');
+        System.assert(!cfg.containsKey('targetObject'), 'targetObject removed');
+        System.assertEquals(
+            'reference',
+            cfg.get('inputType'),
+            'the question still renders as a lookup'
+        );
+        System.assertEquals(false, cfg.get('polymorphic'), 'flag kept');
+        System.assert(
+            !JSON.serialize(spec).contains('Account'),
+            'guest spec leaks the object name'
+        );
+    }
+
     // ---------------------------------------------------------- Tier 2
 
     private static String subPayload(String token) {
