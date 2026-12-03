@@ -1626,9 +1626,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     const input =
                         (el.render && el.render.inputType) ||
                         (el.config && el.config.inputType);
+                    // a checkbox is named as one, so rules can read an
+                    // untouched box as false (review 2026-12-01, 6-3)
                     this._ruleTypeIndex.set(
                         el.id,
-                        input === 'date' || input === 'datetime'
+                        input === 'date' ||
+                            input === 'datetime' ||
+                            input === 'checkbox'
                             ? input
                             : el.type
                     );

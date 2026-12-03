@@ -119,6 +119,27 @@ describe('c-final-form-viewer live visibility', () => {
         expect(renderers(el.shadowRoot)).toHaveLength(1); // hidden again
     });
 
+    it('a question shown when a checkbox equals false shows before anyone touches the box (review 6-3)', async () => {
+        const spec = JSON.parse(JSON.stringify(SPEC));
+        const [driver, dependent] = spec.pages[0].sections[0].elements;
+        driver.render = { inputType: 'checkbox' };
+        dependent.visibility.rules[0].value = 'false';
+        const el = createElement('c-final-form-viewer', {
+            is: FinalFormViewer
+        });
+        el.spec = spec;
+        document.body.appendChild(el);
+        await flush();
+        expect(renderers(el.shadowRoot)).toHaveLength(2); // untouched = false
+
+        const box = deepQuery(el.shadowRoot, 'lightning-input');
+        box.type = 'checkbox';
+        box.checked = true;
+        box.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(renderers(el.shadowRoot)).toHaveLength(1); // ticked: hidden
+    });
+
     it('specs without rules skip filtering (fast path, same array identity)', async () => {
         const plain = JSON.parse(JSON.stringify(SPEC));
         delete plain.pages[0].sections[0].elements[1].visibility;
