@@ -547,6 +547,10 @@ export default class FinalElementRenderer extends LightningElement {
         return this.lookupCtx.filterKey || '';
     }
 
+    get lookupGuestBlocked() {
+        return this.lookupCtx.guestBlocked === true;
+    }
+
     get lookupDisplayLabel() {
         return this.lookupCtx.displayLabel || '';
     }

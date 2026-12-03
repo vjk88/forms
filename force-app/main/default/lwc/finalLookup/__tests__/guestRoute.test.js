@@ -66,4 +66,21 @@ describe('c-final-lookup — a site guest', () => {
         });
         expect(el.shadowRoot.querySelectorAll('.fl-opt').length).toBe(1);
     });
+
+    it('a lookup the guest may not search shows a note, never a dead box', async () => {
+        const el = createElement('c-final-lookup', { is: FinalLookup });
+        el.elementId = 'el_contact';
+        el.label = 'Contact';
+        el.formId = 'a00';
+        el.versionId = 'a04';
+        el.guestBlocked = true;
+        document.body.appendChild(el);
+        await flush();
+        expect(el.shadowRoot.querySelector('.fl-input')).toBeNull();
+        const note = el.shadowRoot.querySelector('[data-id="guest-note"]');
+        expect(note).not.toBeNull();
+        expect(note.getAttribute('aria-label')).toBe('Contact');
+        expect(note.textContent).toContain('Sign in to search');
+        expect(guestSearch).not.toHaveBeenCalled();
+    });
 });

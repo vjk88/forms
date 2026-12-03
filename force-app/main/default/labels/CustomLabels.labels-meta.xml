@@ -1017,6 +1017,14 @@
         <value>Search...</value>
     </labels>
     <labels>
+        <fullName>Final_Run_LookupSignIn</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Lookup a guest cannot search</shortDescription>
+        <value>Sign in to search</value>
+    </labels>
+    <labels>
         <fullName>Final_Run_ClearNamed</fullName>
         <categories>FinalRuntime</categories>
         <language>en_US</language>

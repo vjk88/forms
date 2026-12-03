@@ -325,6 +325,19 @@ export function previewLookupConfig(el) {
     return typeof ref === 'string' && ref ? { targetObject: ref } : null;
 }
 
+/**
+ * A site guest can't search this lookup: the server answers a guest only
+ * when the author switched "Allow guests" on (FinalLookupController
+ * .guestSearch), so the box shows a note instead. Signed-in people and the
+ * Studio are never blocked.
+ */
+export function guestCannotSearch(el, isGuest = IS_GUEST) {
+    if (!isGuest || !el || !(el.lookupConfig || isLookupInput(el))) {
+        return false;
+    }
+    return !(el.lookupConfig && el.lookupConfig.allowGuest === true);
+}
+
 export function lookupFilterKey(el, answers) {
     const rows =
         el && el.lookupConfig && el.lookupConfig.filter
@@ -3208,7 +3221,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                                     error:
                                                         this._lookupStale[
                                                             el.id
-                                                        ] || ''
+                                                        ] || '',
+                                                    // a site guest searches only a
+                                                    // lookup with "Allow guests"
+                                                    // on (the server's rule,
+                                                    // FinalLookupController
+                                                    // .guestSearch)
+                                                    guestBlocked:
+                                                        guestCannotSearch(base)
                                                 }
                                             };
                                         }

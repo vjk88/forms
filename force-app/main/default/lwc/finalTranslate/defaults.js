@@ -130,6 +130,7 @@ export const EN = {
     Final_Run_FileReadFailed: 'That file could not be read.',
     Final_Run_FileTooLarge: '{0} is larger than {1}.',
     Final_Run_SearchPlaceholder: 'Search...',
+    Final_Run_LookupSignIn: 'Sign in to search',
     Final_Run_ClearNamed: 'Clear {0}',
     Final_Run_ClearSelection: 'Clear selection',
     Final_Run_ResultsNamed: '{0} results',

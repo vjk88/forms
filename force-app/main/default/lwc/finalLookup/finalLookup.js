@@ -41,6 +41,9 @@ export default class FinalLookup extends LightningElement {
     @api required = false;
     @api disabled = false;
     @api readOnly = false;
+    /** A site guest who may not search this lookup (no "Allow guests"):
+     *  shows a note instead of a search box that can only say "no matches". */
+    @api guestBlocked = false;
 
     /** Identifies the published config the server should compile. */
     @api formId;
@@ -152,6 +155,10 @@ export default class FinalLookup extends LightningElement {
 
     get hasSelection() {
         return Boolean(this._value);
+    }
+
+    get guestNoteText() {
+        return t('Final_Run_LookupSignIn');
     }
 
     get showPill() {

@@ -140,6 +140,7 @@ import Final_Run_RemoveFile from '@salesforce/label/c.Final_Run_RemoveFile';
 import Final_Run_FileReadFailed from '@salesforce/label/c.Final_Run_FileReadFailed';
 import Final_Run_FileTooLarge from '@salesforce/label/c.Final_Run_FileTooLarge';
 import Final_Run_SearchPlaceholder from '@salesforce/label/c.Final_Run_SearchPlaceholder';
+import Final_Run_LookupSignIn from '@salesforce/label/c.Final_Run_LookupSignIn';
 import Final_Run_ClearNamed from '@salesforce/label/c.Final_Run_ClearNamed';
 import Final_Run_ClearSelection from '@salesforce/label/c.Final_Run_ClearSelection';
 import Final_Run_ResultsNamed from '@salesforce/label/c.Final_Run_ResultsNamed';
@@ -299,6 +300,7 @@ const IMPORTED = {
     Final_Run_FileReadFailed,
     Final_Run_FileTooLarge,
     Final_Run_SearchPlaceholder,
+    Final_Run_LookupSignIn,
     Final_Run_ClearNamed,
     Final_Run_ClearSelection,
     Final_Run_ResultsNamed,
