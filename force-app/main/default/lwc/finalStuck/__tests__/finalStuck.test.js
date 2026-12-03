@@ -117,6 +117,18 @@ describe('c-final-stuck observePinTop', () => {
         expect(observed).toHaveLength(2);
     });
 
+    it('a zoomed strip (the Studio preview at Fit) hands down its own, unzoomed height', () => {
+        const host = document.createElement('div');
+        // a 44px strip drawn at 75%: the screen sees 33px
+        const strip = box(
+            { left: 0, right: 450, top: 0, height: 33 },
+            'sticky'
+        );
+        Object.defineProperty(strip, 'currentCSSZoom', { value: 0.75 });
+        observePinTop(strip, content(), host);
+        expect(host.style.getPropertyValue('--c-pin-top')).toBe('44px');
+    });
+
     it('a side rail beside the content leaves 0px (it never covers it)', () => {
         const host = document.createElement('div');
         const rail = box(

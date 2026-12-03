@@ -668,9 +668,14 @@
         border-left: 0;
     }
 
+    /* No bottom padding: the stage's preview box is capped at one screen under
+       its toolbar and is the last thing on the page, so any space after it
+       would let the page scroll on and slide the box's top (and the form's
+       pinned step strip) under the sticky toolbar (DEFERRED #74). */
     .st-body--build:not(.st-body--expanded) > .st-buildpreview .st-scroll {
         height: auto;
         overflow: visible;
+        padding-bottom: 0;
     }
 }
 

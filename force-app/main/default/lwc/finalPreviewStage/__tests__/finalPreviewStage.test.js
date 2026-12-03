@@ -253,6 +253,31 @@ describe('c-final-preview-stage', () => {
             expect(surface.style.height).toBe('600px');
         });
 
+        it('hands the toolbar height to the CSS that caps the preview box at one screen (DEFERRED #74)', async () => {
+            const el = await mount();
+            const viewport = el.shadowRoot.querySelector('.ps-viewport');
+            const bar = el.shadowRoot.querySelector('.ps-bar');
+            Object.defineProperty(viewport, 'clientWidth', {
+                configurable: true,
+                value: 940
+            });
+            Object.defineProperty(bar, 'offsetHeight', {
+                configurable: true,
+                value: 56
+            });
+            await resize();
+            expect(el.style.getPropertyValue('--ps-bar-h')).toBe('56px');
+
+            // the phone-width row (or a narrow pane) wraps the toolbar taller
+            Object.defineProperty(bar, 'offsetHeight', {
+                configurable: true,
+                value: 89
+            });
+            groupButton(el, 'devices', 'mobile').click();
+            await resize();
+            expect(el.style.getPropertyValue('--ps-bar-h')).toBe('89px');
+        });
+
         it('centers mobile at its natural size without upscaling and preserves zoom across device changes', async () => {
             const el = await mount();
             const viewport = el.shadowRoot.querySelector('.ps-viewport');
