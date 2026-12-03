@@ -3456,7 +3456,7 @@ describe('c-final-form-studio', () => {
                 blockers: [],
                 warnings: [
                     'You are removing "Phone number", which already has answers.',
-                    '"File Upload" cannot accept files from people who are not signed in.'
+                    '"File Upload" cannot take files from people who are not signed in: file uploads are switched off.'
                 ]
             });
             const element = await ready();
