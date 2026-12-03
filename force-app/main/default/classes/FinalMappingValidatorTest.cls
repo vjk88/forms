@@ -1451,4 +1451,228 @@ private class FinalMappingValidatorTest {
             String.join(found, ' | ')
         );
     }
+
+    // ------------------- search and saved value out of step (DEFERRED 33, D63)
+
+    private static final String NEVER_FOUND = 'be found next time';
+
+    private static Map<String, Object> searchFor(
+        Map<String, Object> filter,
+        List<Object> fields
+    ) {
+        return new Map<String, Object>{
+            'id' => 'act_a',
+            'object' => 'Contact',
+            'operation' => 'findOrCreate',
+            'match' => new Map<String, Object>{
+                'onMatch' => 'reuse',
+                'filter' => filter
+            },
+            'fields' => fields
+        };
+    }
+
+    private static Map<String, Object> allOf(Map<String, Object> row) {
+        return new Map<String, Object>{
+            'logic' => 'all',
+            'rows' => new List<Object>{ row }
+        };
+    }
+
+    private static List<Object> savedWith(Map<String, Object> emailSource) {
+        List<Object> fields = new List<Object>{
+            FinalMappingTestData.field(
+                'LastName',
+                FinalMappingTestData.answer('el_last')
+            )
+        };
+        if (emailSource != null) {
+            fields.add(FinalMappingTestData.field('Email', emailSource));
+        }
+        return fields;
+    }
+
+    /** The "out of step" warnings for one step, with a Personal email question on the form. */
+    private static List<String> neverFound(Map<String, Object> action) {
+        List<String> out = new List<String>();
+        for (
+            String w : warnings(
+                FinalMappingValidator.validate(
+                    FinalMappingTestData.spec(
+                        questionsPlus(
+                            FinalMappingTestData.question(
+                                'el_personal',
+                                'email',
+                                'Personal email'
+                            )
+                        ),
+                        new List<Object>{ action }
+                    ),
+                    null
+                )
+            )
+        ) {
+            if (w.contains(NEVER_FOUND)) {
+                out.add(w);
+            }
+        }
+        return out;
+    }
+
+    @IsTest
+    static void searchAndSaveFromTheSameAnswerIsQuiet() {
+        Assert.areEqual(
+            new List<String>(),
+            neverFound(
+                searchFor(
+                    allOf(filterRow('Email', 'eq', 'el_email')),
+                    savedWith(FinalMappingTestData.answer('el_email'))
+                )
+            )
+        );
+    }
+
+    @IsTest
+    static void savingAnotherQuestionWarns() {
+        List<String> found = neverFound(
+            searchFor(
+                allOf(filterRow('Email', 'eq', 'el_email')),
+                savedWith(FinalMappingTestData.answer('el_personal'))
+            )
+        );
+        Assert.areEqual(1, found.size(), String.valueOf(found));
+        Assert.isTrue(
+            found[0].contains('“Personal email” in Email') &&
+                found[0].contains('matching “Work email”') &&
+                found[0].contains('Fill Email from “Work email”'),
+            found[0]
+        );
+    }
+
+    @IsTest
+    static void notSavingTheSearchedFieldWarns() {
+        List<String> found = neverFound(
+            searchFor(
+                allOf(filterRow('Email', 'eq', 'el_email')),
+                savedWith(null)
+            )
+        );
+        Assert.areEqual(1, found.size(), String.valueOf(found));
+        Assert.isTrue(
+            found[0].contains('save Email.') &&
+            found[0].contains('Add Email, filled from “Work email”'),
+            found[0]
+        );
+    }
+
+    @IsTest
+    static void savingAFixedValueWarns() {
+        List<String> found = neverFound(
+            searchFor(
+                allOf(filterRow('Email', 'eq', 'el_email')),
+                savedWith(FinalMappingTestData.literal('team@example.com'))
+            )
+        );
+        Assert.areEqual(1, found.size(), String.valueOf(found));
+        Assert.isTrue(found[0].contains('a fixed value in Email'), found[0]);
+    }
+
+    @IsTest
+    static void anOlderWhereMatchesSearchIsJudgedToo() {
+        Map<String, Object> action = FinalMappingTestData.findOrCreateContact(
+            'act_a',
+            'reuse'
+        );
+        action.put(
+            'fields',
+            savedWith(FinalMappingTestData.answer('el_personal'))
+        );
+        List<String> found = neverFound(action);
+        Assert.areEqual(1, found.size(), String.valueOf(found));
+        Assert.isTrue(found[0].contains('“Personal email” in Email'), found[0]);
+    }
+
+    @IsTest
+    static void eachSearchedFieldIsJudgedOnItsOwn() {
+        Map<String, Object> filter = new Map<String, Object>{
+            'logic' => 'all',
+            'rows' => new List<Object>{
+                filterRow('Email', 'eq', 'el_email'),
+                filterRow('LastName', 'eq', 'el_last')
+            }
+        };
+        List<String> found = neverFound(
+            searchFor(
+                filter,
+                savedWith(FinalMappingTestData.answer('el_personal'))
+            )
+        );
+        Assert.areEqual(1, found.size(), String.valueOf(found));
+        Assert.isTrue(found[0].contains('in Email'), found[0]);
+    }
+
+    @IsTest
+    static void searchesThatNeedNotAllHoldStayQuiet() {
+        Map<String, Object> anyOf = allOf(filterRow('Email', 'eq', 'el_email'));
+        anyOf.put('logic', 'any');
+        Map<String, Object> custom = allOf(
+            filterRow('Email', 'eq', 'el_email')
+        );
+        custom.put('logic', 'custom');
+        custom.put('customLogic', '1');
+        Map<String, Object> typed = searchFor(null, savedWith(null));
+        ((Map<String, Object>) typed.get('match')).put('filterMode', 'soql');
+        ((Map<String, Object>) typed.get('match'))
+            .put('soql', 'Email = {!el_email}');
+        for (
+            Map<String, Object> action : new List<Map<String, Object>>{
+                searchFor(anyOf, savedWith(null)),
+                searchFor(custom, savedWith(null)),
+                typed
+            }
+        ) {
+            Assert.areEqual(
+                new List<String>(),
+                neverFound(action),
+                String.valueOf(action.get('match'))
+            );
+        }
+    }
+
+    @IsTest
+    static void conditionsTheCreateCannotSatisfyStayQuiet() {
+        for (
+            Map<String, Object> row : new List<Map<String, Object>>{
+                // "contains", not "equals"
+                filterRow('Email', 'like', 'el_email'),
+                // a related record's field
+                filterRow('ReportsTo.Email', 'eq', 'el_email'),
+                // a field no create can set
+                filterRow('Name', 'eq', 'el_last'),
+                // a fixed value, not an answer
+                new Map<String, Object>{
+                    'fieldPath' => 'Email',
+                    'operator' => 'eq',
+                    'value' => 'team@example.com'
+                }
+            }
+        ) {
+            Assert.areEqual(
+                new List<String>(),
+                neverFound(searchFor(allOf(row), savedWith(null))),
+                String.valueOf(row)
+            );
+        }
+    }
+
+    @IsTest
+    static void alwaysCreateStaysQuiet() {
+        Map<String, Object> action = searchFor(
+            allOf(filterRow('Email', 'eq', 'el_email')),
+            savedWith(null)
+        );
+        action.put('operation', 'create');
+        action.remove('match');
+        Assert.areEqual(new List<String>(), neverFound(action));
+    }
 }

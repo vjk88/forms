@@ -476,6 +476,23 @@ public with sharing class FinalMappingValidator {
             }
         }
 
+        if (op == FinalMappingRules.OP_FIND_OR_CREATE) {
+            Map<String, Object> match = FinalMappingRules.asMap(
+                action.get('match')
+            );
+            if (match != null) {
+                warnIfNeverFoundAgain(
+                    match,
+                    FinalMappingRules.asList(action.get('fields')),
+                    d,
+                    fieldMap,
+                    id,
+                    ctx,
+                    out
+                );
+            }
+        }
+
         if (
             ctx.isPublic &&
             onMatch == FinalMappingRules.ON_MATCH_UPDATE &&
@@ -497,6 +514,167 @@ public with sharing class FinalMappingValidator {
             );
         }
         ctx.earlier.put(id, d.getName());
+    }
+
+    /**
+     * DEFERRED 33 (D63): a field the search compares with an answer must be
+     * saved from that same answer on the record the step creates. If it
+     * isn't (another question, a fixed value, or not saved at all), the new
+     * record never matches the next search, so every submission from the
+     * same person creates another one. A warning, not a refusal: the author
+     * may mean it.
+     *
+     * Only conditions that must all hold are judged: "equals the answer to"
+     * rows under "all", and a pre-round-1 "Where [field] matches", which is
+     * always ANDed in front. "Any", custom logic and typed conditions stay
+     * quiet, as do related-record fields and fields a create can't set.
+     */
+    private static void warnIfNeverFoundAgain(
+        Map<String, Object> match,
+        List<Object> fields,
+        Schema.DescribeSObjectResult d,
+        Map<String, Schema.SObjectField> fieldMap,
+        String id,
+        Context ctx,
+        List<Diagnostic> out
+    ) {
+        // Searched field (lower case) → the answer it's compared with.
+        Map<String, String> searched = new Map<String, String>();
+        String legacyField = str(match.get('field'));
+        Map<String, Object> legacySource = FinalMappingRules.asMap(
+            match.get('source')
+        );
+        if (
+            legacyField != null &&
+            legacySource != null &&
+            str(legacySource.get('kind')) == 'answer' &&
+            FinalAddressAnswer.partOf(legacySource) == null &&
+            str(legacySource.get('elementKey')) != null
+        ) {
+            searched.put(
+                legacyField.toLowerCase(),
+                str(legacySource.get('elementKey'))
+            );
+        }
+        Map<String, Object> filter = FinalMappingRules.asMap(
+            match.get('filter')
+        );
+        String logic = filter == null ? null : str(filter.get('logic'));
+        if (
+            filter != null &&
+            str(match.get('filterMode')) != FILTER_MODE_SOQL &&
+            (logic == null ||
+            logic == 'all')
+        ) {
+            for (Object rowObj : FinalMappingRules.asList(filter.get('rows'))) {
+                Map<String, Object> row = FinalMappingRules.asMap(rowObj);
+                if (row == null) {
+                    continue;
+                }
+                String op = str(row.get('operator'));
+                String path = str(row.get('fieldPath'));
+                if (
+                    (op == 'eq' ||
+                    op == 'equals') &&
+                    path != null &&
+                    !path.contains('.') &&
+                    isAnswerToken(row.get('value')) &&
+                    !searched.containsKey(path.toLowerCase())
+                ) {
+                    searched.put(
+                        path.toLowerCase(),
+                        ((String) row.get('value')).substring(7)
+                    );
+                }
+            }
+        }
+        if (searched.isEmpty()) {
+            return;
+        }
+
+        // Saved field (lower case) → what fills it on a new record.
+        Map<String, Map<String, Object>> saved = new Map<String, Map<String, Object>>();
+        for (Object fo : fields) {
+            Map<String, Object> f = FinalMappingRules.asMap(fo);
+            String fieldApi = f == null ? null : str(f.get('field'));
+            if (fieldApi != null) {
+                saved.put(
+                    fieldApi.toLowerCase(),
+                    FinalMappingRules.asMap(f.get('source'))
+                );
+            }
+        }
+
+        for (String fieldKey : searched.keySet()) {
+            Schema.SObjectField sf = fieldMap.get(fieldKey);
+            String key = searched.get(fieldKey);
+            Map<String, Object> q = ctx.questions.get(key);
+            if (sf == null || q == null || !sf.getDescribe().isCreateable()) {
+                continue; // refused elsewhere, or nothing the author can fix
+            }
+            Schema.DescribeFieldResult fd = sf.getDescribe();
+            String label = fd.getLabel();
+            String qLabel = String.valueOf(q.get('label'));
+            String what;
+            if (!saved.containsKey(fieldKey)) {
+                what = 'doesn’t save ' + label + '.';
+            } else {
+                Map<String, Object> src = saved.get(fieldKey);
+                String kind = src == null ? null : str(src.get('kind'));
+                String srcKey = src == null ? null : str(src.get('elementKey'));
+                if (
+                    kind == 'answer' &&
+                    srcKey == key &&
+                    FinalAddressAnswer.partOf(src) == null
+                ) {
+                    continue; // in step
+                }
+                Map<String, Object> other = kind == 'answer' &&
+                    srcKey != null
+                    ? ctx.questions.get(srcKey)
+                    : null;
+                if (other != null && srcKey != key) {
+                    what =
+                        'saves “' +
+                        String.valueOf(other.get('label')) +
+                        '” in ' +
+                        label +
+                        '.';
+                } else if (kind == 'literal') {
+                    what = 'saves a fixed value in ' + label + '.';
+                } else {
+                    what = 'fills ' + label + ' from something else.';
+                }
+            }
+            out.add(
+                at(
+                    WARNING,
+                    id,
+                    fd.getName(),
+                    ctx,
+                    ctx.create,
+                    'The search looks for ' +
+                        label +
+                        ' matching “' +
+                        qLabel +
+                        '”, but a new ' +
+                        d.getLabel() +
+                        ' ' +
+                        what +
+                        ' It won’t be found next time, so every submission from the same person adds another ' +
+                        d.getLabel() +
+                        '. ' +
+                        (saved.containsKey(fieldKey) ? 'Fill ' : 'Add ') +
+                        label +
+                        (saved.containsKey(fieldKey)
+                            ? ' from'
+                            : ', filled from') +
+                        ' “' +
+                        qLabel +
+                        '”.'
+                )
+            );
+        }
     }
 
     /** Returns the match field's API name, or null when it is unusable. */
