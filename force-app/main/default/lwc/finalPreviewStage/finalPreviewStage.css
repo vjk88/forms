@@ -1,8 +1,14 @@
 @import 'c/finalStudioStyles';
 
 /* ps- prefix on all chrome classes (reference-lex-css-class-collision). */
+/* A column: the toolbar on top, the preview box takes the rest of the pane.
+   height: 100% is the pane's height where the Studio gives one (wide Build,
+   Design, Translate, history) and auto where the page scrolls instead
+   (stacked or narrow Build), where the box's max-height takes over. */
 :host {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     min-width: 0;
     /* the stripes of the margin bands (the legend swatch beside the Page margin
        control draws the same stripes with darker lines: at swatch size the bands' faint
@@ -28,6 +34,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--c-studio-space-3);
+    flex: none;
     box-sizing: border-box;
     min-height: var(--c-studio-bar-h);
     padding: var(--c-studio-space-3) var(--c-studio-space-4);
@@ -117,15 +124,30 @@
     background: var(--c-studio-hover);
 }
 
+/* The preview's ONE scroll box, both ways (DEFERRED #74). The form's sticky
+   strips (steps, tabs) hold still against the nearest box that can scroll;
+   when that was a box that only scrolled sideways, they never stuck. Now the
+   box's top edge is the toolbar's bottom edge, so a strip at top: 0 pins right
+   under the toolbar, as it does at the top of the screen on the live site.
+   The gutter keeps room for the scrollbar even before the form is tall
+   enough to need one, so Fit's width doesn't jump (or flicker) when it comes.
+   Where the page scrolls, the box is at most one screen under the toolbar;
+   --ps-bar-h is the toolbar's measured height (it wraps, and Mobile adds
+   the phone-width row). */
 .ps-viewport {
-    overflow-x: auto;
-    overflow-y: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(100dvh - var(--st-sticky-top, 0px) - var(--ps-bar-h, 0px));
+    overflow: auto;
+    scrollbar-gutter: stable;
 }
 
-/* JS sizes this surface to the visual canvas, clipping its unscaled box. */
+/* JS sizes this surface to the visual canvas, clipping its unscaled box.
+   clip, never hidden: hidden makes a scroll box, and a scroll box here would
+   be the one the strips stick to (and it never scrolls). */
 .ps-surface {
     position: relative;
-    overflow: hidden;
+    overflow: clip;
 }
 
 .ps-canvas {

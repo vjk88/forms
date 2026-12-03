@@ -298,5 +298,13 @@ export default class FinalPreviewStage extends LightningElement {
         if (this.zoom === 'fit') {
             viewport.scrollLeft = 0;
         }
+        // The CSS caps the preview box at one screen under the toolbar
+        // (where the page scrolls); the toolbar's height changes when it wraps.
+        const bar = this.template.querySelector('.ps-bar');
+        const barHeight = `${bar ? bar.offsetHeight : 0}px`;
+        const host = this.template.host;
+        if (host.style.getPropertyValue('--ps-bar-h') !== barHeight) {
+            host.style.setProperty('--ps-bar-h', barHeight);
+        }
     }
 }

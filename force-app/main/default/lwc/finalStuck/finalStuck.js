@@ -51,9 +51,15 @@ export function observePinTop(strip, content, host) {
         const c = content.getBoundingClientRect();
         const sticks = getComputedStyle(strip).position === 'sticky';
         const covers = s.left < c.right && s.right > c.left;
+        // The rect is in SCREEN px, after any CSS zoom; the `top` it feeds is
+        // zoomed again. The Studio preview zooms the form to fit (Fit at 75%
+        // handed down 34px for a 44px strip, drawn as 25.6px: the headings
+        // slid 7.5px under the strip), so undo the zoom first. 1 everywhere
+        // else, where nothing is zoomed.
+        const zoom = strip.currentCSSZoom || 1;
         host.style.setProperty(
             '--c-pin-top',
-            sticks && covers ? `${Math.ceil(s.height)}px` : '0px'
+            sticks && covers ? `${Math.ceil(s.height / zoom)}px` : '0px'
         );
     };
     const ro = new ResizeObserver(measure);
