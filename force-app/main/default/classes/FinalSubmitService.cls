@@ -1933,12 +1933,43 @@ public inherited sharing class FinalSubmitService {
                 lbl instanceof String ? (String) lbl : key
             );
         }
+        // The scale the respondent saw: authored points, else the renderer's
+        // 4-point fallback (finalElementRenderer.matrixPoints).
+        Set<String> allowedPoints = new Set<String>();
+        List<Object> points = asList(
+            config == null ? null : config.get('points')
+        );
+        if (points.isEmpty()) {
+            points = new List<Object>{
+                new Map<String, Object>{ 'value' => 1 },
+                new Map<String, Object>{ 'value' => 2 },
+                new Map<String, Object>{ 'value' => 3 },
+                new Map<String, Object>{ 'value' => 4 }
+            };
+        }
+        for (Object pObj : points) {
+            Map<String, Object> p = asMap(pObj);
+            if (p != null && p.get('value') != null) {
+                allowedPoints.add(matrixPointKey(p.get('value')));
+            }
+        }
         Object qLabelObj = el.get('label');
         String qLabel = qLabelObj instanceof String ? (String) qLabelObj : '';
         String elId = (String) el.get('id');
         for (String statementKey : picks.keySet()) {
             Object v = picks.get(statementKey);
             if (v == null) {
+                continue;
+            }
+            // Only the question's own statements, answered on its own scale.
+            // The form can't send anything else; a hand-made request can,
+            // and each extra key would be one more saved row (review
+            // 2026-12-01, 9-4). Dropped quietly: a real respondent never
+            // loses an answer here.
+            if (
+                !statementLabels.containsKey(statementKey) ||
+                !allowedPoints.contains(matrixPointKey(v))
+            ) {
                 continue;
             }
             SObject row = sink.newRow(parentId);
@@ -1957,7 +1988,7 @@ public inherited sharing class FinalSubmitService {
             Decimal numeric = numOrNull(v);
             row.put('Numeric_Value__c', numeric);
             if (numeric == null) {
-                row.put('Text_Value__c', String.valueOf(v));
+                row.put('Text_Value__c', String.valueOf(v).abbreviate(32768));
             }
             // A matrix row is typed by ITS OWN value, not the question:
             // a scale matrix stores numbers, a choice matrix stores picks.
@@ -2672,6 +2703,14 @@ public inherited sharing class FinalSubmitService {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** One spelling per matrix point: 4, 4.0 and "4" are the same pick. */
+    private static String matrixPointKey(Object v) {
+        Decimal n = numOrNull(v);
+        return n != null
+            ? 'n:' + n.stripTrailingZeros().toPlainString()
+            : 's:' + String.valueOf(v);
     }
 
     private static Decimal numOrNull(Object v) {

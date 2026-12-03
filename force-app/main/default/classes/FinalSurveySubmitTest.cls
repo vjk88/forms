@@ -899,6 +899,101 @@ private class FinalSurveySubmitTest {
         );
     }
 
+    // ----- review 2026-12-01, 9-4: only the question's own rows and scale -----
+
+    private static Map<String, Form_Response_Answer__c> submitMatrix(
+        Map<String, Object> config,
+        Map<String, Object> picks
+    ) {
+        Form_Version__c version = makeSurvey(
+            surveySpec(
+                new List<Object>{
+                    element('el_mx', 'matrix', 'Rate these', config, null)
+                },
+                null,
+                null
+            )
+        );
+        FinalSubmitController.SubmitResult res = FinalSubmitController.submitForm(
+            null,
+            version.Id,
+            JSON.serialize(
+                new Map<String, Object>{
+                    'answers' => new Map<String, Object>{ 'el_mx' => picks },
+                    'repeats' => new Map<String, Object>(),
+                    'meta' => new Map<String, Object>()
+                }
+            )
+        );
+        Map<String, Form_Response_Answer__c> byKey = new Map<String, Form_Response_Answer__c>();
+        for (Form_Response_Answer__c a : [
+            SELECT Element_Key__c, Numeric_Value__c, Text_Value__c
+            FROM Form_Response_Answer__c
+            WHERE Form_Response__c = :res.recordId
+        ]) {
+            byKey.put(a.Element_Key__c, a);
+        }
+        return byKey;
+    }
+
+    private static List<Object> twoStatements() {
+        return new List<Object>{
+            new Map<String, Object>{ 'value' => 'ease', 'label' => 'Easy' },
+            new Map<String, Object>{ 'value' => 'speed', 'label' => 'Fast' }
+        };
+    }
+
+    @isTest
+    static void matrixDropsMadeUpStatementsAndOffScalePicks() {
+        Map<String, Object> picks = new Map<String, Object>{
+            'ease' => 4,
+            'speed' => 9999
+        };
+        for (Integer i = 0; i < 500; i++) {
+            picks.put('junk' + i, 1);
+        }
+        Test.startTest();
+        Map<String, Form_Response_Answer__c> byKey = submitMatrix(
+            new Map<String, Object>{ 'rows' => twoStatements() },
+            picks
+        );
+        Test.stopTest();
+        System.assertEquals(
+            new Set<String>{ 'el_mx:ease' },
+            byKey.keySet(),
+            'only a real statement on the 1-4 fallback scale is saved'
+        );
+        System.assertEquals(4, byKey.get('el_mx:ease').Numeric_Value__c);
+    }
+
+    @isTest
+    static void matrixKeepsPicksOnItsAuthoredScale() {
+        Test.startTest();
+        Map<String, Form_Response_Answer__c> byKey = submitMatrix(
+            new Map<String, Object>{
+                'rows' => twoStatements(),
+                'points' => new List<Object>{
+                    new Map<String, Object>{
+                        'value' => 'low',
+                        'label' => 'Low'
+                    },
+                    new Map<String, Object>{
+                        'value' => 'high',
+                        'label' => 'High'
+                    }
+                }
+            },
+            new Map<String, Object>{ 'ease' => 'high', 'speed' => 'banana' }
+        );
+        Test.stopTest();
+        System.assertEquals(
+            new Set<String>{ 'el_mx:ease' },
+            byKey.keySet(),
+            'a pick off the authored choices is dropped'
+        );
+        System.assertEquals('high', byKey.get('el_mx:ease').Text_Value__c);
+    }
+
     // ----- response language (translations PR 4) -----
 
     private static String surveyLang(
