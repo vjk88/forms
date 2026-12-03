@@ -1,7 +1,28 @@
 <template>
     <!-- Read-only and disabled render a pill, never a dead input. An input the
          user can focus but not use reads as broken rather than as locked. -->
-    <template lwc:if={showPill}>
+    <!-- A guest on a public form who can't search this lookup (the author
+         didn't allow guests): a plain note, never a box that always says
+         "no matches". -->
+    <template lwc:if={guestBlocked}>
+        <div class="fl-field">
+            <div
+                class="fl-pill fl-note"
+                data-id="guest-note"
+                role="note"
+                aria-label={label}
+            >
+                <lightning-icon
+                    icon-name="utility:lock"
+                    size="xx-small"
+                    alternative-text=""
+                ></lightning-icon>
+                <span class="fl-pill-text">{guestNoteText}</span>
+            </div>
+        </div>
+    </template>
+
+    <template lwc:elseif={showPill}>
         <div class="fl-field">
             <div class="fl-pill" data-readonly="true" aria-label={label}>
                 <lightning-icon
@@ -67,8 +88,11 @@
                         onfocus={handleFocus}
                         onblur={handleBlur}
                     />
-                    <span class="fl-spinner" if:true={loading} aria-hidden="true"
-                        ></span>
+                    <span
+                        class="fl-spinner"
+                        if:true={loading}
+                        aria-hidden="true"
+                    ></span>
 
                     <div
                         id="listbox"

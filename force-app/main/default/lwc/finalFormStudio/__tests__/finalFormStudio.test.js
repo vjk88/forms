@@ -1382,6 +1382,26 @@ describe('c-final-form-studio', () => {
                                 linkPrefill: { enabled: true, tag: 'q-Team' }
                             }
                         ]
+                    },
+                    {
+                        // a repeating group saves to ITS object: its fields
+                        // never count against the form's tracking fields
+                        id: 'sec_rep',
+                        title: 'Cases',
+                        columns: 1,
+                        repeat: {
+                            childObject: 'Case',
+                            relationshipField: 'ContactId'
+                        },
+                        elements: [
+                            {
+                                id: 'el_rep',
+                                type: 'field',
+                                label: 'Case subject',
+                                binding: { object: 'Case', field: 'Subject' },
+                                config: { inputType: 'text' }
+                            }
+                        ]
                     }
                 ]
             }

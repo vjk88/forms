@@ -164,6 +164,11 @@
     box-shadow: none;
 }
 
+/* The guest note: the field's box, in the theme's muted placeholder colour. */
+.fl-note {
+    color: var(--c-text-weak-src, var(--c-text-weak, #5c5c5c));
+}
+
 .fl-pill lightning-icon {
     --slds-c-icon-color-foreground-default: var(--c-icon, #5c5c5c);
 }

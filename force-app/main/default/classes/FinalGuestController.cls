@@ -151,6 +151,7 @@ public without sharing class FinalGuestController {
         'Final_Run_FileReadFailed',
         'Final_Run_FileTooLarge',
         'Final_Run_SearchPlaceholder',
+        'Final_Run_LookupSignIn',
         'Final_Run_ClearNamed',
         'Final_Run_ClearSelection',
         'Final_Run_ResultsNamed',

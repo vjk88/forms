@@ -1388,11 +1388,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         );
     }
 
-    /** Every field a question binds (lower-cased), for the tracking rows. */
+    /** Every field a question binds on the form's own object (lower-cased),
+     *  for the tracking rows. A repeating group saves to its own object, so
+     *  its fields are left out (publish and submit skip them too). */
     get boundFieldNames() {
         const out = [];
         for (const page of (this.spec && this.spec.pages) || []) {
             for (const section of page.sections || []) {
+                if (section.repeat) continue;
                 for (const el of section.elements || []) {
                     const field = el && el.binding && el.binding.field;
                     if (field) out.push(String(field).toLowerCase());

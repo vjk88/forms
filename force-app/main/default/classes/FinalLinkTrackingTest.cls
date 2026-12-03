@@ -508,4 +508,176 @@ private class FinalLinkTrackingTest {
         tracking.put('campaign', 'AssistantName');
         Assert.areEqual(0, problems(s).size(), String.valueOf(problems(s)));
     }
+
+    @IsTest
+    static void aFieldInARepeatingGroupDoesNotBlockTracking() {
+        // A repeating group saves to its own records: a child field named
+        // like the tracking field (source → Department) never competes with
+        // it (submit agrees). Here the group is Contacts reporting to this one.
+        Map<String, Object> s = contactForm();
+        ((Map<String, Object>) ((Map<String, Object>) s.get('settings'))
+                .get('linkTracking'))
+            .remove('medium');
+        Map<String, Object> child = el(
+            'el_child',
+            'field',
+            new Map<String, Object>{ 'inputType' => 'text' }
+        );
+        child.put(
+            'binding',
+            new Map<String, Object>{
+                'object' => 'Contact',
+                'field' => 'Department'
+            }
+        );
+        List<Object> sections = (List<Object>) ((Map<String, Object>) ((List<Object>) s.get(
+                'pages'
+            ))[0])
+            .get('sections');
+        sections.add(
+            new Map<String, Object>{
+                'id' => 'sec_rep',
+                'repeat' => new Map<String, Object>{
+                    'childObject' => 'Contact',
+                    'relationshipField' => 'ReportsToId'
+                },
+                'elements' => new List<Object>{ child }
+            }
+        );
+        Assert.areEqual(0, problems(s).size(), String.valueOf(problems(s)));
+        // the same field on the form's own record still counts
+        Map<String, Object> own = child.clone();
+        own.put('id', 'el_own');
+        ((List<Object>) ((Map<String, Object>) sections[0]).get('elements'))
+            .add(own);
+        List<String> p = problems(s);
+        Assert.areEqual(1, p.size(), String.valueOf(p));
+        Assert.isTrue(p[0].contains('already used by a question'), p[0]);
+    }
+
+    // ------------------------------------- guests and lookups (review 2026-12-02)
+
+    private static Map<String, Object> lookupEl(
+        String id,
+        Map<String, Object> cfg,
+        Map<String, Object> lookupConfig,
+        Boolean required
+    ) {
+        Map<String, Object> e = el(id, 'field', cfg);
+        e.put('label', 'Lookup ' + id);
+        if (lookupConfig != null) {
+            e.put('lookupConfig', lookupConfig);
+        }
+        if (required) {
+            e.put('required', true);
+        }
+        return e;
+    }
+
+    @IsTest
+    static void lookupsGuestsCannotSearchAreNamedWithTheirFix() {
+        Map<String, Object> plain = lookupEl(
+            'plain',
+            new Map<String, Object>{ 'inputType' => 'reference' },
+            null,
+            true
+        );
+        Map<String, Object> filtered = lookupEl(
+            'filtered',
+            new Map<String, Object>{
+                'inputType' => 'reference',
+                'renderAs' => 'Filtered_Search'
+            },
+            new Map<String, Object>{ 'targetObject' => 'Account' },
+            false
+        );
+        Map<String, Object> poly = lookupEl(
+            'poly',
+            new Map<String, Object>{
+                'inputType' => 'reference',
+                'polymorphic' => true
+            },
+            null,
+            false
+        );
+        Map<String, Object> allowed = lookupEl(
+            'allowed',
+            new Map<String, Object>{
+                'inputType' => 'reference',
+                'renderAs' => 'Filtered_Search'
+            },
+            new Map<String, Object>{
+                'targetObject' => 'Account',
+                'allowGuest' => true
+            },
+            false
+        );
+        Map<String, Object> text = el(
+            'text',
+            'field',
+            new Map<String, Object>{ 'inputType' => 'text' }
+        );
+        List<FinalPublishWarnings.ChoiceProblem> p = FinalPublishWarnings.guestUnsearchableLookups(
+            spec(
+                'form',
+                new List<Object>{ plain, filtered, poly, allowed, text },
+                null
+            )
+        );
+        Assert.areEqual(3, p.size(), JSON.serialize(p));
+        Assert.areEqual('plain', p[0].elementId);
+        Assert.isTrue(p[0].text.contains('can’t submit'), p[0].text);
+        Assert.isTrue(p[0].text.contains('Search with filters'), p[0].text);
+        Assert.areEqual('filtered', p[1].elementId);
+        Assert.isTrue(p[1].text.contains('can’t answer it'), p[1].text);
+        Assert.isFalse(p[1].text.contains('Appearance'), p[1].text);
+        Assert.areEqual('poly', p[2].elementId);
+        Assert.isTrue(p[2].text.contains('several kinds'), p[2].text);
+    }
+
+    @IsTest
+    static void publicFormWarnsAboutAnUnsearchableLookupPrivateDoesNot() {
+        Map<String, Object> s = spec(
+            'form',
+            new List<Object>{
+                lookupEl(
+                    'plain',
+                    new Map<String, Object>{ 'inputType' => 'reference' },
+                    null,
+                    false
+                )
+            },
+            null
+        );
+        Form__c f = new Form__c(
+            Name = 'Guest lookup warning',
+            Form_Type__c = 'Form',
+            Primary_Context_Object__c = 'Job_Application__c'
+        );
+        insert f;
+        String marker = 'can’t search “Lookup plain”';
+        Assert.isFalse(
+            String.join(
+                    FinalPublishWarnings.forPublish(f.Id, JSON.serialize(s))
+                        .warnings,
+                    '|'
+                )
+                .contains(marker),
+            'a private form needs no warning'
+        );
+        f.Is_Public__c = true;
+        update f;
+        FinalPublishWarnings.PublishCheck check = FinalPublishWarnings.forPublish(
+            f.Id,
+            JSON.serialize(s)
+        );
+        Assert.isTrue(
+            String.join(check.warnings, '|').contains(marker),
+            String.join(check.warnings, '|')
+        );
+        Assert.isFalse(
+            String.join(check.blockers, '|').contains(marker),
+            'a warning, never a blocker'
+        );
+    }
 }

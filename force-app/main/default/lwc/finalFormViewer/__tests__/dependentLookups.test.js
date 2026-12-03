@@ -477,3 +477,30 @@ describe('previewLookupConfig', () => {
         ).toBeNull();
     });
 });
+
+describe('guestCannotSearch', () => {
+    const { guestCannotSearch } = require('c/finalFormViewer');
+    const plain = { config: { inputType: 'reference' } };
+    const allowed = {
+        config: { inputType: 'reference', renderAs: 'Filtered_Search' },
+        lookupConfig: { allowGuest: true }
+    };
+    const notAllowed = {
+        config: { inputType: 'reference', renderAs: 'Filtered_Search' },
+        lookupConfig: {}
+    };
+
+    it('a guest is blocked unless "Allow guests" is on', () => {
+        expect(guestCannotSearch(plain, true)).toBe(true);
+        expect(guestCannotSearch(notAllowed, true)).toBe(true);
+        expect(guestCannotSearch(allowed, true)).toBe(false);
+    });
+
+    it('signed-in people and non-lookups are never blocked', () => {
+        expect(guestCannotSearch(plain, false)).toBe(false);
+        expect(guestCannotSearch({ config: { inputType: 'text' } }, true)).toBe(
+            false
+        );
+        expect(guestCannotSearch(null, true)).toBe(false);
+    });
+});

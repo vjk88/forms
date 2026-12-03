@@ -180,6 +180,13 @@ public with sharing class FinalPublishWarnings {
                 warnings.add(text);
                 check.items.add(buildItem(text, null, null));
             }
+            // 4. Public access + lookups guests can't search: the guest gets
+            //    a "Sign in to search" note, and a required one can never be
+            //    answered, so the form can't be sent without signing in.
+            for (ChoiceProblem p : guestUnsearchableLookups(draft)) {
+                warnings.add(p.text);
+                check.items.add(buildItem(p.text, p.elementId, p.label));
+            }
         }
 
         // Every choice option needs a label and a value, and no two values
@@ -341,6 +348,86 @@ public with sharing class FinalPublishWarnings {
             if (!named) {
                 out.add(el);
             }
+        }
+    }
+
+    /**
+     * Lookups a guest can't search on a public form. The server answers a
+     * guest's search only when the lookup's "Allow guests" switch is on
+     * (FinalLookupController.guestSearch); anything else shows guests a
+     * "Sign in to search" note. One warning per such lookup, with the fix the
+     * author can make (a lookup to several kinds of record has none).
+     */
+    public static List<ChoiceProblem> guestUnsearchableLookups(
+        Map<String, Object> spec
+    ) {
+        List<ChoiceProblem> out = new List<ChoiceProblem>();
+        if (spec == null) {
+            return out;
+        }
+        for (Object pageObj : asList(spec.get('pages'))) {
+            Map<String, Object> page = asMap(pageObj);
+            for (
+                Object secObj : asList(
+                    page == null ? null : page.get('sections')
+                )
+            ) {
+                Map<String, Object> sec = asMap(secObj);
+                collectGuestUnsearchable(
+                    asList(sec == null ? null : sec.get('elements')),
+                    out
+                );
+            }
+        }
+        return out;
+    }
+
+    private static void collectGuestUnsearchable(
+        List<Object> elements,
+        List<ChoiceProblem> out
+    ) {
+        for (Object elObj : elements) {
+            Map<String, Object> el = asMap(elObj);
+            if (el == null) {
+                continue;
+            }
+            collectGuestUnsearchable(asList(el.get('elements')), out);
+            Map<String, Object> cfg = asMap(el.get('config'));
+            Object input = cfg == null ? null : cfg.get('inputType');
+            Map<String, Object> lookup = asMap(el.get('lookupConfig'));
+            if (input != 'reference' && input != 'lookup' && lookup == null) {
+                continue;
+            }
+            if (lookup != null && lookup.get('allowGuest') == true) {
+                continue;
+            }
+            String label = labelOf(el, 'A lookup');
+            Boolean polymorphic = cfg != null && cfg.get('polymorphic') == true;
+            String fix;
+            if (polymorphic) {
+                fix = 'A lookup to several kinds of record can’t be searched without signing in.';
+            } else if (
+                cfg != null &&
+                cfg.get('renderAs') == 'Filtered_Search'
+            ) {
+                fix = 'To let them, tick “Let people filling this form anonymously search it” under its Lookup results.';
+            } else {
+                fix = 'To let them, set its Appearance to “Search with filters”, then tick “Let people filling this form anonymously search it”.';
+            }
+            ChoiceProblem p = new ChoiceProblem();
+            p.elementId = el.get('id') instanceof String
+                ? (String) el.get('id')
+                : null;
+            p.label = label;
+            p.text =
+                'People who aren’t signed in can’t search “' +
+                label +
+                '”' +
+                (el.get('required') == true
+                    ? ', and because it’s required they can’t submit this form. '
+                    : ', so they can’t answer it. ') +
+                fix;
+            out.add(p);
         }
     }
 
@@ -628,7 +715,10 @@ public with sharing class FinalPublishWarnings {
             String field = binding == null
                 ? null
                 : textOf(binding.get('field'));
-            if (String.isNotBlank(field)) {
+            // A repeating group's questions save to ITS object, so they
+            // never compete with a tracking field on the form's own object
+            // (submit skips them the same way).
+            if (String.isNotBlank(field) && !inRepeat) {
                 boundFields.add(field.toLowerCase());
             }
             String label = labelOf(el, 'A question');
