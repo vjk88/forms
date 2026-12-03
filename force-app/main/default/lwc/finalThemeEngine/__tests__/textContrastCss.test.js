@@ -431,9 +431,10 @@ describe('text contrast PR A: CSS', () => {
                     )
                     .map((d) => ({ component, ...d }))
             );
-        expect(painters.length).toBe(9);
+        expect(painters.length).toBe(11);
+        // the matrix headings (DEFERRED #25) also paint it fully opaque
         const wrong = painters.filter(
-            (d) => !d.value.startsWith('var(--c-card-backing')
+            (d) => !/^(rgb\(from )?var\(--c-card-backing/.test(d.value)
         );
         expect(wrong).toEqual([]);
     });

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Matrix headings that stay in view (DEFERRED #25)</title>
+        <style>
+            :root {
+                --text: #1f2937;
+                --weak: #6b7280;
+                --line: #e5e7eb;
+                --card: #fff;
+                --page: #f3f4f6;
+                --accent: #1e3a8a;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                padding: 28px;
+                font:
+                    15px/1.45 system-ui,
+                    -apple-system,
+                    Segoe UI,
+                    sans-serif;
+                color: var(--text);
+                background: var(--page);
+            }
+            h1 {
+                font-size: 20px;
+                margin: 0 0 4px;
+            }
+            p.lead {
+                margin: 0 0 20px;
+                color: var(--weak);
+                max-width: 900px;
+            }
+            .pair {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 24px;
+                max-width: 1200px;
+            }
+            .col h2 {
+                font-size: 15px;
+                margin: 0 0 8px;
+            }
+            .col h2 small {
+                font-weight: 400;
+                color: var(--weak);
+            }
+            .screen {
+                height: 360px;
+                overflow: auto;
+                border: 1px solid #cbd5e1;
+                border-radius: 10px;
+                background: var(--page);
+                position: relative;
+            }
+            .screen::before {
+                content: 'Your screen';
+                position: sticky;
+                top: 0;
+                float: right;
+                margin: 6px 8px 0 0;
+                font-size: 11px;
+                color: #94a3b8;
+                z-index: 3;
+            }
+            .card {
+                background: var(--card);
+                margin: 14px;
+                border-radius: 10px;
+                padding: 18px 20px;
+                box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+            }
+            .q {
+                font-weight: 600;
+                margin: 0 0 10px;
+            }
+            .intro {
+                color: var(--weak);
+                margin: 0 0 14px;
+                font-size: 14px;
+            }
+            .grid {
+                display: grid;
+                grid-template-columns: minmax(150px, 1.4fr) repeat(
+                        5,
+                        minmax(56px, 1fr)
+                    );
+                gap: 4px;
+                align-items: center;
+            }
+            .head {
+                font-size: 12px;
+                color: var(--weak);
+                text-align: center;
+                padding: 6px 0;
+                background: var(--card);
+            }
+            .head span:first-child {
+                text-align: left;
+            }
+            .pinned .head {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+                box-shadow: 0 1px 0 var(--line);
+            }
+            .row {
+                border-top: 1px solid var(--line);
+                padding: 8px 0;
+            }
+            .row span:first-child {
+                font-size: 14px;
+            }
+            .dot {
+                width: 18px;
+                height: 18px;
+                border: 1.5px solid #9ca3af;
+                border-radius: 50%;
+                justify-self: center;
+            }
+            .dot.on {
+                border-color: var(--accent);
+                background: radial-gradient(
+                    circle,
+                    var(--accent) 45%,
+                    transparent 50%
+                );
+            }
+            .after {
+                height: 220px;
+                color: var(--weak);
+                font-size: 14px;
+                padding-top: 18px;
+            }
+            .hint {
+                margin-top: 8px;
+                font-size: 13px;
+                color: var(--weak);
+            }
+            table.where {
+                margin-top: 26px;
+                border-collapse: collapse;
+                font-size: 14px;
+                background: var(--card);
+                border-radius: 10px;
+                overflow: hidden;
+            }
+            table.where th,
+            table.where td {
+                text-align: left;
+                padding: 8px 14px;
+                border-bottom: 1px solid var(--line);
+            }
+            table.where th {
+                background: #f9fafb;
+                font-weight: 600;
+            }
+            .yes {
+                color: #047857;
+                font-weight: 600;
+            }
+            .no {
+                color: #b45309;
+                font-weight: 600;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Matrix: column names that stay in view</h1>
+        <p class="lead">
+            Scroll inside each box. On the left (today) the row of column names
+            scrolls off the top, and by row 6 you are guessing which circle
+            means "Agree". On the right (#25) that row sticks to the top of the
+            screen until the matrix ends, then leaves with it.
+        </p>
+
+        <div class="pair">
+            <div class="col">
+                <h2>Today <small>— names scroll away</small></h2>
+                <div class="screen"><div class="card" id="a"></div></div>
+            </div>
+            <div class="col">
+                <h2>After #25 <small>— names stay at the top</small></h2>
+                <div class="screen"><div class="card pinned" id="b"></div></div>
+            </div>
+        </div>
+        <p class="hint">
+            Only the wide grid does this. On phones the matrix already turns
+            into one small question per statement, each with its own labelled
+            buttons.
+        </p>
+
+        <table class="where">
+            <tr>
+                <th>Where</th>
+                <th>Do the names stay at the top?</th>
+            </tr>
+            <tr>
+                <td>Public site (guests)</td>
+                <td class="yes">Yes — checked live, light and dark</td>
+            </tr>
+            <tr>
+                <td>LEX tab (inside Salesforce)</td>
+                <td class="no">
+                    No — they scroll with the page, like the step and tab strips
+                    (your July ruling: a stuck row slides under Salesforce's
+                    fixed header)
+                </td>
+            </tr>
+            <tr>
+                <td>Studio preview</td>
+                <td class="no">
+                    No — the preview box clips anything that sticks (today's
+                    stepper strip doesn't stick there either)
+                </td>
+            </tr>
+        </table>
+
+        <script>
+            const rows = [
+                'The job ad explained the responsibilities clearly',
+                'It was easy to find out how to apply',
+                'The form asked only for information that seemed relevant',
+                'I knew how long the process would take',
+                'Interview times suited me',
+                'The interviewers were prepared',
+                'I got feedback quickly',
+                'The salary range was clear',
+                'I would apply here again',
+                'I would recommend applying here'
+            ];
+            const cols = [
+                'Strongly disagree',
+                'Disagree',
+                'Neutral',
+                'Agree',
+                'Strongly agree'
+            ];
+            for (const id of ['a', 'b']) {
+                const el = document.getElementById(id);
+                let html =
+                    '<p class="q">Rate each part of the hiring process</p><p class="intro">Pick one answer for each statement.</p><div class="grid head"><span></span>' +
+                    cols.map((c) => `<span>${c}</span>`).join('') +
+                    '</div>';
+                rows.forEach((r, i) => {
+                    html +=
+                        '<div class="grid row"><span>' +
+                        r +
+                        '</span>' +
+                        cols
+                            .map(
+                                (_, j) =>
+                                    `<span class="dot${(i * 3 + j) % 5 === 3 ? ' on' : ''}"></span>`
+                            )
+                            .join('') +
+                        '</div>';
+                });
+                html += '<div class="after">Next question…</div>';
+                el.innerHTML = html;
+            }
+        </script>
+    </body>
+</html>

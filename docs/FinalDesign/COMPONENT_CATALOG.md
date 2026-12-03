@@ -420,7 +420,7 @@ brand pane (§2)** — one hero implementation, zero drift (resolves UIUX review
 row, no palette item. The `hero` element-type key stays reserved (ignore-unknown-keys makes a
 future body-hero purely additive if ever wanted).
 
-### `formSignature` — signature pad (review §2 gap)
+### `formSignature` — signature pad (review §2 gap) — **DEFERRED to v2** ([DEFERRED.md](./DEFERRED.md) #54; the 2026-11-30 rulings there replace this table)
 Canvas-based signing field for agreements, sign-offs, applications.
 
 | Attribute | Type | Notes |

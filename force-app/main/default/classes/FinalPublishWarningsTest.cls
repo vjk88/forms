@@ -195,6 +195,90 @@ private class FinalPublishWarningsTest {
         );
     }
 
+    private static Map<String, Object> pictureQuestion(
+        String elId,
+        List<Object> options
+    ) {
+        return new Map<String, Object>{
+            'id' => elId,
+            'type' => 'imageChoice',
+            'label' => 'Pick a place',
+            'config' => new Map<String, Object>{ 'options' => options }
+        };
+    }
+
+    private static Map<String, Object> picture(
+        String value,
+        String label,
+        String alt
+    ) {
+        return new Map<String, Object>{
+            'value' => value,
+            'label' => label,
+            'alt' => alt,
+            'url' => '/sfc/servlet.shepherd/version/download/068000000000001'
+        };
+    }
+
+    @IsTest
+    static void warnsOnceAboutNamelessPictures() {
+        Id formId = publishLive(new List<Object>(), null, false);
+        FinalPublishWarnings.PublishCheck check = FinalPublishWarnings.forPublish(
+            formId,
+            JSON.serialize(
+                specOf(
+                    new List<Object>{
+                        pictureQuestion(
+                            'el_pic',
+                            new List<Object>{
+                                picture('a', '', null),
+                                picture('b', '  ', ''),
+                                picture('c', 'Coast', null)
+                            }
+                        )
+                    }
+                )
+            )
+        );
+        Assert.areEqual(1, check.warnings.size(), 'one per question');
+        Assert.isTrue(
+            check.warnings[0].contains('Pick a place'),
+            'names the question'
+        );
+        Assert.isTrue(check.blockers.isEmpty(), 'a warning, not a blocker');
+        Boolean pointed = false;
+        for (FinalPublishWarnings.Item i : check.items) {
+            pointed = pointed || i.elementId == 'el_pic';
+        }
+        Assert.isTrue(pointed, 'takes the author to the question');
+    }
+
+    @IsTest
+    static void saysNothingWhenEveryPictureIsNamedOrDescribed() {
+        Id formId = publishLive(new List<Object>(), null, false);
+        List<String> found = FinalPublishWarnings.forPublish(
+                formId,
+                JSON.serialize(
+                    specOf(
+                        new List<Object>{
+                            pictureQuestion(
+                                'el_pic',
+                                new List<Object>{
+                                    picture('a', 'Coast', null),
+                                    picture('b', '', 'Sandy beach'),
+                                    // no picture yet: the option shows
+                                    // "Untitled" text, nothing to describe
+                                    new Map<String, Object>{ 'value' => 'c' }
+                                }
+                            )
+                        }
+                    )
+                )
+            )
+            .warnings;
+        Assert.areEqual(0, found.size(), 'nothing to say: ' + found);
+    }
+
     @IsTest
     static void saysNothingAboutFileQuestionsOnAPrivateForm() {
         Id formId = publishLive(

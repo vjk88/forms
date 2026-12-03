@@ -131,6 +131,7 @@ import Final_Run_ScaleRange from '@salesforce/label/c.Final_Run_ScaleRange';
 import Final_Run_SliderRange from '@salesforce/label/c.Final_Run_SliderRange';
 import Final_Run_MoveUp from '@salesforce/label/c.Final_Run_MoveUp';
 import Final_Run_MoveDown from '@salesforce/label/c.Final_Run_MoveDown';
+import Final_Run_RankMoved from '@salesforce/label/c.Final_Run_RankMoved';
 import Final_Run_AddFile from '@salesforce/label/c.Final_Run_AddFile';
 import Final_Run_AddFiles from '@salesforce/label/c.Final_Run_AddFiles';
 import Final_Run_FileUpTo from '@salesforce/label/c.Final_Run_FileUpTo';
@@ -278,6 +279,7 @@ const IMPORTED = {
     Final_Run_SliderRange,
     Final_Run_MoveUp,
     Final_Run_MoveDown,
+    Final_Run_RankMoved,
     Final_Run_UploadUnavailable,
     Final_Run_UploadCount,
     Final_Run_UploadSize,
@@ -525,6 +527,13 @@ export const TEXT_KEYS = {
             text: 'description',
             by: 'value',
             kind: 'Option description'
+        },
+        {
+            prefix: 'optalt',
+            list: 'config.options',
+            text: 'alt',
+            by: 'value',
+            kind: 'Picture description'
         },
         {
             prefix: 'point',

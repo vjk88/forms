@@ -248,7 +248,10 @@ function fullSpec() {
                                         {
                                             value: 'yes',
                                             label: en('el:q1.opt:yes'),
-                                            description: en('el:q1.optdesc:yes')
+                                            description:
+                                                en('el:q1.optdesc:yes'),
+                                            alt: en('el:q1.optalt:yes'),
+                                            url: '/pic.png'
                                         },
                                         {
                                             value: 'no',
@@ -343,6 +346,7 @@ describe('TEXT_KEYS inventory', () => {
             'el:q1.alt',
             'el:q1.opt:yes',
             'el:q1.optdesc:yes',
+            'el:q1.optalt:yes',
             'el:q1.point:1',
             'el:q1.row:r1',
             'el:q1.msg:0',
@@ -399,6 +403,8 @@ describe('localizeSpec', () => {
         );
         expect(el.config.options[0].label).toBe('FR:el:q1.opt:yes');
         expect(el.config.options[0].description).toBe('FR:el:q1.optdesc:yes');
+        expect(el.config.options[0].alt).toBe('FR:el:q1.optalt:yes');
+        expect(el.config.options[0].url).toBe('/pic.png');
         expect(el.config.points[0].label).toBe('FR:el:q1.point:1');
         expect(el.config.rows[0].label).toBe('FR:el:q1.row:r1');
         expect(el.validation[1].message).toBe('FR:el:q1.msg:1');

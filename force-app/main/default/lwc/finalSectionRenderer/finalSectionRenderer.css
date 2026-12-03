@@ -107,7 +107,10 @@
 /* All three looks cap their padding with --c-pad-cap: the page frame sets it
    (12px) only on a narrow form, so everywhere else the 9999px fallback can never
    win and the padding is exactly what it was. */
+/* --c-sec-fill repeats each look's fill so a sticky header inside the section
+   (the matrix column headings, DEFERRED #25) can paint the same surface. */
 .style-plain {
+    --c-sec-fill: var(--c-section-bg, transparent);
     background: var(--c-section-bg, transparent);
     border: var(--c-section-border, none);
     box-shadow: var(--c-section-shadow, none);
@@ -115,6 +118,10 @@
 }
 
 .style-card {
+    --c-sec-fill: var(
+        --c-section-bg,
+        color-mix(in srgb, var(--c-text) 4%, transparent)
+    );
     background: var(
         --c-section-bg,
         color-mix(in srgb, var(--c-text) 4%, transparent)
@@ -128,6 +135,10 @@
 }
 
 .style-boxed {
+    --c-sec-fill: var(
+        --c-section-bg,
+        color-mix(in srgb, var(--c-text) 7%, transparent)
+    );
     background: var(
         --c-section-bg,
         color-mix(in srgb, var(--c-text) 7%, transparent)

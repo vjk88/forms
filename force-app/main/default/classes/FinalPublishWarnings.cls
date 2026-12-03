@@ -189,6 +189,14 @@ public with sharing class FinalPublishWarnings {
             }
         }
 
+        // 5. A picture with neither a label nor a description: a screen
+        //    reader can only call it "Untitled" (DEFERRED #25). A warning,
+        //    one per question, pointing at the question.
+        for (ChoiceProblem p : namelessPictures(draft)) {
+            warnings.add(p.text);
+            check.items.add(buildItem(p.text, p.elementId, p.label));
+        }
+
         // Every choice option needs a label and a value, and no two values
         // may be the same: an answer is stored as its value, and Autofill
         // picks an option by its value only (owner 2026-09-27).
@@ -514,6 +522,52 @@ public with sharing class FinalPublishWarnings {
         public String elementId;
         public String label;
         public String text;
+    }
+
+    /**
+     * Picture-choice questions with at least one picture that has no label
+     * and no description (`alt`). One problem per question.
+     */
+    public static List<ChoiceProblem> namelessPictures(
+        Map<String, Object> spec
+    ) {
+        List<ChoiceProblem> out = new List<ChoiceProblem>();
+        Map<String, Map<String, Object>> questions = questionsOf(spec);
+        for (String elementId : questions.keySet()) {
+            Map<String, Object> el = questions.get(elementId);
+            if (!'imageChoice'.equals(el.get('type'))) {
+                continue;
+            }
+            Map<String, Object> cfg = asMap(el.get('config'));
+            for (
+                Object optObj : asList(cfg == null ? null : cfg.get('options'))
+            ) {
+                Map<String, Object> opt = asMap(optObj);
+                if (
+                    opt == null ||
+                    isBlankText(opt.get('url')) ||
+                    !isBlankText(opt.get('label')) ||
+                    !isBlankText(opt.get('alt'))
+                ) {
+                    continue;
+                }
+                ChoiceProblem p = new ChoiceProblem();
+                p.elementId = elementId;
+                p.label = labelOf(el, 'A picture question');
+                p.text =
+                    'A picture in “' +
+                    p.label +
+                    '” has no label or description, so screen readers' +
+                    ' can’t tell what it is.';
+                out.add(p);
+                break;
+            }
+        }
+        return out;
+    }
+
+    private static Boolean isBlankText(Object value) {
+        return !(value instanceof String) || String.isBlank((String) value);
     }
 
     private static final Set<String> CHOICE_RENDERS = new Set<String>{
