@@ -1151,3 +1151,44 @@ describe('c-final-property-panel (the FormStudio port)', () => {
         expect(events.at(-1).patch.rows[0].label).toBe('Quality');
     });
 });
+
+describe('picture options (DEFERRED #25)', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+    });
+
+    it('the Describe the picture box writes options[i].alt', async () => {
+        const el = mount({
+            kind: 'element',
+            node: {
+                id: 'el_pic',
+                type: 'imageChoice',
+                label: 'Pick a place',
+                config: {
+                    options: [
+                        { value: 'a', label: 'Coast', url: '/a.png' },
+                        { value: 'b', label: '', url: '/b.png', alt: 'Old' }
+                    ]
+                }
+            }
+        });
+        await flush();
+        const boxes = [
+            ...el.shadowRoot.querySelectorAll('.pp-optrow [data-field="alt"]')
+        ];
+        expect(boxes).toHaveLength(2);
+        expect(boxes[0].placeholder).toBe('Describe the picture');
+        expect(boxes[1].value).toBe('Old');
+
+        const events = [];
+        el.addEventListener('configchange', (e) => events.push(e.detail));
+        boxes[0].value = 'Sandy beach';
+        boxes[0].dispatchEvent(new CustomEvent('commit'));
+        expect(events[0].patch.options).toEqual([
+            { value: 'a', label: 'Coast', url: '/a.png', alt: 'Sandy beach' },
+            { value: 'b', label: '', url: '/b.png', alt: 'Old' }
+        ]);
+    });
+});

@@ -678,6 +678,7 @@ export default class FinalPropertyPanel extends LightningElement {
             (o, index) => ({
                 ...o,
                 label: o.label || '',
+                alt: o.alt || '',
                 index,
                 key: `${index}`,
                 hasImage: Boolean(o.url)

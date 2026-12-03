@@ -262,7 +262,7 @@ Version records are never edited in place. "Fix the live form" = edit records �
 | `field`                                     | native input via `elementRenderer`                                             | picklist options (surveys), scale/format hints                   |
 | `lookup`                                    | `formLookup` §3                                                                | displayFields, filters, dependentOn, allowCreate, recentlyViewed |
 | `file`                                      | `fileUpload` §3                                                                | allowedTypes, maxSize, maxFiles, multiple, linkToRecord          |
-| `signature`                                 | `formSignature` §3                                                             | penColor, thickness, outputType                                  |
+| `signature`                                 | `formSignature` §3                                                             | V2 (DEFERRED #54): placeholder, required only                     |
 | `map`                                       | `formMap` §3 — **v2, deferred** (key reserved)                                 | provider, addressBinding, zoom, allowPinDrop                     |
 | `video`                                     | `formVideo` §3                                                                 | source, urlOrId, autoplay, loop, muted                           |
 | `hero`                                      | — **RETIRED** (owner 2026-07-05; hero = splitHero's brand pane, catalog §2)    | key reserved — ignore-unknown makes a future body-hero additive  |

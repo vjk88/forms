@@ -6,8 +6,9 @@
  *     compact density (the page frame lifts --c-control-h; nothing else changes);
  *   - the gap between scale buttons is 4px (--c-scale-gap), so five 44px buttons
  *     fit the 238px answer column of a 320px phone;
- *   - controls with a fixed size of their own (ranking arrows, the slider, the
- *     emoji faces) are 44px too;
+ *   - controls with a fixed size of their own (the slider, the emoji faces)
+ *     are 44px too; the ranking arrows read the density height (DEFERRED #25),
+ *     so the lifted token covers them;
  *   - every scale (rating, opinion scale, emoji faces, like the 0-10 question)
  *     is centered: the block in the column, its rows centered, the left label
  *     above the first button and the right label below the last.
@@ -100,10 +101,14 @@ describe('the page frame lifts the density height and the scale gap on a narrow 
 });
 
 describe('controls with a size of their own are 44px on a narrow form', () => {
-    it('the ranking arrows', () => {
-        const body = bodiesFor(narrowRenderer, '.rank-btn');
-        expect(body).toMatch(/min-width:\s*44px;/);
-        expect(body).toMatch(/height:\s*44px;/);
+    it('the ranking arrows read the density height, which the frame lifts to 44px (no override of their own)', () => {
+        const body = bodiesFor(wideRenderer, '.rank-btn');
+        expect(body).toMatch(/min-width:\s*var\(--c-control-h,\s*44px\);/);
+        expect(body).toMatch(/height:\s*var\(--c-control-h,\s*44px\);/);
+        expect(bodiesFor(narrowRenderer, '.rank-btn')).toBe('');
+        expect(bodiesFor(narrowFrame, '.page')).toMatch(
+            /--c-control-h:\s*44px;/
+        );
     });
 
     it('the slider has a 44px touch target (the track is still drawn thin)', () => {
@@ -121,9 +126,6 @@ describe('controls with a size of their own are 44px on a narrow form', () => {
     });
 
     it('and wide forms keep the sizes they have today', () => {
-        expect(bodiesFor(wideRenderer, '.rank-btn')).toMatch(
-            /min-width:\s*34px;[\s\S]*height:\s*34px;/
-        );
         expect(bodiesFor(wideRenderer, '.slider-input')).toMatch(
             /height:\s*30px;/
         );

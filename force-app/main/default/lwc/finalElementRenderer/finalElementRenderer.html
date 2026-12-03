@@ -49,7 +49,11 @@
                                 >
                             </template>
                             <span class="choice-text">
-                                <span class="choice-title">{item.display}</span>
+                                <span
+                                    class="choice-title chip-text"
+                                    data-text={item.display}
+                                    >{item.display}</span
+                                >
                                 <template lwc:if={item.description}>
                                     <span class="choice-desc"
                                         >{item.description}</span
@@ -645,7 +649,9 @@
                         tabindex={item.tabIndex}
                         onclick={handleLikertPick}
                     >
-                        {item.display}
+                        <span class="chip-text" data-text={item.display}
+                            >{item.display}</span
+                        >
                     </button>
                 </template>
             </div>
@@ -682,16 +688,17 @@
             </template>
             <ol class="rank-list" aria-label={el.label}>
                 <template for:each={rankRows} for:item="r">
-                    <li
-                        key={r.value}
-                        class="rank-row"
-                        draggable="true"
-                        data-index={r.index}
-                        ondragstart={handleRankDragStart}
-                        ondragover={handleRankDragOver}
-                        ondrop={handleRankDrop}
-                    >
-                        <span class="rank-grip" aria-hidden="true">⠿</span>
+                    <li key={r.value} class={r.cls} data-index={r.index}>
+                        <span
+                            class="rank-grip"
+                            aria-hidden="true"
+                            data-index={r.index}
+                            onpointerdown={handleGripDown}
+                            onpointermove={handleGripMove}
+                            onpointerup={handleGripUp}
+                            onpointercancel={handleGripCancel}
+                            >⠿</span
+                        >
                         <span class="rank-num" aria-hidden="true"
                             >{r.position}</span
                         >
@@ -725,6 +732,7 @@
                     </li>
                 </template>
             </ol>
+            <p class="rank-sr" aria-live="polite">{rankAnnouncement}</p>
             <template lwc:if={hasErrors}>
                 <div class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg">
@@ -793,8 +801,9 @@
                                     onclick={handleMatrixPick}
                                 >
                                     <span
-                                        class="mx-point-label"
+                                        class="mx-point-label chip-text"
                                         aria-hidden="true"
+                                        data-text={c.pointLabel}
                                         >{c.pointLabel}</span
                                     >
                                 </button>
@@ -859,7 +868,9 @@
                         data-value={item.value}
                         onclick={handleYesNo}
                     >
-                        {item.display}
+                        <span class="chip-text" data-text={item.display}
+                            >{item.display}</span
+                        >
                     </button>
                 </template>
             </div>
@@ -902,16 +913,17 @@
                             type="button"
                             class={t.cls}
                             aria-pressed={t.ariaChecked}
+                            aria-label={t.name}
                             data-value={t.value}
                             onclick={handleImagePick}
                         >
                             <template lwc:if={t.hasImage}>
-                                <img class="ic-img" src={t.url} alt="" />
+                                <img class="ic-img" src={t.url} alt={t.alt} />
                             </template>
                             <template lwc:else>
                                 <div class="ic-img ic-ph"></div>
                             </template>
-                            <span class="ic-label">{t.label}</span>
+                            <span class="ic-label">{t.caption}</span>
                         </button>
                     </template>
                 </div>
@@ -977,7 +989,9 @@
                             tabindex={item.tabIndex}
                             onclick={handleScalePick}
                         >
-                            {item.display}
+                            <span class="chip-text" data-text={item.display}
+                                >{item.display}</span
+                            >
                         </button>
                     </template>
                 </div>

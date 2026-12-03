@@ -1,5 +1,5 @@
 import { LightningElement, api } from 'lwc';
-import { observeStuck } from 'c/finalStuck';
+import { observeStuck, observePinTop } from 'c/finalStuck';
 import { t } from 'c/finalTranslate';
 
 /**
@@ -62,6 +62,7 @@ export default class FinalNavStepper extends LightningElement {
     fitTier = 'full';
 
     _disconnectStuck = null;
+    _disconnectPinTop = null;
     _resizeObserver = null;
 
     renderedCallback() {
@@ -86,9 +87,21 @@ export default class FinalNavStepper extends LightningElement {
                 this._resizeObserver.observe(strip);
             }
         }
+        if (this._disconnectPinTop === null) {
+            // matrix headings pin below this strip, never under it
+            this._disconnectPinTop = observePinTop(
+                this.template.querySelector('.steps'),
+                this.template.querySelector('.content'),
+                this.template.host
+            );
+        }
     }
 
     disconnectedCallback() {
+        if (this._disconnectPinTop) {
+            this._disconnectPinTop();
+            this._disconnectPinTop = null;
+        }
         if (this._disconnectStuck) {
             this._disconnectStuck();
             this._disconnectStuck = null;

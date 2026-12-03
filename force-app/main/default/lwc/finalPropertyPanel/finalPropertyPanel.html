@@ -148,16 +148,28 @@
                                         alt=""
                                     />
                                 </template>
-                                <lightning-input
-                                    variant="label-hidden"
-                                    label="Label"
-                                    class="pp-field"
-                                    placeholder="Label"
-                                    value={o.label}
-                                    data-index={o.index}
-                                    data-field="label"
-                                    oncommit={handleImageOptionChange}
-                                ></lightning-input>
+                                <div class="pp-opttext">
+                                    <lightning-input
+                                        variant="label-hidden"
+                                        label="Label"
+                                        class="pp-field"
+                                        placeholder="Label"
+                                        value={o.label}
+                                        data-index={o.index}
+                                        data-field="label"
+                                        oncommit={handleImageOptionChange}
+                                    ></lightning-input>
+                                    <lightning-input
+                                        variant="label-hidden"
+                                        label="Describe the picture"
+                                        class="pp-field pp-alt"
+                                        placeholder="Describe the picture"
+                                        value={o.alt}
+                                        data-index={o.index}
+                                        data-field="alt"
+                                        oncommit={handleImageOptionChange}
+                                    ></lightning-input>
+                                </div>
                                 <label
                                     class="pp-upload-opt"
                                     title="Upload an image"

@@ -521,6 +521,7 @@
 /* Visually hidden, still focusable by the button's programmatic click.
    .scale-ends-sr: the scale's end-label description, read via aria-describedby. */
 .scale-ends-sr,
+.rank-sr,
 .block-file-input {
     position: absolute;
     width: 1px;
@@ -1087,6 +1088,10 @@
     overflow: hidden;
     font: inherit;
     transition: border-color 120ms;
+    /* the picture sits at the top even when the caption is empty (#25) */
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
 }
 .ic-img {
     display: block;
@@ -1139,13 +1144,46 @@
     color: var(--c-text);
     padding: 9px 12px;
     margin-bottom: 6px;
-    cursor: grab;
+    position: relative;
 }
-.rank-row:active {
-    cursor: grabbing;
-}
+/* The grip is the drag handle (#25): as tall as the row, and the only part
+   of the list that keeps a finger from scrolling the page. */
 .rank-grip {
     color: var(--c-text-weak);
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    margin: -9px 0 -9px -6px;
+    padding: 0 4px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.rank-grip:active {
+    cursor: grabbing;
+}
+.rank-row.rank-dragging {
+    opacity: 0.5;
+}
+/* Where the item will land: a line in the middle of the 6px gap. */
+.rank-row.rank-drop-before::before,
+.rank-row.rank-drop-after::after {
+    content: '';
+    position: absolute;
+    left: -1.5px;
+    right: -1.5px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--c-accent-mark, var(--c-accent));
+    pointer-events: none;
+}
+.rank-row.rank-drop-before::before {
+    top: -5.5px;
+}
+.rank-row.rank-drop-after::after {
+    bottom: -5.5px;
 }
 .rank-num {
     width: 22px;
@@ -1166,9 +1204,11 @@
     display: flex;
     gap: 4px;
 }
+/* The arrows are answer controls: the density's control height on every
+   screen (44px Comfortable, the page frame lifts it to 44px on phones). */
 .rank-btn {
-    min-width: 34px;
-    height: 34px;
+    min-width: var(--c-control-h, 44px);
+    height: var(--c-control-h, 44px);
     border: 1.5px solid var(--c-field-border);
     border-radius: var(--c-input-radius, 8px);
     background: var(--c-input-bg);
@@ -1204,6 +1244,31 @@
     font-size: var(--c-fs-secondary);
     color: var(--c-text-weak);
     margin-bottom: 4px;
+    /* The column headings stay in view while a long grid scrolls under them
+       (DEFERRED #25), and leave with the end of the matrix. They paint the
+       surface they sit on: the section's fill over the card's colour.
+       --c-nav-sticky: the page frame sets it to static inside LEX, where a
+       pin would slide under the fixed Salesforce header (owner 2026-07-11).
+       --c-pin-top: the height of a pinned step/tab/rail strip above the
+       content (c/finalStuck observePinTop), so the headings pin BELOW it. */
+    position: var(--c-nav-sticky, sticky);
+    top: var(--c-pin-top, 0px);
+    z-index: 1;
+    padding-block: 4px;
+    background-color: var(--c-card-backing, var(--c-content-bg));
+    background-image: linear-gradient(
+        var(--c-sec-fill, transparent),
+        var(--c-sec-fill, transparent)
+    );
+}
+/* A see-through card (glass, photo looks) would let the rows show through:
+   the headings take the same colour, fully opaque, where the browser can. */
+@supports (color: rgb(from red r g b / 1)) {
+    .mx-head {
+        background-color: rgb(
+            from var(--c-card-backing, var(--c-content-bg)) r g b / 1
+        );
+    }
 }
 .mx-col {
     text-align: center;
@@ -1301,7 +1366,8 @@
         box-shadow: var(--c-focus-ring);
     }
     .mx-dot .mx-point-label {
-        display: inline;
+        display: inline-flex;
+        flex-direction: column;
     }
     .mx-dot.selected .mx-point-label {
         color: var(--c-on-accent-fill, var(--c-on-accent));
@@ -1361,6 +1427,31 @@
     flex-direction: row;
     align-items: baseline;
     gap: 6px;
+}
+
+/* Bold on select without the shift (DEFERRED #25): a chip's words sit in a
+   column with an invisible, zero-height bold copy under them, so the chip is
+   already as wide as its bold self and picking it moves nothing. The copy is
+   hidden from screen readers twice over: visibility:hidden, and an empty
+   alternative text where the browser supports it. */
+.choice-chip .chip-text,
+.scale-chip:not(.emoji-chip) .chip-text,
+.yn-btn .chip-text {
+    display: inline-flex;
+    flex-direction: column;
+}
+.choice-chip .chip-text::after,
+.scale-chip:not(.emoji-chip) .chip-text::after,
+.yn-btn .chip-text::after,
+.mx-dot .chip-text::after {
+    content: attr(data-text);
+    content: attr(data-text) / '';
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 700;
+    user-select: none;
+    pointer-events: none;
 }
 
 /* slider: big live value readout + end labels (artifact treatment) */
@@ -1547,17 +1638,13 @@
     max-width: min(100%, var(--c-q-choice-max, 100%));
 }
 
-/* Phone-sized controls with a size of their own (stage 3, slice S2): the ranking
-   arrows and the slider's touch target reach 44px, and the emoji faces give up a
+/* Phone-sized controls with a size of their own (stage 3, slice S2): the
+   slider's touch target reaches 44px (the ranking arrows read the density
+   height, which the page frame lifts), and the emoji faces give up a
    little size and their side padding so five of them fit one row of the 238px
    answer column (a face is about 1.4 times its font size wide). Controls that
    read the density height are lifted by the page frame instead. */
 @container final-form-viewport (max-width: 540px) {
-    .rank-btn {
-        min-width: 44px;
-        height: 44px;
-    }
-
     .slider-input {
         height: 44px;
     }

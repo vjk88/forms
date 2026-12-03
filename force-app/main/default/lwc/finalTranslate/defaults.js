@@ -121,6 +121,7 @@ export const EN = {
     Final_Run_SliderRange: '{0}, {1} to {2}',
     Final_Run_MoveUp: 'Move {0} up',
     Final_Run_MoveDown: 'Move {0} down',
+    Final_Run_RankMoved: '{0} moved to {1} of {2}',
     Final_Run_AddFile: 'Add a file',
     Final_Run_AddFiles: 'Add files',
     Final_Run_FileUpTo: 'up to {0}',

@@ -142,6 +142,7 @@ public without sharing class FinalGuestController {
         'Final_Run_SliderRange',
         'Final_Run_MoveUp',
         'Final_Run_MoveDown',
+        'Final_Run_RankMoved',
         'Final_Run_AddFile',
         'Final_Run_AddFiles',
         'Final_Run_FileUpTo',

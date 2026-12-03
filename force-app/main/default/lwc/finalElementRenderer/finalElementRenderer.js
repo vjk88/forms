@@ -295,10 +295,17 @@ export default class FinalElementRenderer extends LightningElement {
     _otherText = '';
 
     /** S4 local state: ranking order (array of values), matrix picks
-     *  (REASSIGNED map — mutation never repaints), drag source index. */
+     *  (REASSIGNED map — mutation never repaints). Ranking drag (#25):
+     *  _rankDrag = { from, slot, pointerId } while a grip is held (slot = the
+     *  gap the item would land in, 0..n); _rankAnnouncement = the polite
+     *  "X moved to 2 of 5"; _rankFocus = the arrow to focus after the move
+     *  renders. */
     _rankOrder;
     _matrixPicks;
-    _dragIndex;
+    _rankDrag;
+    _rankAnnouncement = '';
+    _rankFocus;
+    _rankKeyHandler;
 
     /** Slider local state (same declared-field law): _sliderVal covers live
      *  drag + hosts that don't round-trip answers; _sliderSent remembers our
@@ -1364,6 +1371,7 @@ export default class FinalElementRenderer extends LightningElement {
 
     disconnectedCallback() {
         this._unwatchScaleField();
+        this._endRankDrag();
     }
 
     get hasEndLabels() {
@@ -1467,24 +1475,51 @@ export default class FinalElementRenderer extends LightningElement {
         return (this.cfg.options || []).map((o) => o.value);
     }
 
-    get rankRows() {
-        const byValue = new Map(
+    /** value → shown label (authored label, else "Untitled"). */
+    get _rankLabels() {
+        return new Map(
             (this.cfg.options || []).map((o) => [
                 o.value,
                 o.label || t('Final_Run_Untitled')
             ])
         );
+    }
+
+    get rankRows() {
+        const byValue = this._rankLabels;
         const last = this.rankValues.length - 1;
-        return this.rankValues.map((value, index) => ({
-            value,
-            label: byValue.get(value) || value,
-            index,
-            position: index + 1,
-            upDisabled: index === 0,
-            downDisabled: index === last,
-            upLabel: t('Final_Run_MoveUp', byValue.get(value) || value),
-            downLabel: t('Final_Run_MoveDown', byValue.get(value) || value)
-        }));
+        const drag = this._rankDrag;
+        // a drop line only where the item would really move to
+        const slot =
+            drag && drag.slot !== drag.from && drag.slot !== drag.from + 1
+                ? drag.slot
+                : null;
+        return this.rankValues.map((value, index) => {
+            let cls = 'rank-row';
+            if (drag && index === drag.from) {
+                cls += ' rank-dragging';
+            }
+            if (slot === index) {
+                cls += ' rank-drop-before';
+            } else if (slot === last + 1 && index === last) {
+                cls += ' rank-drop-after';
+            }
+            return {
+                value,
+                label: byValue.get(value) || value,
+                index,
+                cls,
+                position: index + 1,
+                upDisabled: index === 0,
+                downDisabled: index === last,
+                upLabel: t('Final_Run_MoveUp', byValue.get(value) || value),
+                downLabel: t('Final_Run_MoveDown', byValue.get(value) || value)
+            };
+        });
+    }
+
+    get rankAnnouncement() {
+        return this._rankAnnouncement;
     }
 
     _commitRank(order) {
@@ -1492,49 +1527,134 @@ export default class FinalElementRenderer extends LightningElement {
         this.dispatchValue(order);
     }
 
-    handleRankMove(event) {
-        const index = Number(event.currentTarget.dataset.index);
-        const delta = Number(event.currentTarget.dataset.delta);
-        const next = [...this.rankValues];
-        const to = index + delta;
-        if (to < 0 || to >= next.length) {
-            return;
-        }
-        [next[index], next[to]] = [next[to], next[index]];
-        this._commitRank(next);
-        // keep focus on the moved row's same-direction button
-        Promise.resolve().then(() => {
-            const btn = this.template.querySelector(
-                `button[data-index="${to}"][data-delta="${delta}"]`
-            );
-            if (btn && !btn.disabled) {
-                btn.focus();
-            }
-        });
-    }
-
-    handleRankDragStart(event) {
-        this._dragIndex = Number(event.currentTarget.dataset.index);
-        event.dataTransfer.effectAllowed = 'move';
-    }
-
-    handleRankDragOver(event) {
-        event.preventDefault(); // required: makes the row a drop target
-        event.dataTransfer.dropEffect = 'move';
-    }
-
-    handleRankDrop(event) {
-        event.preventDefault();
-        const from = this._dragIndex;
-        const to = Number(event.currentTarget.dataset.index);
-        if (from == null || from === to) {
-            return;
-        }
+    /** Move one item from `from` to index `to`, save, and say so. */
+    _moveRank(from, to) {
         const next = [...this.rankValues];
         const [moved] = next.splice(from, 1);
         next.splice(to, 0, moved);
-        this._dragIndex = null;
         this._commitRank(next);
+        this._rankAnnouncement = t(
+            'Final_Run_RankMoved',
+            this._rankLabels.get(moved) || moved,
+            to + 1,
+            next.length
+        );
+    }
+
+    handleRankMove(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const delta = Number(event.currentTarget.dataset.delta);
+        const to = index + delta;
+        const last = this.rankValues.length - 1;
+        if (to < 0 || to > last) {
+            return;
+        }
+        this._moveRank(index, to);
+        // focus follows the item: the same-direction arrow, or at an end
+        // (where that arrow is disabled) the way back (renderedCallback)
+        let focusDelta = delta;
+        if (to === 0) {
+            focusDelta = 1;
+        } else if (to === last) {
+            focusDelta = -1;
+        }
+        this._rankFocus = { index: to, delta: focusDelta };
+    }
+
+    _takeRankFocus() {
+        const f = this._rankFocus;
+        if (!f) {
+            return;
+        }
+        this._rankFocus = null;
+        const btn = this.template.querySelector(
+            `button.rank-btn[data-index="${f.index}"][data-delta="${f.delta}"]`
+        );
+        if (btn && !btn.disabled) {
+            btn.focus();
+        }
+    }
+
+    /** The gap a pointer at clientY points at: the number of rows whose
+     *  middle is above it (0 = before the first, n = after the last).
+     *  Measured on every move, so a scroll mid-drag can't go stale. */
+    _rankSlotAt(y) {
+        return [...this.template.querySelectorAll('li.rank-row')].filter(
+            (row) => {
+                const box = row.getBoundingClientRect();
+                return box.top + box.height / 2 < y;
+            }
+        ).length;
+    }
+
+    /** Ranking drag (#25): pointer events on the grip only — finger, mouse
+     *  and pen. The grip alone has touch-action:none, so a swipe anywhere
+     *  else on the list still scrolls the page. The order changes once, on
+     *  release; Escape or a cancelled pointer leaves it as it was. */
+    handleGripDown(event) {
+        if (this._rankDrag || event.isPrimary === false) {
+            return;
+        }
+        if (event.pointerType === 'mouse' && event.button !== 0) {
+            return;
+        }
+        event.preventDefault(); // no text selection while dragging
+        const grip = event.currentTarget;
+        if (typeof grip.setPointerCapture === 'function') {
+            try {
+                grip.setPointerCapture(event.pointerId);
+            } catch {
+                // the pointer already ended: the drag just won't follow
+            }
+        }
+        const from = Number(grip.dataset.index);
+        this._rankDrag = { from, slot: from, pointerId: event.pointerId };
+        this._rankKeyHandler = (e) => {
+            if (e.key === 'Escape') {
+                this._endRankDrag();
+            }
+        };
+        window.addEventListener('keydown', this._rankKeyHandler);
+    }
+
+    handleGripMove(event) {
+        const drag = this._rankDrag;
+        if (!drag || event.pointerId !== drag.pointerId) {
+            return;
+        }
+        const slot = this._rankSlotAt(event.clientY);
+        if (slot !== drag.slot) {
+            this._rankDrag = { ...drag, slot };
+        }
+    }
+
+    handleGripUp(event) {
+        const drag = this._rankDrag;
+        if (!drag || event.pointerId !== drag.pointerId) {
+            return;
+        }
+        const slot = this._rankSlotAt(event.clientY);
+        this._endRankDrag();
+        const to = slot > drag.from ? slot - 1 : slot;
+        if (to !== drag.from) {
+            this._moveRank(drag.from, to);
+        }
+    }
+
+    handleGripCancel(event) {
+        if (this._rankDrag && event.pointerId === this._rankDrag.pointerId) {
+            this._endRankDrag();
+        }
+    }
+
+    _endRankDrag() {
+        if (this._rankDrag) {
+            this._rankDrag = null;
+        }
+        if (this._rankKeyHandler) {
+            window.removeEventListener('keydown', this._rankKeyHandler);
+            this._rankKeyHandler = null;
+        }
     }
 
     get isMatrix() {
@@ -1752,6 +1872,7 @@ export default class FinalElementRenderer extends LightningElement {
         this._watchScaleField();
         this._syncAddressValidity();
         this._takeFocusRequest();
+        this._takeRankFocus();
     }
 
     /** A blocked click named this question (`el.focusRequest`): put the
@@ -1898,17 +2019,31 @@ export default class FinalElementRenderer extends LightningElement {
         this.dispatchValue(this._choiceValue);
     }
 
-    /** imageChoice tiles: authored options carry {value, label, url}. */
+    /** imageChoice tiles: authored options carry {value, label, url, alt}.
+     *  The caption shows the label; the picture's description (#25) is the
+     *  image alt. The tile is named by both ("Coast Sandy beach"), set on the
+     *  button so nothing is read twice. "Untitled" only when both are blank. */
     get imageTiles() {
         const sel = this.choiceSelectedSet;
-        return (this.cfg.options || []).map((o) => ({
-            value: o.value,
-            label: o.label || t('Final_Run_Untitled'),
-            url: o.url,
-            hasImage: Boolean(o.url),
-            cls: sel.has(o.value) ? 'ic-tile selected' : 'ic-tile',
-            ariaChecked: sel.has(o.value) ? 'true' : 'false'
-        }));
+        return (this.cfg.options || []).map((o) => {
+            const label = String(o.label || '').trim();
+            const alt = String(o.alt || '').trim();
+            const name =
+                [label, alt].filter(Boolean).join(' ') ||
+                t('Final_Run_Untitled');
+            // a described picture with no label shows an empty caption line
+            // (where the chosen tick still appears)
+            return {
+                value: o.value,
+                caption: label || (alt ? '' : name),
+                name,
+                alt,
+                url: o.url,
+                hasImage: Boolean(o.url),
+                cls: sel.has(o.value) ? 'ic-tile selected' : 'ic-tile',
+                ariaChecked: sel.has(o.value) ? 'true' : 'false'
+            };
+        });
     }
 
     get hasImageTiles() {

@@ -939,6 +939,15 @@
         <value>Move {0} down</value>
     </labels>
     <labels>
+        <fullName>Final_Run_RankMoved</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription
+        >Rank list: spoken after an option moves</shortDescription>
+        <value>{0} moved to {1} of {2}</value>
+    </labels>
+    <labels>
         <fullName>Final_Run_AddFile</fullName>
         <categories>FinalRuntime</categories>
         <language>en_US</language>

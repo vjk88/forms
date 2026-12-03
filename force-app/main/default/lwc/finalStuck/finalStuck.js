@@ -30,3 +30,35 @@ export function observeStuck(sentinel, target, onChange) {
     io.observe(sentinel);
     return () => io.disconnect();
 }
+
+/**
+ * observePinTop — anything that pins INSIDE the content (matrix column
+ * headings) must pin BELOW a pinned wayfinding strip, not under it.
+ *
+ * Sets `--c-pin-top` on `host` to the strip's height; the variable inherits
+ * through every shadow root down to the content. Zero when the strip can't
+ * cover the content: it doesn't stick (LEX `--c-nav-sticky: static`, the
+ * rail's drawer mode, sticky:false) or it sits BESIDE the content (the wide
+ * side rail: no horizontal overlap; horizontal positions ignore scrolling,
+ * so the check holds mid-scroll).
+ */
+export function observePinTop(strip, content, host) {
+    if (!strip || !content || !host || typeof ResizeObserver === 'undefined') {
+        return () => {};
+    }
+    const measure = () => {
+        const s = strip.getBoundingClientRect();
+        const c = content.getBoundingClientRect();
+        const sticks = getComputedStyle(strip).position === 'sticky';
+        const covers = s.left < c.right && s.right > c.left;
+        host.style.setProperty(
+            '--c-pin-top',
+            sticks && covers ? `${Math.ceil(s.height)}px` : '0px'
+        );
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(strip);
+    ro.observe(content);
+    measure();
+    return () => ro.disconnect();
+}

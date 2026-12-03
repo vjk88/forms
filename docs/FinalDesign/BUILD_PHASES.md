@@ -128,7 +128,7 @@ structural edits. Preview === published render (one-parser rule holds).
 
 **Build (registry rows, one PR each):** `formLookup` (per CUSTOM*LOOKUP_SPEC phases) · `fileUpload`
 (base64-on-submit path re-proven) · `formRepeater` (+ sectionRenderer Repeatable composition) ·
-`formSignature` (reuses the file path) · `formVideo` (iframe embeds).
+~~`formSignature`~~ (deferred to V2, DEFERRED #54) · `formVideo` (iframe embeds).
 *`heroElement` RETIRED (owner 2026-07-05) — hero = splitHero's brand pane, built in P1.\_
 _`formMap` DEFERRED to v2 — [DEFERRED.md](./DEFERRED.md) #1 (registry key reserved)._
 
