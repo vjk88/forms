@@ -80,6 +80,7 @@ both rows stay and the earlier row says so.
 | D60 | **Nothing is added to the create list automatically.** The searched-field pre-fill (D52) is removed — the author adds every row                                                                                                                                                                                                                                                                                                                                                                                                                                    | 2026-09-24 |
 | D61 | **No field is locked from "update if found".** Supersedes D32's "the field used to match is never overwritable"                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 2026-09-24 |
 | D62 | **Checkbox values read True / False** everywhere (conditions, summaries); record-screen values follow the field's type and bind as it                                                                                                                                                                                                                                                                                                                                                                                                                              | 2026-09-24 |
+| D63 | **Publish warns when a search and its saved value are out of step** (DEFERRED #33). When every condition must hold, a field the search compares with an answer ("equals") must be saved from that same answer on the created record; another question, a fixed value, or no row at all gets a warning, never a refusal. Quiet for "any", custom logic, typed conditions, "contains", related-record fields and fields a create can't set. Replaces D45's "nothing stops it"; D60 and D61 stand (nothing is added or locked)                                        | 2026-12-03 |
 
 ## 3. Where it lives — Data mode (D29)
 
@@ -580,8 +581,8 @@ proven against a real org configuration.
 
 - **Autofill** — moves into Data mode in its own slice afterwards, for all three types (D30).
 - **Updating a record the server already holds** — cut (D39), DEFERRED #32.
-- ~~**Keeping the match answer and the saved value in step** — the author's job for now (D45),~~ — softened by D52 (the searched field is pre-filled),
-  DEFERRED #33.
+- ~~**Keeping the match answer and the saved value in step** — the author's job for now (D45),~~ — D52's pre-fill was removed (D60); Publish now warns
+  instead (D63, DEFERRED #33).
 - **Preventing duplicates across submissions** — the org's duplicate rules do that (D40).
 - **Lookup fields that can point at more than one kind of record** — a Task's Related To, a Case's Owner (D48).
 - **Automatic retry** of any kind (D42).
