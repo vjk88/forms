@@ -1248,9 +1248,11 @@
        (DEFERRED #25), and leave with the end of the matrix. They paint the
        surface they sit on: the section's fill over the card's colour.
        --c-nav-sticky: the page frame sets it to static inside LEX, where a
-       pin would slide under the fixed Salesforce header (owner 2026-07-11). */
+       pin would slide under the fixed Salesforce header (owner 2026-07-11).
+       --c-pin-top: the height of a pinned step/tab/rail strip above the
+       content (c/finalStuck observePinTop), so the headings pin BELOW it. */
     position: var(--c-nav-sticky, sticky);
-    top: 0;
+    top: var(--c-pin-top, 0px);
     z-index: 1;
     padding-block: 4px;
     background-color: var(--c-card-backing, var(--c-content-bg));

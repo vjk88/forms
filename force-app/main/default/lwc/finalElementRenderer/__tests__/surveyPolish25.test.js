@@ -362,7 +362,8 @@ describe('matrix headings stay in view', () => {
         const head = bodiesFor(css, '.mx-head');
         // sticky everywhere except inside LEX, like the step and tab strips
         expect(head).toMatch(/position:\s*var\(--c-nav-sticky,\s*sticky\);/);
-        expect(head).toMatch(/top:\s*0;/);
+        // below a pinned step/tab/rail strip, never under it (finalStuck)
+        expect(head).toMatch(/top:\s*var\(--c-pin-top,\s*0px\);/);
         expect(head).toMatch(
             /background-color:\s*var\(--c-card-backing,\s*var\(--c-content-bg\)\);/
         );

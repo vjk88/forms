@@ -1,5 +1,5 @@
 import { LightningElement, api } from 'lwc';
-import { observeStuck } from 'c/finalStuck';
+import { observeStuck, observePinTop } from 'c/finalStuck';
 import { t } from 'c/finalTranslate';
 
 /**
@@ -39,8 +39,17 @@ export default class FinalNavTabs extends LightningElement {
     stuck = false;
 
     _disconnectStuck = null;
+    _disconnectPinTop = null;
 
     renderedCallback() {
+        if (this._disconnectPinTop === null) {
+            // matrix headings pin below this strip, never under it
+            this._disconnectPinTop = observePinTop(
+                this.template.querySelector('.tab-strip'),
+                this.template.querySelector('.content'),
+                this.template.host
+            );
+        }
         if (this._disconnectStuck === null) {
             this._disconnectStuck = observeStuck(
                 this.template.querySelector('.stuck-sentinel'),
@@ -53,6 +62,10 @@ export default class FinalNavTabs extends LightningElement {
     }
 
     disconnectedCallback() {
+        if (this._disconnectPinTop) {
+            this._disconnectPinTop();
+            this._disconnectPinTop = null;
+        }
         if (this._disconnectStuck) {
             this._disconnectStuck();
             this._disconnectStuck = null;
