@@ -166,17 +166,21 @@ public with sharing class FinalPublishWarnings {
             check.items.add(buildItem(text, null, null));
         }
 
-        // 3. Public access + file questions. Guests cannot upload yet (D20),
-        //    so the respondent would meet this as an error at submit time -
-        //    the worst possible moment to discover it.
+        // 3. Public access + file questions, said ONLY when guest uploads
+        //    are not set up (DEFERRED #53 made them work; #75). The two gates
+        //    Apex can see are checked; the site's "Allow guest users to
+        //    access public APIs" preference is not visible from here, so a
+        //    clean check is not a guarantee (RUNTIME_NOTES uploads checklist).
         if (isPublic(formId)) {
             List<String> fileQuestions = fileQuestionLabels(draft);
-            if (!fileQuestions.isEmpty()) {
+            String gap = fileQuestions.isEmpty() ? null : guestUploadGap();
+            if (gap != null) {
                 String text =
                     '"' +
                     String.join(fileQuestions, '", "') +
-                    '" cannot accept files from people who are not' +
-                    ' signed in. They will see an error when they submit.';
+                    '" cannot take files from people who are not signed' +
+                    ' in: ' +
+                    gap;
                 warnings.add(text);
                 check.items.add(buildItem(text, null, null));
             }
@@ -489,6 +493,45 @@ public with sharing class FinalPublishWarnings {
         Object t = el.get('type');
         String type = t instanceof String ? (String) t : '';
         return !BLOCK_TYPES.contains(type) && type != 'file';
+    }
+
+    /** Test seam: custom metadata rows can't be inserted in a test. */
+    @TestVisible
+    private static Boolean guestAdmittedForTest;
+
+    /**
+     * Why a guest can't upload, in the author's words, or null when the
+     * gates Apex can see are open: uploads switched on for the org, and at
+     * least one site guest user enrolled and admitted in
+     * Final_Upload_Policy__mdt (the same gates FinalUploadPolicy.enabled()
+     * applies to the guest at upload time).
+     */
+    private static String guestUploadGap() {
+        if (Final_Settings__c.getInstance('org')?.Uploads_Enabled__c != true) {
+            return 'file uploads are switched off. Turn on "Enable native' +
+                ' form uploads" under Settings, File uploads.';
+        }
+        Boolean admitted = guestAdmittedForTest;
+        if (admitted == null) {
+            admitted = false;
+            for (
+                Final_Upload_Policy__mdt p : Final_Upload_Policy__mdt.getAll()
+                    .values()
+            ) {
+                if (
+                    String.isNotBlank(p.Guest_User_Id__c) &&
+                    p.Admission_Enabled__c
+                ) {
+                    admitted = true;
+                    break;
+                }
+            }
+        }
+        return admitted
+            ? null
+            : 'no site guest user is allowed to upload yet. An admin adds' +
+              ' the site\'s guest user to the Final Upload Policy custom' +
+              ' metadata, with Admission Enabled ticked.';
     }
 
     private static List<String> fileQuestionLabels(Map<String, Object> spec) {

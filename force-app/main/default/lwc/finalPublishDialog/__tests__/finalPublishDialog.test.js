@@ -54,14 +54,14 @@ describe('c-final-publish-dialog', () => {
         const el = mount({
             warnings: [
                 'You are removing "Phone number", which already has answers.',
-                '"File Upload" cannot accept files from people who are not signed in.'
+                '"File Upload" cannot take files from people who are not signed in: file uploads are switched off.'
             ]
         });
         await flush();
 
         expect(rows(el)).toEqual([
             'You are removing "Phone number", which already has answers.',
-            '"File Upload" cannot accept files from people who are not signed in.'
+            '"File Upload" cannot take files from people who are not signed in: file uploads are switched off.'
         ]);
     });
 

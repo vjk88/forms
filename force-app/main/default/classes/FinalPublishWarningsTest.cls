@@ -163,35 +163,72 @@ private class FinalPublishWarningsTest {
         Assert.areEqual(0, found.size(), 'nothing was lost');
     }
 
-    @IsTest
-    static void warnsAboutFileQuestionsOnAPublicForm() {
+    /** Publish warnings for a public form that has one file question. */
+    private static List<String> publicFileFormWarnings() {
         Id formId = publishLive(
             new List<Object>{ q('el_1', 'Anything', 'text') },
             null,
             true
         );
-        Map<String, Object> fileQuestion = new Map<String, Object>{
-            'id' => 'el_cv',
-            'type' => 'file',
-            'label' => 'Attach your CV'
-        };
-        List<String> found = FinalPublishWarnings.forPublish(
+        return FinalPublishWarnings.forPublish(
                 formId,
                 JSON.serialize(
                     specOf(
                         new List<Object>{
                             q('el_1', 'Anything', 'text'),
-                            fileQuestion
+                            new Map<String, Object>{
+                                'id' => 'el_cv',
+                                'type' => 'file',
+                                'label' => 'Attach your CV'
+                            }
                         }
                     )
                 )
             )
             .warnings;
+    }
+
+    private static void uploadsSwitchedOn() {
+        insert new Final_Settings__c(Name = 'org', Uploads_Enabled__c = true);
+    }
+
+    @IsTest
+    static void saysNothingAboutFileQuestionsWhenGuestUploadsAreSetUp() {
+        uploadsSwitchedOn();
+        FinalPublishWarnings.guestAdmittedForTest = true;
+        Assert.areEqual(
+            0,
+            publicFileFormWarnings().size(),
+            'guests can upload (#53), so there is nothing to say (#75)'
+        );
+    }
+
+    @IsTest
+    static void warnsAboutFileQuestionsWhenUploadsAreSwitchedOff() {
+        FinalPublishWarnings.guestAdmittedForTest = true;
+        List<String> found = publicFileFormWarnings();
         Assert.areEqual(1, found.size(), 'one warning');
         Assert.isTrue(found[0].contains('Attach your CV'), 'names it');
         Assert.isTrue(
             found[0].contains('not signed in'),
             'says who it fails for'
+        );
+        Assert.isTrue(
+            found[0].contains('Enable native form uploads'),
+            'names the switch to turn on'
+        );
+    }
+
+    @IsTest
+    static void warnsAboutFileQuestionsWhenNoGuestIsAdmitted() {
+        uploadsSwitchedOn();
+        FinalPublishWarnings.guestAdmittedForTest = false;
+        List<String> found = publicFileFormWarnings();
+        Assert.areEqual(1, found.size(), 'one warning');
+        Assert.isTrue(found[0].contains('Attach your CV'), 'names it');
+        Assert.isTrue(
+            found[0].contains('Final Upload Policy'),
+            'names where the guest is enrolled'
         );
     }
 
