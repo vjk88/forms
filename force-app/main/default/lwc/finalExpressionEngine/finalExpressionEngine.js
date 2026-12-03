@@ -30,6 +30,9 @@ const OPERATORS = new Set([
 
 const DATE_TYPES = new Set(['date', 'datetime']);
 
+/** Questions answered by ticking one box: blank means unticked (6-3). */
+const TICK_BOX_TYPES = new Set(['checkbox', 'consent']);
+
 function isBlank(v) {
     return (
         v === null ||
@@ -112,7 +115,18 @@ export function ruleMatches(rule, ctx) {
         const facts = ctx.getRecordFacts ? ctx.getRecordFacts() : null;
         return Boolean(facts && facts[factKey(rule)]);
     }
-    const actual = ctx.getValue(rule.source);
+    const raw = ctx.getValue(rule.source);
+    // An untouched tick box is unticked, and is saved as false: equals /
+    // not equals read it that way, or "equals false" never fires until
+    // someone ticks and unticks it (review 2026-12-01, 6-3). Blank checks
+    // still see the real blank, and a Yes/No question's blank stays
+    // "not answered yet".
+    const actual =
+        (rule.operator === 'equals' || rule.operator === 'notEquals') &&
+        isBlank(raw) &&
+        TICK_BOX_TYPES.has(ctx.getType ? ctx.getType(rule.source) : null)
+            ? false
+            : raw;
     switch (rule.operator) {
         case 'isBlank':
             return isBlank(actual);

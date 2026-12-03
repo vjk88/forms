@@ -14,6 +14,49 @@ const ctx = (values, types = {}) => ({
     getType: (id) => types[id] || 'field'
 });
 
+describe('ruleMatches — an untouched tick box is unticked (review 6-3)', () => {
+    const match = (operator, value, answer, type) =>
+        ruleMatches(
+            { source: 'q', operator, value },
+            ctx(answer === undefined ? {} : { q: answer }, { q: type })
+        );
+
+    it.each([
+        // [operator, value, ticked, unticked after a tick, never touched]
+        ['equals', 'true', true, false, false],
+        ['notEquals', 'true', false, true, true],
+        ['equals', 'false', false, true, true],
+        ['notEquals', 'false', true, false, false]
+    ])(
+        'checkbox %s %s: ticked %s, unticked %s, untouched %s',
+        (operator, value, ticked, unticked, untouched) => {
+            expect(match(operator, value, true, 'checkbox')).toBe(ticked);
+            expect(match(operator, value, false, 'checkbox')).toBe(unticked);
+            expect(match(operator, value, undefined, 'checkbox')).toBe(
+                untouched
+            );
+            expect(match(operator, value, null, 'checkbox')).toBe(untouched);
+            // a consent box reads the same way
+            expect(match(operator, value, undefined, 'consent')).toBe(
+                untouched
+            );
+        }
+    );
+
+    it('blank checks still see a real blank on a tick box', () => {
+        expect(match('isBlank', undefined, undefined, 'consent')).toBe(true);
+        expect(match('isNotBlank', undefined, undefined, 'consent')).toBe(
+            false
+        );
+    });
+
+    it('a Yes/No question left blank is still unanswered, not No', () => {
+        expect(match('equals', 'false', undefined, 'yesNo')).toBe(false);
+        expect(match('notEquals', 'false', undefined, 'yesNo')).toBe(true);
+        expect(match('equals', 'false', false, 'yesNo')).toBe(true);
+    });
+});
+
 describe('ruleMatches — operators', () => {
     it('equals / notEquals compare loosely as strings (inputs arrive stringly)', () => {
         const c = ctx({ a: '5', b: 5, c: 'Yes' });
