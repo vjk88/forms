@@ -1,5 +1,14 @@
 # SURVEY_OBJECT_SPEC — the optional survey object (owner ruling 2026-07-31)
 
+> **Superseded in part (2026-12-04, DEFERRED 50).** The per-question **Map to field** is retired:
+> the `mapping` block, its Direction control (SO-2), "Prefill in guest links" (SO-4 guest prefill)
+> and the in-savepoint USER_MODE write-back are gone. A survey now prefills through an **Autofill
+> rule** whose source is "The record this survey is about" and writes through **mapping steps**
+> (the freeform engine, run as the app, answers always saved). Read
+> [IMPL_PLAN_SURVEY_MAPPING_STEPS.md](../IMPL_PLAN_SURVEY_MAPPING_STEPS.md) for how it works now.
+> Still current here: the connected object itself (SO-1), record-field visibility rules (SO-3) and
+> personal record links / tokens (SO-4 minus guest prefill).
+
 > "Primary object is necessary for Form, optional for Surveys. If user wants they can map a
 > question to a field on that object. The object can also be used to autopopulate certain
 > fields or questions on the Survey."
@@ -85,7 +94,7 @@ value}`. Validates: active version, survey type, recordId's sobject type === tar
   record-sourced rule rows — the dialog says exactly what dies).
 - Writes `spec.form.targetObject` + `Form__c.Primary_Context_Object__c` together on save.
 
-## SO-2 — Mapping direction control (approved)
+## SO-2 — Mapping direction control (SUPERSEDED 2026-12-04: Map to field retired)
 
 - `el.mapping.mode`: `'both'` (default, today's behavior) | `'prefill'` | `'write'`.
 - Inspector: a small segmented under "Map to field" — "Prefill + write back / Prefill only /

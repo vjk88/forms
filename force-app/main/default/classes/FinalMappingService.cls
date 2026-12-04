@@ -9,6 +9,16 @@
  * identify the submission on the server; the retry controller checks
  * permission and visibility before calling in.
  *
+ * One engine, two parents (IMPL_PLAN_SURVEY_MAPPING_STEPS, owner
+ * 2026-12-04): a Freeform's Form_Submission__c and a Survey's
+ * Form_Response__c carry the same five mapping fields. The Id says which.
+ * A survey's answers are stored untyped (their column follows the value),
+ * so they are re-typed here the Freeform way before any step reads them:
+ * a survey step converts a value exactly as a Freeform step does. "The
+ * record in the link" is, for a survey, the record it is about
+ * (Related_Record_Id__c, set at submit from a verified link or a record
+ * page the person can see).
+ *
  * Caught failures roll back to the savepoint and record Failed with a
  * message. Limit exceptions cannot be caught; they roll back everything
  * and leave the status as it was (D43).
@@ -31,39 +41,25 @@ public without sharing class FinalMappingService {
     }
 
     public static Result run(Id submissionId) {
-        List<Form_Submission__c> rows = [
-            SELECT
-                Id,
-                Mapping_Status__c,
-                Mapping_Attempts__c,
-                Form_Version__c,
-                Link_Record_Id__c
-            FROM Form_Submission__c
-            WHERE Id = :submissionId
-            WITH SYSTEM_MODE
-            FOR UPDATE
-        ];
-        if (rows.isEmpty()) {
+        Parent sub = loadForUpdate(submissionId);
+        if (sub == null) {
             return new Result(null, 'That submission no longer exists.');
         }
-        Form_Submission__c sub = rows[0];
-        if (!FinalMappingRules.RUNNABLE.contains(sub.Mapping_Status__c)) {
+        if (!FinalMappingRules.RUNNABLE.contains(sub.status)) {
             return new Result(
-                sub.Mapping_Status__c,
+                sub.status,
                 'Nothing to run: this submission is ' +
-                    (sub.Mapping_Status__c == null
+                    (sub.status == null
                         ? 'not set up for mapping'
-                        : sub.Mapping_Status__c) +
+                        : sub.status) +
                     '.'
             );
         }
 
-        sub.Mapping_Attempts__c =
-            (sub.Mapping_Attempts__c == null ? 0 : sub.Mapping_Attempts__c) + 1;
+        Decimal attempts = (sub.attempts == null ? 0 : sub.attempts) + 1;
         Database.update(
-            new Form_Submission__c(
-                Id = sub.Id,
-                Mapping_Attempts__c = sub.Mapping_Attempts__c
+            sub.patch(
+                new Map<String, Object>{ 'Mapping_Attempts__c' => attempts }
             ),
             true,
             AccessLevel.SYSTEM_MODE
@@ -73,12 +69,13 @@ public without sharing class FinalMappingService {
         try {
             Map<String, Id> recordIds = execute(sub);
             Database.update(
-                new Form_Submission__c(
-                    Id = sub.Id,
-                    Mapping_Status__c = FinalMappingRules.STATUS_DONE,
-                    Mapping_Message__c = null,
-                    Mapping_Run_At__c = Datetime.now(),
-                    Created_Records__c = JSON.serialize(recordIds)
+                sub.patch(
+                    new Map<String, Object>{
+                        'Mapping_Status__c' => FinalMappingRules.STATUS_DONE,
+                        'Mapping_Message__c' => null,
+                        'Mapping_Run_At__c' => Datetime.now(),
+                        'Created_Records__c' => JSON.serialize(recordIds)
+                    }
                 ),
                 true,
                 AccessLevel.SYSTEM_MODE
@@ -90,11 +87,12 @@ public without sharing class FinalMappingService {
             // Never reuse in-memory records after a rollback: their Ids point
             // at rows that no longer exist. Status only (6.4).
             Database.update(
-                new Form_Submission__c(
-                    Id = sub.Id,
-                    Mapping_Status__c = FinalMappingRules.STATUS_FAILED,
-                    Mapping_Message__c = message,
-                    Mapping_Run_At__c = Datetime.now()
+                sub.patch(
+                    new Map<String, Object>{
+                        'Mapping_Status__c' => FinalMappingRules.STATUS_FAILED,
+                        'Mapping_Message__c' => message,
+                        'Mapping_Run_At__c' => Datetime.now()
+                    }
                 ),
                 true,
                 AccessLevel.SYSTEM_MODE
@@ -103,11 +101,80 @@ public without sharing class FinalMappingService {
         }
     }
 
-    private static Map<String, Id> execute(Form_Submission__c sub) {
+    /** What a run needs from either parent, read under a row lock. */
+    private class Parent {
+        Id id;
+        Boolean isSurvey;
+        String status;
+        Decimal attempts;
+        Id versionId;
+        String linkRecordId;
+
+        SObject patch(Map<String, Object> values) {
+            SObject row = id.getSObjectType().newSObject(id);
+            for (String f : values.keySet()) {
+                row.put(f, values.get(f));
+            }
+            return row;
+        }
+    }
+
+    private static Parent loadForUpdate(Id parentId) {
+        if (parentId == null) {
+            return null;
+        }
+        Parent p = new Parent();
+        p.id = parentId;
+        p.isSurvey = parentId.getSObjectType() == Form_Response__c.SObjectType;
+        if (p.isSurvey) {
+            List<Form_Response__c> rows = [
+                SELECT
+                    Id,
+                    Mapping_Status__c,
+                    Mapping_Attempts__c,
+                    Form_Version__c,
+                    Related_Record_Id__c
+                FROM Form_Response__c
+                WHERE Id = :parentId
+                WITH SYSTEM_MODE
+                FOR UPDATE
+            ];
+            if (rows.isEmpty()) {
+                return null;
+            }
+            p.status = rows[0].Mapping_Status__c;
+            p.attempts = rows[0].Mapping_Attempts__c;
+            p.versionId = rows[0].Form_Version__c;
+            p.linkRecordId = rows[0].Related_Record_Id__c;
+            return p;
+        }
+        List<Form_Submission__c> rows = [
+            SELECT
+                Id,
+                Mapping_Status__c,
+                Mapping_Attempts__c,
+                Form_Version__c,
+                Link_Record_Id__c
+            FROM Form_Submission__c
+            WHERE Id = :parentId
+            WITH SYSTEM_MODE
+            FOR UPDATE
+        ];
+        if (rows.isEmpty()) {
+            return null;
+        }
+        p.status = rows[0].Mapping_Status__c;
+        p.attempts = rows[0].Mapping_Attempts__c;
+        p.versionId = rows[0].Form_Version__c;
+        p.linkRecordId = rows[0].Link_Record_Id__c;
+        return p;
+    }
+
+    private static Map<String, Id> execute(Parent sub) {
         Form_Version__c version = [
             SELECT Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
             FROM Form_Version__c
-            WHERE Id = :sub.Form_Version__c
+            WHERE Id = :sub.versionId
             WITH SYSTEM_MODE
         ];
         Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
@@ -116,13 +183,16 @@ public without sharing class FinalMappingService {
         List<Map<String, Object>> actions = FinalMappingRules.actionsOf(spec);
         Run run = new Run();
         run.questions = FinalMappingRules.questionMap(spec);
-        run.answers = answersOf(sub.Id);
+        run.answers = sub.isSurvey
+            ? responseAnswersOf(sub.id, spec)
+            : answersOf(sub.id);
         run.writer = new FinalMappingWriter(actions);
-        // The record a verified personalized link carried, stored by the
-        // submit service. Blank = no usable link; a link step is then skipped.
-        if (String.isNotBlank(sub.Link_Record_Id__c)) {
+        // The record a verified personalized link carried (a survey: the
+        // record it is about), stored by the submit service. Blank = none; a
+        // link step is then skipped.
+        if (String.isNotBlank(sub.linkRecordId)) {
             try {
-                run.linkRecordId = Id.valueOf(sub.Link_Record_Id__c);
+                run.linkRecordId = Id.valueOf(sub.linkRecordId);
             } catch (Exception e) {
                 run.linkRecordId = null;
             }
@@ -657,6 +727,107 @@ public without sharing class FinalMappingService {
             }
         }
         return out;
+    }
+
+    /**
+     * A survey response's answers, re-typed the Freeform way so every step
+     * reads them through the same conversions (FinalSubmitService
+     * .typedAnswer). A survey stores each value in the column its own shape
+     * picked; the published question says which column to read back. A
+     * value that will not convert is kept as text and marked unparsed, as a
+     * Freeform answer would be. Matrix and ranking rows are not mappable
+     * (FinalMappingRules.UNMAPPABLE_ELEMENT_TYPES) and are not re-typed.
+     */
+    @TestVisible
+    private static Map<String, Form_Submission_Answer__c> responseAnswersOf(
+        Id responseId,
+        Map<String, Object> spec
+    ) {
+        Map<String, Map<String, Object>> questions = FinalMappingRules.questionMap(
+            spec
+        );
+        Map<String, Form_Submission_Answer__c> out = new Map<String, Form_Submission_Answer__c>();
+        for (Form_Response_Answer__c a : [
+            SELECT
+                Element_Key__c,
+                Text_Value__c,
+                Value_JSON__c,
+                Numeric_Value__c,
+                Boolean_Value__c,
+                Date_Value__c,
+                DateTime_Value__c,
+                Selected_Options_JSON__c
+            FROM Form_Response_Answer__c
+            WHERE Form_Response__c = :responseId
+            WITH SYSTEM_MODE
+            ORDER BY Entry_Index__c NULLS FIRST
+        ]) {
+            Map<String, Object> q = questions.get(a.Element_Key__c);
+            if (q == null || out.containsKey(a.Element_Key__c)) {
+                continue;
+            }
+            Object value = storedValue(a, FinalSubmitService.answerTypeOf(q));
+            if (value != null) {
+                out.put(
+                    a.Element_Key__c,
+                    FinalSubmitService.typedAnswer(q, value)
+                );
+            }
+        }
+        return out;
+    }
+
+    /** The value a survey answer row holds, read from the column its
+     *  question's type says, falling back to the text a value that would
+     *  not parse was kept in. */
+    private static Object storedValue(
+        Form_Response_Answer__c a,
+        String answerType
+    ) {
+        switch on answerType {
+            when 'Boolean' {
+                return a.Boolean_Value__c;
+            }
+            when 'Options' {
+                return String.isBlank(a.Selected_Options_JSON__c)
+                    ? (Object) a.Text_Value__c
+                    : JSON.deserializeUntyped(a.Selected_Options_JSON__c);
+            }
+            when 'Address' {
+                return String.isBlank(a.Value_JSON__c)
+                    ? null
+                    : JSON.deserializeUntyped(a.Value_JSON__c);
+            }
+            when 'Number' {
+                return a.Numeric_Value__c != null
+                    ? (Object) a.Numeric_Value__c
+                    : a.Text_Value__c;
+            }
+            when 'Date' {
+                return a.Date_Value__c != null
+                    ? (Object) String.valueOf(a.Date_Value__c)
+                    : a.Text_Value__c;
+            }
+            when 'DateTime' {
+                return a.DateTime_Value__c != null
+                    ? (Object) JSON.serialize(a.DateTime_Value__c)
+                          .removeStart('"')
+                          .removeEnd('"')
+                    : a.Text_Value__c;
+            }
+            when else {
+                if (String.isNotBlank(a.Text_Value__c)) {
+                    return a.Text_Value__c;
+                }
+                if (a.Numeric_Value__c != null) {
+                    return a.Numeric_Value__c;
+                }
+                if (String.isNotBlank(a.Selected_Options_JSON__c)) {
+                    return JSON.deserializeUntyped(a.Selected_Options_JSON__c);
+                }
+                return null;
+            }
+        }
     }
 
     private static String dmlSentence(DmlException e, String objectLabel) {

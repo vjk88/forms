@@ -129,6 +129,25 @@ describe('c-final-mapping-action: the record in the link', () => {
         );
     });
 
+    it('on a survey, says it updates the record the survey is about', async () => {
+        const actions = [
+            linkStep([
+                { fieldPath: 'Id', operator: 'equals', value: '$link.Id' }
+            ])
+        ];
+        const el = mount(actions, 'act_1');
+        el.spec = {
+            form: { type: 'survey', targetObject: 'Contact' },
+            mapping: { actions }
+        };
+        await flush();
+        await flush();
+        expect(el.shadowRoot.textContent).toContain(
+            'Updates the Contact this survey is about.'
+        );
+        expect(el.shadowRoot.textContent).not.toContain('no Autofill rule');
+    });
+
     it('hands the link object label to the search editor', async () => {
         const el = mount([linkStep([])], 'act_1');
         el.spec = {

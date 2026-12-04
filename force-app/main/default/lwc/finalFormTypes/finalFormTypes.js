@@ -26,6 +26,7 @@ const DEFINITIONS = {
         usesAnalytics: false,
         usesContextRecord: false,
         usesAutofill: true,
+        usesMappingSteps: false,
         layoutLocked: false
     },
     [SURVEY]: {
@@ -38,6 +39,9 @@ const DEFINITIONS = {
         usesAnalytics: true,
         usesContextRecord: true,
         usesAutofill: true,
+        // Surveys write records through mapping steps since "Map to field"
+        // retired (IMPL_PLAN_SURVEY_MAPPING_STEPS, owner 2026-12-04).
+        usesMappingSteps: true,
         layoutLocked: true
     },
     [FREEFORM]: {
@@ -53,6 +57,7 @@ const DEFINITIONS = {
         // TRUE because Autofill is a property of the TYPE; the Studio hides
         // the tab until F2 gives rules their own source object (D7).
         usesAutofill: true,
+        usesMappingSteps: true,
         layoutLocked: false
     }
 };
@@ -108,4 +113,7 @@ export const usesQuestions = capability('usesQuestions');
 export const usesAnalytics = capability('usesAnalytics');
 export const usesContextRecord = capability('usesContextRecord');
 export const usesAutofill = capability('usesAutofill');
+/** The Mapping tab. Client-only: the server runs whatever steps a published
+ *  spec carries (FinalMappingTriggerHandler), so Apex needs no twin. */
+export const usesMappingSteps = capability('usesMappingSteps');
 export const layoutLocked = capability('layoutLocked');

@@ -254,7 +254,7 @@ export default class FinalAutofillRuleEditor extends LightningElement {
     }
 
     get lockedLinkText() {
-        return `Object in the link: ${this.lockedLinkObject}, the object this survey is connected to.`;
+        return `Reads the ${this.lockedLinkObject} this survey is about: the one in its personal link, or the record page it sits on.`;
     }
 
     get surveyNotConnected() {
@@ -280,9 +280,13 @@ export default class FinalAutofillRuleEditor extends LightningElement {
     get sourceOptions() {
         return [
             {
-                label: 'The record in the link',
+                label: this.isSurvey
+                    ? 'The record this survey is about'
+                    : 'The record in the link',
                 value: 'link',
-                desc: 'The link you send carries one record.',
+                desc: this.isSurvey
+                    ? 'From its personal link or the record page it sits on.'
+                    : 'The link you send carries one record.',
                 art: 'link',
                 wide: true,
                 disabled: this.linkDisabled

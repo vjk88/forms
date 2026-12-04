@@ -918,6 +918,18 @@ describe('Compare with An answer (mapping screen, Task 7)', () => {
         ).toBe('The record in the link (Contact)');
     });
 
+    it('a survey names the choice as the record it is about', async () => {
+        const el = mountMapping([rule('Id', 'equals', '')], {
+            linkLabel: 'Contact',
+            linkName: 'The record this survey is about'
+        });
+        await flush();
+        expect(
+            control(el, 0, 'compare').options.find((o) => o.value === 'link')
+                .label
+        ).toBe('The record this survey is about (Contact)');
+    });
+
     it('choosing it saves $link.Id with equals and needs no value picked', async () => {
         const el = mountMapping([rule('Id', 'notEquals', '')], {
             linkLabel: 'Contact'

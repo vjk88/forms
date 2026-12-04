@@ -1195,11 +1195,9 @@ public with sharing class FinalPublishWarnings {
      *
      * Form: each question's `binding`, on the form's object, or on the
      * group's child object inside a repeating group (the group itself is
-     * checked by publishSpec's repeat check). Survey: each `mapping` on the
-     * connected object; prefill-only needs the field readable, the others
-     * writable, because submit updates that record. Mappings on any other
-     * object are ignored by submit, so they are ignored here too. Freeform
-     * questions link no fields; its mapping steps are FinalMappingValidator's.
+     * checked by publishSpec's repeat check). Survey and Freeform questions
+     * link no fields: their mapping steps are FinalMappingValidator's (the
+     * survey "Map to field" retired, owner 2026-12-04).
      *
      * Read-only: the validators canonicalize what they check, so they get
      * copies and the spec is published exactly as sent.
@@ -1215,8 +1213,7 @@ public with sharing class FinalPublishWarnings {
             spec,
             FinalFormTypes.FORM
         );
-        Boolean isSurvey = formType == FinalFormTypes.SURVEY;
-        if (formType != FinalFormTypes.FORM && !isSurvey) {
+        if (formType != FinalFormTypes.FORM) {
             return out;
         }
         Map<String, Object> form = asMap(spec.get('form'));
@@ -1227,9 +1224,6 @@ public with sharing class FinalPublishWarnings {
             ? null
             : stringOrNull(form.get('saveMode'));
         saveMode = saveMode == 'update' ? 'update' : 'create';
-        if (isSurvey && target == null) {
-            return out; // a disconnected survey writes nothing
-        }
         // each object is checked once: its verdict (null = usable), and one
         // problem per broken object, not one per question on it
         Map<String, String> brokenObjects = new Map<String, String>();
@@ -1245,25 +1239,20 @@ public with sharing class FinalPublishWarnings {
                     continue;
                 }
                 Map<String, Object> repeat = asMap(sec.get('repeat'));
-                if (isSurvey && repeat != null) {
-                    continue; // survey groups are not mappable (submit skips them)
-                }
                 for (Object elObj : asList(sec.get('elements'))) {
                     Map<String, Object> el = asMap(elObj);
                     if (el == null) {
                         continue;
                     }
-                    ChoiceProblem p = isSurvey
-                        ? surveyMappingProblem(el, target, brokenObjects)
-                        : formBindingProblem(
-                              el,
-                              repeat == null
-                                  ? target
-                                  : stringOrNull(repeat.get('childObject')),
-                              repeat == null ? saveMode : 'create',
-                              repeat != null,
-                              brokenObjects
-                          );
+                    ChoiceProblem p = formBindingProblem(
+                        el,
+                        repeat == null
+                            ? target
+                            : stringOrNull(repeat.get('childObject')),
+                        repeat == null ? saveMode : 'create',
+                        repeat != null,
+                        brokenObjects
+                    );
                     if (p != null) {
                         out.add(p);
                     }
@@ -1324,73 +1313,6 @@ public with sharing class FinalPublishWarnings {
                 objectApi,
                 fieldApi,
                 plainReason(e.getMessage(), inGroup)
-            );
-        }
-    }
-
-    private static ChoiceProblem surveyMappingProblem(
-        Map<String, Object> el,
-        String target,
-        Map<String, String> brokenObjects
-    ) {
-        Map<String, Object> mapping = asMap(el.get('mapping'));
-        if (mapping == null) {
-            return null;
-        }
-        String objectApi = stringOrNull(mapping.get('object'));
-        String fieldApi = stringOrNull(mapping.get('field'));
-        if (
-            objectApi == null ||
-            fieldApi == null ||
-            !objectApi.equalsIgnoreCase(target)
-        ) {
-            return null; // submit only writes mappings on the connected object
-        }
-        String objectProblem = objectProblem(
-            target,
-            'update',
-            true,
-            brokenObjects
-        );
-        if (objectProblem == ALREADY_REPORTED) {
-            return null;
-        }
-        if (objectProblem != null) {
-            return linkProblem(el, objectApi, fieldApi, objectProblem);
-        }
-        if (stringOrNull(mapping.get('mode')) == 'prefill') {
-            // read-only: the field must still be there and readable
-            Schema.SObjectField field = FinalSpecDescribeValidator.fieldMap(
-                    target
-                )
-                .get(fieldApi);
-            if (field == null) {
-                return linkProblem(el, objectApi, fieldApi, GONE);
-            }
-            if (!field.getDescribe().isAccessible()) {
-                return linkProblem(el, objectApi, fieldApi, UNREADABLE);
-            }
-            return null;
-        }
-        Map<String, Object> probe = new Map<String, Object>{
-            'binding' => new Map<String, Object>{
-                'object' => canonicalObject(target),
-                'field' => fieldApi
-            }
-        };
-        try {
-            FinalSpecDescribeValidator.validateBinding(
-                probe,
-                canonicalObject(target),
-                'update'
-            );
-            return null;
-        } catch (FinalSpecDescribeValidator.DescribeException e) {
-            return linkProblem(
-                el,
-                objectApi,
-                fieldApi,
-                plainReason(e.getMessage(), false)
             );
         }
     }

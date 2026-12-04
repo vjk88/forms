@@ -925,22 +925,15 @@ private class FinalSubmitControllerTest {
         );
     }
 
-    // ===== SURVEY WRITEBACK ERRORS ==================================
-    // A survey's own answer rows are app-owned and system-mode, so its only
-    // realistic field-level failure is the MAPPED WRITEBACK onto the connected
-    // record. That write sits inside the savepoint, so a rejected field
-    // discards the ENTIRE response — which makes "could not be saved" an
-    // especially poor answer.
-    //
-    // Provoking it takes care, because the writeback is deliberately hard to
-    // break: `coerceForField` abbreviates strings to field length (so
-    // STRING_TOO_LONG is unreachable), numbers are coerced, and unknown or
-    // inaccessible fields are skipped rather than thrown on. An invalid email
-    // is one of the few values that survives coercion intact and is then
-    // refused by the database — no org-specific validation rule required.
+    // ===== SURVEY RECORD WRITES ======================================
+    // A survey no longer writes its record during submit (owner 2026-12-04,
+    // IMPL_PLAN_SURVEY_MAPPING_STEPS): its mapping steps do that afterwards,
+    // in their own transaction. A question still carrying the retired
+    // `mapping` is ignored, so even a value the database would refuse
+    // cannot cost the respondent their answers.
 
     @IsTest
-    static void surveyWritebackRejectionNamesTheMappedField() {
+    static void aLeftoverSurveyMappingNeverWritesTheRecord() {
         Contact c = new Contact(
             LastName = 'Writeback',
             Email = 'ok@example.com'
@@ -983,24 +976,23 @@ private class FinalSubmitControllerTest {
         );
         Test.stopTest();
 
-        Assert.isNotNull(
-            res.errors,
-            'a rejected survey writeback must return errors, not a flat refusal'
+        Assert.isTrue(
+            res.errors == null || res.errors.isEmpty(),
+            'nothing is refused: the record is not written here'
         );
-        Assert.isFalse(res.errors.isEmpty(), 'errors must not be empty');
         Assert.areEqual(
             'ok@example.com',
             [SELECT Email FROM Contact WHERE Id = :c.Id].Email,
-            'a rejected writeback must roll the record back'
+            'the record is untouched'
         );
         Assert.areEqual(
-            0,
+            1,
             [
                 SELECT COUNT()
                 FROM Form_Response__c
                 WHERE Form_Version__c = :v.Id
             ],
-            'and must roll the whole response back with it'
+            'the answers save'
         );
     }
 }

@@ -1,5 +1,6 @@
 import { LightningElement, api } from 'lwc';
 import checkConditions from '@salesforce/apex/FinalMappingController.checkConditions';
+import { linkRecordLabel } from 'c/finalMappingModel';
 
 /**
  * finalMappingSoql — the Advanced (SOQL) tab of a find-or-create search
@@ -71,15 +72,20 @@ const TOKEN = /^!(?:[A-Za-z0-9_]+|\$link\.Id)$/;
  * the stored text get "removed question 1", "2", … the same way. Each name
  * maps back to exactly one id, so a round trip keeps every id.
  */
-export function displayNames(questions, storedText, linkLabel) {
+export function displayNames(
+    questions,
+    storedText,
+    linkLabel,
+    linkName = LINK_NAME
+) {
     const names = new Map();
     const labels = new Set((questions || []).map((q) => q.label));
     const taken = new Set();
     // The link's record goes first, so a question that shares its words is
     // the one that gets the "(2)".
     if (linkLabel || String(storedText || '').includes(`{!${LINK_ID}}`)) {
-        names.set(LINK_ID, LINK_NAME);
-        taken.add(LINK_NAME);
+        names.set(LINK_ID, linkName);
+        taken.add(linkName);
     }
     (questions || []).forEach((q) => {
         const base = q.label || 'Question';
@@ -222,7 +228,8 @@ export default class FinalMappingSoql extends LightningElement {
             this._names = displayNames(
                 this._questions,
                 this._stored,
-                this._linkLabel
+                this._linkLabel,
+                this._linkName
             );
             this.display = toDisplay(this._stored, this._names);
         }
@@ -239,7 +246,8 @@ export default class FinalMappingSoql extends LightningElement {
             this._names = displayNames(
                 this._questions,
                 this._stored,
-                this._linkLabel
+                this._linkLabel,
+                this._linkName
             );
             this.display = toDisplay(this._stored, this._names);
         }
@@ -278,9 +286,15 @@ export default class FinalMappingSoql extends LightningElement {
         this._names = displayNames(
             this.questions,
             this._stored,
-            this._linkLabel
+            this._linkLabel,
+            this._linkName
         );
         this.display = toDisplay(this._stored, this._names);
+    }
+
+    /** "The record in the link" (freeform) or "The record this survey is about". */
+    get _linkName() {
+        return linkRecordLabel(this.spec);
     }
 
     /**
@@ -404,7 +418,7 @@ export default class FinalMappingSoql extends LightningElement {
         if (this._linkLabel) {
             out.unshift({
                 value: LINK_ID,
-                label: `The record in the link (${this._linkLabel})`
+                label: `${this._linkName} (${this._linkLabel})`
             });
         }
         return out;

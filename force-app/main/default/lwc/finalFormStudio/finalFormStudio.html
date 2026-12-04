@@ -487,10 +487,6 @@
                                         host-repeat-section-id={selectionHostRepeat}
                                         form-type={formType}
                                         field-defaults={fieldDefaults}
-                                        mapping-fields={mappingFields}
-                                        onmappingchange={handleMappingChange}
-                                        onmappingmodechange={handleMappingModeChange}
-                                        onguestprefillchange={handleGuestPrefillChange}
                                         onpropchange={handlePropChange}
                                         onconfigchange={handleConfigChange}
                                         link-tags={selectionOtherLinkTags}
@@ -628,7 +624,7 @@
                             section={settingsSection}
                             form-type={formType}
                             object-api={objectApi}
-                            mapped-count={mappedCount}
+                            object-uses-text={objectUsesText}
                             pending-object-change={objectPending}
                             object-error={objectError}
                             object-save-text={objectSaveText}

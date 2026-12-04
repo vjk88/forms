@@ -125,22 +125,17 @@ const HEADER_PAGE_KEYS = [
  * stay ATOMIC: one screen for the whole repeater. Virtual pages drop `name`
  * so steppers/tabs fall back to honest numbering (Step 1…N).
  */
-/** True when any question declares a survey-object mapping (spec walk —
- *  cheap, and it gates every prefill/writeback call). */
-function specHasMappings(spec) {
-    for (const page of spec.pages || []) {
-        for (const sec of page.sections || []) {
-            if (sec.repeat) {
-                continue;
-            }
-            for (const el of sec.elements || []) {
-                if (el.mapping && el.mapping.field) {
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
+/** True when an enabled Autofill rule fills from the survey's record
+ *  ("The record this survey is about"): it gates the record-context call. */
+function specHasLinkAutofill(spec) {
+    const rules =
+        (spec.settings &&
+            spec.settings.prefill &&
+            spec.settings.prefill.autofillRules) ||
+        [];
+    return rules.some(
+        (r) => r && r.enabled === true && r.source && r.source.type === 'link'
+    );
 }
 
 /** SO-3: any record-sourced rule row anywhere a rules config can live —
@@ -1810,11 +1805,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this.dispatchEvent(new CustomEvent('previewready'));
         }
 
-        // Survey-object record context (SURVEY_OBJECT_SPEC + V2 SO-3): one
-        // round trip seeds mapped-question prefill AND freezes record-rule
-        // verdicts. Authenticated renders only — authoring previews simulate,
-        // guests (delegateSubmit) wait for SO-4 tokens. _recordCtx doubles as
-        // the payload flag.
+        // The record this survey is about, from the record page (or the
+        // App Builder setting / c__surveyContextRecordId). One round trip
+        // freezes record-rule verdicts and fills Autofill rules that read it
+        // (IMPL_PLAN_SURVEY_MAPPING_STEPS). Authenticated renders only:
+        // authoring previews simulate, guests come by personal link.
+        // _recordCtx also goes to submit, where the server keeps it only if
+        // the person can see the record, for mapping steps to update.
         this._recordCtx = null;
         this._ruleFacts = null;
         const rid = this._resolveRecordInput(this._surveyInput);
@@ -1839,10 +1836,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             !this.delegateSubmit &&
             spec.form &&
             spec.form.type === 'survey' &&
-            spec.form.targetObject &&
-            (specHasMappings(spec) || specHasRecordRules(spec))
+            spec.form.targetObject
         ) {
             this._recordCtx = rid;
+        }
+        if (
+            this._recordCtx &&
+            (specHasLinkAutofill(spec) || specHasRecordRules(spec))
+        ) {
             this._surveyLoading = true;
             getRecordContext({
                 versionId: this.effectiveVersionId || null,
@@ -1859,27 +1860,18 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     // recovered and the happy path did not. Caught in a
                     // browser 2026-09-09; 843 green tests did not see it.
                     this._surveyLoading = false;
-                    // REASSIGN, never mutate — facts feed render getters
-                    this._ruleFacts = res.ruleFacts || null;
-                    const values = res.prefill || {};
-                    const merged = { ...this.answers };
-                    let any = false;
-                    for (const k of Object.keys(values)) {
-                        // record prefill outranks a starting value (rule 8);
-                        // an empty record field leaves it alone
-                        if (
-                            merged[k] === undefined ||
-                            (this._isStartingValue(k) &&
-                                !isEmptyAnswer(values[k]))
-                        ) {
-                            merged[k] = values[k];
-                            clearStartingMarker(this._autofillSession, k);
-                            any = true;
-                        }
+                    // A personal link's context wins (the server does the
+                    // same at submit); otherwise the page's record feeds the
+                    // same path a link does: verdicts + Autofill rules.
+                    if (this._injectedCtx && !this._injectedFromPage) {
+                        return;
                     }
-                    if (any) {
-                        this._answers = merged;
-                    }
+                    this._injectedFromPage = true;
+                    this._injectedCtx = {
+                        ruleFacts: (res && res.ruleFacts) || null,
+                        autofill: (res && res.autofill) || []
+                    };
+                    this._applyInjectedContext();
                 })
                 .catch(() => {
                     if (seq !== this._applySeq || !this.isConnected) return;
@@ -2121,6 +2113,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     return;
                 }
                 if (ctx && ctx.status === 'applied') {
+                    this._injectedFromPage = false;
                     this._injectedCtx = ctx;
                     this._applyInjectedContext();
                 }
@@ -2146,6 +2139,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         return this._injectedCtx;
     }
     set recordContext(value) {
+        this._injectedFromPage = false;
         this._injectedCtx = value;
         this._applyInjectedContext();
     }
@@ -4366,14 +4360,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     }
                     labelOf[el.id] = el.label || el.title || '';
                     sectionOf[el.id] = section.id;
-                    // A classic form BINDS a field; a survey question MAPS one
-                    // (`el.mapping`) for writeback onto the connected record.
-                    // Both reach real Salesforce fields and both can be
-                    // rejected, so both are indexed — routing built only on
-                    // `binding` was blind to every survey.
-                    const field =
-                        (el.binding && el.binding.field) ||
-                        (el.mapping && el.mapping.field);
+                    // A classic form BINDS a field. (Surveys write through
+                    // mapping steps in the background, so a refusal never
+                    // reaches this screen.)
+                    const field = el.binding && el.binding.field;
                     if (!field) {
                         continue;
                     }
@@ -4922,8 +4912,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             meta.utm = { ...this._utm };
         }
         if (this._recordCtx) {
-            // survey-object writeback context — server re-validates the type
-            // and walks the SPEC for mappings; never guest (guard in _apply)
+            // The record this survey is about, for mapping steps. The server
+            // keeps it only for the survey's object and only if the person
+            // can see it; never guest (guard in _apply).
             meta.recordId = this._recordCtx;
         } else if (this._editRecordId) {
             // The explicit edit target selects update. Apex validates its

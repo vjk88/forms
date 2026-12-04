@@ -44,7 +44,7 @@ export default class FinalStudioSettingsPanel extends LightningElement {
         return usesContextRecord(this.formType);
     }
     @api objectApi;
-    @api mappedCount;
+    @api objectUsesText;
     @api pendingObjectChange;
     @api objectError;
     @api objectSaveText;

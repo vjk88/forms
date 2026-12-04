@@ -37,8 +37,8 @@ public with sharing class FinalAutofillService {
     /**
      * The fields a published guest link would ACTUALLY disclose, grouped by
      * object: the union of (a) enabled link mappings opted in with
-     * `guestAllowed`, resolved through the same contract the runtime uses, and
-     * (b) the existing survey guest-prefill providers.
+     * `guestAllowed`, resolved through the same contract the runtime uses. (The
+     * survey's own per-question guest prefill is gone, owner 2026-12-04.)
      */
     public static Map<String, Set<String>> disclosedFieldsByObject(
         LinkSourceContract contract
@@ -62,25 +62,6 @@ public with sharing class FinalAutofillService {
             }
         }
 
-        Map<String, Object> spec = contract.spec;
-        String targetObj = spec == null
-            ? null
-            : (String) asMap(spec.get('form'))?.get('targetObject');
-        if (String.isNotBlank(targetObj)) {
-            try {
-                Map<String, String> surveyPrefills = FinalSurveyObjectController.guestPrefillFields(
-                    spec,
-                    targetObj
-                );
-                for (String fieldName : surveyPrefills.values()) {
-                    if (String.isNotBlank(fieldName)) {
-                        addDisclosedField(out, targetObj, fieldName);
-                    }
-                }
-            } catch (Exception e) {
-                // Best effort if the spec is not a survey
-            }
-        }
         return out;
     }
 
@@ -207,31 +188,6 @@ public with sharing class FinalAutofillService {
                         );
                     }
                 }
-            }
-        }
-
-        // 2. Existing survey guest prefill fields
-        String targetObj = (String) asMap(spec.get('form'))
-            ?.get('targetObject');
-        if (String.isNotBlank(targetObj)) {
-            try {
-                Map<String, String> surveyPrefills = FinalSurveyObjectController.guestPrefillFields(
-                    spec,
-                    targetObj
-                );
-                for (String elId : surveyPrefills.keySet()) {
-                    String fieldName = surveyPrefills.get(elId);
-                    disclosures.add(
-                        'survey:' +
-                            targetObj.toLowerCase() +
-                            ':' +
-                            fieldName.toLowerCase() +
-                            '->' +
-                            elId
-                    );
-                }
-            } catch (Exception e) {
-                // Best effort if spec is not survey
             }
         }
 

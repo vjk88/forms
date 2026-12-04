@@ -10,9 +10,14 @@
  *  - never @AuraEnabled — only FinalGuestController calls it, AFTER resolving
  *    and validating the token (form match, expiry, kill-switch, sObjectType);
  *  - the field list comes ONLY from the published spec (record-rule rows +
- *    guest-opted mappings) — client input can never name a field;
+ *    the link Autofill rule's mappings) — client input can never name a field;
  *  - it returns VERDICT BOOLEANS for rules (values never leave the server) and
- *    VALUES only for fields the author explicitly opted into a guest link.
+ *    VALUES only for link mappings the author ticked for guests (plus, for a
+ *    signed-in person, the unticked ones read with their own access).
+ *
+ * The survey's per-question "Map to field" and its guest-prefill opt-in are
+ * gone (owner 2026-12-04, IMPL_PLAN_SURVEY_MAPPING_STEPS): `prefill` stays in
+ * the result, always empty, so older callers keep their shape.
  *
  * Rule scoring reuses FinalSurveyObjectController's shared helpers, so the
  * guest verdict for a row is byte-identical to the authenticated one.
@@ -70,11 +75,6 @@ public without sharing class FinalGuestContextService {
         List<Map<String, Object>> ruleRows = FinalSurveyObjectController.recordRuleRows(
             spec
         );
-        Map<String, String> prefillFields = FinalSurveyObjectController.guestPrefillFields(
-            spec,
-            targetObject
-        );
-
         // Autofill rules link mappings with guestAllowed == true
         Map<String, Object> settings = asMap(spec.get('settings'));
         Map<String, Object> prefillSettings = settings != null
@@ -124,7 +124,6 @@ public without sharing class FinalGuestContextService {
 
         if (
             ruleRows.isEmpty() &&
-            prefillFields.isEmpty() &&
             guestLinkMappings.isEmpty() &&
             userLinkMappings.isEmpty()
         ) {
@@ -142,11 +141,6 @@ public without sharing class FinalGuestContextService {
             );
             if (path != null) {
                 fields.add(path);
-            }
-        }
-        for (String f : prefillFields.values()) {
-            if (fieldMap.containsKey(f.toLowerCase())) {
-                fields.add(f);
             }
         }
         // A guest-allowed field or one hop (Account.Name), in its SELECT
@@ -215,26 +209,8 @@ public without sharing class FinalGuestContextService {
         }
 
         // prefill — author-opted fields only (surveys)
-        Map<String, Object> populated = rec == null
-            ? new Map<String, Object>()
-            : rec.getPopulatedFieldsAsMap();
-        Map<String, Object> populatedLower = new Map<String, Object>();
-        for (String k : populated.keySet()) {
-            populatedLower.put(k.toLowerCase(), populated.get(k));
-        }
-
         Map<String, Object> prefill = new Map<String, Object>();
-        for (String elId : prefillFields.keySet()) {
-            String field = prefillFields.get(elId);
-            if (
-                populatedLower.containsKey(field.toLowerCase()) &&
-                populatedLower.get(field.toLowerCase()) != null
-            ) {
-                prefill.put(elId, populatedLower.get(field.toLowerCase()));
-            }
-        }
 
-        // autofill — published guest-opted link mappings
         List<Map<String, Object>> autofillList = new List<Map<String, Object>>();
         if (
             activeLinkRule != null &&

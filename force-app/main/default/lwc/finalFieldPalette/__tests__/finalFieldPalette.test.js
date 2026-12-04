@@ -320,7 +320,7 @@ describe('c-final-field-palette', () => {
         expect(panel).not.toBeNull();
     });
 
-    it('Freeform has Autofill and Mapping in the rail; Form and Survey have Autofill', async () => {
+    it('Freeform and Survey have Autofill and Mapping in the rail; Form has Autofill', async () => {
         const tabs = (el) => rail(el).tabs.map((t) => t.key);
         const free = mount({ formType: 'freeform' });
         await flush();
@@ -334,6 +334,10 @@ describe('c-final-field-palette', () => {
         const form = mount({ formType: 'form' });
         await flush();
         expect(tabs(form)).toEqual(['fields', 'blocks', 'logic', 'autofill']);
+        // Surveys write records through mapping steps (Map to field retired).
+        const survey = mount({ formType: 'survey' });
+        await flush();
+        expect(tabs(survey)).toContain('mapping');
     });
 
     it('showMapping opens the Mapping tab with its summary', async () => {

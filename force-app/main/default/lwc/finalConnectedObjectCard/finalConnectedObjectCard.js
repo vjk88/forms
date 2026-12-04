@@ -9,7 +9,8 @@ import getUpdatableObjects from '@salesforce/apex/FinalFormCreateController.getU
  */
 export default class FinalConnectedObjectCard extends LightningElement {
     @api objectApi;
-    @api mappedCount;
+    /** What uses the survey's record (Autofill rules, mapping steps). */
+    @api objectUsesText;
     @api pending;
     @api errorText;
 
@@ -35,14 +36,6 @@ export default class FinalConnectedObjectCard extends LightningElement {
             (option) => option.value === this.objectApi
         );
         return hit ? `${hit.label} · ${this.objectApi}` : this.objectApi;
-    }
-
-    get mappedSummary() {
-        const count = this.mappedCount || 0;
-        if (!count) {
-            return "No questions mapped yet — pick a field in a question's inspector.";
-        }
-        return count === 1 ? '1 question mapped' : `${count} questions mapped`;
     }
 
     get filteredObjects() {
@@ -75,14 +68,14 @@ export default class FinalConnectedObjectCard extends LightningElement {
         return this.pending?.objectApi ? 'Change anyway' : 'Disconnect';
     }
 
-    get survivorNote() {
-        const survivors = this.pending?.survivors;
-        if (!survivors) {
-            return '';
-        }
-        return survivors === 1
-            ? '1 compatible mapping will carry over.'
-            : `${survivors} compatible mappings will carry over.`;
+    get hasAffected() {
+        return Boolean(this.pending?.affected?.length);
+    }
+
+    get affectedNote() {
+        return this.pending?.objectApi
+            ? 'These still read the old object. Fix them before you publish:'
+            : 'These use the record this survey is about. Fix them before you publish:';
     }
 
     handleOpenPicker() {

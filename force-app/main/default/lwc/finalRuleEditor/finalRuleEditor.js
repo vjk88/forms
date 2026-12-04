@@ -360,6 +360,16 @@ export default class FinalRuleEditor extends LightningElement {
      * (Contact)" is a Compare with choice. '' = the form has no such rule.
      */
     @api linkLabel = '';
+    /** How that record is named: "The record in the link" (freeform) or
+     *  "The record this survey is about" (survey). */
+    @api linkName = 'The record in the link';
+
+    /** "The record in the link (Contact)". */
+    get _linkText() {
+        return this.linkLabel
+            ? `${this.linkName} (${this.linkLabel})`
+            : this.linkName;
+    }
 
     _answerChoices = [];
     @api
@@ -540,9 +550,7 @@ export default class FinalRuleEditor extends LightningElement {
                 ...out,
                 {
                     value: 'link',
-                    label: this.linkLabel
-                        ? `The record in the link (${this.linkLabel})`
-                        : 'The record in the link'
+                    label: this._linkText
                 }
             ];
         }
@@ -1136,8 +1144,7 @@ export default class FinalRuleEditor extends LightningElement {
                 out.push({
                     rowIndex: i,
                     control: 'value',
-                    message:
-                        'The record in the link only works with “equals”. Change the operator.'
+                    message: `${this.linkName} only works with “equals”. Change the operator.`
                 });
             } else if (
                 this.columns === 'lookup' &&
@@ -1377,9 +1384,7 @@ export default class FinalRuleEditor extends LightningElement {
                 compareOptions: this._compareOptionsFor(rule, i),
                 valueIsAnswer: this._compareOf(rule, i) === 'answer',
                 valueIsLink: this._compareOf(rule, i) === 'link',
-                linkText: this.linkLabel
-                    ? `The record in the link (${this.linkLabel})`
-                    : 'The record in the link',
+                linkText: this._linkText,
                 answerOptions: this._answerOptions(rule),
                 answerNote: this._answerNote(rule),
                 compareLabel: `Condition ${i + 1}: compare with`,

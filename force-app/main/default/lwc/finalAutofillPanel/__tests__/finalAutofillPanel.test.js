@@ -393,7 +393,7 @@ describe('c-final-autofill-panel', () => {
             const el = mount({ spec, formType: 'survey' });
             await flush();
             const text = el.shadowRoot.textContent;
-            expect(text).toContain('Link: Contact');
+            expect(text).toContain("Survey's record: Contact");
             expect(text).not.toContain('Source object missing');
         });
 

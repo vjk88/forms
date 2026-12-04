@@ -14,8 +14,15 @@ export const MAX_STEPS = 10;
  */
 export const LINK_VALUE = '$link.Id';
 
-/** The object a form's link carries: its enabled link Autofill rule's. */
+/**
+ * The object "the record in the link" is. A survey: its connected object,
+ * the record it is about, from a link or a record page (owner 2026-12-04).
+ * A freeform: its enabled link Autofill rule's source object.
+ */
 export function linkObjectOf(spec) {
+    if (isSurveySpec(spec)) {
+        return (spec.form && spec.form.targetObject) || null;
+    }
     const rules =
         (spec &&
             spec.settings &&
@@ -31,6 +38,18 @@ export function linkObjectOf(spec) {
             r.source.objectApiName
     );
     return rule ? rule.source.objectApiName : null;
+}
+
+/** A survey spec: its link record is the record it is about. */
+export function isSurveySpec(spec) {
+    return Boolean(spec && spec.form && spec.form.type === 'survey');
+}
+
+/** How the editor names `$link.Id` for this spec. */
+export function linkRecordLabel(spec) {
+    return isSurveySpec(spec)
+        ? 'The record this survey is about'
+        : 'The record in the link';
 }
 
 /** True when a search compares with the record in the link. */
