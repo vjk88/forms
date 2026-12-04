@@ -17,18 +17,12 @@
                 <identifier>mappingStatus</identifier>
             </componentInstance>
         </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentName>force:relatedListContainer</componentName>
-                <identifier>responseAnswers</identifier>
-            </componentInstance>
-        </itemInstances>
         <name>main</name>
         <type>Region</type>
     </flexiPageRegions>
     <masterLabel>Form Response Record Page</masterLabel>
     <description
-    >A survey response: its fields, what its mapping steps did (with Retry mapping), and its answers.</description>
+    >A survey response: its fields, and what its mapping steps did (with Retry mapping).</description>
     <sobjectType>Form_Response__c</sobjectType>
     <template>
         <name>flexipage:recordHomeTemplateDesktop</name>

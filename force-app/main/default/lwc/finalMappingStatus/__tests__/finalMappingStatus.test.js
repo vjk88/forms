@@ -87,6 +87,18 @@ describe('c-final-mapping-status', () => {
         expect(retryButton(el)).toBeTruthy();
     });
 
+    it('Last run is shown in the person’s Salesforce time zone', async () => {
+        const el = await mount(FAILED);
+        const when = el.shadowRoot.querySelector(
+            'lightning-formatted-date-time'
+        );
+        expect(when.value).toBe(FAILED.runAt);
+        expect(when.timeZone).toBeTruthy();
+        expect(el.shadowRoot.querySelector('.ms-meta-label').textContent).toBe(
+            'Last run'
+        );
+    });
+
     it('Retry runs the steps, shows the new status and refreshes the page', async () => {
         retry.mockResolvedValue(DONE);
         const el = await mount(FAILED);

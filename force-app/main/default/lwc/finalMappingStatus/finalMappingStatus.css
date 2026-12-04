@@ -57,6 +57,10 @@
     font-size: var(--c-studio-fs-small);
     color: var(--c-studio-text-weak);
 }
+/* the compiler drops the space between a text run and a component */
+.ms-meta-label {
+    margin-right: var(--c-studio-space-2);
+}
 .ms-sep {
     padding: 0 var(--c-studio-space-2);
 }

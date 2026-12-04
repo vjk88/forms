@@ -3,6 +3,7 @@ import { NavigationMixin } from 'lightning/navigation';
 import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
 import getStatus from '@salesforce/apex/FinalMappingRetryController.getStatus';
 import retry from '@salesforce/apex/FinalMappingRetryController.retry';
+import USER_TIME_ZONE from '@salesforce/i18n/timeZone';
 
 /**
  * finalMappingStatus — the record page panel for mapping steps on a
@@ -58,6 +59,10 @@ export default class FinalMappingStatus extends NavigationMixin(
     LightningElement
 ) {
     @api recordId;
+
+    /** The person's Salesforce time zone, so "Last run" matches the
+     *  record's own dates (the browser's zone can differ). */
+    timeZone = USER_TIME_ZONE;
 
     data;
     loading = true;

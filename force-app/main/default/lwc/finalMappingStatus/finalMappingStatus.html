@@ -34,9 +34,10 @@
                     <template lwc:if={showMeta}>
                         <span class="ms-meta">
                             <template lwc:if={runAt}>
-                                Last run
+                                <span class="ms-meta-label">Last run</span>
                                 <lightning-formatted-date-time
                                     value={runAt}
+                                    time-zone={timeZone}
                                     year="numeric"
                                     month="short"
                                     day="numeric"
