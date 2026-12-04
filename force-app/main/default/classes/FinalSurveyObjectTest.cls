@@ -571,6 +571,102 @@ private class FinalSurveyObjectTest {
         );
     }
 
+    /**
+     * The same loop from the response's record page (PR 4): the panel says
+     * why it failed, the cause is fixed, Retry mapping runs it now.
+     */
+    @isTest
+    static void theOperatorRetriesASurveyResponseFromThePanel() {
+        grantFls();
+        Form_Version__c version = makeSurvey(
+            standardQuestions(),
+            null,
+            new List<Object>{ updateTheSurveysRecord('No_Such_Field__c') }
+        );
+        Job_Application__c ja;
+        FinalSubmitController.SubmitResult res;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            ja = new Job_Application__c(Desired_Salary__c = 1);
+            insert ja;
+            res = FinalSubmitController.submitForm(
+                null,
+                version.Id,
+                payload(standardAnswers(), ja.Id)
+            );
+        }
+        FinalMappingService.run(res.recordId);
+
+        Map<String, Object> panel = FinalMappingRetryController.getStatus(
+            res.recordId
+        );
+        Assert.areEqual(FinalMappingRules.STATUS_FAILED, panel.get('status'));
+        Assert.isTrue(
+            String.valueOf(panel.get('message')).contains('No_Such_Field__c'),
+            'the panel says why: ' + panel.get('message')
+        );
+
+        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+            version.Spec_JSON__c
+        );
+        spec.put(
+            'mapping',
+            new Map<String, Object>{
+                'actions' => new List<Object>{
+                    updateTheSurveysRecord('Desired_Salary__c')
+                }
+            }
+        );
+        update new Form_Version__c(
+            Id = version.Id,
+            Spec_JSON__c = JSON.serialize(spec)
+        );
+        grantRetryPermission();
+
+        Test.startTest();
+        Map<String, Object> after = FinalMappingRetryController.retry(
+            res.recordId
+        );
+        Test.stopTest();
+
+        Assert.areEqual(FinalMappingRules.STATUS_DONE, after.get('status'));
+        Assert.areEqual(
+            9,
+            [SELECT Desired_Salary__c FROM Job_Application__c WHERE Id = :ja.Id]
+            .Desired_Salary__c
+        );
+        List<Object> records = (List<Object>) after.get('records');
+        Assert.areEqual(1, records.size(), JSON.serialize(records));
+        Assert.areEqual(
+            ja.Id,
+            ((Map<String, Object>) records[0]).get('recordId'),
+            'the panel links the record the step updated'
+        );
+    }
+
+    private static void grantRetryPermission() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            PermissionSet ps = new PermissionSet(
+                Name = 'SurveyRetryTest',
+                Label = 'Survey retry test'
+            );
+            insert ps;
+            insert new SetupEntityAccess(
+                ParentId = ps.Id,
+                SetupEntityId = [
+                    SELECT Id
+                    FROM CustomPermission
+                    WHERE DeveloperName = 'Freeform_Retry_Mapping'
+                    LIMIT 1
+                ]
+                .Id
+            );
+            insert new PermissionSetAssignment(
+                AssigneeId = UserInfo.getUserId(),
+                PermissionSetId = ps.Id
+            );
+        }
+    }
+
     /** Publish: for a survey, "the record in the link" is its connected
      *  object, with or without a link Autofill rule. */
     @isTest

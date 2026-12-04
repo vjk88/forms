@@ -1,0 +1,138 @@
+@import 'c/finalStudioStyles';
+
+/* DESIGN_SYSTEM 5.34 (Record status panel): badge (5.22), notice (5.19),
+   rows (5.21). Studio tokens only. */
+.ms-body {
+    padding: 0 var(--c-studio-space-5);
+    font-family: var(--c-studio-font);
+    font-size: var(--c-studio-fs-body);
+    line-height: var(--c-studio-lh-body);
+    color: var(--c-studio-text);
+}
+
+.ms-loading {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    min-height: var(--c-studio-control-h);
+    color: var(--c-studio-text-weak);
+}
+.ms-spinner {
+    position: relative;
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.ms-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+}
+.ms-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 var(--c-studio-space-3);
+    border-radius: var(--c-studio-radius-sm);
+    font-size: var(--c-studio-fs-caption);
+    font-weight: var(--c-studio-fw-strong);
+    line-height: var(--c-studio-lh-tight);
+}
+.ms-badge_neutral {
+    background: var(--c-studio-workspace);
+    color: var(--c-studio-text);
+}
+.ms-badge_success {
+    background: var(--c-studio-success-surface);
+    color: var(--c-studio-success-text);
+}
+.ms-badge_warning {
+    background: var(--c-studio-warning-surface);
+    color: var(--c-studio-warning-text);
+}
+.ms-meta {
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text-weak);
+}
+.ms-sep {
+    padding: 0 var(--c-studio-space-2);
+}
+
+.ms-line {
+    margin-top: var(--c-studio-space-2);
+}
+
+.ms-notice {
+    margin-top: var(--c-studio-space-5);
+    padding: var(--c-studio-space-4) var(--c-studio-space-5);
+    border-radius: var(--c-studio-radius-md);
+}
+.ms-notice_failure {
+    background: var(--c-studio-error-surface);
+    border: 1px solid var(--c-studio-error-border);
+    color: var(--c-studio-error-text);
+}
+.ms-notice-lead {
+    font-weight: var(--c-studio-fw-strong);
+    margin-bottom: var(--c-studio-space-2);
+}
+.ms-message {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.ms-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    margin-top: var(--c-studio-space-5);
+}
+.ms-help {
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text-weak);
+}
+p.ms-help {
+    margin-top: var(--c-studio-space-5);
+}
+.ms-result {
+    margin-top: var(--c-studio-space-3);
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text-weak);
+}
+
+.ms-group {
+    margin-top: var(--c-studio-space-6);
+    padding-bottom: var(--c-studio-space-3);
+    border-bottom: 1px solid var(--c-studio-border);
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+}
+.ms-records {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.ms-record {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--c-studio-space-3);
+    padding: var(--c-studio-space-3) 0;
+    border-bottom: 1px solid var(--c-studio-border-subtle);
+}
+.ms-record-step {
+    color: var(--c-studio-text-weak);
+}
+.ms-record-link {
+    color: var(--c-studio-accent-text);
+    font-weight: var(--c-studio-fw-strong);
+    overflow-wrap: anywhere;
+}
+.ms-record-link:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: 2px;
+}

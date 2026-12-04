@@ -13,6 +13,12 @@
     <flexiPageRegions>
         <itemInstances>
             <componentInstance>
+                <componentName>c:finalMappingStatus</componentName>
+                <identifier>mappingStatus</identifier>
+            </componentInstance>
+        </itemInstances>
+        <itemInstances>
+            <componentInstance>
                 <componentName>c:finalSubmissionReader</componentName>
                 <identifier>freeformAnswers</identifier>
             </componentInstance>
