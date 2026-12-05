@@ -64,11 +64,6 @@
         <field>Form_Version__c.Spec_JSON_3__c</field>
         <readable>true</readable>
     </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Form_Version__c.Version_Number__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Final Form Respondent</label>
     <objectPermissions>
