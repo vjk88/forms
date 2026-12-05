@@ -1,0 +1,115 @@
+<template>
+    <lightning-card icon-name="standard:record_update" title="Record updates">
+        <lightning-button-icon
+            slot="actions"
+            icon-name="utility:refresh"
+            variant="bare"
+            alternative-text="Refresh the mapping status"
+            title="Refresh"
+            disabled={retrying}
+            onclick={handleRefresh}
+        ></lightning-button-icon>
+
+        <div class="ms-body">
+            <template lwc:if={loading}>
+                <div class="ms-loading" role="status">
+                    <lightning-spinner
+                        alternative-text="Loading"
+                        size="small"
+                        class="ms-spinner"
+                    ></lightning-spinner>
+                    <span>Loading the mapping status…</span>
+                </div>
+            </template>
+
+            <template lwc:elseif={loadError}>
+                <div class="ms-notice ms-notice_failure" role="alert">
+                    <p>{loadError}</p>
+                </div>
+            </template>
+
+            <template lwc:elseif={hasData}>
+                <div class="ms-status">
+                    <span class={badgeClass}>{badgeText}</span>
+                    <template lwc:if={showMeta}>
+                        <span class="ms-meta">
+                            <template lwc:if={runAt}>
+                                <span class="ms-meta-label">Last run</span>
+                                <lightning-formatted-date-time
+                                    value={runAt}
+                                    time-zone={timeZone}
+                                    year="numeric"
+                                    month="short"
+                                    day="numeric"
+                                    hour="2-digit"
+                                    minute="2-digit"
+                                ></lightning-formatted-date-time>
+                            </template>
+                            <template lwc:if={attemptsText}>
+                                <span class="ms-sep" aria-hidden="true">·</span>
+                                {attemptsText}
+                            </template>
+                        </span>
+                    </template>
+                </div>
+                <p class="ms-line">{statusLine}</p>
+
+                <template lwc:if={showMessage}>
+                    <div class="ms-notice ms-notice_failure">
+                        <p class="ms-notice-lead">Why it stopped</p>
+                        <p class="ms-message">{message}</p>
+                    </div>
+                </template>
+
+                <template lwc:if={canRetry}>
+                    <div class="ms-actions">
+                        <lightning-button
+                            variant="brand"
+                            label={retryLabel}
+                            disabled={retrying}
+                            onclick={handleRetry}
+                        ></lightning-button>
+                        <span class="ms-help">
+                            Fix the cause first, then run the steps again.
+                        </span>
+                    </div>
+                </template>
+                <template lwc:elseif={showPermissionHelp}>
+                    <p class="ms-help">
+                        Retrying needs the Retry mapping permission. Ask your
+                        Salesforce admin.
+                    </p>
+                </template>
+
+                <template lwc:if={retryError}>
+                    <div class="ms-notice ms-notice_failure" role="alert">
+                        <p>{retryError}</p>
+                    </div>
+                </template>
+                <template lwc:if={retryDone}>
+                    <p class="ms-result" role="status">{retryResultText}</p>
+                </template>
+
+                <template lwc:if={hasRecords}>
+                    <h3 class="ms-group">Records</h3>
+                    <ul class="ms-records">
+                        <template for:each={records} for:item="r">
+                            <li key={r.key} class="ms-record">
+                                <span class="ms-record-step"
+                                    >{r.stepText} · {r.objectLabel}</span
+                                >
+                                <a
+                                    href={r.href}
+                                    data-id={r.recordId}
+                                    class="ms-record-link"
+                                    onclick={handleOpenRecord}
+                                    >{r.name}</a
+                                >
+                            </li>
+                        </template>
+                    </ul>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+</template>

@@ -1,6 +1,6 @@
 # IMPL PLAN: Surveys write through mapping steps; "Map to field" retires (DEFERRED 50)
 
-Status: APPROVED 2026-12-04. PR A (slices 1, 2, 3, 5) built on `feat/survey-mapping-steps`; PR B (slice 4, status + Retry) next.
+Status: APPROVED 2026-12-04. PR A (slices 1, 2, 3, 5) = PR #520, deployed and org-checked. PR B (slice 4, status + Retry) built on `feat/mapping-status-retry`: `c/finalMappingStatus` on both record pages (new `Form_Response_Record_Page` is the response View page), `FinalMappingRetryController`, Retry granted by Form Builder Admin and Freeform Submission Admin.
 
 ## Why
 
