@@ -26,6 +26,15 @@ export function buildScreens(pages) {
     return screens;
 }
 
+/** A fresh viewer focus request selects the section before the field renders. */
+export function requestedScreenIndex(screens, previous) {
+    return screens.findIndex(
+        ({ section }) =>
+            section.screenFocusRequest &&
+            section.screenFocusRequest !== previous
+    );
+}
+
 export function clampIndex(index, screens) {
     const max = screens.length - 1;
     return Math.max(0, Math.min(max, index));

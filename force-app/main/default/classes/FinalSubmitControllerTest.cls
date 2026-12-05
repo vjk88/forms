@@ -3,6 +3,9 @@ private class FinalSubmitControllerTest {
     private static Id makeActiveVersion(String targetObject, String pagesJson) {
         Form__c f = new Form__c(
             Name = 'Submit test',
+            Status__c = 'Published',
+            Layout_Config__c = '{}',
+            Schema_Snapshot__c = '{}',
             Primary_Context_Object__c = targetObject
         );
         insert f;
@@ -162,6 +165,9 @@ private class FinalSubmitControllerTest {
     static void resolvesTheActiveVersionFromTheFormId() {
         Form__c f = new Form__c(
             Name = 'Active pick',
+            Status__c = 'Published',
+            Layout_Config__c = '{}',
+            Schema_Snapshot__c = '{}',
             Primary_Context_Object__c = 'Contact'
         );
         insert f;
@@ -471,6 +477,9 @@ private class FinalSubmitControllerTest {
     ) {
         Form__c f = new Form__c(
             Name = 'Edit test',
+            Status__c = 'Published',
+            Layout_Config__c = '{}',
+            Schema_Snapshot__c = '{}',
             Primary_Context_Object__c = targetObject
         );
         insert f;
@@ -942,6 +951,9 @@ private class FinalSubmitControllerTest {
 
         Form__c f = new Form__c(
             Name = 'Survey writeback test',
+            Status__c = 'Published',
+            Layout_Config__c = '{}',
+            Schema_Snapshot__c = '{}',
             Primary_Context_Object__c = 'Contact'
         );
         insert f;

@@ -11,8 +11,9 @@
  *   - `required` on elements with no visibility rule on the element, its
  *     section or its page (a rule may have hidden it; phase 2 evaluates rules)
  *   - `pattern` and `range` on a sent, non-blank value
- * and skips repeat sections, file questions, `custom` entries and any entry
- * carrying a `when`.
+ *   - built-in email format for sent, non-blank unbound answers
+ * Repeat sections get the built-in email check. This pass skips file
+ * questions, custom entries and entries carrying a conditional gate.
  *
  * `with sharing`: reads no records; it only inspects the spec and payload.
  */
@@ -20,6 +21,17 @@ public with sharing class FinalAnswerValidator {
     /** What the browser shows when an entry carries no message of its own. */
     @TestVisible
     private static final String DEFAULT_MESSAGE = 'This value is not valid.';
+    private static final Pattern EMAIL_FORMAT = Pattern.compile(
+        '[^\\s@]+@[^\\s@]+\\.[^\\s@]+'
+    );
+
+    public static List<FinalSubmitService.FieldError> validate(
+        Map<String, Object> spec,
+        Map<String, Object> answers,
+        Boolean isUpdate
+    ) {
+        return validate(spec, answers, null, isUpdate);
+    }
 
     /**
      * @param isUpdate true on a record-page edit: an absent answer means
@@ -31,6 +43,7 @@ public with sharing class FinalAnswerValidator {
     public static List<FinalSubmitService.FieldError> validate(
         Map<String, Object> spec,
         Map<String, Object> answers,
+        Map<String, Object> repeats,
         Boolean isUpdate
     ) {
         List<FinalSubmitService.FieldError> out = new List<FinalSubmitService.FieldError>();
@@ -48,8 +61,14 @@ public with sharing class FinalAnswerValidator {
             }
             for (Object secObj : asList(page.get('sections'))) {
                 Map<String, Object> sec = asMap(secObj);
-                if (sec == null || sec.get('repeat') != null) {
-                    continue; // groups have their own server checks
+                if (sec == null) {
+                    continue;
+                }
+                if (sec.get('repeat') != null) {
+                    if (repeats != null) {
+                        checkRepeatEmails(sec, repeats, out);
+                    }
+                    continue;
                 }
                 Boolean sectionGated = hasRule(page) || hasRule(sec);
                 for (Object elObj : asList(sec.get('elements'))) {
@@ -70,6 +89,56 @@ public with sharing class FinalAnswerValidator {
         return out;
     }
 
+    private static void checkRepeatEmails(
+        Map<String, Object> section,
+        Map<String, Object> repeats,
+        List<FinalSubmitService.FieldError> out
+    ) {
+        String sectionId = (String) section.get('id');
+        List<Object> rows = asList(repeats.get(sectionId));
+        for (Object elObj : asList(section.get('elements'))) {
+            Map<String, Object> el = asMap(elObj);
+            if (el == null || !isUnboundEmail(el)) {
+                continue;
+            }
+            String elId = (String) el.get('id');
+            for (Integer i = 0; i < rows.size(); i++) {
+                Map<String, Object> row = asMap(rows[i]);
+                if (row != null && invalidEmail(row.get(elId))) {
+                    FinalSubmitService.FieldError failure = error(
+                        el,
+                        System.Label.Final_Run_EmailFormat
+                    );
+                    failure.sectionId = sectionId;
+                    failure.entryIndex = i;
+                    out.add(failure);
+                }
+            }
+        }
+    }
+
+    private static Boolean isUnboundEmail(Map<String, Object> el) {
+        if (
+            el.get('type') != 'field' ||
+            fieldKey(asMap(el.get('binding'))) != null
+        ) {
+            return false;
+        }
+        Map<String, Object> render = asMap(el.get('render'));
+        String input = render == null ? null : (String) render.get('inputType');
+        if (input == null || input == '') {
+            Map<String, Object> config = asMap(el.get('config'));
+            input = config == null ? null : (String) config.get('inputType');
+        }
+        return input == 'email';
+    }
+
+    private static Boolean invalidEmail(Object value) {
+        return !isBlank(value) &&
+            (!(value instanceof String) ||
+            !EMAIL_FORMAT.matcher((String) value).matches());
+    }
+
     private static void checkElement(
         Map<String, Object> el,
         Map<String, Object> answers,
@@ -84,6 +153,9 @@ public with sharing class FinalAnswerValidator {
         Boolean present = answers.containsKey(elId);
         Object value = answers.get(elId);
         String elType = (String) el.get('type');
+        if (isUnboundEmail(el) && invalidEmail(value)) {
+            out.add(error(el, System.Label.Final_Run_EmailFormat));
+        }
         for (Object entryObj : asList(el.get('validation'))) {
             Map<String, Object> entry = asMap(entryObj);
             if (entry == null || entry.get('when') != null) {

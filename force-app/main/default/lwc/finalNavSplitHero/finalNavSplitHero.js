@@ -3,6 +3,7 @@ import {
     buildScreens,
     clampIndex,
     stableScreenIndex,
+    requestedScreenIndex,
     isLastScreen,
     progressFraction,
     shouldAdvanceOnKey,
@@ -79,6 +80,7 @@ export default class FinalNavSplitHero extends LightningElement {
     @track multilineFocus = false;
 
     _screens = [];
+    _lastScreenFocusRequest;
     _pages = [];
 
     @api
@@ -89,6 +91,16 @@ export default class FinalNavSplitHero extends LightningElement {
         const current = this._screens && this._screens[this.screenIndex];
         this._pages = value || [];
         this._screens = buildScreens(this._pages);
+        const target = requestedScreenIndex(
+            this._screens,
+            this._lastScreenFocusRequest
+        );
+        if (target >= 0) {
+            this._lastScreenFocusRequest =
+                this._screens[target].section.screenFocusRequest;
+            this.screenIndex = target;
+            return;
+        }
         // Re-passing pages (visibility rules re-filter) must not move the
         // user — the SAME screen is found again by key (an earlier screen
         // hiding renumbers the list); clamp only if it vanished.

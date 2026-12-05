@@ -3809,30 +3809,22 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         }
     }
 
-    async handlePublish() {
-        if (this.publishDisabled) {
-            return; // publish belongs to the editable state only
-        }
-        const session = this._saveSession;
-        this._confirmingPublish = true;
-        try {
-            // Warnings describe consequences the canvas cannot show:
-            // answers already collected under a different shape, a
-            // question with answers being removed, or file questions on a
-            // form open to people who cannot upload (FREEFORM_SPEC 6.3).
-            // They never block - the author is told, then decides.
+    async _confirmPublish(session) {
+        while (session === this._saveSession) {
+            const revision = session.revision;
+            const publicAccess = this.isPublic;
+            const stillCurrent = () =>
+                session === this._saveSession &&
+                revision === session.revision &&
+                publicAccess === this.isPublic;
+            // Edits can land while Apex calculates the warnings. Only present
+            // and accept a confirmation for the revision that was checked.
+            // Sequential on purpose: each pass re-checks the newest revision.
+            // eslint-disable-next-line no-await-in-loop
             const { blockers, warnings, items } = await this._publishCheck();
-            // Publish is the one confirmation in this app whose CONTENT
-            // varies: the others are fixed sentences, this one carries
-            // nought to N consequences and D26 promises a fourth the day
-            // a change-type control lands. LightningConfirm takes a
-            // plain string and cannot render a list, so the warnings ran
-            // together into one paragraph with the bullets reading as
-            // stray dots. Rather than switch dialogs by count - which
-            // would move the buttons and change the wording out from
-            // under an author between two publishes of the same form -
-            // publish always asks the same way.
-            const ok = await FinalPublishDialog.open({
+            if (!stillCurrent()) continue;
+            // eslint-disable-next-line no-await-in-loop
+            const choice = await FinalPublishDialog.open({
                 size: 'small',
                 label: blockers.length
                     ? 'Can’t publish yet'
@@ -3844,11 +3836,23 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 warnings,
                 items
             });
-            if (ok && ok.goTo) {
-                this._goTo(ok.goTo);
-                return;
+            if (session !== this._saveSession) return false;
+            if (choice && choice.goTo) {
+                this._goTo(choice.goTo);
+                return false;
             }
-            if (ok !== true) return;
+            if (choice !== true) return false;
+            if (stillCurrent()) return true;
+        }
+        return false;
+    }
+
+    async handlePublish() {
+        if (this.publishDisabled) return;
+        const session = this._saveSession;
+        this._confirmingPublish = true;
+        try {
+            if (!(await this._confirmPublish(session))) return;
         } catch {
             this.publishError = 'Publishing couldn’t start. Try again.';
             return;

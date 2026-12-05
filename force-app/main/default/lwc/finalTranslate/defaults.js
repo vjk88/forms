@@ -57,6 +57,7 @@ export const EN = {
     Final_Run_AndMore: 'and {0} more',
     Final_Run_EntryN: '{0}, entry {1}',
     Final_Run_NameColon: '{0}: {1}',
+    Final_Run_EmailFormat: 'Enter a valid email address.',
     Final_Run_ValueNotValid: 'This value is not valid.',
     Final_Run_PleaseAnswer: 'Please answer: {0}',
     Final_Run_MinEntriesOne: 'Fill in at least {0} entry.',

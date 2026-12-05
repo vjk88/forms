@@ -1,6 +1,6 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
-import getSpecEnvelope from '@salesforce/apex/FinalSpecController.getSpecEnvelope';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 import search from '@salesforce/apex/FinalLookupController.search';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
 
@@ -8,7 +8,7 @@ jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
 }));
 jest.mock(
-    '@salesforce/apex/FinalSpecController.getSpecEnvelope',
+    '@salesforce/apex/FinalRuntimeController.getSpecEnvelope',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );

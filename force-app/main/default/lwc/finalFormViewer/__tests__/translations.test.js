@@ -7,7 +7,7 @@ jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
 }));
 jest.mock(
-    '@salesforce/apex/FinalGuestController.runtimeLabels',
+    '@salesforce/apex/FinalRuntimeController.runtimeLabels',
     () => ({ default: jest.fn(() => Promise.resolve({})) }),
     { virtual: true }
 );

@@ -133,15 +133,61 @@ describe('c/finalSubmissionReader', () => {
             ...base,
             specJson: specWith([
                 { id: 'el_1', type: 'field', label: 'Asked' },
-                { id: 'el_2', type: 'field', label: 'Skipped' }
+                { id: 'el_2', type: 'field', label: 'Skipped' },
+                { id: 'el_3', type: 'field', label: 'Hidden' }
             ]),
+            questionVisibilityJson: JSON.stringify({
+                shown: ['el_1', 'el_2'],
+                repeats: {}
+            }),
             answers: [answer({ elementKey: 'el_1', text: 'given' })]
         });
         expect(rows(el)).toEqual([
             { label: 'Asked', value: 'given' },
-            { label: 'Skipped', value: 'No answer' }
+            { label: 'Skipped', value: 'No answer' },
+            { label: 'Hidden', value: 'Not shown' }
         ]);
         expect(el.shadowRoot.querySelector('.sr-skipped')).not.toBeNull();
+    });
+
+    it('keeps visibility unknown for unanswered historical questions', async () => {
+        const el = await mount({
+            ...base,
+            specJson: specWith([
+                { id: 'el_1', type: 'field', label: 'Optional' }
+            ]),
+            answers: []
+        });
+        expect(rows(el)).toEqual([
+            { label: 'Optional', value: 'Visibility unknown' }
+        ]);
+    });
+
+    it('reads skipped and hidden questions separately in each repeat entry', async () => {
+        const spec = JSON.parse(
+            specWith([
+                { id: 'el_1', type: 'field', label: 'Company' },
+                { id: 'el_2', type: 'field', label: 'Role' }
+            ])
+        );
+        spec.pages[0].sections[0].repeat = {};
+        const el = await mount({
+            ...base,
+            specJson: JSON.stringify(spec),
+            questionVisibilityJson: JSON.stringify({
+                shown: [],
+                repeats: { sec_1: [['el_2'], []] }
+            }),
+            answers: [
+                answer({ elementKey: 'el_1', entryIndex: 0, text: 'Acme' })
+            ]
+        });
+        expect(rows(el)).toEqual([
+            { label: 'Company (entry 1)', value: 'Acme' },
+            { label: 'Role (entry 1)', value: 'Not shown' },
+            { label: 'Company (entry 2)', value: 'No answer' },
+            { label: 'Role (entry 2)', value: 'No answer' }
+        ]);
     });
 
     it('keeps an answer whose question has since been removed', async () => {

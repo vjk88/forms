@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description
+    >Internal completion receipts for retrying submissions that contain no files.</description>
+    <externalSharingModel>Private</externalSharingModel>
+    <label>Form Submit Receipt</label>
+    <nameField>
+        <displayFormat>FSR-{000000}</displayFormat>
+        <label>Form Submit Receipt Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Form Submit Receipts</pluralLabel>
+    <sharingModel>Private</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>

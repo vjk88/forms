@@ -65,6 +65,191 @@ private class FinalSpecControllerTest {
         return u;
     }
 
+    private static User minimumAccessUser(Id profileId, String roleName) {
+        return new User(
+            Alias = roleName,
+            Email = roleName + '@example.com',
+            EmailEncodingKey = 'UTF-8',
+            LastName = roleName,
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            ProfileId = profileId,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            Username = roleName + '.' + Crypto.getRandomLong() + '@example.com'
+        );
+    }
+
+    @IsTest
+    static void delegatedBuilderPublishesAndRespondentSubmitsCsat() {
+        Id profileId = [
+            SELECT Id
+            FROM Profile
+            WHERE Name = 'Minimum Access - Salesforce'
+            LIMIT 1
+        ]
+        .Id;
+        User builder = minimumAccessUser(profileId, 'builder');
+        User respondent = minimumAccessUser(profileId, 'respond');
+        Map<String, Id> sets = new Map<String, Id>();
+        for (PermissionSet entry : [
+            SELECT Id, Name
+            FROM PermissionSet
+            WHERE Name IN ('Form_Builder_Admin', 'Final_Form_Respondent')
+        ]) {
+            sets.put(entry.Name, entry.Id);
+        }
+        Id builderSet = sets.get('Form_Builder_Admin');
+        Id respondentSet = sets.get('Final_Form_Respondent');
+        insert new List<User>{ builder, respondent };
+        insert new List<PermissionSetAssignment>{
+            new PermissionSetAssignment(
+                AssigneeId = builder.Id,
+                PermissionSetId = builderSet
+            ),
+            new PermissionSetAssignment(
+                AssigneeId = respondent.Id,
+                PermissionSetId = respondentSet
+            )
+        };
+        assertRoleClassAccess(builderSet, respondentSet);
+
+        Id formId;
+        Id publishedVersionId;
+        FinalSubmitController.SubmitResult submitted;
+        Test.startTest();
+        System.runAs(builder) {
+            Map<String, Object> draft = FinalFormCreateController.createSurveyFromTemplate(
+                'csat',
+                null,
+                null,
+                null,
+                null,
+                null
+            );
+            formId = (Id) draft.get('formId');
+            String jsonSpec = FinalSpecController.getSpec(
+                formId,
+                (Id) draft.get('versionId')
+            );
+            Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+                jsonSpec
+            );
+            Map<String, Object> resolved = (Map<String, Object>) JSON.deserializeUntyped(
+                resolvedSpec('role test')
+            );
+            spec.put('resolved', resolved.get('resolved'));
+            publishedVersionId = FinalSpecController.publishSpec(
+                formId,
+                JSON.serialize(spec)
+            );
+        }
+        System.runAs(respondent) {
+            Assert.areEqual(
+                FinalGuestController.runtimeLabels('fr'),
+                FinalRuntimeController.runtimeLabels('fr'),
+                'Signed-in respondents receive the same translated runtime labels'
+            );
+            Map<String, Object> opened = FinalRuntimeController.getSpecEnvelope(
+                formId,
+                null
+            );
+            Assert.areEqual(
+                publishedVersionId,
+                opened.get('versionId'),
+                'Respondent receives the published survey'
+            );
+            submitted = FinalSubmitController.submitForm(
+                formId,
+                (Id) opened.get('versionId'),
+                '{"answers":{"el_csat_score":5,"el_csat_why":"Fast support"}}'
+            );
+        }
+        Test.stopTest();
+
+        Assert.isNotNull(
+            submitted.recordId,
+            'Respondent receives a saved response ID'
+        );
+        Form_Response__c saved = [
+            SELECT Form_Version__c, Submitted_By__c
+            FROM Form_Response__c
+            WHERE Id = :submitted.recordId
+        ];
+        Assert.areEqual(
+            publishedVersionId,
+            saved.Form_Version__c,
+            'Response belongs to the version served'
+        );
+        Assert.areEqual(
+            respondent.Id,
+            saved.Submitted_By__c,
+            'Response belongs to the signed-in respondent'
+        );
+        Map<String, Form_Response_Answer__c> answers = new Map<String, Form_Response_Answer__c>();
+        for (Form_Response_Answer__c answer : [
+            SELECT Element_Key__c, Numeric_Value__c, Text_Value__c
+            FROM Form_Response_Answer__c
+            WHERE Form_Response__c = :saved.Id
+        ]) {
+            answers.put(answer.Element_Key__c, answer);
+        }
+        Assert.areEqual(2, answers.size(), 'Both CSAT answers were saved');
+        Assert.areEqual(
+            5,
+            answers.get('el_csat_score').Numeric_Value__c,
+            'Score was saved'
+        );
+        Assert.areEqual(
+            'Fast support',
+            answers.get('el_csat_why').Text_Value__c,
+            'Comment was saved'
+        );
+    }
+
+    /** Direct Apex calls bypass Lightning's Apex class access checks. */
+    private static void assertRoleClassAccess(Id builderSet, Id respondentSet) {
+        Set<String> authoring = new Set<String>{
+            'FinalFormCreateController',
+            'FinalSpecController'
+        };
+        Set<String> runtime = new Set<String>{
+            'FinalRuntimeController',
+            'FinalSubmitController'
+        };
+        Set<String> controllerNames = new Set<String>();
+        controllerNames.addAll(authoring);
+        controllerNames.addAll(runtime);
+        Map<Id, ApexClass> controllers = new Map<Id, ApexClass>(
+            [SELECT Id, Name FROM ApexClass WHERE Name IN :controllerNames]
+        );
+        Set<Id> controllerIds = controllers.keySet();
+        Set<Id> roleSets = new Set<Id>{ builderSet, respondentSet };
+        Set<String> builderAccess = new Set<String>();
+        Set<String> respondentAccess = new Set<String>();
+        for (SetupEntityAccess grant : [
+            SELECT ParentId, SetupEntityId
+            FROM SetupEntityAccess
+            WHERE ParentId IN :roleSets AND SetupEntityId IN :controllerIds
+        ]) {
+            String name = controllers.get(grant.SetupEntityId).Name;
+            if (grant.ParentId == builderSet) {
+                builderAccess.add(name);
+            } else {
+                respondentAccess.add(name);
+            }
+        }
+        Assert.areEqual(
+            controllerNames,
+            builderAccess,
+            'Builder can author and run forms'
+        );
+        Assert.areEqual(
+            runtime,
+            respondentAccess,
+            'Respondent has runtime Apex access only'
+        );
+    }
+
     @IsTest
     static void returnsActiveVersionByFormId() {
         Form__c form = [SELECT Id FROM Form__c LIMIT 1];

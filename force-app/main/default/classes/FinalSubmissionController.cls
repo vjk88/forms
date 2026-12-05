@@ -93,6 +93,7 @@ public with sharing class FinalSubmissionController {
                 ? null
                 : sub.Submitted_By__r.Name,
             'completionSeconds' => sub.Completion_Time_Seconds__c,
+            'questionVisibilityJson' => questionVisibility(submissionId),
             // The spec AS PUBLISHED when this submission was filled in.
             'specJson' => sub.Form_Version__r == null
                 ? null
@@ -100,6 +101,23 @@ public with sharing class FinalSubmissionController {
             'answers' => answers,
             'files' => fileLinks(submissionId)
         };
+    }
+
+    /** Older permission sets can still read answers when they lack the snapshot field. */
+    private static String questionVisibility(Id submissionId) {
+        if (
+            !Form_Submission__c.Question_Visibility_JSON__c.getDescribe()
+                .isAccessible()
+        ) {
+            return null;
+        }
+        List<Form_Submission__c> rows = [
+            SELECT Question_Visibility_JSON__c
+            FROM Form_Submission__c
+            WHERE Id = :submissionId
+            WITH USER_MODE
+        ];
+        return rows.isEmpty() ? null : rows[0].Question_Visibility_JSON__c;
     }
 
     /** Files attached to the submission itself, newest first. */

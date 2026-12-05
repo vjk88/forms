@@ -158,6 +158,7 @@ const NOT_TEXT = [
     'renderDefault',
     'required',
     'rules',
+    'screenFocusRequest', // viewer-stamped focus sequence number
     'showDividers',
     'showHeader',
     'showProgressBar',

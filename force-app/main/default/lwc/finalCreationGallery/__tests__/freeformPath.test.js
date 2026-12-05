@@ -130,7 +130,7 @@ describe('freeform creation path', () => {
         const el = await mount();
         await walkToDetails(el);
         // LWC rewrites id attributes at runtime, so select by class.
-        expect(el.shadowRoot.querySelector('.obj-picker')).toBeNull();
+        expect(el.shadowRoot.querySelector('c-final-object-picker')).toBeNull();
         const inputs = el.shadowRoot.querySelectorAll('.d-config .d-input');
         expect(inputs.length).toBe(1); // the name, and nothing else
     });

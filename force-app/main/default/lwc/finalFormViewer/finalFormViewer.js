@@ -16,7 +16,7 @@ import { getObjectInfo } from 'lightning/uiObjectInfoApi';
 import USER_ID from '@salesforce/user/Id';
 import IS_GUEST from '@salesforce/user/isGuest';
 import USER_OBJECT from '@salesforce/schema/User';
-import getSpecEnvelope from '@salesforce/apex/FinalSpecController.getSpecEnvelope';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
 import loadRelatedLists from '@salesforce/apex/FinalRelatedListService.load';
 import getCustomTheme from '@salesforce/apex/FinalThemeController.getCustomTheme';
@@ -34,6 +34,7 @@ import {
 import {
     openPageTextTokens,
     sectionTextStyle,
+    withErrorText,
     withFillPair
 } from 'c/finalReadableText';
 import {
@@ -42,7 +43,11 @@ import {
     layoutNamesPages
 } from 'c/finalLayoutRegistry';
 import { ensureFontRefs } from 'c/finalFontBundle';
-import { evaluateVisibility, validateElement } from 'c/finalExpressionEngine';
+import {
+    evaluateVisibility,
+    isUnboundEmail,
+    validateElement
+} from 'c/finalExpressionEngine';
 import { reconcileAnswers, pageAnchor, restorePage } from './previewSession';
 import { repeatsPageName } from 'c/finalPageName';
 import {
@@ -1155,6 +1160,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     async _apply(incoming, { preserveNav, keepSession } = {}) {
+        const seq = (this._applySeq = (this._applySeq || 0) + 1);
+        if (!keepSession) {
+            this._submitGeneration += 1;
+            this._submitting = false;
+        }
         // The language for this visit (link, user, browser, form default; see
         // pickLanguage). Built-in words must be in place before any child
         // renders; with no language block and no param nothing is awaited.
@@ -1181,16 +1191,20 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this._languageLoaded = wanted;
             await loadLanguage(wanted);
         }
+        if (seq !== this._applySeq) {
+            return;
+        }
         // Everything below (render, rules, messages, header/pane copy) reads
         // the swapped copy. `incoming` stays the author's default-language
         // spec: it is what a re-apply starts from, and nothing is ever saved
         // or emitted from the copy.
         const spec = localizeSpec(incoming, wanted);
-        const seq = (this._applySeq = (this._applySeq || 0) + 1);
-        this._submitGeneration += 1;
-        this._submitting = false;
-        if (this._requiresEditRecord(spec) || this._editState !== 'inactive')
+        if (
+            !keepSession &&
+            (this._requiresEditRecord(spec) || this._editState !== 'inactive')
+        ) {
             this.model = null;
+        }
         this._editSpec = incoming;
         const uploadIdentity = this._uploadIdentity();
         if (this._uploadSpecIdentity !== uploadIdentity) {
@@ -1281,7 +1295,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         // a snapshot from before DEFERRED 44 gets its chosen-fill pair (a
         // no-op on anything newer, and on one from before the text marker)
-        this.tokens = withFillPair(localizeAssetUrls(drawn));
+        this.tokens = withErrorText(withFillPair(localizeAssetUrls(drawn)));
 
         // Surveys are ALWAYS top-labeled (owner 2026-07-31): a theme carrying
         // labelPosition 'left' must not sneak sideways labels in. Patched on
@@ -1473,7 +1487,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         // Any spec change resets the post-submit state — the Design preview
         // returns to the form the moment a control is touched.
-        this.completed = false;
+        if (!keepSession) {
+            this.completed = false;
+        }
         // ...and drops the idempotency key. The viewer is REUSED IN PLACE
         // when it switches form, version or record, and a key carried across
         // that switch makes the server answer this submit with the PREVIOUS
@@ -1493,9 +1509,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             : kept
               ? kept.repeatKeys
               : {};
-        this._serverEntryErrors = {};
-        this._serverItems = [];
-        this._submitEntryKeys = {};
+        if (!keepSession) {
+            this._serverEntryErrors = {};
+            this._serverItems = [];
+            this._submitEntryKeys = {};
+        }
         // R6 — preservation mode must still CREATE a session when there is not
         // one yet. Studio sets preserve-session, so on the first mount this took
         // the reconcile branch with a null session, reconcile returned null
@@ -1590,11 +1608,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // reason the host locks it) keeps its explanation across a re-apply,
         // e.g. a language switch, now in the new language. Otherwise the
         // respondent would face a greyed Submit with no message.
-        this._submitError = this._submitLocked
-            ? t('Final_Run_AlreadySent')
-            : undefined;
+        if (this._submitLocked) {
+            this._submitError = t('Final_Run_AlreadySent');
+        } else if (!keepSession) {
+            this._submitError = undefined;
+        }
         this._autofillError = undefined;
-        this.submittedRecordId = null;
+        if (!keepSession) {
+            this.submittedRecordId = null;
+        }
         this._startedAt =
             preview?.startedAt ||
             (kept && kept.startedAt) ||
@@ -1626,7 +1648,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     if (el.visibility) {
                         this._hasRules = true;
                     }
-                    if ((el.validation || []).length) {
+                    if ((el.validation || []).length || isUnboundEmail(el)) {
                         this._hasValidation = true;
                     }
                     // render = publish-compiled; config = the draft-side hint
@@ -1788,7 +1810,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             paneLockup
         };
         this.error = undefined;
-        this._prepareEditMode(spec, true);
+        this._prepareEditMode(spec, !keepSession);
         this._executeLookupRulesFromAnswers();
         // Link lookups go last: every other link value is already placed, so
         // a dependent lookup filter sees the answers the same link filled.
@@ -3098,6 +3120,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                 ...(focus && focus.sectionIds.includes(s.id)
                                     ? { unfoldRequest: focus.n }
                                     : {}),
+                                ...(focus && focus.sectionId === s.id
+                                    ? { screenFocusRequest: focus.n }
+                                    : {}),
                                 ...(this.preservePreview
                                     ? { previewRevision: this._previewRevision }
                                     : {}),
@@ -3421,6 +3446,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                         )
                     );
                 }
+                const lookupError = this._lookupStale[`${el.id}::${key}`];
+                if (!marked && lookupError) {
+                    list.push(lookupError);
+                }
                 list.push(...((serverErrors[key] || {})[el.id] || []));
                 if (list.length) {
                     errors[el.id] = list;
@@ -3442,6 +3471,23 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             // on a record page Min judges deletes only (none before slice 3)
             minUnmet: !this._onRecordPage && startedCount < store.limits.min
         };
+    }
+
+    _entryLookups(elements, values) {
+        const lookupElements = elements.filter((el) => el.lookup);
+        if (!lookupElements.length) {
+            return {};
+        }
+        const answers = { ...this.answers };
+        for (const el of elements) {
+            answers[el.id] = values[el.id];
+        }
+        return Object.fromEntries(
+            lookupElements.map((el) => [
+                el.id,
+                { answers, filterKey: lookupFilterKey(el, answers) }
+            ])
+        );
     }
 
     /** Stamps a group section with what its renderer draws: `entries`
@@ -3486,6 +3532,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 reveal && g.minUnmet ? minimumMessage(g.limits.min) : '',
             ...(mine && mine.add ? { focusAdd: mine.n } : {}),
             entries: g.entries.map((e) => ({
+                lookups: this._entryLookups(section.elements, e.values),
                 key: e.key,
                 values: e.values,
                 hidden: e.hidden,
@@ -3846,7 +3893,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const conflicts =
             this._onRecordPage &&
             Object.keys(this._deleteConflicts()).length > 0;
-        if (!this._hasValidation && !conflicts) {
+        if (!this._hasValidation && !conflicts && !this.hasStaleLookups) {
             return this.visiblePages.map(() => true);
         }
         const ctx = this._ruleCtx();
@@ -3952,9 +3999,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     /**
      * Fix the jump target for THIS blocked click: the first red question in
      * view, plus every section holding one (a folded section unfolds so each
-     * counted question can be seen). Repeat sections are skipped — they
-     * validate as one value and draw their own rows. The step-flow layouts
-     * are left exactly as they were (owner 2026-10-31).
+     * counted question can be seen). The step-flow layouts
+     * are left exactly as they were (owner 2026-10-31); only an error-link
+     * click (handleBlockedJump) selects their screen.
      */
     _requestFocus() {
         if (!this.model || this.model.ownsAdvance) {
@@ -3968,7 +4015,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     // inside a group the target names its entry too (§4)
                     const groupTarget = this._groupFocusTarget(sec);
                     if (groupTarget) {
-                        target = target || { ...groupTarget, groupId: sec.id };
+                        target = target || {
+                            ...groupTarget,
+                            groupId: sec.id,
+                            sectionId: sec.id
+                        };
                         sectionIds.push(sec.id);
                     }
                     return;
@@ -3977,7 +4028,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     this._isRed(el)
                 );
                 if (red.length) {
-                    target = target || { elementId: red[0].id };
+                    target = target || {
+                        elementId: red[0].id,
+                        sectionId: sec.id
+                    };
                     sectionIds.push(sec.id);
                 }
             });
@@ -4225,7 +4279,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 (page.sections || []).some((sec) => sec.id === target.sectionId)
             );
         }
-        if (at >= 0 && at !== this.pageIndex) {
+        if (at >= 0) {
             this.pageIndex = at;
             this._reveal(at);
         }
@@ -4233,6 +4287,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._focusTarget = {
             n: focusSeq,
             ...target,
+            sectionId,
             sectionIds: sectionId ? [sectionId] : []
         };
     }
@@ -4331,11 +4386,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 if (section.repeat) {
                     groupInfo[section.id] = {
                         title: section.title,
-                        first: ((section.elements || [])[0] || {}).id
+                        first: ((section.elements || [])[0] || {}).id,
+                        elementIds: new Set()
                     };
                     for (const el of section.elements || []) {
                         if (el && el.id) {
                             labelOf[el.id] = el.label || el.title || '';
+                            groupInfo[section.id].elementIds.add(el.id);
                         }
                         const f = el && el.binding && el.binding.field;
                         if (!el || !el.id || !f) {
@@ -4404,7 +4461,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                           err.entryIndex
                       ];
                 const byKey = groupFields[err.sectionId] || {};
-                const ids = [];
+                const info = groupInfo[err.sectionId] || {};
+                const ids = info.elementIds?.has(err.elementId)
+                    ? [err.elementId]
+                    : [];
                 for (const field of err.fields || []) {
                     for (const id of byKey[this._normalizeFieldKey(field)] ||
                         []) {
@@ -4423,7 +4483,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     // two lists"): it shows on that row
                     ids.push(ROW_ERROR);
                 }
-                const info = groupInfo[err.sectionId] || {};
                 const named = ids.find((id) => id !== ROW_ERROR);
                 const entryName = this._entryName(
                     err.sectionId,
@@ -4710,9 +4769,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     /**
      * Host resolved the delegated submit successfully (Phase A2). Shows the
-     * After-Submit surface. Guests get NO record id, so the record redirect in
-     * `_navigate` no-ops by construction — only a `redirectTo='url'` completion
-     * navigates.
+     * After-Submit surface. Guests can follow configured URLs and receive no
+     * record id for a record destination.
      */
     @api
     completeSubmit() {
@@ -4819,7 +4877,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     /** A group's entries on the way out: a question a rule hides in THAT
      *  entry sends nothing for it (#269, per entry). Memory keeps it. */
-    _groupPayload(sectionId) {
+    _groupPayload(sectionId, entryVisibility) {
         const list = this.answers[`repeat:${sectionId}`];
         let sec = null;
         for (const page of (this.model && this.model.pages) || []) {
@@ -4853,6 +4911,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             }
             sent.push(out);
             keys.push(e.key);
+            if (entryVisibility) {
+                entryVisibility.push(hidden);
+            }
         });
         this._sentKeys = { ...this._sentKeys, [sectionId]: keys };
         return sent;
@@ -4864,14 +4925,22 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const files = [];
         const fileRefs = [];
         const hidden = this._hiddenAnswerKeys;
+        const questionVisibility =
+            this._editSpec?.form?.type === 'freeform'
+                ? this._questionVisibility()
+                : null;
         for (const key of Object.keys(this.answers)) {
             if (hidden && hidden.has(key)) {
                 continue;
             }
             if (key.indexOf('repeat:') === 0) {
-                const sent = this._groupPayload(key.slice(7));
+                const sectionId = key.slice(7);
+                const sent = this._groupPayload(
+                    sectionId,
+                    questionVisibility?.repeats[sectionId]
+                );
                 if (!this._onRecordPage || sent.length) {
-                    repeats[key.slice(7)] = sent;
+                    repeats[sectionId] = sent;
                 }
             } else if (this._ruleTypeIndex.get(key) === 'file') {
                 for (const f of this.answers[key] || []) {
@@ -4903,6 +4972,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             // (FREEFORM_SPEC D15). A new key is minted only for a new form.
             submissionKey: this._submissionKey()
         };
+        if (questionVisibility) {
+            meta.questionVisibility = questionVisibility;
+        }
         if (this._lang) {
             meta.lang = this._lang;
         }
@@ -4945,45 +5017,115 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         return payload;
     }
 
+    /** Which questions were visible when the submitted answers were collected. */
+    _questionVisibility() {
+        const shown = new Set();
+        const repeatSections = new Set();
+        for (const page of this.visiblePages) {
+            for (const section of page.sections || []) {
+                if (section.repeat) {
+                    repeatSections.add(section.id);
+                } else {
+                    for (const element of section.elements || []) {
+                        shown.add(element.id);
+                    }
+                }
+            }
+        }
+        return {
+            shown: [...shown],
+            repeats: Object.fromEntries(
+                [...repeatSections].map((id) => [id, []])
+            )
+        };
+    }
+
     // ----- After Submit EXECUTION (settings.completion — display is
     // c/finalAfterSubmit's; navigation is ours) -----
 
+    get completionPreview() {
+        return Boolean(
+            this.authoring ||
+            this.preservePreview ||
+            (this._inlineSpec && !this.delegateSubmit)
+        );
+    }
+
+    get completionButtonAvailable() {
+        const c = this.model?.afterSubmit || {};
+        return (
+            this.completionPreview ||
+            Boolean(this._completionDestination(c.buttonGoesTo, c.buttonUrl))
+        );
+    }
+
+    get completionRedirectAvailable() {
+        const c = this.model?.afterSubmit || {};
+        return (
+            this.completionPreview ||
+            Boolean(this._completionDestination(c.redirectTo, c.redirectUrl))
+        );
+    }
+
+    _completionDestination(dest, url) {
+        if (dest === 'url') {
+            if (typeof url !== 'string' || !url.trim()) {
+                return null;
+            }
+            try {
+                const target = new URL(url.trim(), window.location.href);
+                return ['http:', 'https:'].includes(target.protocol)
+                    ? { url: target.href }
+                    : null;
+            } catch {
+                return null;
+            }
+        }
+        return (!dest || dest === 'record') && this.submittedRecordId
+            ? { recordId: this.submittedRecordId }
+            : null;
+    }
+
     _scheduleCompletion() {
         const c = (this.model && this.model.afterSubmit) || {};
-        if (c.mode === 'toast') {
-            // toast ALWAYS redirects (schema §3) — a beat to read the bar
-            // eslint-disable-next-line @lwc/lwc/no-async-operation
-            this._redirectTimer = setTimeout(
-                () => this._navigate(c.redirectTo, c.redirectUrl),
-                1500
-            );
+        if (
+            this.completionPreview ||
+            !this.completionRedirectAvailable ||
+            (c.mode !== 'toast' && !c.autoRedirect)
+        ) {
             return;
         }
-        if (c.autoRedirect) {
-            const delay = Number(c.redirectDelay);
-            // eslint-disable-next-line @lwc/lwc/no-async-operation
-            this._redirectTimer = setTimeout(
-                () => this._navigate(c.redirectTo, c.redirectUrl),
-                (Number.isFinite(delay) && delay >= 0 ? delay : 5) * 1000
-            );
-        }
+        const delay = Number(c.redirectDelay);
+        const delayMs =
+            c.mode === 'toast'
+                ? 1500
+                : (Number.isFinite(delay) && delay >= 0 ? delay : 5) * 1000;
+        clearTimeout(this._redirectTimer);
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._redirectTimer = setTimeout(
+            () => this._navigate(c.redirectTo, c.redirectUrl),
+            delayMs
+        );
     }
 
     handleAfterContinue(event) {
+        clearTimeout(this._redirectTimer);
         const { goesTo, url } = event.detail || {};
         this._navigate(goesTo, url);
     }
 
     _navigate(dest, url) {
-        if (dest === 'url' && url) {
-            window.location.assign(url);
+        if (this.completionPreview) {
             return;
         }
-        if (this.submittedRecordId) {
+        const target = this._completionDestination(dest, url);
+        if (target?.url) {
+            window.location.assign(target.url);
+        } else if (target?.recordId) {
             this[NavigationMixin.Navigate]({
                 type: 'standard__recordPage',
                 attributes: {
-                    recordId: this.submittedRecordId,
+                    recordId: target.recordId,
                     actionName: 'view'
                 }
             });

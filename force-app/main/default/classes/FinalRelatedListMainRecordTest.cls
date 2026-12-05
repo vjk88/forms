@@ -27,6 +27,9 @@ private class FinalRelatedListMainRecordTest {
     private static Id version() {
         Form__c f = new Form__c(
             Name = 'Main record lists',
+            Status__c = 'Published',
+            Layout_Config__c = '{}',
+            Schema_Snapshot__c = '{}',
             Primary_Context_Object__c = 'Contact'
         );
         insert f;

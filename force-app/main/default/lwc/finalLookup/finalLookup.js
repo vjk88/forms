@@ -28,6 +28,8 @@ const MIN_TERM = 2;
  */
 export default class FinalLookup extends LightningElement {
     @api elementId;
+    /** Repeat rows search the published question and emit their own row ID. */
+    @api searchElementId;
     @api label;
     /** Blank or unset (an unauthored lookup) = the built-in "Search...". */
     @api
@@ -210,7 +212,9 @@ export default class FinalLookup extends LightningElement {
     }
 
     _markStale(stale) {
-        if (this._stale === stale) {
+        // A lookup can remount on another screen while the viewer still
+        // holds its error. Clearing or choosing must clear that error too.
+        if (this._stale === stale && (stale || !this.validationError)) {
             return;
         }
         this._stale = stale;
@@ -389,7 +393,7 @@ export default class FinalLookup extends LightningElement {
                 : await (IS_GUEST ? guestSearch : search)({
                       formId: this.formId || null,
                       versionId: this.versionId || null,
-                      elementId: this.elementId,
+                      elementId: this.searchElementId || this.elementId,
                       term,
                       answersJson
                   });

@@ -12,6 +12,8 @@ export const TEXT_TREATMENT_TOKENS = [
     '--c-text-src',
     '--c-text-weak-src',
     '--c-toast-ink',
+    '--c-error-text',
+    '--c-error-text-page',
     '--c-accent-text',
     '--c-accent-mark',
     // the readable idle-mark colour; CSS reads it through -stroke (kept as

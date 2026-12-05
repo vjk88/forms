@@ -63,10 +63,19 @@ function deepQuery(root, selector) {
     return null;
 }
 
-function mount() {
+function mount({ completion, email = false, delegate = true } = {}) {
     const el = createElement('c-final-form-viewer', { is: FinalFormViewer });
-    el.spec = JSON.parse(JSON.stringify(SPEC));
-    el.delegateSubmit = true;
+    const spec = JSON.parse(JSON.stringify(SPEC));
+    if (completion) {
+        spec.settings.completion = { mode: 'screen', ...completion };
+    }
+    if (email) {
+        const [field] = spec.pages[0].sections[0].elements;
+        delete field.render;
+        field.config = { inputType: 'email' };
+    }
+    el.spec = spec;
+    el.delegateSubmit = delegate;
     document.body.appendChild(el);
     return el;
 }
@@ -133,6 +142,126 @@ describe('c-final-form-viewer delegated submit (guest host, A2)', () => {
         el.completeSubmit();
         await flush();
         expect(deepQuery(el.shadowRoot, 'c-final-after-submit')).not.toBeNull();
+    });
+
+    it('blocks malformed unbound email even without authored validation', async () => {
+        const el = mount({ email: true });
+        const handler = jest.fn();
+        el.addEventListener('submitrequest', handler);
+        await flush();
+        await flush();
+        const input = deepQuery(el.shadowRoot, 'lightning-input');
+        input.value = 'abc';
+        input.dispatchEvent(new CustomEvent('change'));
+        deepQuery(el.shadowRoot, 'c-final-submit-bar').dispatchEvent(
+            new CustomEvent('submit')
+        );
+        await flush();
+        expect(handler).not.toHaveBeenCalled();
+        expect(
+            deepQuery(el.shadowRoot, 'c-final-element-renderer').element.errors
+        ).toEqual(['Enter a valid email address.']);
+
+        input.value = 'riley@example.org';
+        input.dispatchEvent(new CustomEvent('change'));
+        deepQuery(el.shadowRoot, 'c-final-submit-bar').dispatchEvent(
+            new CustomEvent('submit')
+        );
+        await flush();
+        expect(handler.mock.calls[0][0].detail.payload.answers.el_ln).toBe(
+            'riley@example.org'
+        );
+    });
+
+    it.each([
+        ['url', 'record', true, false],
+        ['record', 'url', false, true]
+    ])(
+        'guest Continue to %s and auto-redirect to %s resolve independently',
+        async (
+            buttonGoesTo,
+            redirectTo,
+            buttonAvailable,
+            redirectAvailable
+        ) => {
+            const el = mount({
+                completion: {
+                    buttonGoesTo,
+                    buttonUrl: '#manual-complete',
+                    autoRedirect: true,
+                    redirectTo,
+                    redirectUrl: '#auto-complete',
+                    redirectDelay: 17
+                }
+            });
+            await flush();
+            await flush();
+            jest.useFakeTimers();
+            const timer = jest.spyOn(global, 'setTimeout');
+            try {
+                el.completeSubmit();
+                await Promise.resolve();
+                await Promise.resolve();
+                const after = deepQuery(el.shadowRoot, 'c-final-after-submit');
+                expect(
+                    Boolean(after.shadowRoot.querySelector('.continue'))
+                ).toBe(buttonAvailable);
+                expect(Boolean(after.shadowRoot.querySelector('.pill'))).toBe(
+                    redirectAvailable
+                );
+                expect(
+                    timer.mock.calls.some(([, delay]) => delay === 17000)
+                ).toBe(redirectAvailable);
+                if (buttonAvailable) {
+                    after.shadowRoot.querySelector('.continue').click();
+                } else {
+                    jest.advanceTimersByTime(17000);
+                }
+                expect(window.location.hash).toBe(
+                    buttonAvailable ? '#manual-complete' : '#auto-complete'
+                );
+            } finally {
+                window.history.replaceState(null, '', window.location.pathname);
+                timer.mockRestore();
+                jest.useRealTimers();
+            }
+        }
+    );
+
+    it('shows configured destinations in preview without scheduling navigation', async () => {
+        const el = mount({
+            delegate: false,
+            completion: {
+                actionButton: true,
+                buttonGoesTo: 'url',
+                buttonUrl: '#preview-manual',
+                autoRedirect: true,
+                redirectTo: 'url',
+                redirectUrl: '#preview-auto',
+                redirectDelay: 17
+            }
+        });
+        await flush();
+        await flush();
+        jest.useFakeTimers();
+        const timer = jest.spyOn(global, 'setTimeout');
+        try {
+            deepQuery(el.shadowRoot, 'c-final-submit-bar').dispatchEvent(
+                new CustomEvent('submit')
+            );
+            await Promise.resolve();
+            await Promise.resolve();
+            const after = deepQuery(el.shadowRoot, 'c-final-after-submit');
+            after.shadowRoot.querySelector('.continue').click();
+            expect(window.location.hash).toBe('');
+            expect(after.shadowRoot.querySelector('.pill')).not.toBeNull();
+            expect(timer.mock.calls.some(([, delay]) => delay === 17000)).toBe(
+                false
+            );
+        } finally {
+            timer.mockRestore();
+            jest.useRealTimers();
+        }
     });
 
     describe('slow sends and a locked Submit', () => {

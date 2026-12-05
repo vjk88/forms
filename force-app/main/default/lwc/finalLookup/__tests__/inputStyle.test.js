@@ -49,6 +49,14 @@ const written = new Set([
         ...readRaw(
             '..',
             '..',
+            'finalReadableText',
+            'finalReadableText.js'
+        ).matchAll(/'(--c-[a-z0-9-]+)'/g)
+    ].map((m) => m[1]),
+    ...[
+        ...readRaw(
+            '..',
+            '..',
             'finalThemeEngine',
             'finalThemeEngine.js'
         ).matchAll(/'(--c-[a-z0-9-]+)'/g)
@@ -138,7 +146,7 @@ describe('c-final-lookup follows the Input style', () => {
             bodiesFor(css, ".fl-field[data-invalid='true'] .fl-pill")
         ).toMatch(/border-color:\s*var\(--c-field-error/);
         expect(bodiesFor(css, '.fl-error')).toMatch(
-            /color:\s*var\(--c-field-error/
+            /color:\s*var\(--c-error-text,\s*var\(--c-field-error/
         );
     });
 

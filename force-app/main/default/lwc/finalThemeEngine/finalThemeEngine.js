@@ -35,6 +35,7 @@ import {
 } from 'c/finalFontFamilies';
 import {
     TEXT_AIM,
+    withErrorText,
     scopeColours,
     backingFor,
     headerColours,
@@ -1734,7 +1735,7 @@ export function resolveTokens(themeProps, formOverrides) {
             delete tokens[key];
         }
     }
-    return tokens;
+    return withErrorText(tokens);
 }
 
 /** Token map → inline-style string for the ONE application point (finalPageFrame root). */

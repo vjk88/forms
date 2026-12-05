@@ -3451,6 +3451,29 @@ describe('c-final-form-studio', () => {
             expect(opened.warnings).toEqual([]);
         });
 
+        it('rechecks an edit made while publish warnings are pending', async () => {
+            const first = deferred();
+            publishWarnings
+                .mockReturnValueOnce(first.promise)
+                .mockResolvedValueOnce({
+                    warnings: ['New warning']
+                });
+            const element = await ready();
+            publish(element);
+            await micro(4);
+            edit(element, 'Edited during check');
+            first.resolve({ warnings: [] });
+            await micro(30);
+            expect(publishWarnings).toHaveBeenCalledTimes(2);
+            expect(FinalPublishDialog.open).toHaveBeenCalledTimes(1);
+            expect(FinalPublishDialog.open.mock.calls[0][0].warnings).toEqual([
+                'New warning'
+            ]);
+            expect(
+                JSON.parse(publishSpec.mock.calls[0][0].specJson).submit.label
+            ).toBe('Edited during check');
+        });
+
         it('hands consequences to the dialog that can list them', async () => {
             publishWarnings.mockResolvedValue({
                 blockers: [],

@@ -10,11 +10,13 @@ import getSubmission from '@salesforce/apex/FinalSubmissionController.getSubmiss
  * reads as it was answered, and a question added since then is absent rather
  * than appearing as "No answer", because it was never asked.
  *
- * Three states a reader must be able to tell apart:
+ * Answer and visibility states:
  *   - answered            → the value
  *   - asked but skipped    → "No answer"
  *   - asked, answered, but the value did not match its type → the raw text,
  *     with a quiet note (Value_Unparsed__c)
+ *   - hidden at submission → "Not shown"
+ *   - unanswered with no visibility snapshot → "Visibility unknown"
  *
  * The version is also what turns stored values back into words. A choice is
  * stored as its option VALUE, which is an internal key: "vip" on screen is a
@@ -103,6 +105,17 @@ export default class FinalSubmissionReader extends NavigationMixin(
         }
     }
 
+    get _visibility() {
+        try {
+            const snapshot = JSON.parse(this.data?.questionVisibilityJson);
+            return Array.isArray(snapshot?.shown) && snapshot.repeats
+                ? { shown: new Set(snapshot.shown), repeats: snapshot.repeats }
+                : null;
+        } catch {
+            return null;
+        }
+    }
+
     /**
      * The submission as the form asked it: sections and questions in the
      * order of the version that was filled in.
@@ -112,18 +125,22 @@ export default class FinalSubmissionReader extends NavigationMixin(
             return [];
         }
         const answers = this._answersByKey;
+        const visibility = this._visibility;
         const seen = new Set();
         const out = [];
         for (const page of this._spec.pages || []) {
             for (const section of page.sections || []) {
-                const rows = [];
-                for (const el of section.elements || []) {
-                    if (!el || !el.id || !isQuestion(el)) {
-                        continue;
-                    }
-                    const mine = collectFor(el.id, answers, seen);
-                    rows.push(...renderQuestion(el, mine));
-                }
+                const questions = (section.elements || [])
+                    .filter((el) => el?.id && isQuestion(el))
+                    .map((el) => ({
+                        el,
+                        mine: collectFor(el.id, answers, seen)
+                    }));
+                const rows = section.repeat
+                    ? renderRepeat(questions, visibility, section.id)
+                    : questions.flatMap(({ el, mine }) =>
+                          renderQuestion(el, mine, visibility?.shown.has(el.id))
+                      );
                 if (rows.length) {
                     out.push({
                         key: section.id || `sec-${out.length}`,
@@ -193,19 +210,67 @@ function collectFor(elementId, answers, seen) {
     return { exact, matrix };
 }
 
-function renderQuestion(el, mine) {
-    const label = el.label || el.id;
+function renderRepeat(questions, visibility, sectionId) {
+    const recorded = visibility?.repeats[sectionId];
+    const indices = new Set();
+    questions.forEach(({ mine }) => {
+        [...mine.exact, ...mine.matrix.map(({ a }) => a)].forEach((a) => {
+            if (a.entryIndex != null) {
+                indices.add(a.entryIndex);
+            }
+        });
+    });
+    recorded?.forEach((_, index) => indices.add(index));
+    if (!indices.size) {
+        return recorded
+            ? []
+            : questions.flatMap(({ el, mine }) =>
+                  renderQuestion(el, mine, visibility ? false : undefined)
+              );
+    }
+    return [...indices]
+        .sort((a, b) => a - b)
+        .flatMap((index) =>
+            questions.flatMap(({ el, mine }) => {
+                const hidden = recorded?.[index];
+                return renderQuestion(
+                    el,
+                    {
+                        exact: mine.exact.filter((a) => a.entryIndex === index),
+                        matrix: mine.matrix.filter(
+                            ({ a }) => a.entryIndex === index
+                        )
+                    },
+                    hidden ? !hidden.includes(el.id) : undefined,
+                    index
+                );
+            })
+        );
+}
+
+function renderQuestion(el, mine, shown, entryIndex) {
+    const baseLabel = el.label || el.id;
+    const label =
+        entryIndex === undefined
+            ? baseLabel
+            : `${baseLabel} (entry ${entryIndex + 1})`;
+    const key =
+        entryIndex === undefined ? el.id : `${el.id}-entry-${entryIndex}`;
+    const hasAnswer = mine.exact.length || mine.matrix.length;
+    if (!hasAnswer && shown !== true) {
+        return [skippedRow(key, label, shown)];
+    }
     const statements = matrixStatements(el);
     if (statements.length || mine.matrix.length) {
-        return [matrixGroup(el, label, statements, mine.matrix)];
+        return [matrixGroup(el, key, label, statements, mine.matrix)];
     }
     if (!mine.exact.length) {
-        return [skippedRow(el.id, label)]; // asked, and deliberately left alone
+        return [skippedRow(key, label, true)];
     }
     return mine.exact.map((a, i) =>
         answeredRow(
-            mine.exact.length > 1 ? `${el.id}-${i}` : el.id,
-            a.entryIndex === null || a.entryIndex === undefined
+            mine.exact.length > 1 ? `${key}-${i}` : key,
+            entryIndex !== undefined || a.entryIndex == null
                 ? label
                 : `${label} (entry ${a.entryIndex + 1})`,
             a,
@@ -226,7 +291,7 @@ function matrixStatements(el) {
  * query returned and drop any statement the person skipped — so a matrix
  * would be the one question type where a skip is invisible.
  */
-function matrixGroup(el, label, statements, answered) {
+function matrixGroup(el, key, label, statements, answered) {
     const byStatement = new Map();
     for (const { statement, a } of answered) {
         byStatement.set(statement, a);
@@ -240,18 +305,18 @@ function matrixGroup(el, label, statements, answered) {
         const text = r.label || value;
         lines.push(
             a
-                ? answeredRow(`${el.id}-${value}`, text, a, el)
-                : skippedRow(`${el.id}-${value}`, text)
+                ? answeredRow(`${key}-${value}`, text, a, el)
+                : skippedRow(`${key}-${value}`, text, true)
         );
     }
     // A statement answered under an earlier version keeps its answer, under
     // its own key — the same courtesy the orphan section gives a question.
     for (const [value, a] of byStatement) {
         if (!placed.has(value)) {
-            lines.push(answeredRow(`${el.id}-${value}`, value, a, el));
+            lines.push(answeredRow(`${key}-${value}`, value, a, el));
         }
     }
-    return { key: el.id, label, isMatrix: true, answered: true, lines };
+    return { key, label, isMatrix: true, answered: true, lines };
 }
 
 function answeredRow(key, label, a, el) {
@@ -265,11 +330,16 @@ function answeredRow(key, label, a, el) {
     };
 }
 
-function skippedRow(key, label) {
+function skippedRow(key, label, shown) {
     return {
         key,
         label,
-        value: 'No answer',
+        value:
+            shown === true
+                ? 'No answer'
+                : shown === false
+                  ? 'Not shown'
+                  : 'Visibility unknown',
         isText: true,
         answered: false,
         unparsed: false,

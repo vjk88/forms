@@ -77,6 +77,8 @@ const CONTRACT_V1 = [
     '--c-label-font',
     '--c-field-focus',
     '--c-field-error',
+    '--c-error-text',
+    '--c-error-text-page',
     '--c-field-required',
     // conditional (contract event 2026-10-11, cross-host audit stage 1): ink for
     // the platform's small icons, emitted only on DARK surfaces

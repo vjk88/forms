@@ -466,6 +466,7 @@ public inherited sharing class FinalSubmitService {
         List<FieldError> badAnswers = FinalAnswerValidator.validate(
             spec,
             answers,
+            repeats,
             isUpdate
         );
         if (!badAnswers.isEmpty()) {
@@ -1377,6 +1378,7 @@ public inherited sharing class FinalSubmitService {
         List<FieldError> badAnswers = FinalAnswerValidator.validate(
             spec,
             answers,
+            repeats,
             false
         );
         if (!badAnswers.isEmpty()) {
@@ -1528,6 +1530,7 @@ public inherited sharing class FinalSubmitService {
         List<FieldError> badAnswers = FinalAnswerValidator.validate(
             spec,
             answers,
+            repeats,
             false
         );
         if (!badAnswers.isEmpty()) {
@@ -1547,6 +1550,7 @@ public inherited sharing class FinalSubmitService {
             Form__c = formId,
             Form_Version__c = versionId,
             Submitted_Date__c = Datetime.now(),
+            Question_Visibility_JSON__c = questionVisibility(meta, repeats),
             Completion_Time_Seconds__c = completionSeconds(meta),
             Language__c = FinalSpecLanguage.stored(spec, getStr(meta, 'lang'))
         );
@@ -1701,6 +1705,12 @@ public inherited sharing class FinalSubmitService {
         if (cap == null || cap <= 0 || formId == null) {
             return;
         }
+        lockFormForAcceptance(formId);
+    }
+
+    /** Locks the same parent row as publish. The guest controller re-gates
+     *  it after acquiring the lock, before performing any write. */
+    public static void lockFormForAcceptance(Id formId) {
         Database.queryWithBinds(
             'SELECT Id FROM Form__c WHERE Id = :fid FOR UPDATE',
             new Map<String, Object>{ 'fid' => formId },
@@ -1732,6 +1742,60 @@ public inherited sharing class FinalSubmitService {
                 }
             }
         }
+    }
+
+    /** Store the player's visibility snapshot only when it fits intact. */
+    private static String questionVisibility(
+        Map<String, Object> meta,
+        Map<String, Object> repeats
+    ) {
+        Map<String, Object> snapshot = asMap(meta.get('questionVisibility'));
+        if (snapshot == null || !isVisibilityList(snapshot.get('shown'))) {
+            return null;
+        }
+        Map<String, Object> groups = asMap(snapshot.get('repeats'));
+        if (groups == null) {
+            return null;
+        }
+        for (String sectionId : groups.keySet()) {
+            if (!(groups.get(sectionId) instanceof List<Object>)) {
+                return null;
+            }
+            List<Object> hidden = asList(groups.get(sectionId));
+            List<Object> entries = repeats == null
+                ? new List<Object>()
+                : asList(repeats.get(sectionId));
+            if (hidden.size() != entries.size()) {
+                return null;
+            }
+            for (Object entry : hidden) {
+                if (!isVisibilityList(entry)) {
+                    return null;
+                }
+            }
+        }
+        String serialized = JSON.serialize(
+            new Map<String, Object>{
+                'shown' => snapshot.get('shown'),
+                'repeats' => groups
+            }
+        );
+        Integer maxLength = Form_Submission__c.Question_Visibility_JSON__c
+            .getDescribe()
+            .getLength();
+        return serialized.length() <= maxLength ? serialized : null;
+    }
+
+    private static Boolean isVisibilityList(Object value) {
+        if (!(value instanceof List<Object>)) {
+            return false;
+        }
+        for (Object key : (List<Object>) value) {
+            if (!(key instanceof String)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Answered elements + repeat entries -> typed rows, for either store. */

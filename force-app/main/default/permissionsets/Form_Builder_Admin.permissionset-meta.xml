@@ -1,5 +1,29 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>FinalFormCreateController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>FinalLookupController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>FinalRelatedListService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>FinalRuntimeController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>FinalSubmitController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>FinalSurveyObjectController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <classAccesses><apexClass>FinalUploadController</apexClass><enabled
         >true</enabled></classAccesses>
     <classAccesses>
@@ -702,6 +726,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Form_Submission__c.Session_Id__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Form_Submission__c.Question_Visibility_JSON__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

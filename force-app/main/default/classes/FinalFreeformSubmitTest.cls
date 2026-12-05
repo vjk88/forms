@@ -108,6 +108,48 @@ private class FinalFreeformSubmitTest {
     }
 
     @IsTest
+    static void storesVisibilitySnapshotForTheSubmissionReader() {
+        Map<String, Object> spec = makeForm(
+            new List<Object>{
+                question('el_shown', 'field', 'Shown', null),
+                question('el_hidden', 'field', 'Hidden', null)
+            },
+            null
+        );
+        Map<String, Object> request = payload(
+            new Map<String, Object>(),
+            'key-visibility'
+        );
+        Map<String, Object> snapshot = new Map<String, Object>{
+            'shown' => new List<Object>{ 'el_shown' },
+            'repeats' => new Map<String, Object>()
+        };
+        ((Map<String, Object>) request.get('meta'))
+            .put('questionVisibility', snapshot);
+
+        Test.startTest();
+        FinalSubmitService.SubmitOutcome submitted = FinalSubmitService.run(
+            spec,
+            request,
+            versionId,
+            FinalSubmitService.Posture.INTERNAL
+        );
+        Test.stopTest();
+
+        Map<String, Object> read = FinalSubmissionController.getSubmission(
+            submitted.recordId
+        );
+        Map<String, Object> stored = (Map<String, Object>) JSON.deserializeUntyped(
+            (String) read.get('questionVisibilityJson')
+        );
+        Assert.areEqual(
+            snapshot,
+            stored,
+            'the reader gets visibility for questions without answers'
+        );
+    }
+
+    @IsTest
     static void storesEachAnswerUnderItsPublishedType() {
         Map<String, Object> spec = makeForm(
             new List<Object>{

@@ -1,12 +1,12 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
-import getSpecEnvelope from '@salesforce/apex/FinalSpecController.getSpecEnvelope';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
 }));
 jest.mock(
-    '@salesforce/apex/FinalSpecController.getSpecEnvelope',
+    '@salesforce/apex/FinalRuntimeController.getSpecEnvelope',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -184,6 +184,33 @@ describe('c-final-form-viewer — rule-hidden answers never reach the server', (
         await submit(el);
         expect(el.payloads).toHaveLength(1);
         expect('el_secret' in el.payloads[0].answers).toBe(false);
+    });
+
+    it('snapshots visible unanswered questions and the entries in visible repeat groups for Freeform', async () => {
+        const spec = JSON.parse(JSON.stringify(SPEC));
+        spec.form = { name: 'Hidden', type: 'freeform' };
+        const el = await mount(spec);
+        typeInto(el, 'Driver', 'Yes');
+        await flush();
+        deepQuery(el.shadowRoot, '.rep-add').click();
+        await flush();
+        await submit(el);
+
+        expect(el.payloads[0].answers.el_secret).toBeUndefined();
+        expect(el.payloads[0].meta.questionVisibility.shown).toContain(
+            'el_secret'
+        );
+        expect(el.payloads[0].meta.questionVisibility.repeats).toEqual({
+            sec_rep: [[]]
+        });
+
+        typeInto(el, 'Driver', 'No');
+        await flush();
+        await submit(el);
+        expect(el.payloads[1].meta.questionVisibility.shown).toEqual([
+            'el_driver'
+        ]);
+        expect(el.payloads[1].meta.questionVisibility.repeats).toEqual({});
     });
 
     it('a hidden repeat section drops its consolidated entry', async () => {

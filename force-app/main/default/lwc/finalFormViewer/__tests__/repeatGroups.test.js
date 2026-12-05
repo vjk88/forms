@@ -1,7 +1,7 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
-import getSpecEnvelope from '@salesforce/apex/FinalSpecController.getSpecEnvelope';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
@@ -12,7 +12,7 @@ jest.mock(
     { virtual: true }
 );
 jest.mock(
-    '@salesforce/apex/FinalSpecController.getSpecEnvelope',
+    '@salesforce/apex/FinalRuntimeController.getSpecEnvelope',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -171,6 +171,77 @@ describe('repeating groups in the viewer', () => {
             document.body.removeChild(document.body.firstChild);
         }
         jest.clearAllMocks();
+    });
+
+    it.each(['cards', 'table'])(
+        'passes canonical lookup ID and independent row answers in %s',
+        async (style) => {
+            const el = await mount(
+                makeSpec({
+                    repeat: { style },
+                    subject: {
+                        binding: undefined,
+                        render: { inputType: 'lookup' },
+                        config: { inputType: 'lookup' },
+                        lookupConfig: {
+                            targetObject: 'Contact',
+                            filter: {
+                                rows: [{ value: '$field.el_prio' }]
+                            }
+                        }
+                    }
+                })
+            );
+            const group = deepQueryAll(
+                el.shadowRoot,
+                'c-final-section-renderer'
+            ).find((renderer) => renderer.section.id === 'sec_cases');
+            group.getBoundingClientRect = () => ({ width: 1000 });
+            await add(el);
+            typeIn(el, 'el_prio::en_0', 'High');
+            typeIn(el, 'el_prio::en_1', 'Low');
+            await flush();
+
+            expect(Boolean(deepQuery(el.shadowRoot, '.rl-table'))).toBe(
+                style === 'table'
+            );
+            const lookups = deepQueryAll(el.shadowRoot, 'c-final-lookup');
+            expect(lookups.map((lookup) => lookup.elementId)).toEqual([
+                'el_subj::en_0',
+                'el_subj::en_1'
+            ]);
+            expect(lookups.map((lookup) => lookup.searchElementId)).toEqual([
+                'el_subj',
+                'el_subj'
+            ]);
+            expect(lookups.map((lookup) => lookup.answers.el_prio)).toEqual([
+                'High',
+                'Low'
+            ]);
+        },
+        15000
+    );
+
+    it('blocks a malformed unbound email in a started entry', async () => {
+        const el = await mount(
+            makeSpec({
+                repeat: { min: 0 },
+                subject: {
+                    binding: undefined,
+                    render: { inputType: 'email' },
+                    config: { inputType: 'email' }
+                }
+            })
+        );
+        await add(el);
+        typeIn(el, 'el_subj::en_0', 'abc');
+        await flush();
+        await submit(el);
+        expect(el.payloads).toEqual([]);
+        const email = entryEls(el, 'en_0').find(
+            (e) => e.id === 'el_subj::en_0'
+        );
+        expect(email.errors).toEqual(['Enter a valid email address.']);
     });
 
     it('a rule between questions of the group works entry by entry', async () => {
