@@ -927,3 +927,13 @@ button.st-mode.on:focus-visible {
     border-bottom: 1px solid var(--c-studio-border);
     background: var(--c-studio-surface);
 }
+/* Copy fallback: show the whole public address, not a 20-character stub. */
+.st-copy-address {
+    flex: 1 1 24rem;
+    min-width: 0;
+    max-width: 40rem;
+    padding: var(--c-studio-space-1) var(--c-studio-space-2);
+    font-size: var(--c-studio-fs-body);
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-sm);
+}
