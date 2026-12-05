@@ -121,8 +121,12 @@ export function ruleMatches(rule, ctx) {
     // someone ticks and unticks it (review 2026-12-01, 6-3). Blank checks
     // still see the real blank, and a Yes/No question's blank stays
     // "not answered yet".
+    // A question a rule hides has NO answer for other rules (review 6-2),
+    // not even an untouched tick box's false.
+    const hidden = Boolean(ctx.isHidden && ctx.isHidden(rule.source));
     const actual =
         (rule.operator === 'equals' || rule.operator === 'notEquals') &&
+        !hidden &&
         isBlank(raw) &&
         TICK_BOX_TYPES.has(ctx.getType ? ctx.getType(rule.source) : null)
             ? false
