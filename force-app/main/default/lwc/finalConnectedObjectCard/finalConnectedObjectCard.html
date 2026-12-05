@@ -11,7 +11,7 @@
                 <p class="oc-title">{pendingTitle}</p>
                 <template lwc:if={hasCasualties}>
                     <p class="oc-message oc-message--error">
-                        These mappings will be cleared:
+                        These record rule conditions will be removed:
                     </p>
                     <ul class="oc-list">
                         <template for:each={pending.casualties} for:item="item">
@@ -19,8 +19,13 @@
                         </template>
                     </ul>
                 </template>
-                <template lwc:if={survivorNote}>
-                    <p class="oc-help">{survivorNote}</p>
+                <template lwc:if={hasAffected}>
+                    <p class="oc-help">{affectedNote}</p>
+                    <ul class="oc-list">
+                        <template for:each={pending.affected} for:item="item">
+                            <li key={item}>{item}</li>
+                        </template>
+                    </ul>
                 </template>
                 <template lwc:if={pending.published}>
                     <p class="oc-help">
@@ -82,7 +87,7 @@
                 <span class="oc-current-icon" aria-hidden="true">SF</span>
                 <span>
                     <span class="oc-title">{displayLabel}</span>
-                    <span class="oc-help">{mappedSummary}</span>
+                    <span class="oc-help">{objectUsesText}</span>
                 </span>
             </div>
             <div class="oc-actions">
@@ -102,8 +107,8 @@
             <div class="oc-empty">
                 <p class="oc-title">No object connected</p>
                 <p class="oc-help">
-                    Connect an object to unlock field mapping, guest prefill,
-                    and record-based visibility rules.
+                    Connect an object so Autofill, mapping steps and visibility
+                    rules can use the record this survey is about.
                 </p>
                 <lightning-button
                     variant="brand"

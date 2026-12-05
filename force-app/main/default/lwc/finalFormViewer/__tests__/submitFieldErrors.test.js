@@ -221,18 +221,32 @@ describe('server submit errors reach the field that failed', () => {
 });
 
 /**
- * SURVEYS reach real fields too — a mapped question writes back onto the
- * connected record, and that write can be rejected. Routing built only on
- * `binding` was blind to every survey, because survey questions carry
- * `mapping` instead.
+ * A survey on a record page: the page's record is the record this survey is
+ * about. Its answers write to records through mapping steps in the
+ * background (IMPL_PLAN_SURVEY_MAPPING_STEPS), so the record goes to submit
+ * as meta.recordId and the server decides whether to keep it.
  */
 const SURVEY_SPEC = {
     specVersion: 1,
-    form: { name: 'Survey errors', type: 'survey', targetObject: 'Contact' },
+    form: { name: 'Survey record', type: 'survey', targetObject: 'Contact' },
     layout: { type: 'scroll', options: {} },
     header: { style: 'none' },
     theme: null,
-    settings: { completion: { mode: 'screen' } },
+    settings: {
+        completion: { mode: 'screen' },
+        prefill: {
+            autofillRules: [
+                {
+                    id: 'af_link',
+                    name: 'From the record',
+                    enabled: true,
+                    policy: 'preserveEdits',
+                    source: { type: 'link', objectApiName: 'Contact' },
+                    mappings: [{ from: 'Title', to: 'q_role' }]
+                }
+            ]
+        }
+    },
     submit: { label: 'Send' },
     pages: [
         {
@@ -248,7 +262,6 @@ const SURVEY_SPEC = {
                             id: 'q_role',
                             type: 'field',
                             label: 'Your role',
-                            mapping: { object: 'Contact', field: 'Title' },
                             render: { inputType: 'text' }
                         }
                     ]
@@ -258,7 +271,9 @@ const SURVEY_SPEC = {
     ]
 };
 
-describe('survey writeback rejections reach the mapped question', () => {
+const RECORD = '003000000000001AAA';
+
+describe('a survey on a record page', () => {
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
@@ -266,12 +281,7 @@ describe('survey writeback rejections reach the mapped question', () => {
         jest.clearAllMocks();
     });
 
-    it('re-enables Submit once the record context LOADS, not only when it fails', async () => {
-        // The success path used to leave `_surveyLoading` true forever, so a
-        // survey with a connected record could never be submitted at all —
-        // only the failure path cleared it. Found in a browser 2026-09-09
-        // with 843 tests green.
-        getRecordContext.mockResolvedValue({ ruleFacts: {}, prefill: {} });
+    async function mountOnRecord(recordId) {
         getSpecEnvelope.mockResolvedValue({
             versionId: 'a0Vserved',
             spec: JSON.stringify(SURVEY_SPEC)
@@ -280,11 +290,23 @@ describe('survey writeback rejections reach the mapped question', () => {
             is: FinalFormViewer
         });
         el.versionId = 'a0Vx';
-        el.surveyContextRecordId = '003000000000001AAA';
+        if (recordId) {
+            el.surveyContextRecordId = recordId;
+        }
         document.body.appendChild(el);
         await flush();
         await flush();
         await flush();
+        return el;
+    }
+
+    it('re-enables Submit once the record context LOADS, not only when it fails', async () => {
+        // The success path used to leave `_surveyLoading` true forever, so a
+        // survey with a connected record could never be submitted at all —
+        // only the failure path cleared it. Found in a browser 2026-09-09
+        // with 843 tests green.
+        getRecordContext.mockResolvedValue({ ruleFacts: {}, autofill: [] });
+        const el = await mountOnRecord(RECORD);
 
         expect(getRecordContext).toHaveBeenCalled();
         expect(deepQuery(el.shadowRoot, 'c-final-submit-bar').disabled).toBe(
@@ -292,25 +314,29 @@ describe('survey writeback rejections reach the mapped question', () => {
         );
     });
 
-    it('routes a rejected mapped field onto the question that maps it', async () => {
-        getSpecEnvelope.mockResolvedValue({
-            versionId: 'a0Vserved',
-            spec: JSON.stringify(SURVEY_SPEC)
+    it("fills from the page's record and sends that record to submit", async () => {
+        getRecordContext.mockResolvedValue({
+            ruleFacts: {},
+            autofill: [{ ruleId: 'af_link', values: { q_role: 'Engineer' } }]
         });
-        const el = createElement('c-final-form-viewer', {
-            is: FinalFormViewer
-        });
-        el.versionId = 'a0Vx';
-        document.body.appendChild(el);
-        await flush();
-        await flush();
+        const el = await mountOnRecord(RECORD);
+        expect(el.answers.q_role).toBe('Engineer');
 
-        submitForm.mockResolvedValue({
-            errors: [{ message: 'Title must be approved.', fields: ['Title'] }]
-        });
+        submitForm.mockResolvedValue({ errors: [] });
         await submit(el);
 
-        expect(fieldErrorTexts(el)).toContain('Title must be approved.');
-        expect(el.shadowRoot.querySelector('c-final-after-submit')).toBeNull();
+        const payload = JSON.parse(submitForm.mock.calls[0][0].payloadJson);
+        expect(payload.meta.recordId).toBe(RECORD);
+    });
+
+    it('sends no record when the survey opens without one', async () => {
+        const el = await mountOnRecord(null);
+        expect(getRecordContext).not.toHaveBeenCalled();
+
+        submitForm.mockResolvedValue({ errors: [] });
+        await submit(el);
+
+        const payload = JSON.parse(submitForm.mock.calls[0][0].payloadJson);
+        expect(payload.meta.recordId).toBeUndefined();
     });
 });

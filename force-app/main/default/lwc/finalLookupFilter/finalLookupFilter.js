@@ -83,6 +83,9 @@ export default class FinalLookupFilter extends LightningElement {
     /** Mapping screen: the object the personalized link carries ("Contact"),
      *  which makes "The record in the link" a value choice. '' = not offered. */
     @api linkLabel = '';
+    /** How that record is named: "The record in the link" (freeform) or
+     *  "The record this survey is about" (survey). */
+    @api linkName = 'The record in the link';
     /** Mapping step: offer SOQL beside the built conditions (D50). */
     @api allowTyped = false;
     /** The saved typed conditions: { mode: 'soql' | 'rows', soql }. */

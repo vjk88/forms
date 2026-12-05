@@ -25,13 +25,10 @@ import deleteForm from '@salesforce/apex/FinalFormActionsController.deleteForm';
 import restoreForm from '@salesforce/apex/FinalFormActionsController.restoreForm';
 import { resolveSpecForPublish } from 'c/finalThemeCatalog';
 import { studioUrl } from 'c/finalStudioLink';
-import {
-    compatInputTypes,
-    mappedElements,
-    pruneRecordRules
-} from 'c/finalSurveyMapping';
+import { pruneRecordRules } from 'c/finalSurveyMapping';
+import { actionsOf, searchUsesLink } from 'c/finalMappingModel';
 import { createHistory } from 'c/finalHistoryManager';
-import { usesQuestions, FREEFORM } from 'c/finalFormTypes';
+import { usesQuestions, usesMappingSteps, FREEFORM } from 'c/finalFormTypes';
 import {
     getLayout,
     isOnePerScreen,
@@ -694,7 +691,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (!this.objectApi) {
             return 'Not connected';
         }
-        return `${this.objectApi} · ${this.mappedCount} mapped`;
+        return this.objectApi;
     }
 
     get settingsTitle() {
@@ -711,11 +708,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     get surveyContextDetail() {
         if (!this.objectApi) {
-            return 'Connect an object to unlock mapping and invitations.';
+            return 'Connect an object to unlock Autofill, mapping steps and invitations.';
         }
-        return this.mappedCount === 1
-            ? '1 question mapped'
-            : `${this.mappedCount} questions mapped`;
+        return this.objectUsesText;
     }
 
     get objectSaveText() {
@@ -1198,7 +1193,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     _openMapping(target) {
-        if (!this.isFreeform) {
+        if (!usesMappingSteps(this.formType)) {
             return;
         }
         this._mappingOriginal = JSON.stringify(this.spec);
@@ -2378,56 +2373,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return tags;
     }
 
-    /** Survey-object mapping (SURVEY_OBJECT_SPEC): a question either maps to
-     *  ONE field on the survey's targetObject or doesn't map at all. */
-    handleMappingChange(event) {
-        const field = event.detail.field;
-        const obj = this.objectApi;
-        this._patchSelection((t) => {
-            if (field && obj) {
-                t.node.mapping = { object: obj, field };
-            } else {
-                delete t.node.mapping;
-            }
-        });
-    }
-
-    /** SO-2: mapping direction — 'both' is the default and stays OFF the
-     *  spec so v1 specs and mode-less mappings read identically. */
-    handleMappingModeChange(event) {
-        const mode = event.detail.mode;
-        this._patchSelection((t) => {
-            if (!t.node.mapping) {
-                return;
-            }
-            if (mode && mode !== 'both') {
-                t.node.mapping = { ...t.node.mapping, mode };
-            } else {
-                const next = { ...t.node.mapping };
-                delete next.mode;
-                t.node.mapping = next;
-            }
-        });
-    }
-
-    /** SO-4: per-field guest-link prefill opt-in. Like `mode`, the OFF state
-     *  stays off the spec (default = not disclosed) so specs stay minimal. */
-    handleGuestPrefillChange(event) {
-        const on = event.detail.value;
-        this._patchSelection((t) => {
-            if (!t.node.mapping) {
-                return;
-            }
-            if (on) {
-                t.node.mapping = { ...t.node.mapping, guestPrefill: true };
-            } else {
-                const next = { ...t.node.mapping };
-                delete next.guestPrefill;
-                t.node.mapping = next;
-            }
-        });
-    }
-
     // ---- SO-4: record link mint / invalidate (card actions) ----
 
     async handleMintLink(event) {
@@ -2691,9 +2636,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         });
     }
 
-    /** Survey-object mapping (SURVEY_OBJECT_SPEC): the panel's field roster.
-     *  Fetched once per survey WITH a connected object; forms and object-less
-     *  surveys keep null and the panel never shows the control. */
+    /** The connected object's describe roster (surveys with an object only):
+     *  record rules offer its fields as sources. Forms and object-less
+     *  surveys keep null. */
     mappingFields = null;
 
     // ---- SO-1: Connected object card (SURVEY_OBJECT_SPEC V2) ----
@@ -2714,8 +2659,37 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** SO-4: a transient confirmation after Invalidate all links. */
     linkNotice = '';
 
-    get mappedCount() {
-        return this.spec ? mappedElements(this.spec).length : 0;
+    /** Link Autofill rules and mapping steps that use the survey's record:
+     *  the card says how many, and the change-object dialog lists them. */
+    _objectUses(spec) {
+        const rules = (
+            (spec &&
+                spec.settings &&
+                spec.settings.prefill &&
+                spec.settings.prefill.autofillRules) ||
+            []
+        ).filter((r) => r && r.source && r.source.type === 'link');
+        const steps = actionsOf(spec)
+            .map((a, i) => ({ a, i }))
+            .filter(({ a }) => searchUsesLink(a.match));
+        return [
+            ...rules.map((r) => `Autofill rule “${r.name || 'Untitled rule'}”`),
+            ...steps.map(
+                ({ a, i }) =>
+                    `Mapping step ${i + 1} (${a.object || 'no object'})`
+            )
+        ];
+    }
+
+    /** The card's line under the object: what uses the survey's record. */
+    get objectUsesText() {
+        const uses = this.spec ? this._objectUses(this.spec) : [];
+        if (!uses.length) {
+            return 'Nothing uses it yet. Add an Autofill rule to prefill from it, or a mapping step to update it.';
+        }
+        return uses.length === 1
+            ? `Used by ${uses[0]}.`
+            : `Used by ${uses.length} Autofill rules and mapping steps.`;
     }
 
     /** Rule casualties WITHOUT touching the live spec: prune runs on a
@@ -2728,9 +2702,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     /** New object picked in the card: nothing depends on the object → commit
-     *  straight away; otherwise partition mapping survivors (field exists +
-     *  type-compatible on the new object, per the SHARED c/finalSurveyMapping
-     *  rules), preview record-rule casualties, and ask. */
+     *  straight away; otherwise preview the record-rule rows that die and
+     *  name the Autofill rules and mapping steps still pointing at the old
+     *  object, and ask. */
     handleObjectPick(event) {
         const objectApi = event.detail.objectApi;
         this.objectError = '';
@@ -2739,35 +2713,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         }
         describeFields({ objectApi })
             .then((fields) => {
-                const byName = new Map(
-                    (fields || []).map((f) => [f.apiName, f])
+                const liveFields = new Set(
+                    (fields || []).map((f) => f.apiName)
                 );
-                const liveFields = new Set(byName.keys());
-                const casualties = [];
-                const keep = new Set();
-                for (const { el } of mappedElements(this.spec)) {
-                    const compat = compatInputTypes(el);
-                    const f = byName.get(el.mapping.field);
-                    if (f && compat && compat.includes(f.inputType)) {
-                        keep.add(el.id);
-                    } else {
-                        casualties.push(
-                            `${el.label || el.id} → ${el.mapping.field}`
-                        );
-                    }
-                }
-                casualties.push(...this._previewRuleCasualties(liveFields));
-                if (!casualties.length) {
-                    this._commitObject(objectApi, keep, liveFields);
-                    return;
-                }
-                this._pendingCommit = { objectApi, keep, liveFields };
-                this.objectPending = {
-                    objectApi,
-                    casualties,
-                    survivors: keep.size,
-                    published: this.isPublished
-                };
+                this._askOrCommit(objectApi, liveFields);
             })
             .catch(() => {
                 this.objectError = "Couldn't inspect that object — try again.";
@@ -2776,19 +2725,21 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     handleObjectClear() {
         this.objectError = '';
-        const casualties = mappedElements(this.spec).map(
-            ({ el }) => `${el.label || el.id} → ${el.mapping.field}`
-        );
-        casualties.push(...this._previewRuleCasualties(null));
-        if (!casualties.length) {
-            this._commitObject(null, null, null);
+        this._askOrCommit(null, null);
+    }
+
+    _askOrCommit(objectApi, liveFields) {
+        const casualties = this._previewRuleCasualties(liveFields);
+        const affected = this._objectUses(this.spec);
+        if (!casualties.length && !affected.length) {
+            this._commitObject(objectApi, liveFields);
             return;
         }
-        this._pendingCommit = { objectApi: null, keep: new Set() };
+        this._pendingCommit = { objectApi, liveFields };
         this.objectPending = {
-            objectApi: null,
+            objectApi,
             casualties,
-            survivors: 0,
+            affected,
             published: this.isPublished
         };
     }
@@ -2798,7 +2749,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.objectPending = null;
         this._pendingCommit = null;
         if (p) {
-            this._commitObject(p.objectApi, p.keep, p.liveFields || null);
+            this._commitObject(p.objectApi, p.liveFields || null);
         }
     }
 
@@ -2808,9 +2759,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     /** Server first (it owns validation + Form__c.Primary_Context_Object__c),
-     *  then the spec: retarget surviving mappings, drop the rest, and prune
-     *  record rules that no longer resolve (SO-3 × SO-1). */
-    async _commitObject(objectApi, keep, liveFields) {
+     *  then the spec: prune record rules that no longer resolve (SO-3 × SO-1).
+     *  Autofill rules and mapping steps stay as they are: Publish names the
+     *  ones that no longer fit. */
+    async _commitObject(objectApi, liveFields) {
         this.objectSaving = true;
         this.objectError = '';
         try {
@@ -2829,13 +2781,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 delete spec.form.targetObject;
             }
             pruneRecordRules(spec, objectApi ? liveFields : null);
-            for (const { el } of mappedElements(spec)) {
-                if (objectApi && keep && keep.has(el.id)) {
-                    el.mapping = { ...el.mapping, object: objectApi };
-                } else {
-                    delete el.mapping;
-                }
-            }
         });
         this.objectApi = objectApi || null;
         this._loadMappingFields();
@@ -3842,7 +3787,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (this.isReadOnly) {
             return;
         }
-        if (goTo.mode === 'data' && this.isFreeform) {
+        if (goTo.mode === 'data' && usesMappingSteps(this.formType)) {
             // A mapping step: Build, the rail on Mapping, and the dialog open
             // at that step (the target keeps its old 'data' name).
             this.handleModeBuild();

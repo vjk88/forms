@@ -38,6 +38,7 @@ export default class FinalConditionsModal extends LightningModal {
     @api answerChoices = [];
     /** Mapping: the object the link carries; "" = no link choice. */
     @api linkLabel = '';
+    @api linkName = 'The record in the link';
     @api recordObject;
 
     draft = null;

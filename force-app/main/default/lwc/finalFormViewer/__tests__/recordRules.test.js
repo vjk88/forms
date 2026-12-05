@@ -30,7 +30,22 @@ const SPEC = () => ({
     header: { style: 'none' },
     theme: null,
     submit: { label: 'Send' },
-    settings: {},
+    // The record this survey is about fills "Always here" (an Autofill rule
+    // since Map to field retired, IMPL_PLAN_SURVEY_MAPPING_STEPS).
+    settings: {
+        prefill: {
+            autofillRules: [
+                {
+                    id: 'af_link',
+                    name: 'From the record',
+                    enabled: true,
+                    policy: 'preserveEdits',
+                    source: { type: 'link', objectApiName: 'Account' },
+                    mappings: [{ from: 'Name', to: 'el_open' }]
+                }
+            ]
+        }
+    },
     pages: [
         {
             id: 'pg_1',
@@ -166,7 +181,7 @@ describe('explicit survey context lifecycle', () => {
                 })
         );
         getRecordContext.mockResolvedValueOnce({
-            prefill: { el_open: 'B' },
+            autofill: [{ ruleId: 'af_link', values: { el_open: 'B' } }],
             ruleFacts: {}
         });
         const cmp = await mount('{!recordId}');
@@ -187,7 +202,7 @@ describe('explicit survey context lifecycle', () => {
         await flush();
         expect(cmp.answers.el_open).toBe('B');
         finishA({
-            prefill: { el_open: 'A' },
+            autofill: [{ ruleId: 'af_link', values: { el_open: 'A' } }],
             ruleFacts: { 'record:Plan__c|equals|Enterprise': true }
         });
         await flush();
@@ -208,12 +223,17 @@ describe('explicit survey context lifecycle', () => {
                 })
         );
         getRecordContext.mockResolvedValueOnce({
-            prefill: { el_open: 'Reconnected' },
+            autofill: [
+                { ruleId: 'af_link', values: { el_open: 'Reconnected' } }
+            ],
             ruleFacts: {}
         });
         const cmp = await mount('001000000000001AAA');
         cmp.remove();
-        finishA({ prefill: { el_open: 'Detached' }, ruleFacts: {} });
+        finishA({
+            autofill: [{ ruleId: 'af_link', values: { el_open: 'Detached' } }],
+            ruleFacts: {}
+        });
         await flush();
         document.body.appendChild(cmp);
         await flush();

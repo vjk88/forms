@@ -46,13 +46,16 @@ describe('connected object editor', () => {
         expect(element.shadowRoot.querySelector('.rl-panel')).toBeNull();
     });
 
-    it('shows the connected object and mapped count', () => {
-        const element = mount({ objectApi: 'Contact', mappedCount: 3 });
+    it('shows the connected object and what uses it', () => {
+        const element = mount({
+            objectApi: 'Contact',
+            objectUsesText: 'Used by 3 Autofill rules and mapping steps.'
+        });
         expect(element.shadowRoot.querySelector('.oc-title').textContent).toBe(
             'Contact'
         );
         expect(element.shadowRoot.querySelector('.oc-help').textContent).toBe(
-            '3 questions mapped'
+            'Used by 3 Autofill rules and mapping steps.'
         );
         expect(buttonByLabel(element, 'Change object')).toBeDefined();
         expect(buttonByLabel(element, 'Disconnect')).toBeDefined();
@@ -75,13 +78,13 @@ describe('connected object editor', () => {
         });
     });
 
-    it('lists mapping casualties and relays confirmation', () => {
+    it('lists removed rule conditions and what still reads the old object', () => {
         const element = mount({
             objectApi: 'Contact',
             pending: {
                 objectApi: 'Lead',
-                casualties: ['NPS → Score__c'],
-                survivors: 2
+                casualties: ['"NPS" — rules removed'],
+                affected: ['Mapping step 1 (Contact)']
             }
         });
         const listener = jest.fn();
@@ -90,12 +93,16 @@ describe('connected object editor', () => {
         expect(
             element.shadowRoot.querySelector('.oc-title').textContent
         ).toContain('Lead');
-        expect(
-            element.shadowRoot.querySelector('.oc-list li').textContent
-        ).toBe('NPS → Score__c');
+        const items = [
+            ...element.shadowRoot.querySelectorAll('.oc-list li')
+        ].map((li) => li.textContent);
+        expect(items).toEqual([
+            '"NPS" — rules removed',
+            'Mapping step 1 (Contact)'
+        ]);
         expect(
             element.shadowRoot.querySelector('.oc-help').textContent
-        ).toContain('2 compatible mappings');
+        ).toContain('Fix them before you publish');
         buttonByLabel(element, 'Change anyway').click();
         expect(listener).toHaveBeenCalledTimes(1);
     });

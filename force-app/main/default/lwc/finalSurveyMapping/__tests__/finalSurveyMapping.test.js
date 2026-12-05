@@ -1,8 +1,6 @@
-import {
-    compatInputTypes,
-    mappedElements,
-    pruneRecordRules
-} from 'c/finalSurveyMapping';
+import * as surveyMapping from 'c/finalSurveyMapping';
+
+const { pruneRecordRules } = surveyMapping;
 
 /** SO review round: disconnect/change must clean record rules SAFELY —
  *  row surgery for all/any, whole-config removal for custom logic. */
@@ -95,8 +93,7 @@ describe('pruneRecordRules', () => {
         ]);
     });
 
-    it('exports stay intact (regression guard for the shared module)', () => {
-        expect(compatInputTypes({ type: 'nps' })).toEqual(['number']);
-        expect(mappedElements({ pages: [] })).toEqual([]);
+    it('Map to field is retired: only the record-rule prune is left', () => {
+        expect(Object.keys(surveyMapping)).toEqual(['pruneRecordRules']);
     });
 });

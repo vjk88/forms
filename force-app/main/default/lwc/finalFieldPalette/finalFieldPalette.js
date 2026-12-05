@@ -7,7 +7,7 @@ import {
     PALETTE_CELL_MIME,
     PALETTE_FILE_MIME
 } from 'c/finalBuilderCanvas';
-import { usesQuestions, FREEFORM } from 'c/finalFormTypes';
+import { usesQuestions, usesMappingSteps, FREEFORM } from 'c/finalFormTypes';
 
 /** Survey question roster (SURVEY_PLAN §2.1 — S2 slice ships the scale
  *  family + open text/number; S3-S4 grow it). Click-add mints unbound
@@ -386,12 +386,11 @@ export default class FinalFieldPalette extends LightningElement {
             autofill: 'utility:magicwand',
             mapping: 'utility:data_mapping'
         };
-        // Freeform: Autofill (rules edit in the Studio's dialog) and Mapping
-        // live here (IMPL_PLAN_F2_AUTOFILL, D63).
-        const names =
-            this.formType === FREEFORM
-                ? ['fields', 'blocks', 'logic', 'autofill', 'mapping']
-                : ['fields', 'blocks', 'logic', 'autofill'];
+        // Autofill (rules edit in the Studio's dialog) and, for Freeform and
+        // Survey, Mapping live here (IMPL_PLAN_F2_AUTOFILL, D63).
+        const names = usesMappingSteps(this.formType)
+            ? ['fields', 'blocks', 'logic', 'autofill', 'mapping']
+            : ['fields', 'blocks', 'logic', 'autofill'];
         return names.map((t) => ({
             key: t,
             label: t[0].toUpperCase() + t.slice(1),

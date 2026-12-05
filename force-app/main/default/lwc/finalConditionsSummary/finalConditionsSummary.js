@@ -46,7 +46,8 @@ export function describeCondition(
     labels = new Map(),
     types = new Map(),
     isVisibility = true,
-    answersOn = false
+    answersOn = false,
+    linkName = 'The record in the link'
 ) {
     const source = (rule && rule.source) || '';
     let subject = labels.get(source) || '';
@@ -80,7 +81,7 @@ export function describeCondition(
             ? `the answer to “${labels.get(raw)}”`
             : 'the answer to a removed question';
     } else if (answersOn && raw === '$link.Id') {
-        shown = 'the record in the link';
+        shown = `${linkName.charAt(0).toLowerCase()}${linkName.slice(1)}`;
     } else if (typeof raw === 'string' && raw.startsWith('$User.')) {
         shown = labels.get(raw) || `Current user › ${raw.slice(6)}`;
     } else if (typeof raw === 'string' && raw.startsWith('$record.')) {
@@ -141,6 +142,8 @@ export default class FinalConditionsSummary extends LightningElement {
     @api answerChoices = [];
     /** Mapping: the object the link carries; "" = no link choice. */
     @api linkLabel = '';
+    /** How that record is named (freeform link vs the survey's record). */
+    @api linkName = 'The record in the link';
     @api recordObject;
     /** The dialog's title and sentence. */
     @api label;
@@ -371,7 +374,8 @@ export default class FinalConditionsSummary extends LightningElement {
                 labels,
                 types,
                 this.isVisibility,
-                this.columns === 'mapping'
+                this.columns === 'mapping',
+                this.linkName
             )
         }));
     }
@@ -422,6 +426,7 @@ export default class FinalConditionsSummary extends LightningElement {
                 logicHeading: this.logicHeading,
                 answerChoices: this.answerChoices,
                 linkLabel: this.linkLabel,
+                linkName: this.linkName,
                 recordObject: this.recordObject,
                 startWithRow: !this.hasRules
             });

@@ -27,8 +27,7 @@ function shape(el) {
             (el.type === 'imageChoice' && Boolean(cfg.multiple)),
         el.binding?.object,
         el.binding?.field,
-        el.binding?.scope,
-        el.mapping?.field
+        el.binding?.scope
     ]);
 }
 
@@ -92,11 +91,6 @@ export function reconcileAnswers(answers, previousSpec, nextSpec) {
     const before = index(previousSpec);
     const after = index(nextSpec);
     const result = pruneFields(answers || {}, before.fields, after.fields);
-    if (previousSpec?.form?.targetObject !== nextSpec?.form?.targetObject) {
-        for (const [id, el] of after.fields) {
-            if (el.mapping?.field) delete result[id];
-        }
-    }
     for (const [id, section] of after.repeats) {
         const old = before.repeats.get(id);
         if (

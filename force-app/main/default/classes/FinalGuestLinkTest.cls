@@ -1,6 +1,7 @@
 /**
  * FinalGuestLinkTest — SO-4 Tier 1 end-to-end: a minted record link resolves
- * to rule verdicts + author-opted prefill (and NOTHING else), the kill switch
+ * to rule verdicts + the link Autofill rule's guest-ticked values (and
+ * NOTHING else; the survey's own "Map to field" retired 2026-12-04), the kill switch
  * and expiry cut links off, a guest submit stamps the record ref from the
  * TOKEN, and the studio + invocable minters gate on read access.
  *
@@ -8,31 +9,23 @@
  */
 @isTest
 private class FinalGuestLinkTest {
-    // el_name is guest-prefill opted; el_salary is mapped but NOT opted; the
-    // gated element shows only when the record's Applicant_Name is 'Ada'.
+    // The link Autofill rule fills el_name for guests (ticked) and el_salary
+    // for signed-in people only (unticked); the gated element shows only when
+    // the record's Applicant_Name is 'Ada'.
     private static String specJson() {
         Map<String, Object> elName = new Map<String, Object>{
             'id' => 'el_name',
             'type' => 'field',
             'label' => 'Name',
             'binding' => null,
-            'config' => new Map<String, Object>{ 'inputType' => 'text' },
-            'mapping' => new Map<String, Object>{
-                'object' => 'Job_Application__c',
-                'field' => 'Applicant_Name__c',
-                'guestPrefill' => true
-            }
+            'config' => new Map<String, Object>{ 'inputType' => 'text' }
         };
         Map<String, Object> elSalary = new Map<String, Object>{
             'id' => 'el_salary',
             'type' => 'field',
             'label' => 'Salary',
             'binding' => null,
-            'config' => new Map<String, Object>{ 'inputType' => 'number' },
-            'mapping' => new Map<String, Object>{
-                'object' => 'Job_Application__c',
-                'field' => 'Desired_Salary__c'
-            }
+            'config' => new Map<String, Object>{ 'inputType' => 'number' }
         };
         Map<String, Object> elGated = new Map<String, Object>{
             'id' => 'el_gated',
@@ -71,6 +64,36 @@ private class FinalGuestLinkTest {
                         }
                     }
                 }
+            },
+            'settings' => new Map<String, Object>{
+                'prefill' => new Map<String, Object>{
+                    'autofillRules' => new List<Object>{
+                        new Map<String, Object>{
+                            'id' => 'af_survey_record',
+                            'name' => 'The record this survey is about',
+                            'enabled' => true,
+                            'policy' => 'preserveEdits',
+                            'source' => new Map<String, Object>{
+                                'type' => 'link',
+                                'objectApiName' => 'Job_Application__c'
+                            },
+                            'mappings' => new List<Object>{
+                                new Map<String, Object>{
+                                    'id' => 'm1',
+                                    'from' => 'Applicant_Name__c',
+                                    'to' => 'el_name',
+                                    'guestAllowed' => true
+                                },
+                                new Map<String, Object>{
+                                    'id' => 'm2',
+                                    'from' => 'Desired_Salary__c',
+                                    'to' => 'el_salary',
+                                    'guestAllowed' => false
+                                }
+                            }
+                        }
+                    }
+                }
             }
         };
         return JSON.serialize(spec);
@@ -92,6 +115,18 @@ private class FinalGuestLinkTest {
             Spec_JSON__c = specJson()
         );
         return form;
+    }
+
+    /** The live version: guest submit needs it whenever Autofill is on
+     *  (the specs here carry a link Autofill rule). */
+    private static Id liveVersionId(Id formId) {
+        return [
+            SELECT Id
+            FROM Form_Version__c
+            WHERE Form__c = :formId AND Is_Active__c = TRUE
+            LIMIT 1
+        ]
+        .Id;
     }
 
     private static Job_Application__c makeRecord() {
@@ -182,7 +217,10 @@ private class FinalGuestLinkTest {
         );
         Test.stopTest();
         Map<String, Object> facts = (Map<String, Object>) ctx.get('ruleFacts');
-        Map<String, Object> prefill = (Map<String, Object>) ctx.get('prefill');
+        Map<String, Object> filled = (Map<String, Object>) ((Map<String, Object>) ((List<Object>) ctx.get(
+                'autofill'
+            ))[0])
+            .get('values');
         // Guests see the rule's source as an alias, never the field name
         // (review 1-2); the verdict rides under the same alias.
         System.assertEquals(
@@ -196,12 +234,17 @@ private class FinalGuestLinkTest {
         );
         System.assertEquals(
             'Ada Lovelace',
-            prefill.get('el_name'),
-            'guest-opted field prefills'
+            filled.get('el_name'),
+            'a guest-ticked link mapping fills'
         );
         System.assert(
-            !prefill.containsKey('el_salary'),
-            'a mapped field NOT opted into guest links never prefills'
+            !filled.containsKey('el_salary'),
+            'an unticked link mapping never fills for a guest'
+        );
+        System.assertEquals(
+            0,
+            ((Map<String, Object>) ctx.get('prefill')).size(),
+            'the survey’s per-question prefill is gone'
         );
     }
 
@@ -290,7 +333,10 @@ private class FinalGuestLinkTest {
             new Map<String, Object>{
                 'answers' => new Map<String, Object>{ 'el_name' => 'Ada' },
                 'repeats' => new Map<String, Object>(),
-                'meta' => new Map<String, Object>{ 'rt' => token }
+                'meta' => new Map<String, Object>{
+                    'rt' => token,
+                    'specVersionId' => liveVersionId(form.Id)
+                }
             }
         );
         Test.startTest();
@@ -324,7 +370,9 @@ private class FinalGuestLinkTest {
             new Map<String, Object>{
                 'answers' => new Map<String, Object>{ 'el_name' => 'x' },
                 'repeats' => new Map<String, Object>(),
-                'meta' => new Map<String, Object>()
+                'meta' => new Map<String, Object>{
+                    'specVersionId' => liveVersionId(form.Id)
+                }
             }
         );
         Test.startTest();
@@ -1078,7 +1126,10 @@ private class FinalGuestLinkTest {
         // first submit burns it
         FinalGuestController.submitGuest(
             form.Id,
-            FinalGuestTicketTestUtil.withTicket(form.Id, subPayload(token))
+            FinalGuestTicketTestUtil.withTicket(
+                form.Id,
+                subPayloadWithVersion(token, liveVersionId(form.Id))
+            )
         );
         Survey_Invitation__c afterSubmit = [
             SELECT Responded_On__c

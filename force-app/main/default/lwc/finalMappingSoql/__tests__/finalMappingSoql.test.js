@@ -66,6 +66,21 @@ afterEach(() => {
 });
 
 describe('the record in the link', () => {
+    it('a survey names it as the record it is about', () => {
+        const names = displayNames(
+            QUESTIONS,
+            '',
+            'Contact',
+            'The record this survey is about'
+        );
+        expect(toDisplay('Id = {!$link.Id}', names)).toBe(
+            'Id = {The record this survey is about}'
+        );
+        expect(toStored('Id = {The record this survey is about}', names)).toBe(
+            'Id = {!$link.Id}'
+        );
+    });
+
     it('is named first, and round-trips to {!$link.Id}', () => {
         const names = displayNames(QUESTIONS, '', 'Contact');
         expect(names.get('$link.Id')).toBe('The record in the link');

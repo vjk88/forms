@@ -8,7 +8,6 @@ import createSurveyTopic from '@salesforce/apex/FinalStudioController.createSurv
 import canCreateSurveyTopics from '@salesforce/apex/FinalStudioController.canCreateSurveyTopics';
 import uploadImage from '@salesforce/apex/FinalAssetController.uploadImage';
 import deleteImage from '@salesforce/apex/FinalAssetController.deleteImage';
-import { compatInputTypes } from 'c/finalSurveyMapping';
 import { usesAnalytics } from 'c/finalFormTypes';
 import {
     lookOf,
@@ -456,103 +455,6 @@ export default class FinalPropertyPanel extends LightningElement {
      *  labels (owner 2026-07-31); the renderer speaks sentiment aria instead. */
     get showEndLabels() {
         return this.isScaleFamilyQuestion && !this.isEmojiScaleQuestion;
-    }
-
-    // ---- survey-object mapping (SURVEY_OBJECT_SPEC, owner 2026-07-31) ----
-    // The studio passes `mappingFields` ONLY for surveys with a connected
-    // object — its presence IS the survey-object signal; the panel stays dumb.
-    @api mappingFields;
-
-    /** inputTypes a mapped field must have, per question kind — the shared
-     *  c/finalSurveyMapping ruling (the studio's change-object flow uses the
-     *  SAME rules, so survivors can never disagree). */
-    get _mappingCompatTypes() {
-        return this.isElement ? compatInputTypes(this.n) : null;
-    }
-
-    get showMapping() {
-        return Boolean(
-            this.mappingFields &&
-            this.mappingFields.length &&
-            this._mappingCompatTypes
-        );
-    }
-
-    get mappingOptions() {
-        const compat = this._mappingCompatTypes || [];
-        const current = (this.n.mapping && this.n.mapping.field) || '';
-        const out = [
-            { value: '', label: 'Not mapped', selected: current === '' }
-        ];
-        for (const f of this.mappingFields || []) {
-            if (compat.includes(f.inputType)) {
-                out.push({
-                    value: f.apiName,
-                    label: `${f.label} · ${f.apiName}`,
-                    selected: f.apiName === current
-                });
-            }
-        }
-        return out;
-    }
-
-    get mappingValue() {
-        return (this.n.mapping && this.n.mapping.field) || '';
-    }
-
-    /** lightning-combobox reports the pick in detail.value. */
-    handleMappingChange(event) {
-        this.dispatchEvent(
-            new CustomEvent('mappingchange', {
-                detail: { field: event.detail.value || null }
-            })
-        );
-    }
-
-    // ---- SO-2: mapping direction (SURVEY_OBJECT_SPEC V2) ----
-
-    get isMapped() {
-        return Boolean(this.n.mapping && this.n.mapping.field);
-    }
-
-    get mappingModeSeg() {
-        return this._seg(
-            [
-                { label: 'Prefill + write', value: 'both' },
-                { label: 'Prefill only', value: 'prefill' },
-                { label: 'Write only', value: 'write' }
-            ],
-            (this.n.mapping && this.n.mapping.mode) || 'both'
-        );
-    }
-
-    handleMappingMode(event) {
-        this.dispatchEvent(
-            new CustomEvent('mappingmodechange', {
-                detail: { mode: event.detail.value }
-            })
-        );
-    }
-
-    // ---- SO-4: guest-link prefill opt-in (SURVEY_OBJECT_SPEC V2) ----
-
-    /** Only offered when the field is prefilled at all (mode isn't write-only)
-     *  — a write-only mapping never shows a value, so guest prefill is moot. */
-    get showGuestPrefill() {
-        const mode = (this.n.mapping && this.n.mapping.mode) || 'both';
-        return this.isMapped && mode !== 'write';
-    }
-
-    get guestPrefillOn() {
-        return Boolean(this.n.mapping && this.n.mapping.guestPrefill);
-    }
-
-    handleGuestPrefill(event) {
-        this.dispatchEvent(
-            new CustomEvent('guestprefillchange', {
-                detail: { value: event.target.checked }
-            })
-        );
     }
 
     get isScaleFamilyQuestion() {

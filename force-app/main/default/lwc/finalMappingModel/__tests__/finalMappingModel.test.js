@@ -18,6 +18,8 @@ import {
     searchAnswerIds,
     searchUsesLink,
     linkObjectOf,
+    isSurveySpec,
+    linkRecordLabel,
     LINK_VALUE
 } from 'c/finalMappingModel';
 
@@ -567,5 +569,20 @@ describe('one search block (round 1 #4)', () => {
         };
         expect(actionState([step], 0, new Set())).toBe('ok');
         expect(actionState([step], 0, new Set(['el_e']))).toBe('incomplete');
+    });
+});
+
+describe('a survey: the record it is about', () => {
+    const survey = { form: { type: 'survey', targetObject: 'Contact' } };
+    it('its link record is its connected object, no Autofill rule needed', () => {
+        expect(isSurveySpec(survey)).toBe(true);
+        expect(linkObjectOf(survey)).toBe('Contact');
+        expect(linkObjectOf({ form: { type: 'survey' } })).toBeNull();
+    });
+    it('names it for the editors', () => {
+        expect(linkRecordLabel(survey)).toBe('The record this survey is about');
+        expect(linkRecordLabel({ form: { type: 'freeform' } })).toBe(
+            'The record in the link'
+        );
     });
 });

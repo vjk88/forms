@@ -1,40 +1,29 @@
 /**
  * FinalSurveyObjectController — the survey-object program's READ side
- * (SURVEY_OBJECT_SPEC, owner 2026-07-31; V2 SO-3 2026-08-02): prefill mapped
- * questions from a record of the survey's optional targetObject, and freeze
- * record-sourced visibility rules into verdict booleans.
+ * (SURVEY_OBJECT_SPEC, owner 2026-07-31; V2 SO-3 2026-08-02): fill a survey
+ * from "the record this survey is about" and freeze record-sourced
+ * visibility rules into verdict booleans.
  *
- * AUTHENTICATED contexts only — the guest host never calls this (guest
- * record context waits for SO-4 tokens).
+ * AUTHENTICATED contexts only — the guest host reaches the same values
+ * through a verified link token (FinalGuestContextService).
  *
  * Postures inside (owner ruling 2026-08-02):
  *  - ROW-level: the runner must be able to SEE the record (UserRecordAccess)
  *    — otherwise survey links become an Id-probing oracle.
- *  - PREFILL is display → USER MODE + stripInaccessible (values a runner
- *    can't read stay out of their inputs).
+ *  - VALUES come from the survey's link Autofill rule (owner 2026-12-04,
+ *    IMPL_PLAN_SURVEY_MAPPING_STEPS): the per-question "Map to field" is
+ *    gone. A record page fills exactly what a personal link fills for a
+ *    signed-in person — FinalGuestContextService.compute(signedIn = true).
  *  - RULES are the AUTHOR's logic → SYSTEM MODE over spec-declared fields,
  *    verdicts only (validation-rule/formula/Flow precedent). Field VALUES
  *    never leave the server for rules.
  */
 public with sharing class FinalSurveyObjectController {
     /**
-     * @return { elementId => current field value } for every mapped question
-     *         the running user can read. Empty map when nothing is mapped.
-     */
-    @AuraEnabled
-    public static Map<String, Object> getPrefill(
-        Id versionId,
-        Id formId,
-        Id recordId
-    ) {
-        Ctx ctx = load(versionId, formId, recordId);
-        return ctx.isSurvey ? prefillValues(ctx) : new Map<String, Object>();
-    }
-
-    /**
-     * SO-3: one round trip per session — prefill values (FLS-stripped) plus
-     * rule-fact booleans keyed `source|operator|value` (the SAME factKey the
-     * client engine builds, finalExpressionEngine.factKey).
+     * SO-3: one round trip per session — rule-fact booleans keyed
+     * `source|operator|value` (the SAME factKey the client engine builds,
+     * finalExpressionEngine.factKey) and, for a survey, the link Autofill
+     * rule's values (`autofill: [{ruleId, values}]`, keyed by question).
      */
     @AuraEnabled
     public static Map<String, Object> getRecordContext(
@@ -43,14 +32,38 @@ public with sharing class FinalSurveyObjectController {
         Id recordId
     ) {
         Ctx ctx = load(versionId, formId, recordId);
+        if (ctx.isSurvey) {
+            // load() already proved this runner can see the record.
+            return FinalGuestContextService.compute(
+                ctx.spec,
+                ctx.targetObject,
+                ctx.recordId,
+                true
+            );
+        }
+        // A Form's values load through its own edit path, so it only needs
+        // the verdicts (D56).
         return new Map<String, Object>{
-            // prefill is a Survey idea; a Form's values load through its
-            // own edit path, so it only needs the verdicts (D56)
-            'prefill' => ctx.isSurvey
-                ? prefillValues(ctx)
-                : new Map<String, Object>(),
+            'prefill' => new Map<String, Object>(),
             'ruleFacts' => ruleFacts(ctx)
         };
+    }
+
+    /**
+     * The ROW-level gate on its own: true when the running user can see the
+     * record. Survey submit uses it before a browser-supplied record becomes
+     * "the record this survey is about" (owner 2026-12-04).
+     */
+    public static Boolean canSee(Id recordId) {
+        if (recordId == null) {
+            return false;
+        }
+        List<UserRecordAccess> access = [
+            SELECT RecordId, HasReadAccess
+            FROM UserRecordAccess
+            WHERE UserId = :UserInfo.getUserId() AND RecordId = :recordId
+        ];
+        return !access.isEmpty() && access[0].HasReadAccess;
     }
 
     // ------------------------------------------------------------ shared core
@@ -117,76 +130,10 @@ public with sharing class FinalSurveyObjectController {
         // ROW-level gate: raw-recordId links must never let a runner probe
         // records they can't see (rule facts run system-mode below). The
         // refusal is indistinguishable from a nonexistent record.
-        List<UserRecordAccess> access = [
-            SELECT RecordId, HasReadAccess
-            FROM UserRecordAccess
-            WHERE UserId = :UserInfo.getUserId() AND RecordId = :recordId
-        ];
-        if (access.isEmpty() || !access[0].HasReadAccess) {
+        if (!canSee(recordId)) {
             throw new AuraHandledException('Record not found.');
         }
         return ctx;
-    }
-
-    /** PREFILL (display): USER_MODE query + stripInaccessible(READABLE). */
-    private static Map<String, Object> prefillValues(Ctx ctx) {
-        // 'read' skips write-only mappings (SO-2 direction)
-        Map<String, String> fieldByElement = mappedFields(
-            ctx.spec,
-            ctx.targetObject,
-            'read'
-        );
-        if (fieldByElement.isEmpty()) {
-            return new Map<String, Object>();
-        }
-        // Schema drift: a mapped field deleted/renamed in Setup since
-        // authoring must degrade to "that one doesn't prefill" — an
-        // unfiltered SELECT would throw and take rule facts down with it.
-        Map<String, Schema.SObjectField> fieldMap = Schema.getGlobalDescribe()
-            .get(ctx.targetObject.toLowerCase())
-            .getDescribe()
-            .fields.getMap();
-        Set<String> fields = new Set<String>();
-        for (String f : fieldByElement.values()) {
-            if (fieldMap.containsKey(f.toLowerCase())) {
-                fields.add(f);
-            }
-        }
-        if (fields.isEmpty()) {
-            return new Map<String, Object>();
-        }
-        // access level rides the queryWithBinds argument — a WITH clause in
-        // the string as well is a SecurityException (pick one, not both)
-        String soql =
-            'SELECT ' +
-            String.join(new List<String>(fields), ', ') +
-            ' FROM ' +
-            ctx.targetObject +
-            ' WHERE Id = :recordId LIMIT 1';
-        List<SObject> found = Database.queryWithBinds(
-            soql,
-            new Map<String, Object>{ 'recordId' => ctx.recordId },
-            AccessLevel.USER_MODE
-        );
-        if (found.isEmpty()) {
-            throw new AuraHandledException('Record not found.');
-        }
-        // FLS belt over the sharing suspenders: drop unreadable fields
-        SObjectAccessDecision decision = Security.stripInaccessible(
-            AccessType.READABLE,
-            found
-        );
-        SObject rec = decision.getRecords()[0];
-        Map<String, Object> populated = rec.getPopulatedFieldsAsMap();
-
-        Map<String, Object> out = new Map<String, Object>();
-        for (String elId : fieldByElement.keySet()) {
-            String field = fieldByElement.get(elId);
-            if (populated.containsKey(field) && populated.get(field) != null) {
-                out.put(elId, populated.get(field));
-            }
-        }
-        return out;
     }
 
     // ------------------------------------------------- SO-3 rule fact engine
@@ -479,121 +426,6 @@ public with sharing class FinalSurveyObjectController {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    // ------------------------------------------------------- mapping walker
-
-    /** All mappings regardless of direction (back-compat 2-arg form). */
-    public static Map<String, String> mappedFields(
-        Map<String, Object> spec,
-        String targetObject
-    ) {
-        return mappedFields(spec, targetObject, null);
-    }
-
-    /**
-     * Walk the spec for el.mapping entries targeting the survey's object.
-     * SO-2 direction: `mapping.mode` 'prefill' = read-only, 'write' =
-     * write-only, absent/'both' = both ways. Pass direction 'read'|'write'
-     * to get only the mappings that participate in that flow; null = all.
-     */
-    public static Map<String, String> mappedFields(
-        Map<String, Object> spec,
-        String targetObject,
-        String direction
-    ) {
-        Map<String, String> out = new Map<String, String>();
-        for (Object pageObj : toList(spec.get('pages'))) {
-            Map<String, Object> page = toMap(pageObj);
-            if (page == null) {
-                continue;
-            }
-            for (Object secObj : toList(page.get('sections'))) {
-                Map<String, Object> sec = toMap(secObj);
-                if (sec == null || toMap(sec.get('repeat')) != null) {
-                    continue; // repeaters are not mappable (spec v1)
-                }
-                for (Object elObj : toList(sec.get('elements'))) {
-                    Map<String, Object> el = toMap(elObj);
-                    if (el == null) {
-                        continue;
-                    }
-                    Map<String, Object> mapping = toMap(el.get('mapping'));
-                    String elId = el == null ? null : (String) el.get('id');
-                    if (mapping == null || elId == null) {
-                        continue;
-                    }
-                    String obj = (String) mapping.get('object');
-                    String field = (String) mapping.get('field');
-                    if (
-                        String.isNotBlank(field) &&
-                        obj != null &&
-                        obj.equalsIgnoreCase(targetObject) &&
-                        modeAllows((String) mapping.get('mode'), direction)
-                    ) {
-                        out.put(elId, field);
-                    }
-                }
-            }
-        }
-        return out;
-    }
-
-    /**
-     * SO-4: the guest-prefill subset — mapped fields the author explicitly
-     * opted into a guest link (`mapping.guestPrefill === true`) AND that
-     * participate in the read (prefill) direction. Shipping a value into an
-     * input IS disclosure, so this is per-field opt-in, default OFF: a guest
-     * link never reveals a field the author didn't check.
-     */
-    public static Map<String, String> guestPrefillFields(
-        Map<String, Object> spec,
-        String targetObject
-    ) {
-        Map<String, String> out = new Map<String, String>();
-        for (Object pageObj : toList(spec.get('pages'))) {
-            Map<String, Object> page = toMap(pageObj);
-            if (page == null) {
-                continue;
-            }
-            for (Object secObj : toList(page.get('sections'))) {
-                Map<String, Object> sec = toMap(secObj);
-                if (sec == null || toMap(sec.get('repeat')) != null) {
-                    continue;
-                }
-                for (Object elObj : toList(sec.get('elements'))) {
-                    Map<String, Object> el = toMap(elObj);
-                    Map<String, Object> mapping = el == null
-                        ? null
-                        : toMap(el.get('mapping'));
-                    String elId = el == null ? null : (String) el.get('id');
-                    if (mapping == null || elId == null) {
-                        continue;
-                    }
-                    String obj = (String) mapping.get('object');
-                    String field = (String) mapping.get('field');
-                    if (
-                        mapping.get('guestPrefill') == true &&
-                        String.isNotBlank(field) &&
-                        obj != null &&
-                        obj.equalsIgnoreCase(targetObject) &&
-                        modeAllows((String) mapping.get('mode'), 'read')
-                    ) {
-                        out.put(elId, field);
-                    }
-                }
-            }
-        }
-        return out;
-    }
-
-    private static Boolean modeAllows(String mode, String direction) {
-        if (direction == null || String.isBlank(mode) || mode == 'both') {
-            return true;
-        }
-        return (direction == 'read' && mode == 'prefill') ||
-            (direction == 'write' &&
-            mode == 'write');
     }
 
     private static List<Object> toList(Object o) {

@@ -152,7 +152,10 @@ export default class FinalAutofillPanel extends LightningElement {
             if (isUser) {
                 sourceBadge = 'Signed-in person';
             } else if (isLink) {
-                sourceBadge = `Link: ${linkObject || 'Unconfigured'}`;
+                sourceBadge =
+                    this.formType === 'survey'
+                        ? `Survey's record: ${linkObject || 'Unconfigured'}`
+                        : `Link: ${linkObject || 'Unconfigured'}`;
             } else {
                 sourceBadge = `Lookup: ${lookupMap.get(r.source?.elementId) || r.source?.elementId || 'Unconfigured'}${r.source?.objectApiName ? ` · ${r.source.objectApiName}` : ''}`;
             }

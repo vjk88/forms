@@ -13,7 +13,9 @@ import {
     foldMatch,
     searchAnswerIds,
     searchUsesLink,
-    linkObjectOf
+    linkObjectOf,
+    isSurveySpec,
+    linkRecordLabel
 } from 'c/finalMappingModel';
 
 /** "a Contact", "an Account". */
@@ -105,6 +107,11 @@ export default class FinalMappingAction extends LightningElement {
         return objectApi ? this.objectLabelFor(objectApi) : '';
     }
 
+    /** "The record in the link" (freeform) or "The record this survey is about". */
+    get linkName() {
+        return linkRecordLabel(this.spec);
+    }
+
     /** The search compares with the record in the link: the step only updates. */
     get usesLink() {
         return this.isFindOrCreate && searchUsesLink(this.match);
@@ -116,7 +123,9 @@ export default class FinalMappingAction extends LightningElement {
             return `Makes a new ${this.objectLabel} on every submission, filled from the fields below.`;
         }
         if (this.usesLink) {
-            return `Updates the ${this.objectLabel} in the personalized link. Skipped when there’s no link or no match.`;
+            return isSurveySpec(this.spec)
+                ? `Updates the ${this.objectLabel} this survey is about. Skipped when the survey opens without one or nothing matches.`
+                : `Updates the ${this.objectLabel} in the personalized link. Skipped when there’s no link or no match.`;
         }
         const look = `Looks for ${withArticle(this.objectLabel)} that matches the conditions below.`;
         if (this.onMatch === 'reuse') {
@@ -484,7 +493,8 @@ export default class FinalMappingAction extends LightningElement {
             spec: this.spec,
             actionId: this.actionId,
             questions: this.questions || [],
-            linkLabel: this.linkLabel
+            linkLabel: this.linkLabel,
+            linkName: this.linkName
         };
     }
 

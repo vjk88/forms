@@ -80,7 +80,6 @@ public with sharing class FinalAutofillValidator {
         // 1. Index elements in spec
         Map<String, Map<String, Object>> elementById = new Map<String, Map<String, Object>>();
         Map<String, Boolean> isInsideRepeater = new Map<String, Boolean>();
-        Map<String, Boolean> hasSurveyPrefill = new Map<String, Boolean>();
         Boolean hasRequiredLookup = false;
 
         List<Object> pages = asList(spec.get('pages'));
@@ -111,15 +110,6 @@ public with sharing class FinalAutofillValidator {
                     if (String.isNotBlank(elId)) {
                         elementById.put(elId, el);
                         isInsideRepeater.put(elId, inRep);
-
-                        // Check if survey mapping with field exists
-                        Map<String, Object> mapping = asMap(el.get('mapping'));
-                        if (
-                            mapping != null &&
-                            String.isNotBlank((String) mapping.get('field'))
-                        ) {
-                            hasSurveyPrefill.put(elId, true);
-                        }
 
                         // Check if required reference/lookup exists
                         Map<String, Object> cfg = asMap(el.get('config'));
@@ -622,19 +612,6 @@ public with sharing class FinalAutofillValidator {
                         );
                     }
                     priorClaims.add(destinationClaimKey);
-
-                    if (hasSurveyPrefill.containsKey(toElement)) {
-                        diagnostics.add(
-                            new Diagnostic(
-                                'AUTOFILL_DESTINATION_CONFLICT',
-                                ruleId,
-                                mapId,
-                                'Destination element ' +
-                                    toElement +
-                                    ' already has an active survey prefill mapping.'
-                            )
-                        );
-                    }
 
                     Map<String, Object> destEl = elementById.get(toElement);
                     if (destEl == null) {

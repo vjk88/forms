@@ -1,16 +1,22 @@
 /**
- * FinalSurveyObjectTest — the survey-object program v1 (SURVEY_OBJECT_SPEC,
- * owner 2026-07-31): prefill mapped questions from a record, write mapped
- * answers back on submit, and every guard between. Runs on the app's own
- * Job_Application__c test object (the org's Account carries joke validation
- * rules that block inserts — the famous booby-trap).
+ * FinalSurveyObjectTest — a survey's connected object, after "Map to field"
+ * retired (IMPL_PLAN_SURVEY_MAPPING_STEPS, owner 2026-12-04):
+ *  - the record page fills questions through the survey's link Autofill
+ *    rule, exactly as a personal link does for a signed-in person;
+ *  - submit stores "the record this survey is about" on the response (a
+ *    verified link, or a record page the person can see) and never writes
+ *    the record itself;
+ *  - the survey's mapping steps update that record in the background, as
+ *    the app; a failure keeps the answers, says why, and Retry runs it again.
+ * Runs on the app's own Job_Application__c test object (the org's Account
+ * carries joke validation rules that block inserts — the famous booby-trap).
  */
 @isTest
 private class FinalSurveyObjectTest {
     /**
-     * USER_MODE everywhere means the runner needs real FLS on the demo
-     * object. Granted here IN the test (runAs dodges mixed-DML) so the
-     * packaged permsets stay free of demo-object noise.
+     * USER_MODE reads mean the runner needs real FLS on the demo object.
+     * Granted here IN the test (runAs dodges mixed-DML) so the packaged
+     * permsets stay free of demo-object noise.
      */
     private static void grantFls() {
         PermissionSet ps = new PermissionSet(
@@ -49,40 +55,83 @@ private class FinalSurveyObjectTest {
         }
     }
 
-    private static Map<String, Object> mappedElement(
-        String id,
-        String inputType,
-        String field
-    ) {
-        Map<String, Object> el = new Map<String, Object>{
+    private static Map<String, Object> question(String id, String inputType) {
+        return new Map<String, Object>{
             'id' => id,
             'type' => 'field',
             'label' => id,
             'binding' => null,
             'config' => new Map<String, Object>{ 'inputType' => inputType }
         };
-        if (field != null) {
-            el.put(
-                'mapping',
+    }
+
+    /** The survey's link Autofill rule: fields of its record → questions. */
+    private static Map<String, Object> linkRule(Map<String, String> toByFrom) {
+        List<Object> mappings = new List<Object>();
+        Integer i = 0;
+        for (String fromField : toByFrom.keySet()) {
+            mappings.add(
                 new Map<String, Object>{
-                    'object' => 'Job_Application__c',
-                    'field' => field
+                    'id' => 'm' + (i++),
+                    'from' => fromField,
+                    'to' => toByFrom.get(fromField),
+                    'guestAllowed' => false
                 }
             );
         }
-        return el;
+        return new Map<String, Object>{
+            'id' => 'rule_link',
+            'name' => 'The record this survey is about',
+            'enabled' => true,
+            'policy' => 'preserveEdits',
+            'source' => new Map<String, Object>{
+                'type' => 'link',
+                'objectApiName' => 'Job_Application__c'
+            },
+            'mappings' => mappings
+        };
     }
 
-    /** SO-2: stamp a direction onto a mapped element's mapping. */
-    private static Map<String, Object> withMode(
-        Map<String, Object> el,
-        String mode
+    /** A step that updates the record this survey is about. */
+    private static Map<String, Object> updateTheSurveysRecord(
+        String scoreField
     ) {
-        ((Map<String, Object>) el.get('mapping')).put('mode', mode);
-        return el;
+        Map<String, Object> score = FinalMappingTestData.field(
+            scoreField,
+            FinalMappingTestData.answer('el_score')
+        );
+        score.put('writeOnMatch', true);
+        Map<String, Object> name = FinalMappingTestData.field(
+            'Applicant_Name__c',
+            FinalMappingTestData.answer('el_name')
+        );
+        name.put('writeOnMatch', true);
+        return new Map<String, Object>{
+            'id' => 'act_a',
+            'object' => 'Job_Application__c',
+            'operation' => 'findOrCreate',
+            'match' => new Map<String, Object>{
+                'onMatch' => 'update',
+                'filter' => new Map<String, Object>{
+                    'logic' => 'all',
+                    'rows' => new List<Object>{
+                        new Map<String, Object>{
+                            'fieldPath' => 'Id',
+                            'operator' => 'eq',
+                            'value' => '$link.Id'
+                        }
+                    }
+                }
+            },
+            'fields' => new List<Object>{ score, name }
+        };
     }
 
-    private static Form_Version__c makeMappedSurvey() {
+    private static Form_Version__c makeSurvey(
+        List<Object> elements,
+        List<Object> autofillRules,
+        List<Object> actions
+    ) {
         Map<String, Object> spec = new Map<String, Object>{
             'form' => new Map<String, Object>{
                 'type' => 'survey',
@@ -94,26 +143,30 @@ private class FinalSurveyObjectTest {
                     'sections' => new List<Object>{
                         new Map<String, Object>{
                             'id' => 'sec_main',
-                            'elements' => new List<Object>{
-                                mappedElement(
-                                    'el_salary',
-                                    'number',
-                                    'Desired_Salary__c'
-                                ),
-                                mappedElement(
-                                    'el_name',
-                                    'text',
-                                    'Applicant_Name__c'
-                                ),
-                                mappedElement('el_free', 'text', null)
-                            }
+                            'elements' => elements
                         }
                     }
                 }
             }
         };
+        if (autofillRules != null) {
+            spec.put(
+                'settings',
+                new Map<String, Object>{
+                    'prefill' => new Map<String, Object>{
+                        'autofillRules' => autofillRules
+                    }
+                }
+            );
+        }
+        if (actions != null) {
+            spec.put(
+                'mapping',
+                new Map<String, Object>{ 'actions' => actions }
+            );
+        }
         Form__c form = new Form__c(
-            Name = 'Mapped Pulse',
+            Name = 'Survey Object Pulse',
             Form_Type__c = 'Survey',
             Status__c = 'Published',
             Primary_Context_Object__c = 'Job_Application__c'
@@ -127,6 +180,19 @@ private class FinalSurveyObjectTest {
         );
         insert version;
         return version;
+    }
+
+    /** An NPS score and a name, plus a question nothing reads. */
+    private static List<Object> standardQuestions() {
+        return new List<Object>{
+            new Map<String, Object>{
+                'id' => 'el_score',
+                'type' => 'nps',
+                'label' => 'How likely are you to recommend us?'
+            },
+            question('el_name', 'text'),
+            question('el_free', 'text')
+        };
     }
 
     private static String payload(Map<String, Object> answers, Id recordId) {
@@ -146,150 +212,369 @@ private class FinalSurveyObjectTest {
         );
     }
 
+    private static Map<String, Object> standardAnswers() {
+        return new Map<String, Object>{
+            'el_score' => 9,
+            'el_name' => 'Grace Hopper',
+            'el_free' => 'read by nothing'
+        };
+    }
+
+    private static Form_Response__c responseOf(Id responseId) {
+        return [
+            SELECT
+                Related_Record_Id__c,
+                Related_Record_Type__c,
+                Mapping_Status__c,
+                Mapping_Message__c,
+                Mapping_Attempts__c,
+                Created_Records__c
+            FROM Form_Response__c
+            WHERE Id = :responseId
+        ];
+    }
+
+    // ------------------------------------------------------ record page fill
+
     @isTest
-    static void prefillReturnsMappedReadableValues() {
+    static void aRecordPageFillsThroughTheLinkRule() {
         grantFls();
-        Form_Version__c version = makeMappedSurvey();
-        Map<String, Object> byVersion;
-        Map<String, Object> byForm;
-        // fresh runAs context = the in-test permset actually applies
+        Form_Version__c version = makeSurvey(
+            standardQuestions(),
+            new List<Object>{
+                linkRule(
+                    new Map<String, String>{
+                        'Desired_Salary__c' => 'el_score',
+                        'Applicant_Name__c' => 'el_name'
+                    }
+                )
+            },
+            null
+        );
+        Map<String, Object> res;
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Job_Application__c ja = new Job_Application__c(
-                Desired_Salary__c = 250,
+                Desired_Salary__c = 7,
                 Applicant_Name__c = 'Ada Lovelace'
             );
             insert ja;
             Test.startTest();
-            byVersion = FinalSurveyObjectController.getPrefill(
+            res = FinalSurveyObjectController.getRecordContext(
                 version.Id,
                 null,
                 ja.Id
             );
-            byForm = FinalSurveyObjectController.getPrefill(
-                null,
-                version.Form__c,
-                ja.Id
-            );
             Test.stopTest();
         }
-        System.assertEquals(
-            250,
-            (Decimal) byVersion.get('el_salary'),
-            'number prefilled'
-        );
-        System.assertEquals(
-            'Ada Lovelace',
-            byVersion.get('el_name'),
-            'text prefilled'
-        );
-        System.assert(
-            !byVersion.containsKey('el_free'),
-            'unmapped question absent'
-        );
-        System.assertEquals(
-            250,
-            (Decimal) byForm.get('el_salary'),
-            'formId fallback resolves the active version'
+        List<Object> autofill = (List<Object>) res.get('autofill');
+        Assert.areEqual(1, autofill.size(), 'one link rule, one fill');
+        Map<String, Object> item = (Map<String, Object>) autofill[0];
+        Assert.areEqual('rule_link', item.get('ruleId'));
+        Map<String, Object> values = (Map<String, Object>) item.get('values');
+        Assert.areEqual(7, (Decimal) values.get('el_score'));
+        Assert.areEqual('Ada Lovelace', values.get('el_name'));
+        Assert.isFalse(values.containsKey('el_free'), 'unmapped question');
+        Assert.areEqual(
+            0,
+            ((Map<String, Object>) res.get('prefill')).size(),
+            'the per-question prefill is gone'
         );
     }
 
     @isTest
-    static void prefillRejectsWrongObjectRecord() {
+    static void aRecordOfAnotherObjectIsRefusedOnOpen() {
         grantFls();
-        Form_Version__c version = makeMappedSurvey();
+        Form_Version__c version = makeSurvey(standardQuestions(), null, null);
         Contact c = new Contact(LastName = 'Wrong');
         insert c;
         Boolean threw = false;
         try {
-            FinalSurveyObjectController.getPrefill(version.Id, null, c.Id);
+            FinalSurveyObjectController.getRecordContext(
+                version.Id,
+                null,
+                c.Id
+            );
         } catch (Exception e) {
             threw = true;
         }
-        System.assert(threw, 'record of another object rejected');
+        Assert.isTrue(threw, 'record of another object rejected');
     }
 
+    // ---------------------------------------------- the survey's own record
+
     @isTest
-    static void submitWritesMappedFieldsBack() {
+    static void submitStoresTheRecordButNeverWritesIt() {
         grantFls();
-        Form_Version__c version = makeMappedSurvey();
+        Form_Version__c version = makeSurvey(standardQuestions(), null, null);
         Job_Application__c ja;
         FinalSubmitController.SubmitResult res;
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            ja = new Job_Application__c(Desired_Salary__c = 1);
+            ja = new Job_Application__c(
+                Desired_Salary__c = 1,
+                Applicant_Name__c = 'Keep me'
+            );
             insert ja;
             Test.startTest();
             res = FinalSubmitController.submitForm(
                 null,
                 version.Id,
-                payload(
-                    new Map<String, Object>{
-                        'el_salary' => 90000,
-                        'el_name' => 'Grace Hopper',
-                        'el_free' => 'unmapped stays put'
-                    },
-                    ja.Id
-                )
+                payload(standardAnswers(), ja.Id)
             );
             Test.stopTest();
         }
+        Form_Response__c r = responseOf(res.recordId);
+        Assert.areEqual(String.valueOf(ja.Id), r.Related_Record_Id__c);
+        Assert.areEqual('Job_Application__c', r.Related_Record_Type__c);
+        Assert.areEqual(
+            FinalMappingRules.STATUS_NOT_NEEDED,
+            r.Mapping_Status__c,
+            'no steps, nothing queued'
+        );
         Job_Application__c after = [
             SELECT Desired_Salary__c, Applicant_Name__c
             FROM Job_Application__c
             WHERE Id = :ja.Id
         ];
-        System.assertEquals(
-            90000,
+        Assert.areEqual(1, after.Desired_Salary__c, 'submit never writes');
+        Assert.areEqual('Keep me', after.Applicant_Name__c);
+        Assert.areEqual(
+            3,
+            [
+                SELECT COUNT()
+                FROM Form_Response_Answer__c
+                WHERE Form_Response__c = :res.recordId
+            ]
+        );
+    }
+
+    @isTest
+    static void aRecordOfAnotherObjectIsNotTheSurveysRecord() {
+        grantFls();
+        Form_Version__c version = makeSurvey(standardQuestions(), null, null);
+        Contact c = new Contact(LastName = 'Wrong');
+        insert c;
+        FinalSubmitController.SubmitResult res;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            res = FinalSubmitController.submitForm(
+                null,
+                version.Id,
+                payload(standardAnswers(), c.Id)
+            );
+        }
+        Assert.isNotNull(res.recordId, 'the answers still save');
+        Assert.isNull(responseOf(res.recordId).Related_Record_Id__c);
+    }
+
+    @isTest
+    static void aVerifiedLinkWinsAndGuestsNeverSendAnId() {
+        Form_Version__c version = makeSurvey(standardQuestions(), null, null);
+        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+            version.Spec_JSON__c
+        );
+        Job_Application__c linked = new Job_Application__c(
+            Applicant_Name__c = 'Linked'
+        );
+        Job_Application__c page = new Job_Application__c(
+            Applicant_Name__c = 'Page'
+        );
+        insert new List<Job_Application__c>{ linked, page };
+        Map<String, Object> meta = new Map<String, Object>{
+            'recordId' => String.valueOf(page.Id)
+        };
+        Assert.areEqual(
+            linked.Id,
+            FinalSubmitService.surveyRecordOf(
+                spec,
+                meta,
+                FinalSubmitService.Posture.INTERNAL,
+                linked.Id
+            ),
+            'a verified link beats the browser'
+        );
+        Assert.isNull(
+            FinalSubmitService.surveyRecordOf(
+                spec,
+                meta,
+                FinalSubmitService.Posture.GUEST,
+                null
+            ),
+            'a guest’s browser never names the record'
+        );
+        Assert.areEqual(
+            page.Id,
+            FinalSubmitService.surveyRecordOf(
+                spec,
+                meta,
+                FinalSubmitService.Posture.INTERNAL,
+                null
+            ),
+            'a signed-in person’s record page, when they can see it'
+        );
+    }
+
+    // ------------------------------------------------------- mapping steps
+
+    @isTest
+    static void aStepUpdatesTheSurveysRecordInTheBackground() {
+        grantFls();
+        Form_Version__c version = makeSurvey(
+            standardQuestions(),
+            null,
+            new List<Object>{ updateTheSurveysRecord('Desired_Salary__c') }
+        );
+        Job_Application__c ja;
+        FinalSubmitController.SubmitResult res;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            ja = new Job_Application__c(
+                Desired_Salary__c = 1,
+                Applicant_Name__c = 'Old'
+            );
+            insert ja;
+            Test.startTest();
+            res = FinalSubmitController.submitForm(
+                null,
+                version.Id,
+                payload(standardAnswers(), ja.Id)
+            );
+            Test.stopTest(); // the queued mapping run happens here
+        }
+        Form_Response__c r = responseOf(res.recordId);
+        Assert.areEqual(
+            FinalMappingRules.STATUS_DONE,
+            r.Mapping_Status__c,
+            '' + r.Mapping_Message__c
+        );
+        Job_Application__c after = [
+            SELECT Desired_Salary__c, Applicant_Name__c
+            FROM Job_Application__c
+            WHERE Id = :ja.Id
+        ];
+        Assert.areEqual(
+            9,
             after.Desired_Salary__c,
-            'number written back'
+            'an NPS score, as a number'
         );
-        System.assertEquals(
-            'Grace Hopper',
-            after.Applicant_Name__c,
-            'text written back'
+        Assert.areEqual('Grace Hopper', after.Applicant_Name__c);
+        Map<String, Object> made = (Map<String, Object>) JSON.deserializeUntyped(
+            r.Created_Records__c
         );
-        System.assertEquals(
+        Assert.areEqual(String.valueOf(ja.Id), made.get('act_a'));
+    }
+
+    @isTest
+    static void noRecordSkipsTheStep() {
+        grantFls();
+        Form_Version__c version = makeSurvey(
+            standardQuestions(),
+            null,
+            new List<Object>{ updateTheSurveysRecord('Desired_Salary__c') }
+        );
+        FinalSubmitController.SubmitResult res;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.startTest();
+            res = FinalSubmitController.submitForm(
+                null,
+                version.Id,
+                payload(standardAnswers(), null)
+            );
+            Test.stopTest();
+        }
+        Assert.areEqual(
+            FinalMappingRules.STATUS_DONE,
+            responseOf(res.recordId).Mapping_Status__c,
+            'an update-only step with no record is skipped, never created'
+        );
+        Assert.areEqual(0, [SELECT COUNT() FROM Job_Application__c]);
+    }
+
+    /**
+     * The operator's loop: the run fails and says why, the answers stay,
+     * the cause is fixed, Ready for Retry runs it again.
+     */
+    @isTest
+    static void aFailedRunKeepsTheAnswersSaysWhyAndRetries() {
+        grantFls();
+        Form_Version__c version = makeSurvey(
+            standardQuestions(),
+            null,
+            new List<Object>{ updateTheSurveysRecord('No_Such_Field__c') }
+        );
+        Job_Application__c ja;
+        FinalSubmitController.SubmitResult res;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            ja = new Job_Application__c(Desired_Salary__c = 1);
+            insert ja;
+            res = FinalSubmitController.submitForm(
+                null,
+                version.Id,
+                payload(standardAnswers(), ja.Id)
+            );
+        }
+        Assert.areEqual(
+            FinalMappingRules.STATUS_QUEUED,
+            responseOf(res.recordId).Mapping_Status__c
+        );
+        FinalMappingService.Result first = FinalMappingService.run(
+            res.recordId
+        );
+        Assert.areEqual(FinalMappingRules.STATUS_FAILED, first.status);
+        Form_Response__c failed = responseOf(res.recordId);
+        Assert.isTrue(
+            failed.Mapping_Message__c.contains('No_Such_Field__c'),
+            failed.Mapping_Message__c
+        );
+        Assert.areEqual(
             3,
             [
                 SELECT COUNT()
                 FROM Form_Response_Answer__c
                 WHERE Form_Response__c = :res.recordId
             ],
-            'answer rows still land — writeback is IN ADDITION'
+            'a failed step never costs the answers'
         );
-    }
 
-    @isTest
-    static void submitWithoutRecordContextTouchesNothing() {
-        grantFls();
-        Form_Version__c version = makeMappedSurvey();
-        Job_Application__c ja = new Job_Application__c(Desired_Salary__c = 1);
-        insert ja;
+        // the cause is fixed (the step points at a real field again)
+        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+            version.Spec_JSON__c
+        );
+        spec.put(
+            'mapping',
+            new Map<String, Object>{
+                'actions' => new List<Object>{
+                    updateTheSurveysRecord('Desired_Salary__c')
+                }
+            }
+        );
+        update new Form_Version__c(
+            Id = version.Id,
+            Spec_JSON__c = JSON.serialize(spec)
+        );
+
         Test.startTest();
-        FinalSubmitController.submitForm(
-            null,
-            version.Id,
-            payload(new Map<String, Object>{ 'el_salary' => 90000 }, null)
+        update new Form_Response__c(
+            Id = res.recordId,
+            Mapping_Status__c = FinalMappingRules.STATUS_READY_FOR_RETRY
         );
         Test.stopTest();
-        Job_Application__c after = [
-            SELECT Desired_Salary__c
-            FROM Job_Application__c
-            WHERE Id = :ja.Id
-        ];
-        System.assertEquals(
-            1,
-            after.Desired_Salary__c,
-            'no record context = byte-identical to the plain survey path'
+
+        Form_Response__c after = responseOf(res.recordId);
+        Assert.areEqual(
+            FinalMappingRules.STATUS_DONE,
+            after.Mapping_Status__c,
+            '' + after.Mapping_Message__c
+        );
+        Assert.isNull(after.Mapping_Message__c);
+        Assert.areEqual(
+            9,
+            [SELECT Desired_Salary__c FROM Job_Application__c WHERE Id = :ja.Id]
+            .Desired_Salary__c
         );
     }
 
-    /**
-     * SO-2 direction: mode='write' never prefills; mode='prefill' never
-     * writes back. el_salary is write-only, el_name is prefill-only.
-     */
+    /** Publish: for a survey, "the record in the link" is its connected
+     *  object, with or without a link Autofill rule. */
     @isTest
-    static void mappingModeGovernsPrefillAndWriteback() {
-        grantFls();
+    static void publishKnowsTheSurveysRecord() {
         Map<String, Object> spec = new Map<String, Object>{
             'form' => new Map<String, Object>{
                 'type' => 'survey',
@@ -301,102 +586,55 @@ private class FinalSurveyObjectTest {
                     'sections' => new List<Object>{
                         new Map<String, Object>{
                             'id' => 'sec_main',
-                            'elements' => new List<Object>{
-                                withMode(
-                                    mappedElement(
-                                        'el_salary',
-                                        'number',
-                                        'Desired_Salary__c'
-                                    ),
-                                    'write'
-                                ),
-                                withMode(
-                                    mappedElement(
-                                        'el_name',
-                                        'text',
-                                        'Applicant_Name__c'
-                                    ),
-                                    'prefill'
-                                )
-                            }
+                            'elements' => standardQuestions()
                         }
                     }
                 }
+            },
+            'mapping' => new Map<String, Object>{
+                'actions' => new List<Object>{
+                    updateTheSurveysRecord('Desired_Salary__c')
+                }
             }
         };
-        Form__c form = new Form__c(
-            Name = 'Mode Pulse',
-            Form_Type__c = 'Survey',
-            Status__c = 'Published',
-            Primary_Context_Object__c = 'Job_Application__c'
-        );
-        insert form;
-        Form_Version__c version = new Form_Version__c(
-            Form__c = form.Id,
-            Version_Number__c = 1,
-            Is_Active__c = true,
-            Spec_JSON__c = JSON.serialize(spec)
-        );
-        insert version;
-
-        Job_Application__c ja;
-        Map<String, Object> prefill;
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            ja = new Job_Application__c(
-                Desired_Salary__c = 55,
-                Applicant_Name__c = 'Original Name'
+        for (
+            FinalMappingValidator.Diagnostic d : FinalMappingValidator.validate(
+                spec,
+                null
+            )
+        ) {
+            Assert.areNotEqual(
+                FinalMappingValidator.BLOCKER,
+                d.severity,
+                d.message
             );
-            insert ja;
-            Test.startTest();
-            prefill = FinalSurveyObjectController.getPrefill(
-                version.Id,
-                null,
-                ja.Id
-            );
-            FinalSubmitController.submitForm(
-                null,
-                version.Id,
-                payload(
-                    new Map<String, Object>{
-                        'el_salary' => 90000,
-                        'el_name' => 'Should Not Land'
-                    },
-                    ja.Id
-                )
-            );
-            Test.stopTest();
         }
-        System.assert(
-            !prefill.containsKey('el_salary'),
-            'write-only mapping never prefills'
-        );
-        System.assertEquals(
-            'Original Name',
-            prefill.get('el_name'),
-            'prefill-only mapping still prefills'
-        );
-        Job_Application__c after = [
-            SELECT Desired_Salary__c, Applicant_Name__c
-            FROM Job_Application__c
-            WHERE Id = :ja.Id
-        ];
-        System.assertEquals(
-            90000,
-            after.Desired_Salary__c,
-            'write-only mapping still writes back'
-        );
-        System.assertEquals(
-            'Original Name',
-            after.Applicant_Name__c,
-            'prefill-only mapping never writes back'
-        );
+
+        ((Map<String, Object>) spec.get('form')).remove('targetObject');
+        Boolean blocked = false;
+        for (
+            FinalMappingValidator.Diagnostic d : FinalMappingValidator.validate(
+                spec,
+                null
+            )
+        ) {
+            if (
+                d.severity == FinalMappingValidator.BLOCKER &&
+                d.message.contains('Connect this survey to an object first')
+            ) {
+                blocked = true;
+            }
+        }
+        Assert.isTrue(blocked, 'a disconnected survey has no record to update');
     }
+
+    // --------------------------------------------------- record rule facts
 
     /**
      * SO-3: getRecordContext freezes record-sourced rule rows to verdicts.
      * Available_Start_Date__c is deliberately NOT in the grantFls permset —
      * its facts computing anyway proves SYSTEM-mode evaluation (author's
-     * logic, owner ruling 2026-08-02). Prefill rides the same round trip.
+     * logic, owner ruling 2026-08-02).
      */
     @isTest
     static void recordContextFreezesRuleFacts() {
@@ -448,52 +686,13 @@ private class FinalSurveyObjectTest {
                 }
             }
         };
-        Map<String, Object> gated = new Map<String, Object>{
-            'id' => 'el_gated',
-            'type' => 'field',
-            'label' => 'Gated',
-            'binding' => null,
-            'config' => new Map<String, Object>{ 'inputType' => 'text' },
-            'visibility' => visibility
-        };
-        Map<String, Object> spec = new Map<String, Object>{
-            'form' => new Map<String, Object>{
-                'type' => 'survey',
-                'targetObject' => 'Job_Application__c'
-            },
-            'pages' => new List<Object>{
-                new Map<String, Object>{
-                    'id' => 'p1',
-                    'sections' => new List<Object>{
-                        new Map<String, Object>{
-                            'id' => 'sec_main',
-                            'elements' => new List<Object>{
-                                mappedElement(
-                                    'el_salary',
-                                    'number',
-                                    'Desired_Salary__c'
-                                ),
-                                gated
-                            }
-                        }
-                    }
-                }
-            }
-        };
-        Form__c form = new Form__c(
-            Name = 'Facts Pulse',
-            Form_Type__c = 'Survey',
-            Status__c = 'Published',
-            Primary_Context_Object__c = 'Job_Application__c'
+        Map<String, Object> gated = question('el_gated', 'text');
+        gated.put('visibility', visibility);
+        Form_Version__c version = makeSurvey(
+            new List<Object>{ question('el_salary', 'number'), gated },
+            null,
+            null
         );
-        insert form;
-        Form_Version__c version = new Form_Version__c(
-            Form__c = form.Id,
-            Version_Number__c = 1,
-            Is_Active__c = true,
-            Spec_JSON__c = JSON.serialize(spec)
-        );
-        insert version;
 
         Map<String, Object> res;
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -512,123 +711,86 @@ private class FinalSurveyObjectTest {
             Test.stopTest();
         }
         Map<String, Object> facts = (Map<String, Object>) res.get('ruleFacts');
-        System.assertEquals(
+        Assert.areEqual(
             true,
             facts.get('record:Applicant_Name__c|equals|Ada Lovelace'),
             'text equals'
         );
-        System.assertEquals(
+        Assert.areEqual(
             true,
             facts.get('record:Desired_Salary__c|greaterThan|100'),
             'numeric greaterThan'
         );
-        System.assertEquals(
+        Assert.areEqual(
             false,
             facts.get('record:Desired_Salary__c|lessThan|100'),
             'numeric lessThan is false'
         );
-        System.assertEquals(
+        Assert.areEqual(
             true,
             facts.get('record:Available_Start_Date__c|lessThan|2027-01-01'),
             'date compare on an UN-granted field = system mode proven'
         );
-        System.assertEquals(
+        Assert.areEqual(
             false,
             facts.get('record:No_Such_Field__c|equals|x'),
             'vanished field fails safe'
         );
-        System.assertEquals(
+        Assert.areEqual(
             true,
             facts.get('record:CreatedBy.Name|equals|' + UserInfo.getName()),
             'a related field is read through its lookup'
         );
-        System.assertEquals(
+        Assert.areEqual(
             true,
             facts.get('record:CreatedById.IsActive|equals|true'),
             'the hop may be written as the field'
         );
-        System.assertEquals(
+        Assert.areEqual(
             false,
             facts.get('record:CreatedBy.No_Such_Field__c|isBlank|'),
             'a related field that doesn’t exist fails safe'
         );
-        Map<String, Object> prefill = (Map<String, Object>) res.get('prefill');
-        System.assertEquals(
-            250,
-            (Decimal) prefill.get('el_salary'),
-            'prefill rides the same round trip'
-        );
     }
 
     /**
-     * Schema drift: a mapped field deleted in Setup after authoring must
-     * cost only its own prefill — never throw, never take rule facts down.
+     * Schema drift: a link-rule field deleted in Setup after authoring must
+     * cost only its own fill — never throw, never take rule facts down.
      */
     @isTest
-    static void deadMappedFieldNeverBreaksTheRoundTrip() {
+    static void aDeadLinkRuleFieldNeverBreaksTheRoundTrip() {
         grantFls();
-        Map<String, Object> spec = new Map<String, Object>{
-            'form' => new Map<String, Object>{
-                'type' => 'survey',
-                'targetObject' => 'Job_Application__c'
-            },
-            'pages' => new List<Object>{
-                new Map<String, Object>{
-                    'id' => 'p1',
-                    'sections' => new List<Object>{
-                        new Map<String, Object>{
-                            'id' => 'sec_main',
-                            'elements' => new List<Object>{
-                                mappedElement(
-                                    'el_salary',
-                                    'number',
-                                    'Desired_Salary__c'
-                                ),
-                                mappedElement(
-                                    'el_dead',
-                                    'text',
-                                    'Deleted_Since__c'
-                                ),
-                                new Map<String, Object>{
-                                    'id' => 'el_gated',
-                                    'type' => 'field',
-                                    'label' => 'Gated',
-                                    'binding' => null,
-                                    'config' => new Map<String, Object>{
-                                        'inputType' => 'text'
-                                    },
-                                    'visibility' => new Map<String, Object>{
-                                        'action' => 'show',
-                                        'logic' => 'all',
-                                        'rules' => new List<Object>{
-                                            new Map<String, Object>{
-                                                'source' => 'record:Desired_Salary__c',
-                                                'operator' => 'greaterThan',
-                                                'value' => '100'
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+        Map<String, Object> gated = question('el_gated', 'text');
+        gated.put(
+            'visibility',
+            new Map<String, Object>{
+                'action' => 'show',
+                'logic' => 'all',
+                'rules' => new List<Object>{
+                    new Map<String, Object>{
+                        'source' => 'record:Desired_Salary__c',
+                        'operator' => 'greaterThan',
+                        'value' => '100'
                     }
                 }
             }
-        };
-        Form__c form = new Form__c(
-            Name = 'Drift Pulse',
-            Form_Type__c = 'Survey',
-            Status__c = 'Published',
-            Primary_Context_Object__c = 'Job_Application__c'
         );
-        insert form;
-        Form_Version__c version = new Form_Version__c(
-            Form__c = form.Id,
-            Version_Number__c = 1,
-            Is_Active__c = true,
-            Spec_JSON__c = JSON.serialize(spec)
+        Form_Version__c version = makeSurvey(
+            new List<Object>{
+                question('el_salary', 'number'),
+                question('el_dead', 'text'),
+                gated
+            },
+            new List<Object>{
+                linkRule(
+                    new Map<String, String>{
+                        'Desired_Salary__c' => 'el_salary',
+                        'Deleted_Since__c' => 'el_dead'
+                    }
+                )
+            },
+            null
         );
-        insert version;
 
         Map<String, Object> res;
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -644,53 +806,17 @@ private class FinalSurveyObjectTest {
             );
             Test.stopTest();
         }
-        Map<String, Object> prefill = (Map<String, Object>) res.get('prefill');
-        System.assertEquals(
-            250,
-            (Decimal) prefill.get('el_salary'),
-            'live mapped field still prefills'
-        );
-        System.assert(
-            !prefill.containsKey('el_dead'),
-            'dead mapped field silently costs only itself'
-        );
+        Map<String, Object> item = (Map<String, Object>) ((List<Object>) res.get(
+            'autofill'
+        ))[0];
+        Map<String, Object> values = (Map<String, Object>) item.get('values');
+        Assert.areEqual(250, (Decimal) values.get('el_salary'));
+        Assert.isFalse(values.containsKey('el_dead'), 'costs only itself');
         Map<String, Object> facts = (Map<String, Object>) res.get('ruleFacts');
-        System.assertEquals(
+        Assert.areEqual(
             true,
             facts.get('record:Desired_Salary__c|greaterThan|100'),
-            'rule facts survive a dead mapped field'
-        );
-    }
-
-    @isTest
-    static void unansweredMappedQuestionLeavesFieldAlone() {
-        grantFls();
-        Form_Version__c version = makeMappedSurvey();
-        Job_Application__c ja;
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            ja = new Job_Application__c(
-                Desired_Salary__c = 77,
-                Applicant_Name__c = 'Keep me'
-            );
-            insert ja;
-            Test.startTest();
-            FinalSubmitController.submitForm(
-                null,
-                version.Id,
-                payload(new Map<String, Object>{ 'el_salary' => 3 }, ja.Id)
-            );
-            Test.stopTest();
-        }
-        Job_Application__c after = [
-            SELECT Desired_Salary__c, Applicant_Name__c
-            FROM Job_Application__c
-            WHERE Id = :ja.Id
-        ];
-        System.assertEquals(3, after.Desired_Salary__c, 'answered → written');
-        System.assertEquals(
-            'Keep me',
-            after.Applicant_Name__c,
-            'unanswered mapped question never clears the field'
+            'rule facts survive a dead field'
         );
     }
 

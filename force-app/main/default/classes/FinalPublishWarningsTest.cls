@@ -822,8 +822,14 @@ private class FinalPublishWarningsTest {
         );
     }
 
+    /**
+     * The survey's per-question "Map to field" retired (owner 2026-12-04):
+     * a survey writes through mapping steps, which FinalMappingValidator
+     * checks. A leftover `mapping` on an old question is ignored everywhere,
+     * so it never raises a publish problem either.
+     */
     @IsTest
-    static void surveyMappingsAreCheckedByDirectionOnTheConnectedObjectOnly() {
+    static void leftoverSurveyMappingsAreIgnored() {
         List<FinalPublishWarnings.ChoiceProblem> found = FinalPublishWarnings.bindingProblems(
             typedSpec(
                 'survey',
@@ -839,66 +845,20 @@ private class FinalPublishWarningsTest {
                                 'Rating_Gone__c',
                                 'both'
                             ),
-                            // read-only field, prefill only: fine
                             linked(
-                                'el_p',
+                                'el_x',
                                 'Created',
                                 'mapping',
                                 'Contact',
                                 'CreatedDate',
-                                'prefill'
-                            ),
-                            // read-only field, written back: refused
-                            linked(
-                                'el_x',
-                                'Created again',
-                                'mapping',
-                                'Contact',
-                                'CreatedDate',
                                 'write'
-                            ),
-                            linked(
-                                'el_pg',
-                                'Old prefill',
-                                'mapping',
-                                'Contact',
-                                'Prefill_Gone__c',
-                                'prefill'
-                            ),
-                            // another object: submit ignores it, so do we
-                            linked(
-                                'el_o',
-                                'Elsewhere',
-                                'mapping',
-                                'Account',
-                                'Gone__c',
-                                'both'
                             )
                         }
                     )
                 }
             )
         );
-        Assert.areEqual(
-            3,
-            found.size(),
-            'gone (both), read-only (write), gone (prefill)'
-        );
-        Assert.areEqual('el_w', found[0].elementId, 'first: gone field');
-        Assert.areEqual(
-            'el_x',
-            found[1].elementId,
-            'second: unwritable write-back'
-        );
-        Assert.isTrue(
-            found[1].text.contains('you can’t edit that field'),
-            found[1].text
-        );
-        Assert.areEqual(
-            'el_pg',
-            found[2].elementId,
-            'third: gone prefill field'
-        );
+        Assert.areEqual(0, found.size(), 'surveys link no fields');
     }
 
     @IsTest

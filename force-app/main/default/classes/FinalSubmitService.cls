@@ -284,8 +284,9 @@ public inherited sharing class FinalSubmitService {
     /**
      * 5-arg entry: `linkRecordId` is the record a personalized link carried,
      * as FinalLinkService verified it (LinkSubmit.verifiedRecordId) - null
-     * when there was no usable link. Never read from the payload. Only a
-     * Freeform stores it, for its mapping steps to search by.
+     * when there was no usable link. Never read from the payload. A Freeform
+     * stores it for its mapping steps; a Survey stores it as "the record this
+     * survey is about" (owner 2026-12-04).
      */
     public static SubmitOutcome run(
         Map<String, Object> spec,
@@ -302,7 +303,7 @@ public inherited sharing class FinalSubmitService {
             FinalFormTypes.FORM
         );
         if (formType == FinalFormTypes.SURVEY) {
-            return runSurvey(spec, payload, versionId, mode);
+            return runSurvey(spec, payload, versionId, mode, linkRecordId);
         }
         if (formType == FinalFormTypes.FREEFORM) {
             return runFreeform(spec, payload, versionId, mode, linkRecordId);
@@ -1316,7 +1317,8 @@ public inherited sharing class FinalSubmitService {
         Map<String, Object> spec,
         Map<String, Object> payload,
         Id versionId,
-        Posture mode
+        Posture mode,
+        Id linkRecordId
     ) {
         if (versionId == null) {
             throw new AuraHandledException(
@@ -1358,6 +1360,16 @@ public inherited sharing class FinalSubmitService {
         String sess = getStr(meta, 'sessionId');
         if (sess != null) {
             response.Session_Id__c = sess.abbreviate(255);
+        }
+        // "The record this survey is about" (owner 2026-12-04): the survey's
+        // mapping steps update it later, in the background, as the app. Set
+        // on insert, so the mapping trigger sees it.
+        Id surveyRecordId = surveyRecordOf(spec, meta, mode, linkRecordId);
+        if (surveyRecordId != null) {
+            response.Related_Record_Id__c = String.valueOf(surveyRecordId);
+            response.Related_Record_Type__c = String.valueOf(
+                surveyRecordId.getSObjectType()
+            );
         }
 
         // Surveys carry lookups too, and a survey response is just as capable
@@ -1410,15 +1422,10 @@ public inherited sharing class FinalSubmitService {
                 insertFenced(rows);
             }
 
-            // Survey-object writeback (SURVEY_OBJECT_SPEC, owner 2026-07-31):
-            // mapped answers ALSO update the context record - USER MODE, not
-            // the fenced system-mode above (updating a business record needs
-            // the runner's real edit rights), inside this savepoint so answer
-            // rows and the record land or roll back together. Internal only;
-            // guests carry no record context (Phase B/C tokens own that).
-            if (mode == Posture.INTERNAL) {
-                applyMappedWriteback(spec, flat, answers, meta);
-            }
+            // No record write here any more (owner 2026-12-04): a survey's
+            // mapping steps run after this save, in their own transaction
+            // (FinalFormResponseTrigger), so a rejected record update can
+            // never cost the respondent their answers.
 
             // Survey attachments hang off the response record itself - the
             // only record this transaction owns. Inside the savepoint.
@@ -1433,18 +1440,11 @@ public inherited sharing class FinalSubmitService {
             throw e;
         } catch (DmlException e) {
             Database.rollback(sp);
-            // A survey's own answer rows are app-owned and system-mode, so a
-            // DML failure here is almost always the MAPPED WRITEBACK - real
-            // fields on the connected record, rejected by a validation rule or
-            // the runner's edit rights. That is a failure the respondent can
-            // actually act on, and it is worth naming: the writeback sits
-            // inside this savepoint, so a rejected field discards the entire
-            // response, and "could not be saved" leaves them nothing to fix.
-            //
-            // Writeback is INTERNAL-only (guests carry no record context), so
-            // a guest cannot reach a field-level failure at all. The guard
-            // stays anyway: nothing about a public form should ever depend on
-            // a condition two hundred lines away staying true.
+            // A survey writes only its own app-owned rows here (record
+            // updates moved to mapping steps, owner 2026-12-04), so a DML
+            // failure is rare: a validation rule or trigger on the response
+            // or answer objects. Named for a signed-in person; a guest gets
+            // the plain sentence and never a field name.
             if (mode == Posture.GUEST) {
                 throw new AuraHandledException(
                     'Your response could not be saved. Nothing was recorded.'
@@ -1810,100 +1810,70 @@ public inherited sharing class FinalSubmitService {
     }
 
     /**
-     * Mapped-question writeback: answers whose elements declare
-     * `mapping: {object, field}` update the meta.recordId record of the
-     * survey's targetObject. The server walks the SPEC for mappings (client
-     * input can never name a field); coercion follows the field's describe
-     * type; stripInaccessible(UPDATABLE) drops fields the runner cannot
-     * edit; `update as user` enforces CRUD + sharing.
+     * "The record this survey is about" for this submit, or null.
+     *
+     * A verified personal link wins (FinalLinkService checked it). Otherwise a
+     * signed-in person's record page sends `meta.recordId`: browser-supplied,
+     * so it counts only when it is a record of the survey's object that this
+     * person can SEE (owner 2026-12-04). Mapping steps then update it as the
+     * app, so a hand-edited URL must not be able to aim them anywhere else.
+     * A refused Id is no record at all: the response saves, steps that need
+     * the record are skipped.
      */
-    private static void applyMappedWriteback(
+    @TestVisible
+    private static Id surveyRecordOf(
         Map<String, Object> spec,
-        List<Map<String, Object>> flat,
-        Map<String, Object> answers,
-        Map<String, Object> meta
+        Map<String, Object> meta,
+        Posture mode,
+        Id linkRecordId
     ) {
-        String recIdStr = getStr(meta, 'recordId');
-        Map<String, Object> formNode = asMap(spec.get('form'));
-        String targetObject = formNode == null
-            ? null
-            : (String) formNode.get('targetObject');
-        if (
-            String.isBlank(recIdStr) ||
-            String.isBlank(targetObject) ||
-            answers == null
-        ) {
-            return;
-        }
-        // 'write' skips prefill-only mappings (SO-2 direction)
-        Map<String, String> fieldByElement = FinalSurveyObjectController.mappedFields(
-            spec,
-            targetObject,
-            'write'
-        );
-        if (fieldByElement.isEmpty()) {
-            return;
-        }
-        Id recordId;
-        try {
-            recordId = Id.valueOf(recIdStr);
-        } catch (Exception e) {
-            throw new AuraHandledException('Invalid record for this survey.');
+        Map<String, Object> form = asMap(spec.get('form'));
+        String target = form == null ? null : (String) form.get('targetObject');
+        if (String.isBlank(target)) {
+            return null;
         }
         Schema.SObjectType t = Schema.getGlobalDescribe()
-            .get(targetObject.toLowerCase());
-        if (t == null || recordId.getSObjectType() != t) {
-            throw new AuraHandledException('Invalid record for this survey.');
+            .get(target.toLowerCase());
+        if (t == null) {
+            return null;
         }
-        Map<String, Schema.SObjectField> fieldMap = t.getDescribe()
-            .fields.getMap();
-        SObject rec = t.newSObject(recordId);
-        Boolean hasWrites = false;
-        for (String elId : fieldByElement.keySet()) {
-            if (!answers.containsKey(elId) || answers.get(elId) == null) {
-                continue; // unanswered mapped questions leave the field alone
-            }
-            String field = fieldByElement.get(elId);
-            Schema.SObjectField fTok = fieldMap.get(field.toLowerCase());
-            if (fTok == null) {
-                continue; // field vanished since authoring — skip, don't die
-            }
-            rec.put(
-                field,
-                coerceForField(fTok.getDescribe(), answers.get(elId))
-            );
-            hasWrites = true;
+        if (linkRecordId != null) {
+            return linkRecordId.getSObjectType() == t ? linkRecordId : null;
         }
-        if (!hasWrites) {
-            return;
+        if (mode != Posture.INTERNAL) {
+            return null;
         }
-        SObjectAccessDecision decision = Security.stripInaccessible(
-            AccessType.UPDATABLE,
-            new List<SObject>{ rec }
-        );
-        update as user decision.getRecords();
+        String raw = getStr(meta, 'recordId');
+        if (String.isBlank(raw)) {
+            return null;
+        }
+        Id rid;
+        try {
+            rid = Id.valueOf(raw);
+        } catch (Exception e) {
+            return null;
+        }
+        if (rid.getSObjectType() != t) {
+            return null;
+        }
+        return FinalSurveyObjectController.canSee(rid) ? rid : null;
     }
 
-    /** Answer value → the mapped field's type (describe-driven). */
-    private static Object coerceForField(
-        Schema.DescribeFieldResult fd,
-        Object raw
+    /**
+     * One answer typed the Freeform way (Answer_Type__c plus its column), in
+     * memory only and never saved. The mapping engine reads a survey's
+     * answers through this, so a survey step converts a value exactly as a
+     * Freeform step would (FREEFORM_SPEC 5.2.1).
+     */
+    public static Form_Submission_Answer__c typedAnswer(
+        Map<String, Object> el,
+        Object value
     ) {
-        switch on fd.getType() {
-            when BOOLEAN {
-                return raw instanceof Boolean
-                    ? raw
-                    : Boolean.valueOf(String.valueOf(raw));
-            }
-            when DOUBLE, CURRENCY, PERCENT, INTEGER, LONG {
-                return Decimal.valueOf(String.valueOf(raw));
-            }
-            when else {
-                String s = String.valueOf(raw);
-                Integer max = fd.getLength();
-                return max > 0 ? s.abbreviate(max) : s;
-            }
-        }
+        AnswerSink sink = freeformSink();
+        SObject row = sink.answerType.newSObject();
+        row.put('Element_Key__c', (String) el.get('id'));
+        writeTypedValue(row, el, value, sink);
+        return (Form_Submission_Answer__c) row;
     }
 
     /** Matrix picks {statementKey → value} → one answer row per statement.

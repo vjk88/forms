@@ -160,16 +160,32 @@ public with sharing class FinalMappingValidator {
         ctx.questions = FinalMappingRules.questionMap(spec);
         ctx.skippable = FinalMappingRules.skippable(spec);
         ctx.isPublic = isPublic(formId);
-        // The object the form's link carries: from its enabled link Autofill
-        // rule (a non-survey form takes it from the rule's source object).
-        FinalAutofillService.LinkSourceContract linkContract = FinalAutofillService.resolveLinkSourceFromSpec(
-            spec,
-            'Freeform',
-            null
-        );
-        ctx.linkObject = linkContract == null
-            ? null
-            : linkContract.objectApiName;
+        // The object "the record in the link" is. A Survey: its connected
+        // object, the record the survey is about, from a link or a record
+        // page (IMPL_PLAN_SURVEY_MAPPING_STEPS). A Freeform: its enabled link
+        // Autofill rule's source object.
+        ctx.isSurvey =
+            FinalFormTypes.fromSpecOrDefault(spec, FinalFormTypes.FORM) ==
+            FinalFormTypes.SURVEY;
+        if (ctx.isSurvey) {
+            Map<String, Object> form = FinalMappingRules.asMap(
+                spec.get('form')
+            );
+            Object target = form == null ? null : form.get('targetObject');
+            ctx.linkObject = target instanceof String &&
+                String.isNotBlank((String) target)
+                ? (String) target
+                : null;
+        } else {
+            FinalAutofillService.LinkSourceContract linkContract = FinalAutofillService.resolveLinkSourceFromSpec(
+                spec,
+                'Freeform',
+                null
+            );
+            ctx.linkObject = linkContract == null
+                ? null
+                : linkContract.objectApiName;
+        }
         ctx.placeholders = new Map<String, Object>();
         for (String key : ctx.questions.keySet()) {
             ctx.placeholders.put(key, 'x');
@@ -230,6 +246,8 @@ public with sharing class FinalMappingValidator {
         String create;
         /** API name of the object the personalized link carries, or null. */
         String linkObject;
+        /** A survey: "the record in the link" is the record it is about. */
+        Boolean isSurvey = false;
         /** Steps seen so far, id → object API name: the only legal action refs. */
         Map<String, String> earlier = new Map<String, String>();
     }
@@ -1162,7 +1180,9 @@ public with sharing class FinalMappingValidator {
                     diagnosticField,
                     ctx,
                     ctx.search,
-                    'Add an Autofill rule that fills from the record in the link first; it sets which object the link carries.'
+                    ctx.isSurvey
+                        ? 'Connect this survey to an object first; the record it is about is a record of that object.'
+                        : 'Add an Autofill rule that fills from the record in the link first; it sets which object the link carries.'
                 )
             );
             return;
