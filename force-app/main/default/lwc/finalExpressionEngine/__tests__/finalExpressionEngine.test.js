@@ -829,3 +829,17 @@ describe('address answers (required = street, city, country)', () => {
         );
     });
 });
+
+describe('hidden rule sources (review 6-2)', () => {
+    const { ruleMatches } = require('../finalExpressionEngine');
+    it('a hidden tick box is not read as unticked', () => {
+        const ctx = {
+            getValue: () => undefined,
+            getType: () => 'checkbox',
+            isHidden: () => true
+        };
+        const rule = { source: 'el_ok', operator: 'equals', value: 'false' };
+        expect(ruleMatches(rule, ctx)).toBe(false);
+        expect(ruleMatches(rule, { ...ctx, isHidden: () => false })).toBe(true);
+    });
+});

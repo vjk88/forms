@@ -2926,7 +2926,82 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
     }
 
+    /**
+     * Rules read the form as the person sees it (owner ruling, review 6-2):
+     * a question a rule hides keeps its answer in memory (#269: a mis-tap
+     * flipped back keeps the typing), but to every OTHER rule it has no
+     * answer, so its follow-ups hide too, down the chain. Hiding settles in
+     * a few passes; a loop of rules that never settles hides every question
+     * it flips.
+     */
     _ruleCtx() {
+        const base = this._baseRuleCtx();
+        if (!this._hasRules || !this.model) {
+            return base;
+        }
+        const hidden = this._ruleHiddenIds(base);
+        return hidden.size ? this._maskedRuleCtx(base, hidden) : base;
+    }
+
+    _maskedRuleCtx(base, hidden) {
+        return {
+            ...base,
+            getValue: (id) => (hidden.has(id) ? undefined : base.getValue(id)),
+            isHidden: (id) => hidden.has(id)
+        };
+    }
+
+    /** Ids of the flat questions a rule hides (its page, section or own rule).
+     *  Repeat groups hide entry by entry and never key the flat answers. */
+    _ruleHiddenIds(base) {
+        const pages = this.model.pages || [];
+        const walk = (ctx) => {
+            const out = new Set();
+            for (const page of pages) {
+                const pageShown = evaluateVisibility(page.visibility, ctx);
+                for (const s of page.sections || []) {
+                    if (s.repeat) {
+                        continue;
+                    }
+                    const shown =
+                        pageShown && evaluateVisibility(s.visibility, ctx);
+                    for (const el of s.elements || []) {
+                        if (!shown || !evaluateVisibility(el.visibility, ctx)) {
+                            out.add(el.id);
+                        }
+                    }
+                }
+            }
+            return out;
+        };
+        const same = (a, b) =>
+            a.size === b.size && [...a].every((id) => b.has(id));
+        let prev = new Set();
+        let hidden = walk(base);
+        const limit =
+            2 +
+            pages.reduce(
+                (n, p) =>
+                    n +
+                    (p.sections || []).reduce(
+                        (m, s) => m + (s.elements || []).length,
+                        0
+                    ),
+                0
+            );
+        for (let i = 0; i < limit; i++) {
+            const next = walk(this._maskedRuleCtx(base, hidden));
+            if (same(next, hidden)) {
+                return hidden;
+            }
+            prev = hidden;
+            hidden = next;
+        }
+        // never settled: rules that loop on each other hide what they flip
+        return new Set([...prev, ...hidden]);
+    }
+
+    _baseRuleCtx() {
         return {
             getValue: (id) => {
                 if (typeof id === 'string' && id.startsWith('user:')) {
