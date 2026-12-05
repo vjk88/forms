@@ -49,6 +49,8 @@ public with sharing class FinalSurveyLinkInvocable {
     public class Result {
         @InvocableVariable(label='Link query string')
         public String query;
+        @InvocableVariable(label='Public invitation URL')
+        public String url;
         @InvocableVariable(label='Token')
         public String token;
         @InvocableVariable(label='Error')
@@ -87,7 +89,12 @@ public with sharing class FinalSurveyLinkInvocable {
         // the transaction. These two set-based reads serve any batch size.
         Map<Id, Form__c> formsById = new Map<Id, Form__c>(
             [
-                SELECT Id, Form_Type__c, Primary_Context_Object__c
+                SELECT
+                    Id,
+                    Form_Type__c,
+                    Primary_Context_Object__c,
+                    Is_Public__c,
+                    Status__c
                 FROM Form__c
                 WHERE Id IN :formIds
                 WITH USER_MODE
@@ -271,6 +278,7 @@ public with sharing class FinalSurveyLinkInvocable {
 
         // Pass 4: tokens, for every row still standing. A tracked row whose
         // invitation did not save gets its error, never an untracked link.
+        String publicPage = FinalSettingsController.publicPage();
         for (Pending p : pendings) {
             if (p.result.error != null) {
                 continue;
@@ -287,6 +295,14 @@ public with sharing class FinalSurveyLinkInvocable {
                 p.request.formId +
                 '&c__rt=' +
                 p.result.token;
+            Form__c form = formsById.get(p.request.formId);
+            if (
+                publicPage != null &&
+                form.Is_Public__c &&
+                form.Status__c == 'Published'
+            ) {
+                p.result.url = publicPage + p.result.query;
+            }
         }
         return out;
     }

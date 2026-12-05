@@ -24,6 +24,8 @@ public with sharing class FinalSettingsController {
 
     public class AddressSettings {
         @AuraEnabled
+        public String publicPage;
+        @AuraEnabled
         public String provider;
         @AuraEnabled
         public String apexClass;
@@ -115,6 +117,44 @@ public with sharing class FinalSettingsController {
         upsert s;
     }
 
+    @AuraEnabled
+    public static String publicPage() {
+        Final_Settings__c settings = Final_Settings__c.getInstance(
+            SETTINGS_NAME
+        );
+        return settings?.Public_Form_Page__c;
+    }
+
+    @AuraEnabled
+    public static void savePublicPage(String pageUrl) {
+        if (!canManage()) {
+            throw refuse(NEED_PERMISSION);
+        }
+        String page = String.isBlank(pageUrl) ? null : pageUrl.trim();
+        if (
+            page != null &&
+            (page.length() > 255 ||
+            !Pattern.matches(
+                '^https://[a-zA-Z0-9.-]+(?::[0-9]+)?(?:/[^?#\\\\\\s]*)?$',
+                page
+            ))
+        ) {
+            throw refuse(
+                'Enter the HTTPS address of the public form page without a query string or fragment.'
+            );
+        }
+        Final_Settings__c existing = Final_Settings__c.getInstance(
+            SETTINGS_NAME
+        );
+        Final_Settings__c change = new Final_Settings__c(
+            Name = SETTINGS_NAME,
+            Public_Form_Page__c = page
+        );
+        if (existing != null)
+            change.Id = existing.Id;
+        upsert change;
+    }
+
     private static Boolean canManage() {
         return manageOverride != null
             ? manageOverride
@@ -131,6 +171,7 @@ public with sharing class FinalSettingsController {
     public static AddressSettings getAddressSettings() {
         Final_Settings__c s = Final_Settings__c.getInstance(SETTINGS_NAME);
         AddressSettings r = new AddressSettings();
+        r.publicPage = s?.Public_Form_Page__c;
         r.provider = s == null || String.isBlank(s.Address_Provider__c)
             ? 'None'
             : s.Address_Provider__c;

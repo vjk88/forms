@@ -6,6 +6,27 @@
             </p>
         </header>
 
+        <section class="fs-public-page" aria-label="Public form links">
+            <h3>Public form links</h3>
+            <p class="fs-help">
+                Use the published Experience Cloud page that contains the Final
+                Guest Form Host. This address is shared by every public form.
+            </p>
+            <lightning-input
+                type="url"
+                label="Public form page"
+                placeholder="https://your-site.example.com/form"
+                value={publicPage}
+                disabled={isReadOnly}
+                onchange={handlePageInput}
+            ></lightning-input>
+            <lightning-button
+                label="Save public form page"
+                onclick={handlePageSave}
+                disabled={pageSaveDisabled}
+            ></lightning-button>
+            <p role="status">{pageNotice}</p>
+        </section>
         <div class="fs-frame">
             <c-final-studio-rail
                 tabs={railTabs}

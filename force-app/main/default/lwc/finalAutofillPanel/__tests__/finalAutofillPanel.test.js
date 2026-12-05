@@ -170,40 +170,56 @@ describe('c-final-autofill-panel', () => {
         expect(rulesListener.mock.calls[0][0].detail.rules.length).toBe(0);
     });
 
-    it('creates personalized link when form has active version', async () => {
-        const el = mount({
-            spec: SAMPLE_SPEC,
-            formId: 'a00123',
-            activeVersionId: 'v001'
-        });
-        await flush();
+    it.each([
+        ['', 'Link ending (add it to the form address)'],
+        ['https://example.com/forms', 'Personalized public link']
+    ])(
+        'shows the personalized link for public page %s',
+        async (page, label) => {
+            const query = '?c__formId=a00123&c__rt=token123';
+            mintRecordLink.mockResolvedValue({
+                query,
+                url: page ? page + query : null
+            });
+            const el = mount({
+                spec: SAMPLE_SPEC,
+                formId: 'a00123',
+                activeVersionId: 'v001'
+            });
+            await flush();
 
-        // Edit rule
-        el.shadowRoot
-            .querySelector('lightning-button-icon[title="Edit rule"]')
-            .click();
-        await flush();
+            // Edit rule
+            el.shadowRoot
+                .querySelector('lightning-button-icon[title="Edit rule"]')
+                .click();
+            await flush();
 
-        expect(el.shadowRoot.querySelector('.ap-mint-form')).not.toBeNull();
+            expect(el.shadowRoot.querySelector('.ap-mint-form')).not.toBeNull();
 
-        const recordIdInput = el.shadowRoot.querySelector(
-            '.ap-mint-form lightning-input'
-        );
-        recordIdInput.value = '003000000000123AAA';
-        recordIdInput.dispatchEvent(new CustomEvent('change'));
-        await flush();
+            const recordIdInput = el.shadowRoot.querySelector(
+                '.ap-mint-form lightning-input'
+            );
+            recordIdInput.value = '003000000000123AAA';
+            recordIdInput.dispatchEvent(new CustomEvent('change'));
+            await flush();
 
-        const createBtn = el.shadowRoot.querySelector(
-            '.ap-mint-actions .ap-btn-primary'
-        );
-        createBtn.click();
-        await flush();
+            const createBtn = el.shadowRoot.querySelector(
+                '.ap-mint-actions .ap-btn-primary'
+            );
+            createBtn.click();
+            await flush();
 
-        expect(mintRecordLink).toHaveBeenCalledWith({
-            formId: 'a00123',
-            recordId: '003000000000123AAA'
-        });
-    });
+            expect(mintRecordLink).toHaveBeenCalledWith({
+                formId: 'a00123',
+                recordId: '003000000000123AAA'
+            });
+            const result = el.shadowRoot.querySelector(
+                '.ap-minted-result lightning-input'
+            );
+            expect(result.label).toBe(label);
+            expect(result.value).toBe(page + query);
+        }
+    );
 
     describe('Stop earlier links asks inline, never with lightning/confirm', () => {
         const openPanel = async () => {

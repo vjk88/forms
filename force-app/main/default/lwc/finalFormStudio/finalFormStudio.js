@@ -2,6 +2,7 @@ import { LightningElement, api, track, wire } from 'lwc';
 import { canMoveElement } from 'c/finalBuilderCanvas';
 import { CurrentPageReference, NavigationMixin } from 'lightning/navigation';
 import loadStudio from '@salesforce/apex/FinalStudioController.loadStudio';
+import readPublicPage from '@salesforce/apex/FinalSettingsController.publicPage';
 import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
 import setContextObject from '@salesforce/apex/FinalStudioController.setContextObject';
 import listVersions from '@salesforce/apex/FinalStudioController.listVersions';
@@ -169,6 +170,49 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  than the spec-driven Design panel. */
     @track isPublic = false;
     isPublished = false;
+    publicPage;
+    settingsUrl;
+    copyStatus = '';
+    showCopyAddress = false;
+    justPublishedPrivate = false;
+    _openedSiteSettings = false;
+
+    handleOpenSiteSettings() {
+        this._openedSiteSettings = true;
+    }
+
+    _refreshPublicPage = async () => {
+        if (!this._openedSiteSettings) return;
+        try {
+            this.publicPage = await readPublicPage();
+            this._openedSiteSettings = !this.publicPage;
+        } catch {
+            this.copyStatus =
+                'Could not refresh the public link. Reopen Studio to try again.';
+        }
+    };
+
+    get canSharePublic() {
+        return this.isPublic && this.isPublished && !this.archived;
+    }
+
+    get publicUrl() {
+        return this.canSharePublic && this.publicPage
+            ? this.publicPage + '?c__formId=' + encodeURIComponent(this.formId)
+            : '';
+    }
+
+    async copyPublicLink() {
+        try {
+            await navigator.clipboard.writeText(this.publicUrl);
+            this.copyStatus = 'Link copied.';
+        } catch {
+            this.showCopyAddress = true;
+            this.copyStatus = 'Select and copy the public address.';
+            await Promise.resolve();
+            this.template.querySelector('.st-copy-address')?.select();
+        }
+    }
     togglingPublic = false;
     publicError = '';
     publicSaved = false;
@@ -224,6 +268,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     connectedCallback() {
         window.addEventListener('pageshow', this._onPageShow);
+        window.addEventListener('focus', this._refreshPublicPage);
         if (this.hostFormId && !this.formId) {
             this.formId = this.hostFormId;
             this._load();
@@ -236,6 +281,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  own catch owns failures. */
     disconnectedCallback() {
         window.removeEventListener('pageshow', this._onPageShow);
+        window.removeEventListener('focus', this._refreshPublicPage);
         this._unobserveWorkspace();
         clearTimeout(this._saveTimer);
         if (this.saveState === 'dirty') {
@@ -279,6 +325,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     async _load() {
+        this.justPublishedPrivate = false;
+        this.showCopyAddress = false;
         this.previewSession = undefined;
         this.previewExpanded = false;
         this.toolsCollapsed = false;
@@ -335,6 +383,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this._syncHistoryFlags();
             this.isPublic = Boolean(out.isPublic);
             this.isPublished = Boolean(out.isPublished);
+            this.publicPage = out.publicPage;
+            this.settingsUrl = out.settingsUrl;
+            this.copyStatus = '';
             this.objectApi =
                 (this.spec.form && this.spec.form.targetObject) ||
                 out.objectApi ||
@@ -2395,7 +2446,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                       singleUse: Boolean(detail.singleUse)
                   })
                 : await mintRecordLink({ formId: this.formId, recordId });
-            this.mintedLink = res && res.query ? res.query : null;
+            this.mintedLink = res?.url || res?.query || null;
         } catch (e) {
             this.linkError =
                 (e && e.body && e.body.message) || "Couldn't create that link.";
@@ -3695,8 +3746,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     get publicHelp() {
         // pair the term with plain meaning (owner: explain fancy terms)
         return this.isPublished
-            ? 'Public link: anyone with the link can open and submit this form with no Salesforce login. Add the form to a public site to share it.'
-            : 'Public link: anyone with the link can submit without a Salesforce login. Turn it on now if you like — it only goes live once you Publish and add the form to a public site.';
+            ? 'Anyone with the public link can open and submit this form without a Salesforce login.'
+            : 'Turn on guest access to share a public link after you publish.';
     }
 
     async handleTogglePublic(event) {
@@ -3712,6 +3763,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 enabled: next
             });
             this.isPublic = Boolean(result);
+            this.justPublishedPrivate = false;
+            this.mintedLink = null;
+            this.copyStatus = '';
+            this.showCopyAddress = false;
             this.publicSaved = true;
         } catch (error) {
             this.isPublic = !next; // revert on failure
@@ -3897,6 +3952,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             // there is no draft to delete, so a reload finishes publishing.
             if (session !== this._saveSession) return;
             await this._load();
+            this.justPublishedPrivate =
+                this.formId === session.formId &&
+                this.isPublished &&
+                !this.isPublic;
         } catch (error) {
             if (session === this._saveSession) {
                 if (isArchivedRefusal(error)) {

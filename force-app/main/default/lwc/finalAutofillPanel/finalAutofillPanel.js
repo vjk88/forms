@@ -324,7 +324,7 @@ export default class FinalAutofillPanel extends LightningElement {
                   })
                 : await mintRecordLink({ formId: this.formId, recordId });
 
-            this.mintedLink = res?.query || null;
+            this.mintedLink = res?.url || res?.query || null;
         } catch (e) {
             this.linkError =
                 e?.body?.message || "Couldn't create personalized link.";
@@ -386,10 +386,16 @@ export default class FinalAutofillPanel extends LightningElement {
         }
     }
 
-    handleCopyLink() {
+    get linkOutputLabel() {
+        return this.mintedLink?.startsWith('?')
+            ? 'Link ending (add it to the form address)'
+            : 'Personalized public link';
+    }
+
+    async handleCopyLink() {
         if (!this.mintedLink) return;
-        if (navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText(this.mintedLink);
+        try {
+            await navigator.clipboard.writeText(this.mintedLink);
             this.copiedLink = true;
             // Reset the "Copied!" affordance. Tracked and cleared on unmount:
             // an untracked timer fires into a destroyed component if the author
@@ -399,6 +405,12 @@ export default class FinalAutofillPanel extends LightningElement {
             this._copyTimer = setTimeout(() => {
                 this.copiedLink = false;
             }, 2000);
+        } catch {
+            this.template
+                .querySelector('.ap-minted-result lightning-input')
+                ?.focus();
+            this.linkNotice =
+                'Select and copy the address from the link field.';
         }
     }
 

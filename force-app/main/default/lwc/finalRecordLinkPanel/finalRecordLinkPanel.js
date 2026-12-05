@@ -80,6 +80,12 @@ export default class FinalRecordLinkPanel extends LightningElement {
         return this.copied ? 'Copied' : 'Copy';
     }
 
+    get linkHelp() {
+        return this.mintedLink?.startsWith('?')
+            ? 'Add this ending to the form address. Publish with public access and configure the public form page for a complete public URL.'
+            : 'Copy this invitation for the intended recipient.';
+    }
+
     get recordIdHelp() {
         const recordId = this.recordId.trim();
         if (!recordId || [15, 18].includes(recordId.length)) {
@@ -170,20 +176,21 @@ export default class FinalRecordLinkPanel extends LightningElement {
         this.dispatchEvent(new CustomEvent('manageinvitations'));
     }
 
-    handleCopy() {
+    async handleCopy() {
         if (!this.mintedLink) {
             return;
         }
-        if (navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText(this.mintedLink);
+        try {
+            await navigator.clipboard.writeText(this.mintedLink);
             this.copied = true;
             // eslint-disable-next-line @lwc/lwc/no-async-operation
             setTimeout(() => {
                 this.copied = false;
             }, 1500);
-            return;
+        } catch {
+            const output = this.template.querySelector('.rl-link-output');
+            output?.focus();
+            output?.select();
         }
-        const output = this.template.querySelector('.rl-link-output');
-        output?.select();
     }
 }

@@ -918,3 +918,12 @@ button.st-mode.on:focus-visible {
     font-weight: var(--c-studio-fw-strong);
     color: var(--c-studio-success-text);
 }
+.st-share-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    padding: var(--c-studio-space-2) var(--c-studio-space-5);
+    border-bottom: 1px solid var(--c-studio-border);
+    background: var(--c-studio-surface);
+}

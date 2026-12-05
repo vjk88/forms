@@ -113,8 +113,31 @@
     font-weight: var(--c-studio-fw-strong);
 }
 
-.lib-view {
+.lib-view,
+.lib-results,
+.lib-target-records {
     margin-right: var(--c-studio-space-3);
+}
+
+.lib-result-cell {
+    background: var(--c-studio-surface-subtle);
+}
+
+.lib-result-cell h3 {
+    margin: 0 0 var(--c-studio-space-2);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.lib-result-list li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--c-studio-space-3);
+    padding: var(--c-studio-space-2) 0;
+}
+
+.lib-more-results {
+    display: inline-block;
+    margin-top: var(--c-studio-space-3);
 }
 
 .lib-notice {

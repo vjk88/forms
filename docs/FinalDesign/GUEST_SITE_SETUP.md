@@ -122,6 +122,8 @@ site.
 The guest-facing URL looks like:
 `https://<your-site-domain>/<page>?formId=a0Xxxxxxxxxxxxx`
 
+In **Final Settings → Public form links**, save the HTTPS page address once, including its site path and leaving off the query string. After a builder publishes a form with public guest access, Studio offers **Copy public link** and **Open live form**. Personalized invitations use the same page. Changing the setting changes newly copied addresses. Existing links continue to rely on their original site page.
+
 A form that isn't published, doesn't have Public link on, or has no active version
 renders a single generic **"This form is not available."** — never a reason (no
 gate oracle).

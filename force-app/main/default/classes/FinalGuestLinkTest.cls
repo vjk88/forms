@@ -415,6 +415,10 @@ private class FinalGuestLinkTest {
             ((String) res.get('query')).contains('c__formId='),
             'query carries the form id for the guest host'
         );
+        Assert.isNull(
+            res.get('url'),
+            'An unconfigured public page still returns the link query alone.'
+        );
         System.assertNotEquals(null, cutoff, 'invalidate returns the cutoff');
         Form__c after = [
             SELECT Links_Invalidated_On__c
@@ -432,8 +436,13 @@ private class FinalGuestLinkTest {
     static void invocableMintsAndReportsErrors() {
         grantJobAppAccess();
         Form__c form = makeGuestSurvey('Invoke');
+        String publicPage = 'https://example.com/site/forms';
         List<FinalSurveyLinkInvocable.Result> results;
         System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert new Final_Settings__c(
+                Name = 'org',
+                Public_Form_Page__c = publicPage
+            );
             Job_Application__c ja = makeRecord();
             FinalSurveyLinkInvocable.Request ok = new FinalSurveyLinkInvocable.Request();
             ok.formId = form.Id;
@@ -455,6 +464,18 @@ private class FinalGuestLinkTest {
             String.isNotBlank(results[0].token),
             'valid request mints a token'
         );
+        String query = '?c__formId=' + form.Id + '&c__rt=' + results[0].token;
+        Assert.areEqual(
+            query,
+            results[0].query,
+            'Existing Flow callers still receive the same query format.'
+        );
+        Assert.areEqual(
+            publicPage + query,
+            results[0].url,
+            'Public survey invitations also have a complete URL.'
+        );
+        Assert.isNull(results[1].url, 'A refused request has no public URL.');
         System.assert(
             String.isNotBlank(results[1].error),
             'wrong-object request reports an error, no token'
@@ -463,6 +484,41 @@ private class FinalGuestLinkTest {
             null,
             results[1].token,
             'no token for the bad request'
+        );
+    }
+
+    @IsTest
+    static void studioMintReturnsCompletePublicInvitation() {
+        grantJobAppAccess();
+        Form__c form = makeGuestSurvey('Complete public invitation');
+        String publicPage = 'https://example.com/site/forms';
+        Map<String, Object> result;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert new Final_Settings__c(
+                Name = 'org',
+                Public_Form_Page__c = publicPage
+            );
+            Job_Application__c record = makeRecord();
+
+            Test.startTest();
+            result = FinalStudioController.mintRecordLink(form.Id, record.Id);
+            Test.stopTest();
+        }
+
+        String query =
+            '?c__formId=' +
+            form.Id +
+            '&c__rt=' +
+            (String) result.get('token');
+        Assert.areEqual(
+            query,
+            result.get('query'),
+            'Studio still returns the link query.'
+        );
+        Assert.areEqual(
+            publicPage + query,
+            result.get('url'),
+            'An active public survey receives a complete invitation.'
         );
     }
 

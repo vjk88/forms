@@ -2,18 +2,28 @@ import { LightningElement, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
 import listForms from '@salesforce/apex/FinalStudioController.listForms';
 import restoreForm from '@salesforce/apex/FinalFormActionsController.restoreForm';
+import listResults from '@salesforce/apex/FinalFormActionsController.listResults';
+import { NavigationMixin } from 'lightning/navigation';
 import { studioUrl } from 'c/finalStudioLink';
 
 /** Forms and Surveys library with current/archived lifecycle filtering. */
 export { studioUrl } from 'c/finalStudioLink';
 
-export default class FinalFormsLibrary extends LightningElement {
+export default class FinalFormsLibrary extends NavigationMixin(
+    LightningElement
+) {
     rows;
     error;
     _wired;
     showArchived = false;
     restoreBusyId;
     restoreNotice;
+    resultsFormId;
+    resultRows = [];
+    resultsLoading = false;
+    resultsError = false;
+    resultsMore = false;
+    resultsRequest = 0;
 
     /** Creation overlay (gallery-first flow). */
     showGallery = false;
@@ -68,7 +78,16 @@ export default class FinalFormsLibrary extends LightningElement {
         return (this.rows || []).map((row) => ({
             ...row,
             restoring: row.id === busyId,
-            restoreLabel: row.id === busyId ? 'Restoring…' : 'Restore'
+            restoreLabel: row.id === busyId ? 'Restoring…' : 'Restore',
+            hasResults:
+                row.formType === 'Survey' || row.formType === 'Freeform',
+            showResults: row.id === this.resultsFormId,
+            resultsKey: row.id + '-results',
+            resultsLabel:
+                row.id === this.resultsFormId ? 'Hide results' : 'See results',
+            resultName: row.formType === 'Survey' ? 'responses' : 'submissions',
+            openRecordsLabel:
+                row.objectDisplayLabel && `Open ${row.objectDisplayLabel}`
         }));
     }
 
@@ -95,6 +114,7 @@ export default class FinalFormsLibrary extends LightningElement {
     }
 
     handleStatusFilter(event) {
+        this.resetResults();
         const v = event.detail ? event.detail.value : event.target.value;
         this.showArchived = v === 'archived';
         this.rows = undefined;
@@ -109,6 +129,77 @@ export default class FinalFormsLibrary extends LightningElement {
 
     handleRefresh() {
         refreshApex(this._wired);
+        if (this.resultsFormId) {
+            const formId = this.resultsFormId;
+            this.resetResults();
+            this.resultsFormId = formId;
+            this.loadResults();
+        }
+    }
+
+    resetResults() {
+        this.resultsRequest += 1;
+        this.resultsFormId = undefined;
+        this.resultRows = [];
+        this.resultsLoading = false;
+        this.resultsError = false;
+        this.resultsMore = false;
+    }
+
+    handleResults(event) {
+        const formId = event.currentTarget.dataset.id;
+        const wasOpen = this.resultsFormId === formId;
+        this.resetResults();
+        if (!wasOpen) {
+            this.resultsFormId = formId;
+            this.loadResults();
+        }
+    }
+
+    async loadResults() {
+        if (this.resultsLoading) return;
+        const request = ++this.resultsRequest;
+        const lastRow = this.resultRows[this.resultRows.length - 1];
+        this.resultsLoading = true;
+        this.resultsError = false;
+        try {
+            const { records, objectApiName, hasMore } = await listResults({
+                formId: this.resultsFormId,
+                beforeCreated: lastRow?.CreatedDate ?? null,
+                beforeId: lastRow?.Id ?? null
+            });
+            if (request !== this.resultsRequest) return;
+            this.resultRows = [
+                ...this.resultRows,
+                ...records.map((record) => ({
+                    ...record,
+                    href: `/lightning/r/${objectApiName}/${record.Id}/view`
+                }))
+            ];
+            this.resultsMore = hasMore;
+        } catch {
+            if (request === this.resultsRequest) this.resultsError = true;
+        } finally {
+            if (request === this.resultsRequest) this.resultsLoading = false;
+        }
+    }
+
+    get resultsEmpty() {
+        return (
+            !this.resultRows.length &&
+            !this.resultsLoading &&
+            !this.resultsError
+        );
+    }
+
+    handleOpenRecords(event) {
+        this[NavigationMixin.Navigate]({
+            type: 'standard__objectPage',
+            attributes: {
+                objectApiName: event.currentTarget.dataset.object,
+                actionName: 'list'
+            }
+        });
     }
 
     async handleRestore(event) {

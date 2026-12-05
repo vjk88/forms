@@ -2,6 +2,83 @@
  * Thin Lightning boundary for Studio form actions.
  */
 public with sharing class FinalFormActionsController {
+    private static final Integer RESULT_PAGE_SIZE = 25;
+
+    /** Returns one page of visible responses or submissions across all versions of a form. */
+    @AuraEnabled
+    public static Map<String, Object> listResults(
+        Id formId,
+        Datetime beforeCreated,
+        Id beforeId
+    ) {
+        try {
+            List<Form__c> forms = [
+                SELECT Form_Type__c
+                FROM Form__c
+                WHERE Id = :formId
+                WITH USER_MODE
+                LIMIT 1
+            ];
+            if (forms.isEmpty()) {
+                throw new AuraHandledException(
+                    'This form could not be opened.'
+                );
+            }
+
+            String query;
+            String objectApiName;
+            switch on forms[0].Form_Type__c {
+                when 'Survey' {
+                    objectApiName = 'Form_Response__c';
+                    query =
+                        'SELECT Id, Name, CreatedDate, Submitted_Date__c ' +
+                        'FROM Form_Response__c WHERE Form_Version__r.Form__c = :formId';
+                }
+                when 'Freeform' {
+                    objectApiName = 'Form_Submission__c';
+                    query =
+                        'SELECT Id, Name, CreatedDate, Submitted_Date__c ' +
+                        'FROM Form_Submission__c WHERE Form__c = :formId';
+                }
+                when else {
+                    throw new AuraHandledException(
+                        'This form does not store results.'
+                    );
+                }
+            }
+
+            Map<String, Object> binds = new Map<String, Object>{
+                'formId' => formId,
+                'fetchSize' => RESULT_PAGE_SIZE + 1
+            };
+            if (beforeCreated != null && beforeId != null) {
+                query +=
+                    ' AND (CreatedDate < :beforeCreated OR ' +
+                    '(CreatedDate = :beforeCreated AND Id < :beforeId))';
+                binds.put('beforeCreated', beforeCreated);
+                binds.put('beforeId', beforeId);
+            }
+            List<SObject> records = Database.queryWithBinds(
+                query + ' ORDER BY CreatedDate DESC, Id DESC LIMIT :fetchSize',
+                binds,
+                AccessLevel.USER_MODE
+            );
+            Boolean hasMore = records.size() > RESULT_PAGE_SIZE;
+            if (hasMore) {
+                records.remove(RESULT_PAGE_SIZE);
+            }
+            return new Map<String, Object>{
+                'objectApiName' => objectApiName,
+                'records' => records,
+                'hasMore' => hasMore
+            };
+        } catch (QueryException e) {
+            throw new AuraHandledException(
+                'Could not load results. Check your access and try again.'
+            );
+        }
+    }
+
     /** Builds the current authoring state as a v1 JSON download payload. */
     @AuraEnabled
     public static Map<String, Object> exportForm(

@@ -2,6 +2,7 @@ import { LightningElement } from 'lwc';
 import getAddressSettings from '@salesforce/apex/FinalSettingsController.getAddressSettings';
 import saveAddressSettings from '@salesforce/apex/FinalSettingsController.saveAddressSettings';
 import testAddressConnection from '@salesforce/apex/FinalSettingsController.testAddressConnection';
+import savePublicPage from '@salesforce/apex/FinalSettingsController.savePublicPage';
 
 /**
  * finalSettings: the org-wide Settings tab (IMPL_PLAN_ADDRESS_INPUT, slice 2).
@@ -149,6 +150,41 @@ export default class FinalSettings extends LightningElement {
         this.load();
     }
 
+    publicPage = '';
+    savedPage = '';
+    pageNotice = '';
+    savingPage = false;
+
+    get pageSaveDisabled() {
+        return (
+            this.isReadOnly ||
+            this.savingPage ||
+            this.publicPage.trim() === this.savedPage
+        );
+    }
+
+    handlePageInput(event) {
+        this.publicPage = event.target.value || '';
+        this.pageNotice = '';
+    }
+
+    async handlePageSave() {
+        if (this.pageSaveDisabled) return;
+        const page = this.publicPage.trim();
+        this.savingPage = true;
+        try {
+            await savePublicPage({ pageUrl: page });
+            this.savedPage = page;
+            this.pageNotice = 'Public form page saved.';
+        } catch (error) {
+            this.pageNotice =
+                error?.body?.message ||
+                'The public form page could not be saved.';
+        } finally {
+            this.savingPage = false;
+        }
+    }
+
     async load() {
         this.loadState = 'loading';
         try {
@@ -158,6 +194,8 @@ export default class FinalSettings extends LightningElement {
             this.savedProvider = this.provider;
             this.savedClass = this.apexClass;
             this.canManage = !!s.canManage;
+            this.publicPage = s.publicPage || '';
+            this.savedPage = this.publicPage;
             this.loadState = 'ready';
         } catch {
             this.loadState = 'failed';
