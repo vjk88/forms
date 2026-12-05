@@ -299,15 +299,12 @@ export default class FinalSectionRenderer extends LightningElement {
                     if (ex && (!editable || locked.has(el.id) || ex.deleted)) {
                         e = { ...e, readOnly: true };
                     }
-                    if (ex && e.lookup) {
-                        e = {
-                            ...e,
-                            lookup: {
-                                ...e.lookup,
-                                displayLabel:
-                                    (ex.labels || {})[el.id] ||
-                                    e.lookup.displayLabel
-                            }
+                    if (e.lookup) {
+                        e.lookup = {
+                            ...e.lookup,
+                            ...(info.lookups || {})[el.id],
+                            searchElementId: el.id,
+                            displayLabel: ex ? (ex.labels || {})[el.id] : ''
                         };
                     }
                     if (errors[el.id] && errors[el.id].length) {

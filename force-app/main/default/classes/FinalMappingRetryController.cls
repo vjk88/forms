@@ -7,32 +7,45 @@
  * Every check is here, on the server. Hiding the button protects nothing.
  *  - reading: the person must see the row and its mapping fields (user mode);
  *  - retrying: they also need the custom permission Freeform_Retry_Mapping,
- *    and only Failed or Ready for Retry run again. Queued and Done never do
- *    (spec 8.1, D42). The run itself is FinalMappingService.run, the same
- *    code and row lock as the background job, so a click and a queued run
- *    can't both succeed on one row.
+ *    and either a recorded failure or a confirmed stopped background job.
+ *    FinalMappingService checks eligibility again under the same row lock
+ *    as the background job.
  */
 public with sharing class FinalMappingRetryController {
     public static final String RETRY_PERMISSION = 'Freeform_Retry_Mapping';
-
-    private static final Set<String> RETRYABLE = new Set<String>{
-        FinalMappingRules.STATUS_FAILED,
-        FinalMappingRules.STATUS_READY_FOR_RETRY
-    };
 
     @AuraEnabled
     public static Map<String, Object> getStatus(Id recordId) {
         SObject row = visibleRow(recordId);
         String status = (String) row.get('Mapping_Status__c');
+        String message = (String) row.get('Mapping_Message__c');
         Boolean allowed = FeatureManagement.checkPermission(RETRY_PERMISSION);
+        Boolean retryable = status == FinalMappingRules.STATUS_FAILED;
+        if (FinalMappingService.isPending(status)) {
+            String jobStatus = FinalMappingService.jobStatus(
+                FinalMappingService.recordedJobId(recordId)
+            );
+            if (FinalMappingService.stoppedJob(jobStatus)) {
+                status = 'Stopped';
+                retryable = true;
+                message = jobStatus == 'Aborted'
+                    ? 'Salesforce reports that the background job was aborted.'
+                    : 'Salesforce reports that the background job failed. See Apex Jobs for details.';
+            } else if (jobStatus == null || jobStatus == 'Completed') {
+                status = 'Job status unknown';
+                message = null;
+            } else {
+                message = null;
+            }
+        }
         return new Map<String, Object>{
             'status' => status,
-            'message' => row.get('Mapping_Message__c'),
+            'message' => message,
             'attempts' => row.get('Mapping_Attempts__c'),
             'runAt' => row.get('Mapping_Run_At__c'),
             'records' => recordsOf(row),
-            'retryable' => RETRYABLE.contains(status),
-            'canRetry' => allowed && RETRYABLE.contains(status),
+            'retryable' => retryable,
+            'canRetry' => allowed && retryable,
             'hasRetryPermission' => allowed
         };
     }
@@ -47,17 +60,28 @@ public with sharing class FinalMappingRetryController {
         }
         SObject row = visibleRow(recordId);
         String status = (String) row.get('Mapping_Status__c');
-        if (!RETRYABLE.contains(status)) {
+        Id jobId = FinalMappingService.isPending(status)
+            ? FinalMappingService.recordedJobId(recordId)
+            : null;
+        if (
+            status != FinalMappingRules.STATUS_FAILED &&
+            !FinalMappingService.stoppedJob(
+                FinalMappingService.jobStatus(jobId)
+            )
+        ) {
             throw refusal(
-                'Only a run that failed can be retried. This one is ' +
-                    (String.isBlank(status)
-                        ? 'not set up for mapping'
-                        : status) +
-                    '.'
+                'Only a run that failed or a background job confirmed stopped can be retried.'
             );
         }
         try {
-            FinalMappingService.run(recordId);
+            FinalMappingService.retry(
+                recordId,
+                status,
+                (Decimal) row.get('Mapping_Attempts__c'),
+                jobId
+            );
+        } catch (FinalMappingService.StepException e) {
+            throw refusal(e.getMessage());
         } catch (Exception e) {
             // An uncaught failure rolls the run back, status included (D43).
             throw refusal(

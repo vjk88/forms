@@ -133,6 +133,7 @@ describe('focus stays visible in Windows High Contrast', () => {
         'finalLayoutCard',
         'finalMappingEditor',
         'finalMappingSoql',
+        'finalMappingStatus',
         'finalPictureChoice',
         'finalPreviewStage',
         'finalPropertyPanel',

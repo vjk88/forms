@@ -134,6 +134,55 @@ describe('c-final-mapping-status', () => {
         expect(retryButton(el)).toBeTruthy();
     });
 
+    it('clears the previous failure and ignores an old refresh after record navigation', async () => {
+        const nextRecord = 'a07000000000002AAA';
+        const el = await mount(FAILED);
+        let resolveRefresh;
+        getStatus.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveRefresh = resolve;
+                })
+        );
+        el.shadowRoot.querySelector('lightning-button-icon').click();
+        getStatus.mockResolvedValue(DONE);
+        el.recordId = nextRecord;
+        await flush();
+        expect(getStatus).toHaveBeenLastCalledWith({ recordId: nextRecord });
+        resolveRefresh(FAILED);
+        await flush();
+        expect(retryButton(el)).toBeFalsy();
+        expect(text(el)).not.toContain(FAILED.message);
+        expect(text(el)).toContain('Grace Hopper');
+    });
+
+    it('keeps a pending retry bound to the record the operator reviewed', async () => {
+        const nextRecord = 'a07000000000002AAA';
+        const el = await mount(FAILED);
+        let resolveRetry;
+        retry.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveRetry = resolve;
+                })
+        );
+        retryButton(el).click();
+        const nextFailure = { ...FAILED, message: 'Second submission failed.' };
+        getStatus.mockResolvedValue(nextFailure);
+        el.recordId = nextRecord;
+        await flush();
+        resolveRetry(DONE);
+        await flush();
+        expect(retry).toHaveBeenCalledWith({ recordId: RECORD });
+        expect(notifyRecordUpdateAvailable).toHaveBeenCalledWith([
+            { recordId: RECORD }
+        ]);
+        expect(text(el)).toContain(nextFailure.message);
+        expect(text(el)).not.toContain('Retried:');
+        retryButton(el).click();
+        expect(retry).toHaveBeenLastCalledWith({ recordId: nextRecord });
+    });
+
     it('without the permission it explains who can retry, and has no button', async () => {
         const el = await mount({
             ...FAILED,

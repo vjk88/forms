@@ -222,38 +222,13 @@
                         placeholder="Name your form…"
                     ></lightning-input>
 
-                    <div class="obj-picker">
-                        <lightning-input
-                            class="d-input"
-                            label="Primary object"
-                            autocomplete="off"
-                            value={objectSearch}
-                            onchange={handleObjectSearch}
-                            onfocus={handleObjectFocus}
-                            onblur={handleObjectBlur}
-                            placeholder="Choose an object…"
-                        ></lightning-input>
-                        <template lwc:if={objectOpen}>
-                            <div class="obj-list">
-                                <template for:each={objectOptions} for:item="o">
-                                    <div
-                                        key={o.value}
-                                        class={o.cls}
-                                        data-value={o.value}
-                                        data-label={o.label}
-                                        onmousedown={handleObjectPick}
-                                    >
-                                        <span class="obj-label">{o.label}</span>
-                                        <span class="obj-api">{o.value}</span>
-                                    </div>
-                                </template>
-                                <template lwc:if={hasObjectResults}></template>
-                                <template lwc:else>
-                                    <div class="obj-empty">No matches</div>
-                                </template>
-                            </div>
-                        </template>
-                    </div>
+                    <c-final-object-picker
+                        label="Primary object"
+                        placeholder="Choose an object…"
+                        objects={_objects}
+                        value={chosenObject}
+                        onpick={handleObjectPick}
+                    ></c-final-object-picker>
 
                     <div class="d-section-label">Appearance</div>
 
@@ -377,38 +352,13 @@
                         placeholder={chosenTemplateName}
                     ></lightning-input>
 
-                    <div class="obj-picker">
-                        <lightning-input
-                            class="d-input"
-                            label="Object (optional)"
-                            autocomplete="off"
-                            value={objectSearch}
-                            onchange={handleObjectSearch}
-                            onfocus={handleObjectFocus}
-                            onblur={handleObjectBlur}
-                            placeholder="Connect an object, or skip this"
-                        ></lightning-input>
-                        <template lwc:if={objectOpen}>
-                            <div class="obj-list">
-                                <template for:each={objectOptions} for:item="o">
-                                    <div
-                                        key={o.value}
-                                        class={o.cls}
-                                        data-value={o.value}
-                                        data-label={o.label}
-                                        onmousedown={handleObjectPick}
-                                    >
-                                        <span class="obj-label">{o.label}</span>
-                                        <span class="obj-api">{o.value}</span>
-                                    </div>
-                                </template>
-                                <template lwc:if={hasObjectResults}></template>
-                                <template lwc:else>
-                                    <div class="obj-empty">No matches</div>
-                                </template>
-                            </div>
-                        </template>
-                    </div>
+                    <c-final-object-picker
+                        label="Object (optional)"
+                        placeholder="Connect an object, or skip this"
+                        objects={surveyObjects}
+                        value={chosenObject}
+                        onpick={handleObjectPick}
+                    ></c-final-object-picker>
                     <p class="d-help">
                         Connecting an object lets questions map to its fields
                         and prefill answers from a record. You can add or change

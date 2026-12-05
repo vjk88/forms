@@ -50,6 +50,19 @@ public with sharing class FinalSubmitController {
         } catch (Exception e) {
             throw new AuraHandledException('The payload is not valid JSON.');
         }
+        if (payload == null) {
+            throw new AuraHandledException('A submission payload is required.');
+        }
+        FinalSubmitReceipt receipt = new FinalSubmitReceipt(
+            version.Form__c,
+            String.valueOf(version.Id),
+            payload,
+            false
+        );
+        FinalSubmitService.SubmitOutcome stored = receipt.replay();
+        if (stored != null) {
+            return resultFor(stored);
+        }
         FinalUploadFinalizeService.Context upload = FinalUploadFinalizeService.prepare(
             version.Form__c,
             version.Id,
@@ -65,6 +78,14 @@ public with sharing class FinalSubmitController {
                 : Integer.valueOf(upload.attempt.Result_Child_Count__c);
             return replay;
         }
+        // Publish takes the same row lock before promoting a version.
+        // Archive takes it when changing the form's status.
+        FinalStudioController.lockForm(version.Form__c);
+        stored = receipt.replay();
+        if (stored != null) {
+            return resultFor(stored);
+        }
+        requirePublishedVersion(version.Form__c, version.Id);
         if (FinalSubmitService.isClosed(spec)) {
             throw new AuraHandledException(
                 FinalSubmitService.closedMessage(spec)
@@ -80,6 +101,7 @@ public with sharing class FinalSubmitController {
             ? (Map<String, Object>) payload.get('meta')
             : null;
         Object rt = meta == null ? null : meta.get('rt');
+        Savepoint checkpoint = receipt.begin(spec, payload, upload);
         FinalLinkService.LinkSubmit link;
         try {
             link = FinalLinkService.beginSubmit(
@@ -90,35 +112,61 @@ public with sharing class FinalSubmitController {
         } catch (FinalLinkService.LinkException e) {
             throw new AuraHandledException(LINK_REFUSED);
         }
-        FinalSubmitService.SubmitOutcome outcome;
         try {
-            outcome = FinalSubmitService.run(
+            FinalSubmitService.SubmitOutcome outcome = FinalSubmitService.run(
                 spec,
                 payload,
                 version.Id, // the SERVER-loaded version identity (never client-claimed)
                 FinalSubmitService.Posture.INTERNAL,
                 link.verifiedRecordId()
             );
+            // Field errors mean nothing saved: leave the link unused.
+            if (outcome.errors == null || outcome.errors.isEmpty()) {
+                receipt.complete(checkpoint, outcome);
+                link.finish(outcome.recordId);
+                FinalUploadFinalizeService.complete(outcome.childCount);
+            }
+            return resultFor(outcome);
+        } catch (FinalLinkService.LinkException e) {
+            FinalSubmitReceipt.rollback(checkpoint);
+            throw new AuraHandledException(LINK_REFUSED);
         } catch (Exception e) {
-            link.rollback();
+            if (checkpoint == null) {
+                link.rollback();
+            } else {
+                FinalSubmitReceipt.rollback(checkpoint);
+            }
             throw e;
         }
-        // Field errors mean nothing saved: leave the link unused.
-        if (outcome.errors == null || outcome.errors.isEmpty()) {
-            try {
-                link.finish(outcome.recordId);
-            } catch (FinalLinkService.LinkException e) {
-                throw new AuraHandledException(LINK_REFUSED);
-            }
-        }
-        if (outcome.errors == null || outcome.errors.isEmpty()) {
-            FinalUploadFinalizeService.complete(outcome.childCount);
-        }
+    }
+
+    private static SubmitResult resultFor(
+        FinalSubmitService.SubmitOutcome outcome
+    ) {
         SubmitResult res = new SubmitResult();
         res.recordId = outcome.recordId;
         res.childCount = outcome.childCount;
         res.errors = outcome.errors;
         return res;
+    }
+
+    private static void requirePublishedVersion(Id formId, Id versionId) {
+        List<Form_Version__c> published = [
+            SELECT Id
+            FROM Form_Version__c
+            WHERE
+                Id = :versionId
+                AND Form__c = :formId
+                AND Is_Active__c = TRUE
+                AND Form__r.Status__c = 'Published'
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        if (published.isEmpty()) {
+            throw new AuraHandledException(
+                'This form is closed or has changed. Reload it before submitting.'
+            );
+        }
     }
 
     /** The submitted version (Id + spec): explicit version, else the ACTIVE

@@ -620,7 +620,7 @@
 
 .field-error {
     margin: 0;
-    color: var(--c-field-error, #b42318);
+    color: var(--c-error-text, var(--c-field-error, #b42318));
     font-size: var(--c-fs-error);
     line-height: 1.45;
 }

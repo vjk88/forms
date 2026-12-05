@@ -80,6 +80,7 @@ public without sharing class FinalGuestController {
         'Final_Run_AndMore',
         'Final_Run_EntryN',
         'Final_Run_NameColon',
+        'Final_Run_EmailFormat',
         'Final_Run_ValueNotValid',
         'Final_Run_PleaseAnswer',
         'Final_Run_MinEntriesOne',
@@ -485,7 +486,7 @@ public without sharing class FinalGuestController {
         if (String.isBlank(payloadJson)) {
             throw new AuraHandledException('A submission payload is required.');
         }
-        Form__c f = gate(formId); // re-gated: a replayed POST re-checks
+        Form__c f = gate(formId);
         Form_Version__c version = activeVersion(f.Id);
         Map<String, Object> spec = parseSpec(FinalSpecStore.read(version));
 
@@ -497,7 +498,23 @@ public without sharing class FinalGuestController {
         } catch (Exception e) {
             throw new AuraHandledException('The payload is not valid JSON.');
         }
+        if (payload == null) {
+            throw new AuraHandledException('A submission payload is required.');
+        }
         Map<String, Object> meta = asMap(payload.get('meta'));
+        String claimedVersionId = getStr(meta, 'specVersionId');
+        FinalSubmitReceipt receipt = new FinalSubmitReceipt(
+            f.Id,
+            String.isBlank(claimedVersionId)
+                ? String.valueOf(version.Id)
+                : claimedVersionId,
+            payload,
+            true
+        );
+        FinalSubmitService.SubmitOutcome stored = receipt.replay();
+        if (stored != null) {
+            return savedResult(stored.childCount);
+        }
         FinalUploadFinalizeService.Context upload = FinalUploadFinalizeService.prepare(
             f.Id,
             version.Id,
@@ -506,12 +523,28 @@ public without sharing class FinalGuestController {
             true
         );
         if (upload != null && upload.replayed) {
-            GuestSubmitResult replay = new GuestSubmitResult();
-            replay.success = true;
-            replay.childCount = upload.attempt.Result_Child_Count__c == null
-                ? 0
-                : Integer.valueOf(upload.attempt.Result_Child_Count__c);
-            return replay;
+            return savedResult(
+                upload.attempt.Result_Child_Count__c == null
+                    ? 0
+                    : Integer.valueOf(upload.attempt.Result_Child_Count__c)
+            );
+        }
+
+        // Retain the upload-first lock order, then serialize new submissions
+        // with publish, archive, and other attempts against the same form.
+        FinalSubmitService.lockFormForAcceptance(f.Id);
+        gate(f.Id);
+        stored = receipt.replay();
+        if (stored != null) {
+            return savedResult(stored.childCount);
+        }
+        Integer isCurrent = [
+            SELECT COUNT()
+            FROM Form_Version__c
+            WHERE Id = :version.Id AND Is_Active__c = TRUE
+        ];
+        if (isCurrent == 0) {
+            throw new AuraHandledException(VERSION_CHANGED);
         }
 
         // A retry of an attempt that ALREADY LANDED is answered from the
@@ -521,18 +554,14 @@ public without sharing class FinalGuestController {
         // without this it is told the form is full by its own earlier self.
         // An upload attempt answers its own retries; with no file ever
         // uploaded there is no attempt, so the saved-submission lookup applies.
-        FinalSubmitService.SubmitOutcome stored = upload != null &&
-            !upload.empty
+        stored = upload != null && !upload.empty
             ? null
             : FinalSubmitService.existingSubmission(
                   getStr(meta, 'submissionKey'),
                   f.Id
               );
         if (stored != null) {
-            GuestSubmitResult again = new GuestSubmitResult();
-            again.success = true;
-            again.childCount = stored.childCount;
-            return again;
+            return savedResult(stored.childCount);
         }
 
         // Invisible bot checks (FinalGuestTicket): signed load ticket,
@@ -571,7 +600,6 @@ public without sharing class FinalGuestController {
         //
         // This used to run only when Autofill rules were enabled. Freeform
         // has no Autofill in F1, so on a Freeform it never ran at all.
-        String claimedVersionId = getStr(meta, 'specVersionId');
         if (
             String.isNotBlank(claimedVersionId) &&
             claimedVersionId != version.Id
@@ -599,6 +627,7 @@ public without sharing class FinalGuestController {
         // a revoked/expired/used tracked link is refused BEFORE anything saves,
         // a single-use link burns, and the response gets the link's record.
         String token = getStr(meta, 'rt');
+        Savepoint checkpoint = receipt.begin(spec, payload, upload);
         FinalLinkService.LinkSubmit link;
         try {
             link = FinalLinkService.beginSubmit(formId, spec, token);
@@ -616,7 +645,11 @@ public without sharing class FinalGuestController {
                 link.verifiedRecordId()
             );
         } catch (Exception e) {
-            link.rollback();
+            if (checkpoint == null) {
+                link.rollback();
+            } else {
+                FinalSubmitReceipt.rollback(checkpoint);
+            }
             throw e;
         }
         // A refused submit saved nothing (DEFERRED #68): it is NOT a success.
@@ -638,20 +671,28 @@ public without sharing class FinalGuestController {
             return refused;
         }
         try {
+            receipt.complete(checkpoint, outcome);
             link.finish(outcome.recordId);
+            FinalUploadFinalizeService.complete(outcome.childCount);
         } catch (FinalLinkService.LinkException e) {
+            FinalSubmitReceipt.rollback(checkpoint);
             throw new AuraHandledException(UNAVAILABLE);
+        } catch (Exception e) {
+            FinalSubmitReceipt.rollback(checkpoint);
+            throw e;
         }
-
-        FinalUploadFinalizeService.complete(outcome.childCount);
 
         // The ticket is spent only by a SAVED submit (the refused case
         // returned above). The cache call fails open.
         FinalGuestTicket.markUsed(ticket);
 
+        return savedResult(outcome.childCount);
+    }
+
+    private static GuestSubmitResult savedResult(Integer childCount) {
         GuestSubmitResult res = new GuestSubmitResult();
         res.success = true;
-        res.childCount = outcome.childCount;
+        res.childCount = childCount;
         return res;
     }
 

@@ -24,12 +24,6 @@ public with sharing class FinalMappingRules {
         STATUS_READY_FOR_RETRY
     };
 
-    /** A person may retry from these (D42). Queued never is. */
-    public static final Set<String> RETRYABLE = new Set<String>{
-        STATUS_FAILED,
-        STATUS_READY_FOR_RETRY
-    };
-
     /**
      * Setup objects. Salesforce refuses to write these in the same
      * transaction as ordinary records (MIXED_DML_OPERATION), so a mapping

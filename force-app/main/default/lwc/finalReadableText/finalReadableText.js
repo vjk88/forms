@@ -426,8 +426,53 @@ export function backingFor({ colors, ownAlpha, underlay, judge }) {
 
 // ---------------------------------------------------------- the viewer
 
+/** The field message and its 8% tinted banner need legible words on the
+ * same section surfaces. Keep the theme's error colour for borders and tint. */
+function errorInk(tokens, container, sectionFill) {
+    const error = tokens['--c-field-error'];
+    const text = tokens['--c-text-src'];
+    if (!container || !parseHex(error) || !parseHex(text)) return error;
+    const sections = SECTION_TINTS.map((tint) =>
+        over(rgbaOf(text, tint), container)
+    );
+    if (sectionFill) sections.push(over(sectionFill, container));
+    const ranges = [
+        ...sections,
+        ...sections.map((s) => over(rgbaOf(error, 0.08), s))
+    ];
+    const adjusted = readable(error, text, ranges, TEXT_AIM);
+    if (adjusted.ok) return adjusted.color;
+    const target =
+        worstOn('#000000', ranges) >= worstOn('#ffffff', ranges)
+            ? '#000000'
+            : '#ffffff';
+    return readable(error, target, ranges, TEXT_AIM).color;
+}
+
+/** Derive the ink from the painted ranges, including for published snapshots
+ * that already carry the readable-text ranges but predate the error role. */
+export function withErrorText(tokens) {
+    if (
+        !tokens?.['--c-text-treatment'] ||
+        tokens['--c-error-text'] ||
+        !parseHex(tokens['--c-field-error'])
+    )
+        return tokens;
+    const out = { ...tokens };
+    for (const suffix of ['', '-page']) {
+        const range = rangeFromToken(tokens[`--c-text-under${suffix}`]);
+        out[`--c-error-text${suffix}`] = errorInk(
+            tokens,
+            range,
+            tokens['--c-section-bg']
+        );
+    }
+    return out;
+}
+
 /** The colours the open page swaps in (each written as `<token>-page`). */
 export const PAGE_TEXT_TOKENS = [
+    '--c-error-text',
     '--c-text-weak',
     '--c-label-color',
     '--c-accent-text',
@@ -529,6 +574,9 @@ export function sectionTextStyle(tokens, surfaceBg) {
     }
     return Object.entries({
         ...r.tokens,
+        ...(parseHex(t['--c-field-error']) && {
+            '--c-error-text': errorInk(t, container, null)
+        }),
         '--c-idle-value-style': r.italic ? 'italic' : 'normal'
     })
         .map(([k, v]) => `${k}: ${v}`)

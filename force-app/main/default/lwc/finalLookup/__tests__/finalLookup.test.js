@@ -125,6 +125,26 @@ describe('c-final-lookup', () => {
         });
     });
 
+    it('uses the published question for searches and the row for answers', async () => {
+        const el = mount({
+            elementId: 'el_contact::en_2',
+            searchElementId: 'el_contact',
+            answers: { el_account: '001row2' }
+        });
+        const answer = jest.fn();
+        el.addEventListener('valuechange', answer);
+        await type(el, 'ros');
+        expect(search.mock.calls[0][0].elementId).toBe('el_contact');
+        expect(JSON.parse(search.mock.calls[0][0].answersJson)).toEqual({
+            el_account: '001row2'
+        });
+        key(el, 'ArrowDown');
+        key(el, 'Enter');
+        expect(answer.mock.calls[0][0].detail.elementId).toBe(
+            'el_contact::en_2'
+        );
+    });
+
     it('never sends filter criteria or a target object', async () => {
         const el = mount();
         await type(el, 'ros');
@@ -267,6 +287,24 @@ describe('c-final-lookup', () => {
         await flush();
         expect(heard).toHaveLength(1);
         expect(heard[0].value).toBeNull();
+    });
+
+    it('clearing a remounted row clears its retained validation error', async () => {
+        const el = mount({
+            elementId: 'el_contact::en_2',
+            value: '003a',
+            displayLabel: 'Rose Gonzalez',
+            validationError: 'Choose a contact from the new account.'
+        });
+        const invalid = jest.fn();
+        el.addEventListener('lookupinvalid', invalid);
+        await flush();
+        el.shadowRoot.querySelector('.fl-clear').click();
+        expect(invalid.mock.calls[0][0].detail).toEqual({
+            elementId: 'el_contact::en_2',
+            invalid: false,
+            message: ''
+        });
     });
 
     it('clearSelection() is imperative and emits nothing', async () => {

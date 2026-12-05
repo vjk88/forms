@@ -12,10 +12,10 @@ import {
     TEXT_KEYS
 } from 'c/finalTranslate';
 import { EN } from '../defaults';
-import runtimeLabels from '@salesforce/apex/FinalGuestController.runtimeLabels';
+import runtimeLabels from '@salesforce/apex/FinalRuntimeController.runtimeLabels';
 
 jest.mock(
-    '@salesforce/apex/FinalGuestController.runtimeLabels',
+    '@salesforce/apex/FinalRuntimeController.runtimeLabels',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );

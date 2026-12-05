@@ -64,6 +64,9 @@ private class FinalRelatedListSaveTest {
     private static Id version(List<Object> groups) {
         Form__c f = new Form__c(
             Name = 'Save lists',
+            Status__c = 'Published',
+            Layout_Config__c = '{}',
+            Schema_Snapshot__c = '{}',
             Primary_Context_Object__c = 'Contact'
         );
         insert f;
@@ -411,6 +414,9 @@ private class FinalRelatedListSaveTest {
         Case one = caseNamed('Existing');
         Form__c f = new Form__c(
             Name = 'Create',
+            Status__c = 'Published',
+            Layout_Config__c = '{}',
+            Schema_Snapshot__c = '{}',
             Primary_Context_Object__c = 'Contact'
         );
         insert f;

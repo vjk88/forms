@@ -533,6 +533,10 @@ export default class FinalElementRenderer extends LightningElement {
         return (this.el && this.el.lookup) || {};
     }
 
+    get lookupSearchElementId() {
+        return this.lookupCtx.searchElementId;
+    }
+
     get lookupFormId() {
         return this.lookupCtx.formId || null;
     }

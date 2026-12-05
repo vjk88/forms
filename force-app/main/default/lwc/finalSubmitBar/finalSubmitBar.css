@@ -65,7 +65,7 @@
 .blocked {
     margin: 0;
     min-height: 0;
-    color: var(--c-field-error);
+    color: var(--c-error-text, var(--c-field-error));
     font-size: var(--c-fs-error);
 }
 
@@ -96,7 +96,7 @@
     padding-left: var(--c-space-5);
     /* explicit: the site's SLDS reset sets ul { list-style: none } */
     list-style: disc;
-    color: var(--c-field-error);
+    color: var(--c-error-text, var(--c-field-error));
     font-size: var(--c-fs-error);
 }
 

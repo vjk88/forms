@@ -1,7 +1,7 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
-import getSpecEnvelope from '@salesforce/apex/FinalSpecController.getSpecEnvelope';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
@@ -12,7 +12,7 @@ jest.mock(
     { virtual: true }
 );
 jest.mock(
-    '@salesforce/apex/FinalSpecController.getSpecEnvelope',
+    '@salesforce/apex/FinalRuntimeController.getSpecEnvelope',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -101,9 +101,16 @@ describe('c-final-form-viewer submit engine (P3 gate)', () => {
     });
 
     it('published path: answers + consolidated repeats reach the Apex payload; success renders After Submit', async () => {
+        const spec = JSON.parse(JSON.stringify(SPEC));
+        spec.settings.completion = {
+            mode: 'screen',
+            actionButton: true,
+            autoRedirect: true,
+            redirectDelay: 60
+        };
         getSpecEnvelope.mockResolvedValue({
             versionId: 'a0Vserved',
-            spec: JSON.stringify(SPEC)
+            spec: JSON.stringify(spec)
         });
         submitForm.mockResolvedValue({ recordId: '003X', childCount: 1 });
         const el = createElement('c-final-form-viewer', {
@@ -141,7 +148,9 @@ describe('c-final-form-viewer submit engine (P3 gate)', () => {
         expect(payload.answers).toEqual({ el_ln: 'Riley' });
         expect(payload.repeats.sec_rep[0].el_subj).toBe('Hello');
         expect(payload.meta.submittedAt).toBeTruthy();
-        expect(deepQuery(el.shadowRoot, 'c-final-after-submit')).not.toBeNull();
+        const after = deepQuery(el.shadowRoot, 'c-final-after-submit');
+        expect(after.shadowRoot.querySelector('.continue')).not.toBeNull();
+        expect(after.shadowRoot.querySelector('.pill')).not.toBeNull();
     });
 
     it('file answers lift OUT of answers into the top-level files array (schema §8)', async () => {

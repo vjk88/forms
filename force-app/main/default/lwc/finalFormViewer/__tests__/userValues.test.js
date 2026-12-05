@@ -1,14 +1,14 @@
 import { createElement } from 'lwc';
 import { CurrentPageReference } from 'lightning/navigation';
 import FinalFormViewer from 'c/finalFormViewer';
-import getSpecEnvelope from '@salesforce/apex/FinalSpecController.getSpecEnvelope';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 import getUserValues from '@salesforce/apex/FinalAutofillController.getUserValues';
 
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
 }));
 jest.mock(
-    '@salesforce/apex/FinalSpecController.getSpecEnvelope',
+    '@salesforce/apex/FinalRuntimeController.getSpecEnvelope',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );

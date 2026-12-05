@@ -235,5 +235,5 @@
 .fl-error {
     margin-top: 0.25rem;
     font-size: var(--c-fs-error, 0.75rem);
-    color: var(--c-field-error, #ba0517);
+    color: var(--c-error-text, var(--c-field-error, #ba0517));
 }

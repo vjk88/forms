@@ -79,7 +79,7 @@ const editSource = (el) =>
         el.shadowRoot.querySelectorAll('c-final-autofill-record-source')
     ).find((n) => n.ruleId === '__edit__') || null;
 
-import getSpecEnvelope from '@salesforce/apex/FinalSpecController.getSpecEnvelope';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
 import loadRelatedLists from '@salesforce/apex/FinalRelatedListService.load';
 jest.mock(
@@ -88,7 +88,7 @@ jest.mock(
     { virtual: true }
 );
 jest.mock(
-    '@salesforce/apex/FinalSpecController.getSpecEnvelope',
+    '@salesforce/apex/FinalRuntimeController.getSpecEnvelope',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );

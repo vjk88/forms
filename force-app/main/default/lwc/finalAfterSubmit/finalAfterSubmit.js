@@ -9,9 +9,8 @@ import { t } from 'c/finalTranslate';
  *   optional auto-redirect countdown pill.
  * - toast:  success bar + "redirecting…" line, no screen.
  *
- * DISPLAY ONLY: the countdown never ticks and nothing navigates here — the
- * P3 submit engine executes redirects and handles the `continue` intent.
- * Until then the same render doubles as the Design-mode preview.
+ * The viewer resolves destinations and runs navigation. The same screen
+ * renders the configured controls in Design preview.
  */
 
 function defaultMessage() {
@@ -29,6 +28,8 @@ const DEST_LABEL_NAMES = {
 
 export default class FinalAfterSubmit extends LightningElement {
     @api config;
+    @api buttonAvailable;
+    @api redirectAvailable;
     /** Bleed layouts dropped the panel surface — paint our own card. */
     @api bleed = false;
 
@@ -50,7 +51,9 @@ export default class FinalAfterSubmit extends LightningElement {
 
     get showButton() {
         // default ON (FormBuilder parity) — explicit false hides
-        return this.cfg.actionButton !== false;
+        return (
+            this.buttonAvailable !== false && this.cfg.actionButton !== false
+        );
     }
 
     get buttonLabel() {
@@ -58,7 +61,11 @@ export default class FinalAfterSubmit extends LightningElement {
     }
 
     get showRedirect() {
-        return Boolean(this.cfg.autoRedirect);
+        return (
+            this.redirectAvailable !== false &&
+            (Boolean(this.cfg.autoRedirect) ||
+                (this.isToast && this.redirectAvailable === true))
+        );
     }
 
     get redirectDest() {
@@ -89,7 +96,7 @@ export default class FinalAfterSubmit extends LightningElement {
     }
 
     handleContinue() {
-        // Navigation intent for the P3 engine; inert in Design preview.
+        // The viewer handles the navigation intent.
         this.dispatchEvent(
             new CustomEvent('continue', {
                 detail: {

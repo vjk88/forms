@@ -529,6 +529,17 @@ function addressFailures(element, value, ctx) {
     return out;
 }
 
+/** Email questions store text answers directly rather than bound Salesforce fields. */
+export function isUnboundEmail(element) {
+    return (
+        element?.type === 'field' &&
+        !element.binding?.field &&
+        (element.render?.inputType || element.config?.inputType) === 'email'
+    );
+}
+
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /** All failures for one element's validation array. */
 export function validateElement(element, value, ctx) {
     if (
@@ -541,6 +552,13 @@ export function validateElement(element, value, ctx) {
     }
     const out = [];
     const elType = element && element.type;
+    if (
+        isUnboundEmail(element) &&
+        !isBlank(value) &&
+        (typeof value !== 'string' || !EMAIL_FORMAT.test(value))
+    ) {
+        out.push(tr('Final_Run_EmailFormat'));
+    }
     for (const entry of (element && element.validation) || []) {
         // ---- survey-type required semantics (S4 gate findings #1/#2) ----
         if (entry.type === 'required') {

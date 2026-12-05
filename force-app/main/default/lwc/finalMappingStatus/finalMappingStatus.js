@@ -31,12 +31,22 @@ const STATUS = {
     'Ready for Retry': {
         badge: 'Ready for retry',
         tone: 'neutral',
-        line: 'Marked to run again. It runs in the background shortly, or you can retry now.'
+        line: 'Marked to run again in the background. Refresh to see the result.'
     },
     Queued: {
         badge: 'Waiting to run',
         tone: 'neutral',
         line: 'The steps run in the background in a moment. Refresh to see the result.'
+    },
+    Stopped: {
+        badge: 'Background job stopped',
+        tone: 'warning',
+        line: 'The background job ended before saving a mapping result. The answers are kept.'
+    },
+    'Job status unknown': {
+        badge: 'Job status unknown',
+        tone: 'neutral',
+        line: 'Salesforce couldn’t confirm the state of the background job. Refresh or ask your Salesforce admin to check Apex Jobs.'
     },
     'Not needed': {
         badge: 'No steps',
@@ -58,7 +68,31 @@ function errorText(error, fallback) {
 export default class FinalMappingStatus extends NavigationMixin(
     LightningElement
 ) {
-    @api recordId;
+    _recordId;
+    _connected = false;
+    _request = 0;
+
+    @api
+    get recordId() {
+        return this._recordId;
+    }
+
+    set recordId(value) {
+        if (value === this._recordId) {
+            return;
+        }
+        this._recordId = value;
+        this._request++;
+        this.data = undefined;
+        this.loadError = '';
+        this.retryError = '';
+        this.retrying = false;
+        this.retried = false;
+        this.loading = Boolean(value);
+        if (this._connected && value) {
+            this._load();
+        }
+    }
 
     /** The person's Salesforce time zone, so "Last run" matches the
      *  record's own dates (the browser's zone can differ). */
@@ -72,22 +106,45 @@ export default class FinalMappingStatus extends NavigationMixin(
     retried = false;
 
     connectedCallback() {
-        this._load();
+        this._connected = true;
+        this.loading = Boolean(this.recordId);
+        if (this.recordId) {
+            this._load();
+        }
+    }
+
+    disconnectedCallback() {
+        this._connected = false;
+        this._request++;
+        this.data = undefined;
+        this.retrying = false;
+        this.retried = false;
+        this.retryError = '';
     }
 
     async _load() {
+        const request = ++this._request;
+        const recordId = this.recordId;
         this.loading = true;
         this.loadError = '';
         try {
-            this.data = await getStatus({ recordId: this.recordId });
+            const data = await getStatus({ recordId });
+            if (request === this._request) {
+                this.data = data;
+            }
         } catch (e) {
+            if (request !== this._request) {
+                return;
+            }
             this.data = null;
             this.loadError = errorText(
                 e,
                 'Couldn’t load the mapping status. Refresh to try again.'
             );
         } finally {
-            this.loading = false;
+            if (request === this._request) {
+                this.loading = false;
+            }
         }
     }
 
@@ -147,7 +204,7 @@ export default class FinalMappingStatus extends NavigationMixin(
     }
 
     get canRetry() {
-        return Boolean(this.data && this.data.canRetry);
+        return Boolean(this.hasData && this.data.canRetry);
     }
 
     /** Retryable, but this person lacks the permission: say who can. */
@@ -187,41 +244,60 @@ export default class FinalMappingStatus extends NavigationMixin(
     }
 
     handleRefresh() {
+        if (!this.recordId || this.retrying) {
+            return;
+        }
         this.retried = false;
         this.retryError = '';
         this._load();
     }
 
     async handleRetry() {
-        if (this.retrying) {
+        if (!this.canRetry || this.retrying) {
             return;
         }
+        const request = ++this._request;
+        const recordId = this.recordId;
         this.retrying = true;
         this.retryError = '';
         this.retried = false;
         try {
-            this.data = await retry({ recordId: this.recordId });
+            const data = await retry({ recordId });
+            // Notify LDS for the record the server actually retried.
+            notifyRecordUpdateAvailable([{ recordId }]).catch(() => {});
+            if (request !== this._request) {
+                return;
+            }
+            this.data = data;
             this.retried = true;
-            // The page's own fields (status, message) show the new values.
-            notifyRecordUpdateAvailable([{ recordId: this.recordId }]).catch(
-                () => {}
-            );
         } catch (e) {
+            if (request !== this._request) {
+                return;
+            }
             this.retryError = errorText(
                 e,
                 'The retry didn’t run. Refresh and try again.'
             );
         } finally {
-            this.retrying = false;
+            if (request === this._request) {
+                this.retrying = false;
+            }
         }
     }
 
     handleOpenRecord(event) {
         event.preventDefault();
+        const recordId = event.currentTarget.dataset.id;
+        if (
+            !this.hasData ||
+            !this.records.some((r) => r.recordId === recordId)
+        ) {
+            return;
+        }
         this[NavigationMixin.Navigate]({
             type: 'standard__recordPage',
             attributes: {
-                recordId: event.currentTarget.dataset.id,
+                recordId,
                 actionName: 'view'
             }
         });

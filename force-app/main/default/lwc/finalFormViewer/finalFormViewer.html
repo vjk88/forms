@@ -38,6 +38,8 @@
                 <template lwc:if={completed}>
                     <c-final-after-submit
                         config={model.afterSubmit}
+                        button-available={completionButtonAvailable}
+                        redirect-available={completionRedirectAvailable}
                         bleed={model.bleed}
                         oncontinue={handleAfterContinue}
                     ></c-final-after-submit>

@@ -1,7 +1,7 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
-import getSpecEnvelope from '@salesforce/apex/FinalSpecController.getSpecEnvelope';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
@@ -12,7 +12,7 @@ jest.mock(
     { virtual: true }
 );
 jest.mock(
-    '@salesforce/apex/FinalSpecController.getSpecEnvelope',
+    '@salesforce/apex/FinalRuntimeController.getSpecEnvelope',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -26,7 +26,7 @@ jest.mock(
  * by the button, counts down as answers are fixed, and names ONE question
  * for the cursor (a fixed target per click). A refused Submit puts its
  * sentence on the same line. The two step-flow layouts are left as they
- * were (owner 2026-10-31).
+ * were (owner 2026-10-31); only an error-link click selects their screen.
  */
 const req = (id, label = id) => ({
     id,
@@ -399,6 +399,32 @@ describe('the step-flow layouts are left as they were (owner 2026-10-31)', () =>
             await flush();
             expect(line(el)).toBe('');
             expect(stamped(el)).toEqual([]);
+        }
+    );
+
+    it.each([
+        ['oneAtATime', {}],
+        ['splitHero', { paneFlow: 'oneAtATime' }]
+    ])(
+        '%s %j: a server error link shows its offscreen section',
+        async (type, options) => {
+            const el = await mount(TWO_ON_ONE(type, options));
+            el.failSubmit(null, {
+                errors: [
+                    { elementId: 'el_a', message: 'Check email.' },
+                    { elementId: 'el_c', message: 'Check notes.' }
+                ]
+            });
+            await flush();
+            const jump = [...el.shadowRoot.querySelectorAll('button')].find(
+                (button) => button.textContent.includes('Check notes.')
+            );
+            jump.click();
+            await flush();
+            expect(
+                deepQuery(el.shadowRoot, 'c-final-element-renderer').element.id
+            ).toBe('el_c');
+            expect(stamped(el).map((e) => e.id)).toEqual(['el_c']);
         }
     );
 

@@ -1,5 +1,18 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
+import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
+
+jest.mock(
+    '@salesforce/apex/FinalRuntimeController.getSpecEnvelope',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/FinalSubmitController.submitForm',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
 
 // Translations PR 4: the corner language menu. Choosing a language re-applies
 // the author's ORIGINAL spec in it, keeping answers and the current page.
@@ -7,7 +20,7 @@ jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
 }));
 jest.mock(
-    '@salesforce/apex/FinalGuestController.runtimeLabels',
+    '@salesforce/apex/FinalRuntimeController.runtimeLabels',
     () => ({ default: jest.fn(() => Promise.resolve({})) }),
     { virtual: true }
 );
@@ -217,6 +230,43 @@ describe('c-final-form-viewer language menu', () => {
         expect(text).not.toContain('Extras');
         // the first page's typed answer is still there, by value
         expect(el.answers.el_name).toBe('Ada');
+    });
+
+    it('keeps a signed-in save pending across a language change and honors its reply', async () => {
+        let confirmSave;
+        submitForm.mockReturnValueOnce(
+            new Promise((resolve) => {
+                confirmSave = resolve;
+            })
+        );
+        const published = spec();
+        published.pages = [published.pages[0]];
+        getSpecEnvelope.mockResolvedValueOnce({
+            versionId: 'a0Vpublished',
+            spec: JSON.stringify(published)
+        });
+        const el = createElement('c-final-form-viewer', {
+            is: FinalFormViewer
+        });
+        el.versionId = 'a0Vpublished';
+        document.body.appendChild(el);
+        await settle();
+        const submit = () =>
+            deepQuery(el.shadowRoot, 'c-final-submit-bar').dispatchEvent(
+                new CustomEvent('submit')
+            );
+        submit();
+        expect(submitForm).toHaveBeenCalledTimes(1);
+
+        await choose(el, 'fr');
+        expect(deepText(el.shadowRoot)).toContain('Votre nom');
+        submit();
+        expect(submitForm).toHaveBeenCalledTimes(1);
+
+        confirmSave({ recordId: '003000000000001AAA', childCount: 0 });
+        await settle();
+        expect(deepQuery(el.shadowRoot, 'c-final-after-submit')).not.toBeNull();
+        expect(menuOf(el)).toBeNull();
     });
 
     it('meta.lang follows the chosen language on submit', async () => {

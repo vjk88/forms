@@ -74,6 +74,68 @@ private class FinalAnswerValidatorTest {
     // ------------------------------------------------------------ required
 
     @IsTest
+    static void unboundEmailChecksNonblankAnswerWithoutAuthoredRules() {
+        Map<String, Object> email = el('email', 'field', new List<Object>());
+        email.put('config', new Map<String, Object>{ 'inputType' => 'email' });
+        Map<String, Object> spec = specOf(new List<Object>{ email });
+        Test.startTest();
+        List<FinalSubmitService.FieldError> errors = check(
+            spec,
+            new Map<String, Object>{ 'email' => 'abc' },
+            false
+        );
+        Test.stopTest();
+        Assert.areEqual(1, errors.size(), 'A malformed email must be refused.');
+        Assert.areEqual(
+            'email',
+            errors[0].elementId,
+            'The error names its question.'
+        );
+    }
+
+    @IsTest
+    static void repeatedEmailErrorNamesSubmittedEntry() {
+        Map<String, Object> email = el('email', 'field', new List<Object>());
+        email.put('render', new Map<String, Object>{ 'inputType' => 'email' });
+        Map<String, Object> spec = specOf(
+            new List<Object>{ email },
+            null,
+            new Map<String, Object>{ 'repeat' => new Map<String, Object>() }
+        );
+        Map<String, Object> repeats = new Map<String, Object>{
+            'sec_1' => new List<Object>{
+                new Map<String, Object>(),
+                new Map<String, Object>{ 'email' => 'riley@example.org' },
+                new Map<String, Object>{ 'email' => 'abc' }
+            }
+        };
+        Test.startTest();
+        List<FinalSubmitService.FieldError> errors = FinalAnswerValidator.validate(
+            spec,
+            null,
+            repeats,
+            false
+        );
+        Test.stopTest();
+        Assert.areEqual(1, errors.size(), 'Only the malformed row fails.');
+        Assert.areEqual(
+            'sec_1',
+            errors[0].sectionId,
+            'The error names its section.'
+        );
+        Assert.areEqual(
+            2,
+            errors[0].entryIndex,
+            'The error uses the submitted index.'
+        );
+        Assert.areEqual(
+            'email',
+            errors[0].elementId,
+            'The error names its question.'
+        );
+    }
+
+    @IsTest
     static void requiredAbsentAndBlankFailOnCreate() {
         Map<String, Object> spec = specOf(
             new List<Object>{ el('a', 'field', new List<Object>{ required() }) }

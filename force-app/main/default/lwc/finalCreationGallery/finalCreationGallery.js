@@ -132,8 +132,6 @@ export default class FinalCreationGallery extends LightningElement {
     @track chosenThemeKey = '';
     @track formName = '';
     @track chosenObject = '';
-    @track objectSearch = '';
-    @track objectOpen = false;
     @track isCreating = false;
     @track errorMessage = '';
     @track createdInfo = null;
@@ -516,27 +514,8 @@ export default class FinalCreationGallery extends LightningElement {
         return this.isCreating ? 'Creating…' : 'Create freeform';
     }
 
-    // ---- object picker (searchable, all updatable) ----
-    get objectOptions() {
-        const q = (this.objectSearch || '').toLowerCase().trim();
-        return this._objects
-            .filter(
-                (o) =>
-                    !q ||
-                    o.label.toLowerCase().includes(q) ||
-                    o.value.toLowerCase().includes(q)
-            )
-            .slice(0, 50)
-            .map((o) => ({
-                ...o,
-                cls:
-                    o.value === this.chosenObject
-                        ? 'obj-item is-on'
-                        : 'obj-item'
-            }));
-    }
-    get hasObjectResults() {
-        return this.objectOptions.length > 0;
+    get surveyObjects() {
+        return [{ label: 'No connected object', value: '' }, ...this._objects];
     }
 
     get createDisabled() {
@@ -567,32 +546,12 @@ export default class FinalCreationGallery extends LightningElement {
     handleName(e) {
         this.formName = e.target.value;
     }
-    handleObjectSearch(e) {
-        this.objectSearch = e.target.value;
-        this.objectOpen = true;
-        this.chosenObject = '';
-    }
-    handleObjectFocus() {
-        this.objectOpen = true;
-    }
-    handleObjectBlur() {
-        // Delay so a mousedown pick lands before the list closes.
-        // eslint-disable-next-line @lwc/lwc/no-async-operation
-        this._blurTimer = setTimeout(() => {
-            this.objectOpen = false;
-        }, 150);
-    }
-
     disconnectedCallback() {
-        clearTimeout(this._blurTimer);
         this._unwatchPreview();
     }
-    handleObjectPick(e) {
-        const value = e.currentTarget.dataset.value;
-        const label = e.currentTarget.dataset.label;
-        this.chosenObject = value;
-        this.objectSearch = label;
-        this.objectOpen = false;
+
+    handleObjectPick(event) {
+        this.chosenObject = event.detail.value;
     }
 
     handleCreate() {
@@ -694,7 +653,6 @@ export default class FinalCreationGallery extends LightningElement {
         this.surveyName = '';
         this.formName = '';
         this.chosenObject = '';
-        this.objectSearch = '';
         this.createdInfo = null;
         this.errorMessage = '';
         this.previewDevice = 'desktop';

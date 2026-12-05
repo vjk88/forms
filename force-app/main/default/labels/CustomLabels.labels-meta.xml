@@ -408,6 +408,14 @@
         <value>{0}: {1}</value>
     </labels>
     <labels>
+        <fullName>Final_Run_EmailFormat</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Final respondent email format error</shortDescription>
+        <value>Enter a valid email address.</value>
+    </labels>
+    <labels>
         <fullName>Final_Run_ValueNotValid</fullName>
         <categories>FinalRuntime</categories>
         <language>en_US</language>

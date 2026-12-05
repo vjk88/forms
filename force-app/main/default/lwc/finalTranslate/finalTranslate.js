@@ -21,7 +21,8 @@ import Final_Run_UploadStatusFailed from '@salesforce/label/c.Final_Run_UploadSt
  * the English default in ./defaults -> the name itself.
  */
 import { EN } from './defaults';
-import runtimeLabels from '@salesforce/apex/FinalGuestController.runtimeLabels';
+import guestLabels from '@salesforce/apex/FinalGuestController.runtimeLabels';
+import signedInLabels from '@salesforce/apex/FinalRuntimeController.runtimeLabels';
 import USER_LANG from '@salesforce/i18n/lang';
 import IS_GUEST from '@salesforce/user/isGuest';
 import Final_Run_Submit from '@salesforce/label/c.Final_Run_Submit';
@@ -69,6 +70,7 @@ import Final_Run_FixFieldsSubmitMany from '@salesforce/label/c.Final_Run_FixFiel
 import Final_Run_AndMore from '@salesforce/label/c.Final_Run_AndMore';
 import Final_Run_EntryN from '@salesforce/label/c.Final_Run_EntryN';
 import Final_Run_NameColon from '@salesforce/label/c.Final_Run_NameColon';
+import Final_Run_EmailFormat from '@salesforce/label/c.Final_Run_EmailFormat';
 import Final_Run_ValueNotValid from '@salesforce/label/c.Final_Run_ValueNotValid';
 import Final_Run_PleaseAnswer from '@salesforce/label/c.Final_Run_PleaseAnswer';
 import Final_Run_MinEntriesOne from '@salesforce/label/c.Final_Run_MinEntriesOne';
@@ -217,6 +219,7 @@ const IMPORTED = {
     Final_Run_AndMore,
     Final_Run_EntryN,
     Final_Run_NameColon,
+    Final_Run_EmailFormat,
     Final_Run_ValueNotValid,
     Final_Run_PleaseAnswer,
     Final_Run_MinEntriesOne,
@@ -420,7 +423,8 @@ export async function loadLanguage(lang) {
         return;
     }
     try {
-        setLabelOverrides(await runtimeLabels({ lang }));
+        const fetchLabels = IS_GUEST ? guestLabels : signedInLabels;
+        setLabelOverrides(await fetchLabels({ lang }));
     } catch {
         // fall back silently to the imported (running user's language) labels
         clearLabelOverrides();

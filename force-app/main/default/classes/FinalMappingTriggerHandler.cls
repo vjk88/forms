@@ -64,16 +64,16 @@ public without sharing class FinalMappingTriggerHandler {
             return;
         }
         Integer room = capacity();
-        List<SObject> failed = new List<SObject>();
+        List<SObject> updates = new List<SObject>();
         for (Integer i = 0; i < toQueue.size(); i++) {
             if (i >= room) {
-                failed.add(failedRow(toQueue[i], NO_CAPACITY_ON_INSERT));
+                updates.add(failedRow(toQueue[i], NO_CAPACITY_ON_INSERT));
                 continue;
             }
             try {
-                System.enqueueJob(new FinalMappingJob(toQueue[i]));
+                updates.add(enqueue(toQueue[i]));
             } catch (Exception e) {
-                failed.add(
+                updates.add(
                     failedRow(
                         toQueue[i],
                         'The mapping couldn’t be started: ' + e.getMessage()
@@ -81,9 +81,7 @@ public without sharing class FinalMappingTriggerHandler {
                 );
             }
         }
-        if (!failed.isEmpty()) {
-            Database.update(failed, true, AccessLevel.SYSTEM_MODE);
-        }
+        Database.update(updates, true, AccessLevel.SYSTEM_MODE);
     }
 
     /** A bulk retry is refused whole when it won't fit, with the real number. */
@@ -113,13 +111,24 @@ public without sharing class FinalMappingTriggerHandler {
             }
             return;
         }
+        List<SObject> updates = new List<SObject>();
         for (SObject s : retries) {
             try {
-                System.enqueueJob(new FinalMappingJob(s.Id));
+                updates.add(enqueue(s.Id));
             } catch (Exception e) {
                 s.addError('The retry couldn’t be started: ' + e.getMessage());
             }
         }
+        if (!updates.isEmpty()) {
+            Database.update(updates, true, AccessLevel.SYSTEM_MODE);
+        }
+    }
+
+    private static SObject enqueue(Id recordId) {
+        Id jobId = System.enqueueJob(new FinalMappingJob(recordId));
+        SObject row = recordId.getSObjectType().newSObject(recordId);
+        row.put('Mapping_Job_Id__c', String.valueOf(jobId));
+        return row;
     }
 
     @TestVisible

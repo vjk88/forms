@@ -183,7 +183,7 @@ private class FinalMappingRetryControllerTest {
     }
 
     @IsTest
-    static void doneAndQueuedAreNeverRetried() {
+    static void doneAndLiveQueuedJobsCannotBeRetried() {
         Id submissionId = failedSubmission();
         grantRetry(UserInfo.getUserId());
         for (
@@ -213,30 +213,103 @@ private class FinalMappingRetryControllerTest {
     }
 
     @IsTest
-    static void readyForRetryCanBeRetriedByHand() {
+    static void liveBackgroundRetryCannotBeRetriedByHand() {
         Id submissionId = failedSubmission();
         grantRetry(UserInfo.getUserId());
-        // Test.startTest first: setting Ready for Retry also queues a run,
-        // which must not fire before the button does.
         Test.startTest();
         update new Form_Submission__c(
             Id = submissionId,
             Mapping_Status__c = FinalMappingRules.STATUS_READY_FOR_RETRY
         );
         Assert.areEqual(
+            false,
+            FinalMappingRetryController.getStatus(submissionId).get('canRetry'),
+            'a queued background retry already owns this run'
+        );
+        Assert.isNotNull(
+            refusalOf(submissionId),
+            'the server also refuses a manual retry before the background job starts'
+        );
+        Test.stopTest();
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM Contact WHERE LastName = 'Hopper'],
+            'only the background retry ran'
+        );
+    }
+
+    @IsTest
+    static void abortedBackgroundJobCanBeRecovered() {
+        Id submissionId = failedSubmission();
+        grantRetry(UserInfo.getUserId());
+        setStatus(submissionId, FinalMappingRules.STATUS_QUEUED);
+        Id jobId = FinalMappingService.recordedJobId(submissionId);
+        Assert.isNotNull(jobId, 'new submissions retain their job ID');
+        System.abortJob(jobId);
+
+        Test.startTest();
+        Map<String, Object> status = FinalMappingRetryController.getStatus(
+            submissionId
+        );
+        Assert.areEqual(
+            'Stopped',
+            status.get('status'),
+            'Salesforce confirmed the job was aborted'
+        );
+        Assert.areEqual(
             true,
-            FinalMappingRetryController.getStatus(submissionId).get('canRetry')
+            status.get('canRetry'),
+            'the operator can recover the stopped job'
         );
         Map<String, Object> after = FinalMappingRetryController.retry(
             submissionId
         );
         Test.stopTest();
-        Assert.areEqual(FinalMappingRules.STATUS_DONE, after.get('status'));
+
+        Assert.areEqual(
+            FinalMappingRules.STATUS_DONE,
+            after.get('status'),
+            'mapping finished'
+        );
         Assert.areEqual(
             1,
             [SELECT COUNT() FROM Contact WHERE LastName = 'Hopper'],
-            'the queued run found Done and stopped: one Contact, not two'
+            'the aborted job did not create a second record'
         );
+    }
+
+    @IsTest
+    static void legacyQueuedRecordHasUnknownStatusAndCannotBeRetried() {
+        Id submissionId = failedSubmission();
+        grantRetry(UserInfo.getUserId());
+        update new Form_Submission__c(
+            Id = submissionId,
+            Mapping_Status__c = FinalMappingRules.STATUS_QUEUED,
+            Mapping_Job_Id__c = null
+        );
+        Test.startTest();
+        Map<String, Object> status = FinalMappingRetryController.getStatus(
+            submissionId
+        );
+        Assert.areEqual(
+            'Job status unknown',
+            status.get('status'),
+            'no job was recorded'
+        );
+        Assert.areEqual(
+            false,
+            status.get('canRetry'),
+            'unknown jobs cannot be retried'
+        );
+        Assert.isNotNull(
+            refusalOf(submissionId),
+            'the server refuses the retry'
+        );
+        update new Form_Submission__c(
+            Id = submissionId,
+            Mapping_Status__c = FinalMappingRules.STATUS_DONE
+        );
+        Test.stopTest();
     }
 
     @IsTest

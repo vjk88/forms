@@ -1,5 +1,7 @@
 import { createElement } from 'lwc';
 import FinalCreationGallery from 'c/finalCreationGallery';
+import getUpdatableObjects from '@salesforce/apex/FinalFormCreateController.getUpdatableObjects';
+import createForm from '@salesforce/apex/FinalFormCreateController.createForm';
 import createSurveyFromTemplate from '@salesforce/apex/FinalFormCreateController.createSurveyFromTemplate';
 
 // type-first creation flow (owner 2026-07-31): ask form type FIRST;
@@ -7,7 +9,12 @@ import createSurveyFromTemplate from '@salesforce/apex/FinalFormCreateController
 // object picked on the details screen.
 jest.mock(
     '@salesforce/apex/FinalFormCreateController.getUpdatableObjects',
-    () => ({ default: jest.fn() }),
+    () => {
+        const {
+            createApexTestWireAdapter
+        } = require('@salesforce/sfdx-lwc-jest');
+        return { default: createApexTestWireAdapter(jest.fn()) };
+    },
     { virtual: true }
 );
 jest.mock(
@@ -92,6 +99,41 @@ describe('type-first creation flow', () => {
         await flush();
         const tpls = el2.shadowRoot.querySelectorAll('.tpl-grid .tpl-card');
         expect(tpls.length).toBe(4);
+    });
+
+    it('creates a form using only the keyboard to select its object', async () => {
+        createForm.mockResolvedValue({ formId: 'form', versionId: 'version' });
+        const el = await mount();
+        const root = el.shadowRoot;
+        getUpdatableObjects.emit([{ label: 'Account', value: 'Account' }]);
+        byText(root, '.type-card', 'Form').click();
+        await flush();
+        root.querySelector('c-final-theme-gallery').dispatchEvent(
+            new CustomEvent('themeselect', { detail: { themeKey: 'nordic' } })
+        );
+        await flush();
+        const name = root.querySelector('.d-config .d-input');
+        name.value = 'Keyboard form';
+        name.dispatchEvent(new CustomEvent('change'));
+        const picker = root.querySelector('c-final-object-picker');
+        const input = picker.shadowRoot
+            .querySelector('c-final-typeahead')
+            .shadowRoot.querySelector('input');
+        input.value = 'Acc';
+        input.dispatchEvent(new Event('input'));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        await flush();
+        const create = root.querySelector('.cg-create');
+        expect(create.disabled).toBe(false);
+        create.click();
+        await flush();
+        expect(createForm).toHaveBeenCalledWith(
+            expect.objectContaining({
+                formName: 'Keyboard form',
+                objectApiName: 'Account'
+            })
+        );
     });
 
     it('a layout tile re-previews every theme in that layout', async () => {

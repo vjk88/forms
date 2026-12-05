@@ -41,7 +41,88 @@ public without sharing class FinalMappingService {
     }
 
     public static Result run(Id submissionId) {
+        return runLocked(loadForUpdate(submissionId));
+    }
+
+    /** A superseded job must stop even if its replacement is still pending. */
+    public static void runJob(Id submissionId, Id jobId) {
         Parent sub = loadForUpdate(submissionId);
+        if (
+            sub != null &&
+            isPending(sub.status) &&
+            (sub.jobId == null ||
+            sub.jobId == jobId)
+        ) {
+            runLocked(sub);
+        }
+    }
+
+    /** The panel checks again under the same record lock used by the job. */
+    public static void retry(
+        Id submissionId,
+        String expectedStatus,
+        Decimal expectedAttempts,
+        Id expectedJobId
+    ) {
+        Parent sub = loadForUpdate(submissionId);
+        if (
+            sub == null ||
+            sub.status != expectedStatus ||
+            sub.attempts != expectedAttempts ||
+            (isPending(sub.status) && sub.jobId != expectedJobId) ||
+            !(sub.status == FinalMappingRules.STATUS_FAILED ||
+            stoppedJob(jobStatus(sub.jobId)))
+        ) {
+            throw new StepException(
+                'The mapping status changed. Refresh and try again.'
+            );
+        }
+        runLocked(sub);
+    }
+
+    public static Boolean isPending(String status) {
+        return status == FinalMappingRules.STATUS_QUEUED ||
+            status == FinalMappingRules.STATUS_READY_FOR_RETRY;
+    }
+
+    public static Boolean stoppedJob(String status) {
+        return status == 'Aborted' || status == 'Failed';
+    }
+
+    /** Internal bookkeeping accessed only after the panel authorizes the row. */
+    public static Id recordedJobId(Id submissionId) {
+        List<SObject> rows = Database.queryWithBinds(
+            'SELECT Mapping_Job_Id__c FROM ' +
+                String.valueOf(submissionId.getSObjectType()) +
+                ' WHERE Id = :submissionId',
+            new Map<String, Object>{ 'submissionId' => submissionId },
+            AccessLevel.SYSTEM_MODE
+        );
+        return rows.isEmpty() ? null : jobIdOf(rows[0]);
+    }
+
+    private static Id jobIdOf(SObject row) {
+        String raw = (String) row.get('Mapping_Job_Id__c');
+        return String.isBlank(raw) ? null : Id.valueOf(raw);
+    }
+
+    public static String jobStatus(Id jobId) {
+        if (jobId == null) {
+            return null;
+        }
+        List<AsyncApexJob> jobs = [
+            SELECT Status
+            FROM AsyncApexJob
+            WHERE
+                Id = :jobId
+                AND JobType = 'Queueable'
+                AND ApexClass.Name = 'FinalMappingJob'
+            WITH SYSTEM_MODE
+        ];
+        return jobs.isEmpty() ? null : jobs[0].Status;
+    }
+
+    private static Result runLocked(Parent sub) {
         if (sub == null) {
             return new Result(null, 'That submission no longer exists.');
         }
@@ -108,6 +189,7 @@ public without sharing class FinalMappingService {
         String status;
         Decimal attempts;
         Id versionId;
+        Id jobId;
         String linkRecordId;
 
         SObject patch(Map<String, Object> values) {
@@ -133,6 +215,7 @@ public without sharing class FinalMappingService {
                     Mapping_Status__c,
                     Mapping_Attempts__c,
                     Form_Version__c,
+                    Mapping_Job_Id__c,
                     Related_Record_Id__c
                 FROM Form_Response__c
                 WHERE Id = :parentId
@@ -145,6 +228,7 @@ public without sharing class FinalMappingService {
             p.status = rows[0].Mapping_Status__c;
             p.attempts = rows[0].Mapping_Attempts__c;
             p.versionId = rows[0].Form_Version__c;
+            p.jobId = jobIdOf(rows[0]);
             p.linkRecordId = rows[0].Related_Record_Id__c;
             return p;
         }
@@ -154,6 +238,7 @@ public without sharing class FinalMappingService {
                 Mapping_Status__c,
                 Mapping_Attempts__c,
                 Form_Version__c,
+                Mapping_Job_Id__c,
                 Link_Record_Id__c
             FROM Form_Submission__c
             WHERE Id = :parentId
@@ -166,6 +251,7 @@ public without sharing class FinalMappingService {
         p.status = rows[0].Mapping_Status__c;
         p.attempts = rows[0].Mapping_Attempts__c;
         p.versionId = rows[0].Form_Version__c;
+        p.jobId = jobIdOf(rows[0]);
         p.linkRecordId = rows[0].Link_Record_Id__c;
         return p;
     }

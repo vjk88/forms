@@ -1,7 +1,7 @@
 /**
  * One background mapping run (FREEFORM_F2_MAPPING_SPEC 6.3). Deliberately
- * thin: an uncaught exception here stays uncaught. Its reason lives in
- * Setup → Apex Jobs and the submission keeps its status (D43).
+ * thin: an uncaught exception stays uncaught. The recorded job ID lets
+ * the status panel find a failed or aborted job even after rollback.
  */
 public without sharing class FinalMappingJob implements Queueable {
     private final Id submissionId;
@@ -11,6 +11,6 @@ public without sharing class FinalMappingJob implements Queueable {
     }
 
     public void execute(QueueableContext context) {
-        FinalMappingService.run(submissionId);
+        FinalMappingService.runJob(submissionId, context.getJobId());
     }
 }
