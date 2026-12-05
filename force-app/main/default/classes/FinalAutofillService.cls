@@ -13,6 +13,7 @@ public with sharing class FinalAutofillService {
     public static final String DISCLOSURE_DENIED = 'You can\'t create a link for this form — it shares information you don\'t have permission to read.';
 
     public class LinkSourceContract {
+        public Boolean publicPublished;
         public String objectApiName;
         public String ruleId;
         public List<Map<String, Object>> mappings;
@@ -294,7 +295,12 @@ public with sharing class FinalAutofillService {
         }
 
         List<Form__c> forms = [
-            SELECT Id, Form_Type__c, Primary_Context_Object__c
+            SELECT
+                Id,
+                Form_Type__c,
+                Primary_Context_Object__c,
+                Is_Public__c,
+                Status__c
             FROM Form__c
             WHERE Id = :formId
             WITH USER_MODE
@@ -347,6 +353,7 @@ public with sharing class FinalAutofillService {
                 'This form does not have an enabled personalized link autofill rule.'
             );
         }
+        contract.publicPublished = f.Is_Public__c && f.Status__c == 'Published';
         return contract;
     }
 

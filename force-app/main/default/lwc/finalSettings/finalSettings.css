@@ -34,6 +34,23 @@
     overflow: hidden;
 }
 
+.fs-public-page {
+    display: grid;
+    gap: var(--c-studio-space-2);
+    justify-items: start;
+    padding: var(--c-studio-space-5);
+    margin-bottom: var(--c-studio-space-5);
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-md);
+}
+.fs-public-page h3 {
+    font-size: var(--c-studio-fs-subhead);
+    font-weight: var(--c-studio-fw-strong);
+}
+.fs-public-page lightning-input {
+    width: min(100%, 38rem);
+}
+
 .fs-pane {
     flex: 1 1 0;
     min-width: 0;

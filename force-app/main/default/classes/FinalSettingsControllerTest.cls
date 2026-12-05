@@ -56,6 +56,80 @@ private class FinalSettingsControllerTest {
     }
 
     @IsTest
+    static void savesPublicPageAlongsideAddressSettings() {
+        FinalSettingsController.manageOverride = true;
+        FinalSettingsController.saveAddressSettings('Google', null);
+
+        Test.startTest();
+        FinalSettingsController.savePublicPage(
+            ' https://example.com/site/forms '
+        );
+        Test.stopTest();
+
+        FinalSettingsController.AddressSettings settings = FinalSettingsController.getAddressSettings();
+        Assert.areEqual(
+            'https://example.com/site/forms',
+            settings.publicPage,
+            'Settings returns the trimmed public page.'
+        );
+        Assert.areEqual(
+            'Google',
+            settings.provider,
+            'Saving the public page preserves the address provider.'
+        );
+    }
+
+    @IsTest
+    static void rejectsPublicPageWithQueryString() {
+        FinalSettingsController.manageOverride = true;
+
+        Test.startTest();
+        try {
+            FinalSettingsController.savePublicPage(
+                'https://example.com/forms?c__formId=old'
+            );
+            Assert.fail(
+                'A public page with an existing form query must be refused.'
+            );
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('without a query string'),
+                'Explain how to enter a reusable page address.'
+            );
+        }
+        Test.stopTest();
+
+        Assert.isNull(
+            FinalSettingsController.publicPage(),
+            'A refused URL must not be stored.'
+        );
+    }
+
+    @IsTest
+    static void refusesPublicPageUpdateWithoutManagePermission() {
+        FinalSettingsController.manageOverride = false;
+
+        Test.startTest();
+        try {
+            FinalSettingsController.savePublicPage('https://example.com/forms');
+            Assert.fail(
+                'Saving the public address requires manage permission.'
+            );
+        } catch (AuraHandledException e) {
+            Assert.isNotNull(
+                e.getMessage(),
+                'Return an actionable settings permission error.'
+            );
+        }
+        Test.stopTest();
+
+        Assert.isNull(
+            FinalSettingsController.publicPage(),
+            'The unauthorized setting must not be stored.'
+        );
+    }
+
+    @IsTest
     static void saveCustomNeedsAUsableClass() {
         FinalSettingsController.manageOverride = true;
         String msg = 'That Apex class can\'t be used. It must exist, have a public constructor with no arguments, and implement FinalAddressProvider.';

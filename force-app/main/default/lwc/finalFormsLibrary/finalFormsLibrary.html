@@ -80,6 +80,21 @@
                                     ></lightning-formatted-date-time>
                                 </td>
                                 <td>
+                                    <lightning-button
+                                        lwc:if={row.hasResults}
+                                        class="lib-results"
+                                        label={row.resultsLabel}
+                                        aria-expanded={row.showResults}
+                                        data-id={row.id}
+                                        onclick={handleResults}
+                                    ></lightning-button>
+                                    <lightning-button
+                                        lwc:elseif={row.openRecordsLabel}
+                                        class="lib-target-records"
+                                        label={row.openRecordsLabel}
+                                        data-object={row.objectApi}
+                                        onclick={handleOpenRecords}
+                                    ></lightning-button>
                                     <template lwc:if={row.isArchived}>
                                         <lightning-button
                                             class="lib-view"
@@ -105,6 +120,57 @@
                                             onclick={handleOpen}
                                         ></lightning-button>
                                     </template>
+                                </td>
+                            </tr>
+                            <tr lwc:if={row.showResults} key={row.resultsKey}>
+                                <td colspan="6" class="lib-result-cell">
+                                    <h3>{row.name} {row.resultName}</h3>
+                                    <ul
+                                        lwc:if={resultRows.length}
+                                        class="lib-result-list"
+                                    >
+                                        <template
+                                            for:each={resultRows}
+                                            for:item="result"
+                                        >
+                                            <li key={result.Id}>
+                                                <a href={result.href}
+                                                    >{result.Name}</a
+                                                >
+                                                <lightning-formatted-date-time
+                                                    value={result.Submitted_Date__c}
+                                                    year="numeric"
+                                                    month="short"
+                                                    day="numeric"
+                                                    hour="2-digit"
+                                                    minute="2-digit"
+                                                ></lightning-formatted-date-time>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                    <p lwc:if={resultsEmpty} role="status">
+                                        No {row.resultName} are visible for this
+                                        form yet.
+                                    </p>
+                                    <p lwc:if={resultsLoading} role="status">
+                                        Loading {row.resultName}…
+                                    </p>
+                                    <div lwc:elseif={resultsError}>
+                                        <p class="lib-error" role="alert">
+                                            Results could not be loaded. Check
+                                            your access and try again.
+                                        </p>
+                                        <lightning-button
+                                            label="Retry"
+                                            onclick={loadResults}
+                                        ></lightning-button>
+                                    </div>
+                                    <lightning-button
+                                        lwc:elseif={resultsMore}
+                                        class="lib-more-results"
+                                        label="Load more"
+                                        onclick={loadResults}
+                                    ></lightning-button>
                                 </td>
                             </tr>
                         </template>

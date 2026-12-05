@@ -273,6 +273,51 @@
             </button>
         </header>
 
+        <template lwc:if={canSharePublic}>
+            <div class="st-share-bar">
+                <template lwc:if={publicUrl}>
+                    <lightning-button
+                        label="Copy public link"
+                        onclick={copyPublicLink}
+                    ></lightning-button>
+                    <a href={publicUrl} target="_blank" rel="noopener"
+                        >Open live form</a
+                    >
+                    <template lwc:if={showCopyAddress}>
+                        <input
+                            class="st-copy-address"
+                            aria-label="Public form address"
+                            readonly
+                            value={publicUrl}
+                        />
+                    </template>
+                </template>
+                <template lwc:else>
+                    <span
+                        >To share this form, set the public form page once for
+                        your org.</span
+                    >
+                    <a
+                        href={settingsUrl}
+                        target="_blank"
+                        rel="noopener"
+                        onclick={handleOpenSiteSettings}
+                        >Open Form Settings</a
+                    >
+                </template>
+                <span role="status">{copyStatus}</span>
+            </div>
+        </template>
+        <template lwc:elseif={justPublishedPrivate}>
+            <div class="st-share-bar">
+                <span>Published for signed-in users.</span>
+                <lightning-button
+                    label="Manage public access"
+                    data-section="access"
+                    onclick={handleOpenSettings}
+                ></lightning-button>
+            </div>
+        </template>
         <template lwc:if={publishError}>
             <div class="st-publish-error">
                 <span role="alert">{publishError}</span>

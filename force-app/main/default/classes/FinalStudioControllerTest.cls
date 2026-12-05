@@ -684,12 +684,28 @@ private class FinalStudioControllerTest {
 
     @IsTest
     static void loadStudioReportsPublicState() {
+        String publicPage = 'https://example.com/site/forms';
+        insert new Final_Settings__c(
+            Name = 'org',
+            Public_Form_Page__c = publicPage
+        );
         Form__c pub = makeForm('Public load');
         pub.Is_Public__c = true;
         update pub;
         makeVersion(pub.Id, 1, true, '{"specVersion":1}');
         Map<String, Object> outPub = FinalStudioController.loadStudio(pub.Id);
         Assert.areEqual(true, outPub.get('isPublic'), 'public form → isPublic');
+        Assert.areEqual(
+            publicPage,
+            outPub.get('publicPage'),
+            'Studio receives the org public page address.'
+        );
+        Assert.areEqual(
+            URL.getOrgDomainUrl().toExternalForm() +
+            '/lightning/n/Final_Settings',
+            outPub.get('settingsUrl'),
+            'Authors can navigate to the org settings tab.'
+        );
 
         Form__c priv = makeForm('Private load');
         makeVersion(priv.Id, 1, true, '{"specVersion":1}');

@@ -29,6 +29,16 @@ afterEach(() => {
 });
 
 describe('record invitation panel', () => {
+    it('shows a complete invitation as ready to copy', () => {
+        const url = 'https://example.com/forms?c__formId=a0X&c__rt=TOKEN';
+        const element = mount({ objectApi: 'Contact', mintedLink: url });
+        const result = element.shadowRoot.querySelector('.rl-result');
+        expect(result.querySelector('.rl-link-output').value).toBe(url);
+        expect(result.querySelector('.rl-help').textContent).toContain(
+            'Copy this invitation for the intended recipient.'
+        );
+    });
+
     it('requires a Salesforce ID and emits an untracked invitation request', async () => {
         const element = mount({ objectApi: 'Contact' });
         const listener = jest.fn();
@@ -73,6 +83,9 @@ describe('record invitation panel', () => {
         expect(element.shadowRoot.querySelector('.rl-link-output').value).toBe(
             '?c__formId=a0X&c__rt=TOKEN'
         );
+        expect(
+            element.shadowRoot.querySelector('.rl-result .rl-help').textContent
+        ).toContain('Add this ending to the form address.');
 
         const listener = jest.fn();
         element.addEventListener('mintlink', listener);

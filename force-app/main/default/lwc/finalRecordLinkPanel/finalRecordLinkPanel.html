@@ -74,14 +74,12 @@
         <template lwc:if={mintedLink}>
             <div class="rl-result" role="status" aria-live="polite">
                 <p class="rl-result-title">Invitation created</p>
-                <p class="rl-help">
-                    Append this query string to the published survey URL.
-                </p>
+                <p class="rl-help">{linkHelp}</p>
                 <div class="rl-copy-row">
                     <input
                         class="rl-link-output"
                         type="text"
-                        aria-label="Invitation link query string"
+                        aria-label="Invitation link"
                         readonly
                         value={mintedLink}
                     />

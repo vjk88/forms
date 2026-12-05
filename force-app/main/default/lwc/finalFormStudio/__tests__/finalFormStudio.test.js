@@ -3106,6 +3106,72 @@ describe('c-final-form-studio', () => {
                 .mockResolvedValue({ blockers: [], warnings: [] });
         });
 
+        it('shows the public link immediately after publishing a public draft', async () => {
+            const publicPage = 'https://example.com/forms';
+            const draft = {
+                name: 'Public form',
+                specJson: JSON.stringify(SPEC),
+                draftVersionId: 'a0V2',
+                versionNumber: 2,
+                stamp: 'stamp-load',
+                publicPage,
+                isPublic: true,
+                isPublished: false
+            };
+            loadStudio
+                .mockResolvedValueOnce(draft)
+                .mockResolvedValueOnce({ ...draft, isPublished: true });
+            const element = await ready();
+            expect(
+                element.shadowRoot.querySelector('.st-share-bar')
+            ).toBeNull();
+
+            publish(element);
+            await micro(30);
+
+            const share = element.shadowRoot.querySelector('.st-share-bar');
+            expect(share.querySelector('a').href).toBe(
+                publicPage + '?c__formId=a0F1'
+            );
+            share.querySelector('lightning-button').click();
+            await micro(4);
+            expect(share.querySelector('[role="status"]').textContent).toBe(
+                'Select and copy the public address.'
+            );
+            expect(share.querySelector('input[readonly]').value).toBe(
+                publicPage + '?c__formId=a0F1'
+            );
+        });
+
+        it('keeps the share bar hidden for a private published form', async () => {
+            loadStudio.mockResolvedValue({
+                specJson: JSON.stringify(SPEC),
+                isPublic: false,
+                isPublished: true,
+                publicPage: 'https://example.com/forms'
+            });
+            const element = await ready();
+            expect(
+                element.shadowRoot.querySelector('.st-share-bar')
+            ).toBeNull();
+        });
+
+        it('links to org settings when the public form page has not been set', async () => {
+            const settingsUrl =
+                'https://org.example.com/lightning/n/Final_Settings';
+            loadStudio.mockResolvedValue({
+                specJson: JSON.stringify(SPEC),
+                isPublic: true,
+                isPublished: true,
+                settingsUrl
+            });
+            const element = await ready();
+            const share = element.shadowRoot.querySelector('.st-share-bar');
+            expect(share.textContent).toContain('set the public form page');
+            expect(share.querySelector('a').href).toBe(settingsUrl);
+            expect(share.querySelector('lightning-button')).toBeNull();
+        });
+
         it('serializes saves and never acknowledges newer edits with an older response', async () => {
             const first = deferred();
             const second = deferred();

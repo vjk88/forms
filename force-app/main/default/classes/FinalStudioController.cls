@@ -152,6 +152,9 @@ public with sharing class FinalStudioController {
                     : null,
                 // guest-access state for the studio's Public-link toggle (A1.5b)
                 'isPublic' => isPublic,
+                'publicPage' => FinalSettingsController.publicPage(),
+                'settingsUrl' => URL.getOrgDomainUrl().toExternalForm() +
+                '/lightning/n/Final_Settings',
                 'isPublished' => forms[0].Status__c == 'Published',
                 'isArchived' => false
             };
@@ -589,12 +592,14 @@ public with sharing class FinalStudioController {
             FinalSurveyTokenService.DEFAULT_TTL_DAYS,
             invitationId
         );
+        String query = '?c__formId=' + formId + '&c__rt=' + token;
+        String page = contract.publicPublished
+            ? FinalSettingsController.publicPage()
+            : null;
         return new Map<String, Object>{
             'token' => token,
-            'query' => '?c__formId=' +
-            formId +
-            '&c__rt=' +
-            token
+            'query' => query,
+            'url' => page == null ? null : page + query
         };
     }
 
@@ -1062,7 +1067,20 @@ public with sharing class FinalStudioController {
                       ORDER BY LastModifiedDate DESC
                       LIMIT 200
                   ];
+            Map<String, Schema.SObjectType> objectTypes = Schema.getGlobalDescribe();
+            Map<String, String> pluralLabels = new Map<String, String>();
             for (Form__c f : forms) {
+                String api = f.Primary_Context_Object__c;
+                if (api != null && !pluralLabels.containsKey(api)) {
+                    Schema.DescribeSObjectResult target = objectTypes.get(api)
+                        ?.getDescribe();
+                    pluralLabels.put(
+                        api,
+                        target != null && target.isAccessible()
+                            ? target.getLabelPlural()
+                            : null
+                    );
+                }
                 Decimal activeNumber;
                 Boolean hasDraft = false;
                 Decimal maxNumber = 0;
@@ -1085,6 +1103,7 @@ public with sharing class FinalStudioController {
                         'formType' => f.Form_Type__c,
                         'status' => f.Status__c,
                         'objectApi' => f.Primary_Context_Object__c,
+                        'objectDisplayLabel' => pluralLabels.get(api),
                         'modified' => f.LastModifiedDate,
                         'activeVersion' => activeNumber,
                         'hasDraft' => hasDraft

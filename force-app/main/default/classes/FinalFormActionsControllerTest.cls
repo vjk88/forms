@@ -366,6 +366,113 @@ private class FinalFormActionsControllerTest {
         }
     }
 
+    @IsTest
+    static void shouldPageOnlyResponsesForTheArchivedSurveyAcrossVersions() {
+        Form__c survey = createForm('Survey', null, 'Archived survey');
+        survey.Status__c = 'Archived';
+        update survey;
+        List<Form_Version__c> versions = TestDataFactory.createFormVersions(
+            2,
+            survey.Id,
+            false,
+            true
+        );
+        Form__c other = createForm('Survey', null, 'Other survey');
+        Id otherVersion = TestDataFactory.createFormVersions(
+                1,
+                other.Id,
+                false,
+                true
+            )[0]
+            .Id;
+        List<Form_Response__c> expected = new List<Form_Response__c>();
+        for (Integer i = 0; i < 26; i++) {
+            expected.add(
+                new Form_Response__c(
+                    Form_Version__c = versions[Math.mod(i, 2)].Id
+                )
+            );
+        }
+        insert expected;
+        insert new Form_Response__c(Form_Version__c = otherVersion);
+
+        Test.startTest();
+        Map<String, Object> first = FinalFormActionsController.listResults(
+            survey.Id,
+            null,
+            null
+        );
+        List<SObject> rows = (List<SObject>) first.get('records');
+        Map<String, Object> second = FinalFormActionsController.listResults(
+            survey.Id,
+            (Datetime) rows[24].get('CreatedDate'),
+            (Id) rows[24].get('Id')
+        );
+        Test.stopTest();
+
+        Assert.areEqual(25, rows.size(), 'The first page is bounded.');
+        Assert.isTrue((Boolean) first.get('hasMore'), 'One response remains.');
+        Assert.isFalse(
+            (Boolean) second.get('hasMore'),
+            'The last page is complete.'
+        );
+        Set<Id> actualIds = new Set<Id>();
+        rows.addAll((List<SObject>) second.get('records'));
+        for (SObject result : rows) {
+            actualIds.add((Id) result.get('Id'));
+        }
+        Assert.areEqual(
+            new Map<Id, Form_Response__c>(expected).keySet(),
+            actualIds,
+            'Every expected result appears across the pages, including older versions.'
+        );
+    }
+
+    @IsTest
+    static void shouldListSubmissionsForTheChosenFreeform() {
+        Form__c form = createForm('Freeform', null, 'Freeform');
+        Form__c other = createForm('Freeform', null, 'Other Freeform');
+        List<Form_Submission__c> submissions = new List<Form_Submission__c>();
+        for (Form__c source : new List<Form__c>{ form, other }) {
+            Id versionId = TestDataFactory.createFormVersions(
+                    1,
+                    source.Id,
+                    false,
+                    true
+                )[0]
+                .Id;
+            submissions.add(
+                new Form_Submission__c(
+                    Form__c = source.Id,
+                    Form_Version__c = versionId,
+                    Submitted_Date__c = System.now()
+                )
+            );
+        }
+        insert submissions;
+
+        Test.startTest();
+        Map<String, Object> page = FinalFormActionsController.listResults(
+            form.Id,
+            null,
+            null
+        );
+        Test.stopTest();
+
+        List<SObject> rows = (List<SObject>) page.get('records');
+        Assert.areEqual(
+            'Form_Submission__c',
+            page.get('objectApiName'),
+            'Freeform opens submission records.'
+        );
+        Assert.areEqual(1, rows.size(), 'Other forms are excluded.');
+        Assert.areEqual(
+            submissions[0].Id,
+            rows[0].get('Id'),
+            'The selected form owns this submission.'
+        );
+    }
+
     private static Boolean catchesAura(String action, Id formId) {
         try {
             if (action == 'export') {

@@ -3,6 +3,13 @@ import FinalSettings from 'c/finalSettings';
 import getAddressSettings from '@salesforce/apex/FinalSettingsController.getAddressSettings';
 import saveAddressSettings from '@salesforce/apex/FinalSettingsController.saveAddressSettings';
 import testAddressConnection from '@salesforce/apex/FinalSettingsController.testAddressConnection';
+import savePublicPage from '@salesforce/apex/FinalSettingsController.savePublicPage';
+
+jest.mock(
+    '@salesforce/apex/FinalSettingsController.savePublicPage',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
 
 jest.mock(
     '@salesforce/apex/FinalSettingsController.getAddressSettings',
@@ -74,6 +81,30 @@ describe('c-final-settings', () => {
         jest.restoreAllMocks();
     });
 
+    it('loads the public page and saves a changed address', async () => {
+        const el = await mount({ publicPage: 'https://example.com/old' });
+        const pane = q(el, '[aria-label="Public form links"]');
+        const input = pane.querySelector('lightning-input');
+        const save = pane.querySelector('lightning-button');
+        expect(input.value).toBe('https://example.com/old');
+        expect(save.disabled).toBe(true);
+
+        input.value = ' https://example.com/forms ';
+        input.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(save.disabled).toBe(false);
+        save.click();
+        await flush();
+
+        expect(savePublicPage).toHaveBeenCalledWith({
+            pageUrl: 'https://example.com/forms'
+        });
+        expect(pane.querySelector('[role="status"]').textContent).toBe(
+            'Public form page saved.'
+        );
+        expect(save.disabled).toBe(true);
+    });
+
     it('shows loading, then the loaded Google settings with its four steps', async () => {
         let resolve;
         getAddressSettings.mockReturnValue(
@@ -106,7 +137,7 @@ describe('c-final-settings', () => {
         );
         expect(steps[2].textContent).toContain('(capital K)');
         expect(steps[3].textContent).toContain('Final Address Search');
-        expect(q(el, 'lightning-input')).toBeNull();
+        expect(q(el, '.fs-pane lightning-input')).toBeNull();
         const group = q(el, '[data-id="steps-google"]');
         expect(group.querySelector('h4.fs-group-name').textContent).toBe(
             'Connect your key'

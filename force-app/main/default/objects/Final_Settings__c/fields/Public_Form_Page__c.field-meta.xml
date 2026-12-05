@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Public_Form_Page__c</fullName>
+    <description
+    >HTTPS address of the Experience Cloud page containing the public form host.</description>
+    <label>Public form page</label>
+    <length>255</length>
+    <type>Text</type>
+</CustomField>

@@ -2,6 +2,7 @@ import { createElement } from 'lwc';
 import FinalFormsLibrary, { studioUrl } from 'c/finalFormsLibrary';
 import listForms from '@salesforce/apex/FinalStudioController.listForms';
 import restoreForm from '@salesforce/apex/FinalFormActionsController.restoreForm';
+import listResults from '@salesforce/apex/FinalFormActionsController.listResults';
 
 jest.mock(
     '@salesforce/apex/FinalStudioController.listForms',
@@ -16,6 +17,12 @@ jest.mock(
 
 jest.mock(
     '@salesforce/apex/FinalFormActionsController.restoreForm',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+
+jest.mock(
+    '@salesforce/apex/FinalFormActionsController.listResults',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -124,5 +131,86 @@ describe('c-final-forms-library', () => {
         await flush();
 
         expect(restoreForm).toHaveBeenCalledWith({ formId: 'a0FARCHIVE' });
+    });
+
+    it('opens and pages through an archived survey’s response records', async () => {
+        const el = createElement('c-final-forms-library', {
+            is: FinalFormsLibrary
+        });
+        document.body.appendChild(el);
+        const date = '2026-08-08T00:00:00.000Z';
+        listForms.emit([
+            {
+                id: 'archived',
+                name: 'Renewal',
+                formType: 'Survey',
+                status: 'Archived'
+            }
+        ]);
+        listResults
+            .mockResolvedValueOnce({
+                objectApiName: 'Form_Response__c',
+                records: [{ Id: 'r1', Name: 'Response 1', CreatedDate: date }],
+                hasMore: true
+            })
+            .mockResolvedValueOnce({
+                objectApiName: 'Form_Response__c',
+                records: [{ Id: 'r2', Name: 'Response 2', CreatedDate: date }],
+                hasMore: false
+            });
+        await flush();
+
+        el.shadowRoot.querySelector('.lib-results').click();
+        await flush();
+        expect(listResults).toHaveBeenCalledWith({
+            formId: 'archived',
+            beforeCreated: null,
+            beforeId: null
+        });
+        expect(
+            el.shadowRoot
+                .querySelector('.lib-result-list a')
+                .getAttribute('href')
+        ).toBe('/lightning/r/Form_Response__c/r1/view');
+
+        el.shadowRoot.querySelector('.lib-more-results').click();
+        await flush();
+        expect(listResults).toHaveBeenLastCalledWith({
+            formId: 'archived',
+            beforeCreated: date,
+            beforeId: 'r1'
+        });
+        expect(
+            el.shadowRoot.querySelectorAll('.lib-result-list a')
+        ).toHaveLength(2);
+    });
+
+    it('shows the Freeform empty state and offers Classic object navigation separately', async () => {
+        const el = createElement('c-final-forms-library', {
+            is: FinalFormsLibrary
+        });
+        document.body.appendChild(el);
+        listForms.emit([
+            { id: 'free', name: 'Event RSVP', formType: 'Freeform' },
+            {
+                id: 'classic',
+                name: 'Help desk',
+                formType: 'Form',
+                objectApi: 'Case',
+                objectDisplayLabel: 'Cases'
+            }
+        ]);
+        listResults.mockResolvedValue({ records: [], hasMore: false });
+        await flush();
+
+        expect(el.shadowRoot.querySelector('.lib-target-records').label).toBe(
+            'Open Cases'
+        );
+        expect(el.shadowRoot.querySelectorAll('.lib-results')).toHaveLength(1);
+        el.shadowRoot.querySelector('.lib-results').click();
+        await flush();
+        expect(
+            el.shadowRoot.querySelector('.lib-result-cell').textContent
+        ).toContain('No submissions are visible for this form yet.');
     });
 });
