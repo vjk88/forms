@@ -20,10 +20,115 @@ const OPTS = [
     { label: 'Beta', value: 'b' }
 ];
 
+const chipField = {
+    id: 'choice',
+    type: 'field',
+    config: {
+        options: OPTS,
+        inputType: 'picklist',
+        optionStyle: 'chips',
+        allowOther: true
+    }
+};
+
+const chip = (el, value) =>
+    el.shadowRoot.querySelector(`[data-value="${value}"]`);
+const pressedChips = (el) =>
+    [...el.shadowRoot.querySelectorAll('[aria-pressed="true"]')].map(
+        (button) => button.dataset.value
+    );
+
 afterEach(() => {
     while (document.body.firstChild) {
         document.body.removeChild(document.body.firstChild);
     }
+});
+
+describe('respondent choice hydration', () => {
+    it('redraws a local selection when the parent replaces or clears it', async () => {
+        const el = mount(chipField);
+        el.addEventListener('valuechange', ({ detail }) => {
+            el.element = { ...chipField, value: detail.value };
+        });
+        chip(el, 'a').click();
+        await Promise.resolve();
+        expect(pressedChips(el)).toEqual(['a']);
+
+        el.element = { ...chipField, value: 'b' };
+        await Promise.resolve();
+        expect(pressedChips(el)).toEqual(['b']);
+
+        el.element = { ...chipField, value: undefined };
+        await Promise.resolve();
+        expect(pressedChips(el)).toEqual([]);
+    });
+
+    it('preserves blank and untrimmed Other text across parent echoes and restores a stored Other answer', async () => {
+        const el = mount({ ...chipField, value: 'a' });
+        const echo = jest.fn(({ detail }) => {
+            el.element = { ...chipField, value: detail.value };
+        });
+        el.addEventListener('valuechange', echo);
+        chip(el, '__other__').click();
+        await Promise.resolve();
+        expect(echo.mock.calls[0][0].detail.value).toBe('');
+        expect(pressedChips(el)).toEqual(['__other__']);
+
+        const input = el.shadowRoot.querySelector('.choice-other');
+        input.value = 'My own answer ';
+        input.dispatchEvent(new Event('input'));
+        await Promise.resolve();
+        const answer = echo.mock.calls[1][0].detail.value;
+        expect(answer).toBe('My own answer');
+        expect(input.value).toBe('My own answer ');
+
+        el.remove();
+        const restored = mount({ ...chipField, value: answer });
+        expect(pressedChips(restored)).toEqual(['__other__']);
+        expect(restored.shadowRoot.querySelector('.choice-other').value).toBe(
+            answer
+        );
+        restored.element = { ...chipField, value: null };
+        await Promise.resolve();
+        expect(pressedChips(restored)).toEqual([]);
+        expect(restored.shadowRoot.querySelector('.choice-other')).toBeNull();
+    });
+
+    it('preserves hydrated multi-select picks and only emits the latest Other text', async () => {
+        const multi = {
+            ...chipField,
+            config: { ...chipField.config, renderAs: 'Checkbox_Group' }
+        };
+        const el = mount({ ...multi, value: ['a'] });
+        let answer;
+        el.addEventListener('valuechange', ({ detail }) => {
+            answer = detail.value;
+            el.element = { ...multi, value: [...answer] };
+        });
+        chip(el, '__other__').click();
+        await Promise.resolve();
+        expect(answer).toEqual(['a']);
+        expect(pressedChips(el)).toEqual(['a', '__other__']);
+
+        const input = el.shadowRoot.querySelector('.choice-other');
+        for (const text of ['custom', 'custom answer']) {
+            input.value = text;
+            input.dispatchEvent(new Event('input'));
+            expect(answer).toEqual(['a', text]);
+        }
+
+        el.remove();
+        const restored = mount({ ...multi, value: answer });
+        expect(pressedChips(restored)).toEqual(['a', '__other__']);
+        expect(restored.shadowRoot.querySelector('.choice-other').value).toBe(
+            'custom answer'
+        );
+
+        restored.element = { ...multi, value: ['b'] };
+        await Promise.resolve();
+        expect(pressedChips(restored)).toEqual(['b']);
+        expect(restored.shadowRoot.querySelector('.choice-other')).toBeNull();
+    });
 });
 
 describe('native control value hydration', () => {

@@ -185,6 +185,39 @@ private class FinalRepeatGroupsTest {
     }
 
     @IsTest
+    static void classicMinimumCountsOnlyAnswersThatCanCreateAChild() {
+        Map<String, Object> caseSection = caseGroup(null, null);
+        ((List<Object>) caseSection.get('elements'))
+            .add(
+                new Map<String, Object>{
+                    'id' => 'el_note',
+                    'type' => 'field',
+                    'label' => 'Note'
+                }
+            );
+        Id versionId = activeVersion(formSpec(caseSection, null));
+        String message = refusal(
+            versionId,
+            payload(
+                'UnboundOnly',
+                new List<Object>{
+                    new Map<String, Object>{ 'el_note' => 'A note' }
+                }
+            )
+        );
+        Assert.areEqual('Fill in at least 1 entry in Cases.', message);
+        Assert.areEqual(0, contacts('UnboundOnly'));
+
+        Assert.isNull(
+            refusal(versionId, payload('BoundAnswer', entries(1, 0)))
+        );
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM Case WHERE Contact.LastName = 'BoundAnswer']
+        );
+    }
+
+    @IsTest
     static void aGroupARuleCanHideIsLeftToTheBrowser() {
         Id onSection = activeVersion(
             formSpec(

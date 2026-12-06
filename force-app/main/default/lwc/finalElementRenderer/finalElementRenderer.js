@@ -8,6 +8,16 @@ import { applyScaleRowLayout } from 'c/finalScaleLayout';
 import { lookOf, optionsFor } from 'c/finalChoiceLook';
 import { t } from 'c/finalTranslate';
 
+function sameChoiceValue(left, right) {
+    return (
+        left === right ||
+        (Array.isArray(left) &&
+            Array.isArray(right) &&
+            left.length === right.length &&
+            left.every((value, index) => value === right[index]))
+    );
+}
+
 /**
  * finalElementRenderer — one spec element.
  *
@@ -199,40 +209,40 @@ export default class FinalElementRenderer extends LightningElement {
         return this._element;
     }
     set element(value) {
-        if (value?.upload?.context !== this._element?.upload?.context) {
+        const previous = this._element;
+        if (value?.upload?.context !== previous?.upload?.context) {
             this._localFiles = undefined;
             this.fileError = undefined;
         }
 
         // Preview reconciliation is authoritative over widget-local caches.
-        // Ordinary answer echoes do not reset focus or partially typed Other text.
-        if (
+        const previewChanged =
             value?.previewRevision !== undefined &&
-            (value.previewRevision !== this._element?.previewRevision ||
-                value.id !== this._element?.id)
-        ) {
+            (value.previewRevision !== previous?.previewRevision ||
+                value.id !== previous?.id);
+        if (previewChanged) {
             this._scaleValue = undefined;
-            this._choiceValue = undefined;
-            this._choiceValues = undefined;
             this._rankOrder = undefined;
             this._matrixPicks = undefined;
             this._sliderVal = undefined;
             this._sliderSent = undefined;
             this._localFiles = undefined;
             this.fileError = undefined;
-            const options = (value.config?.options || []).map((o) => o.value);
-            const answers = Array.isArray(value.value)
-                ? value.value
-                : [value.value];
-            const other =
-                value.config?.allowOther &&
-                answers.find(
-                    (v) => typeof v === 'string' && v && !options.includes(v)
-                );
-            this._otherOn = Boolean(other);
-            this._otherText = other || '';
         }
         this._element = value;
+        // An echo of a chip edit preserves the open Other input and its
+        // untrimmed text. A different parent answer replaces local state.
+        const isChoiceEcho =
+            this._choiceSent !== undefined &&
+            sameChoiceValue(value?.value, this._choiceSent);
+        if (
+            previewChanged ||
+            !previous ||
+            value?.id !== previous.id ||
+            (!isChoiceEcho && !sameChoiceValue(value?.value, previous.value))
+        ) {
+            this._hydrateChoice();
+        }
     }
 
     /** Keyboard-advance must be decided HERE: past this shadow boundary LWS
@@ -291,6 +301,7 @@ export default class FinalElementRenderer extends LightningElement {
     /** Choice-family local state (S3) — same declared-field law. */
     _choiceValue;
     _choiceValues;
+    _choiceSent;
     _otherOn = false;
     _otherText = '';
 
@@ -1816,12 +1827,44 @@ export default class FinalElementRenderer extends LightningElement {
             return new Set(local || fromEl);
         }
         const single =
-            this._choiceValue != null
+            this._choiceValue !== undefined
                 ? this._choiceValue
-                : typeof this.el.value === 'string'
-                  ? this.el.value
-                  : null;
+                : this.isYesNo && typeof this.el.value === 'boolean'
+                  ? String(this.el.value)
+                  : this.el.value;
         return new Set(single != null ? [single] : []);
+    }
+
+    _hydrateChoice() {
+        this._choiceValue = undefined;
+        this._choiceValues = undefined;
+        this._choiceSent = undefined;
+        this._otherOn = false;
+        this._otherText = '';
+        if (!this.cfg.allowOther || !this.isChipChoice) {
+            return;
+        }
+        const answers = Array.isArray(this.el.value)
+            ? this.el.value
+            : [this.el.value];
+        const optionValues = new Set(this.options.map(({ value }) => value));
+        const other = answers.find(
+            (answer) =>
+                typeof answer === 'string' &&
+                answer &&
+                !optionValues.has(answer)
+        );
+        if (other) {
+            this._otherOn = true;
+            this._otherText = other;
+            if (this.choiceIsMulti) {
+                this._choiceValues = answers.filter((answer) =>
+                    optionValues.has(answer)
+                );
+            } else {
+                this._choiceValue = null;
+            }
+        }
     }
 
     get yesNoItems() {
@@ -1850,22 +1893,7 @@ export default class FinalElementRenderer extends LightningElement {
         this.dispatchValue(v === 'true');
     }
 
-    /** yesNo hydration: el.value is a BOOLEAN for this type. */
-    get yesNoHydrated() {
-        return typeof this.el.value === 'boolean'
-            ? String(this.el.value)
-            : null;
-    }
-
     renderedCallback() {
-        // one-time yesNo rehydrate (boolean value → string chip key)
-        if (
-            this.isYesNo &&
-            this._choiceValue == null &&
-            this.yesNoHydrated != null
-        ) {
-            this._choiceValue = this.yesNoHydrated;
-        }
         // ranking: the PRESENTED order is already an answer — commit it once
         // so a respondent who agrees with it isn't blocked by required
         // (S4 gate finding #2)
@@ -1961,6 +1989,9 @@ export default class FinalElementRenderer extends LightningElement {
     handleChipChoice(event) {
         const v = event.currentTarget.dataset.value;
         if (v === '__other__') {
+            if (this.choiceIsMulti && !this._otherOn) {
+                this._choiceValues = [...this.choiceSelectedSet];
+            }
             this._otherOn = !this._otherOn;
             if (this._otherOn && !this.choiceIsMulti) {
                 // single-select: Other REPLACES the previous pick — never two
@@ -2013,18 +2044,17 @@ export default class FinalElementRenderer extends LightningElement {
      *  (+ Other text appended when present). */
     _dispatchChoice() {
         if (this.choiceIsMulti) {
-            const values = [...(this._choiceValues || [])];
+            const values = [...this.choiceSelectedSet];
             if (this._otherOn && this._otherText.trim()) {
                 values.push(this._otherText.trim());
             }
-            this.dispatchValue(values);
-            return;
+            this._choiceSent = values;
+        } else {
+            this._choiceSent = this._otherOn
+                ? this._otherText.trim()
+                : this._choiceValue;
         }
-        if (this._otherOn) {
-            this.dispatchValue(this._otherText.trim());
-            return;
-        }
-        this.dispatchValue(this._choiceValue);
+        this.dispatchValue(this._choiceSent);
     }
 
     /** imageChoice tiles: authored options carry {value, label, url, alt}.

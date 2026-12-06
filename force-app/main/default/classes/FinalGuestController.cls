@@ -875,6 +875,9 @@ public without sharing class FinalGuestController {
         // Which objects and fields a form writes, and how it searches for
         // records, are never a guest's business (F2 plan, decision 2).
         spec.remove('mapping');
+        Boolean classic =
+            FinalFormTypes.fromSpecOrDefault(spec, FinalFormTypes.FORM) ==
+            FinalFormTypes.FORM;
         // Rules that read the linked record name its fields
         // (`record:Applicant_Name__c`). The guest gets an alias instead
         // (`record:r1`); the verdicts the server sends use the same alias
@@ -991,6 +994,15 @@ public without sharing class FinalGuestController {
                 for (Object elObj : asList(sec.get('elements'))) {
                     Map<String, Object> el = asMap(elObj);
                     if (el != null) {
+                        if (classic && repeat != null) {
+                            Map<String, Object> binding = asMap(
+                                el.get('binding')
+                            );
+                            el.put(
+                                'countsTowardRepeatMinimum',
+                                binding != null && binding.get('field') != null
+                            );
+                        }
                         el.remove('binding');
                         // A survey question's "Map to field" names an object
                         // and field. Guests never write back (DEFERRED 28)
