@@ -364,6 +364,108 @@ private class FinalGuestLinkTest {
     }
 
     @isTest
+    static void deletedRecordIsUnavailableAndStatelessResponseHasNoReference() {
+        Form__c form = makeGuestSurvey('Deleted link target');
+        Id versionId = liveVersionId(form.Id);
+        Job_Application__c target = makeRecord();
+        String token = FinalSurveyTokenService.mint(
+            form.Id,
+            target.Id,
+            'Job_Application__c'
+        );
+        Assert.areEqual(
+            'applied',
+            FinalGuestController.getGuestAutofillContext(
+                    form.Id,
+                    versionId,
+                    token
+                )
+                .get('status')
+        );
+
+        // This respondent already has the form open when the record disappears.
+        delete target;
+        Assert.areEqual(
+            'unavailable',
+            FinalGuestController.getGuestAutofillContext(
+                    form.Id,
+                    versionId,
+                    token
+                )
+                .get('status')
+        );
+        FinalGuestController.GuestSubmitResult result = FinalGuestController.submitGuest(
+            form.Id,
+            FinalGuestTicketTestUtil.withTicket(
+                form.Id,
+                subPayloadWithVersion(token, versionId)
+            )
+        );
+        Assert.isTrue(result.success);
+        Form_Response__c response = [
+            SELECT Related_Record_Id__c, Related_Record_Type__c
+            FROM Form_Response__c
+            WHERE Form_Version__c = :versionId
+        ];
+        Assert.isNull(response.Related_Record_Id__c);
+        Assert.isNull(response.Related_Record_Type__c);
+    }
+
+    @isTest
+    static void deletedTargetSavesTrackedSubmitWithoutRecordAndUsesInvitation() {
+        grantJobAppAccess();
+        Form__c form = makeGuestSurvey('Deleted invitation target');
+        Job_Application__c target = makeRecord();
+        String token;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            token = (String) FinalStudioController.mintTrackedLink(
+                    form.Id,
+                    target.Id,
+                    null,
+                    true
+                )
+                .get('token');
+        }
+        Id versionId = liveVersionId(form.Id);
+        Assert.areEqual(
+            'applied',
+            FinalGuestController.getGuestAutofillContext(
+                    form.Id,
+                    versionId,
+                    token
+                )
+                .get('status')
+        );
+        delete target;
+        // Owner ruling (4-2): save the answers without the record, and the
+        // invitation still counts as used.
+        FinalGuestController.GuestSubmitResult result = FinalGuestController.submitGuest(
+            form.Id,
+            FinalGuestTicketTestUtil.withTicket(
+                form.Id,
+                subPayloadWithVersion(token, versionId)
+            )
+        );
+        Assert.isTrue(result.success);
+        Form_Response__c response = [
+            SELECT Related_Record_Id__c, Related_Record_Type__c
+            FROM Form_Response__c
+            WHERE Form_Version__c = :versionId
+        ];
+        Assert.isNull(response.Related_Record_Id__c);
+        Assert.isNull(response.Related_Record_Type__c);
+        Assert.isNotNull(
+            [
+                SELECT Responded_On__c
+                FROM Survey_Invitation__c
+                WHERE Form__c = :form.Id
+            ]
+            .Responded_On__c,
+            'A single-use invitation is used even when its record is gone.'
+        );
+    }
+
+    @isTest
     static void guestSubmitWithoutTokenLeavesRefBlank() {
         Form__c form = makeGuestSurvey('NoTok');
         String payload = JSON.serialize(

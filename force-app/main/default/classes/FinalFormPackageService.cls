@@ -122,6 +122,7 @@ public with sharing class FinalFormPackageService {
             'Package form name'
         );
         plan.description = optionalString(metadata.get('description'));
+        validateImportStructure(spec);
         if (formType == 'survey') {
             try {
                 FinalSurveyImportNormalizer.normalize(spec, plan.warnings);
@@ -151,6 +152,46 @@ public with sharing class FinalFormPackageService {
         );
         countStructure(plan);
         return plan;
+    }
+
+    /** Check the package shape before survey normalization reads or edits its nodes. */
+    private static void validateImportStructure(Map<String, Object> spec) {
+        List<Object> pages = requireList(
+            spec.get('pages'),
+            'The pages collection'
+        );
+        for (Integer p = 0; p < pages.size(); p++) {
+            String pagePath = 'Page ' + (p + 1);
+            Map<String, Object> page = requireMap(pages[p], pagePath);
+            List<Object> sections = requireList(
+                page.get('sections'),
+                pagePath + ' sections'
+            );
+            for (Integer s = 0; s < sections.size(); s++) {
+                String sectionPath = pagePath + ', section ' + (s + 1);
+                Map<String, Object> section = requireMap(
+                    sections[s],
+                    sectionPath
+                );
+                List<Object> elements = requireList(
+                    section.get('elements'),
+                    sectionPath + ' elements'
+                );
+                for (Integer e = 0; e < elements.size(); e++) {
+                    requireMap(
+                        elements[e],
+                        sectionPath + ', element ' + (e + 1)
+                    );
+                }
+            }
+        }
+    }
+
+    private static List<Object> requireList(Object value, String label) {
+        if (!(value instanceof List<Object>)) {
+            throw new PackageException(label + ' must be a JSON array.');
+        }
+        return (List<Object>) value;
     }
 
     /** Creates approved shared dependencies and rewrites their local ids. */

@@ -355,6 +355,23 @@ private class FinalMappingLinkTest {
     }
 
     @IsTest
+    static void signedInFreeformSkipsLinkMappingWhenTargetWasDeleted() {
+        Form__c form = freeformWithLinkRule();
+        Contact c = linked();
+        String token = FinalSurveyTokenService.mint(form.Id, c.Id, 'Contact');
+        delete c;
+        FinalSubmitController.submitForm(
+            form.Id,
+            null,
+            payload(form.Id, new Map<String, Object>{ 'rt' => token })
+        );
+        Assert.isNull(
+            storedLink(form.Id),
+            'Mapping must not receive a deleted record Id.'
+        );
+    }
+
+    @IsTest
     static void anExpiredOrMissingTokenStoresNothing() {
         Form__c form = freeformWithLinkRule();
         Contact c = linked();

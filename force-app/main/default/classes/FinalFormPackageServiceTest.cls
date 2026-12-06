@@ -399,6 +399,60 @@ private class FinalFormPackageServiceTest {
     }
 
     @IsTest
+    static void malformedSurveyNodesIdentifyTheirLocationBeforeImport() {
+        Map<String, Object> spec = baseSpec('survey', null);
+        List<Object> pages = listAt(spec, 'pages');
+        List<Object> sections = listAt(mapValue(pages[0]), 'sections');
+        List<Object> elements = listAt(mapValue(sections[0]), 'elements');
+        pages.add(null);
+        assertInvalidPackage(spec, 'Page 2 must be a JSON object.');
+        pages.remove(1);
+        sections.add(null);
+        assertInvalidPackage(spec, 'Page 1, section 2 must be a JSON object.');
+        sections.remove(1);
+        elements.add(null);
+        assertInvalidPackage(
+            spec,
+            'Page 1, section 1, element 2 must be a JSON object.'
+        );
+        mapValue(sections[0]).put('elements', 'invalid');
+        assertInvalidPackage(
+            spec,
+            'Page 1, section 1 elements must be a JSON array.'
+        );
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Form__c],
+            'Refused imports must not create drafts.'
+        );
+    }
+
+    private static void assertInvalidPackage(
+        Map<String, Object> spec,
+        String expected
+    ) {
+        String data = packageJson(spec, 'survey', null);
+        Map<String, Object> inspection = FinalFormActionsController.inspectImport(
+            data
+        );
+        Assert.areEqual(false, inspection.get('valid'));
+        Assert.areEqual(
+            new List<String>{ expected },
+            (List<String>) inspection.get('errors')
+        );
+        try {
+            FinalFormActionsService.importForm(
+                data,
+                'Invalid package',
+                new List<String>()
+            );
+            Assert.fail('Direct import must reject the same invalid package.');
+        } catch (FinalFormActionsService.ActionException e) {
+            Assert.areEqual(expected, e.getMessage());
+        }
+    }
+
+    @IsTest
     static void shouldReturnInspectionError_WhenPackageIsMalformed() {
         Test.startTest();
         Map<String, Object> inspection = FinalFormActionsController.inspectImport(
