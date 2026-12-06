@@ -135,13 +135,16 @@ public without sharing class FinalLinkService {
         public FinalSurveyTokenService.Claims claims;
         public Survey_Invitation__c lockedInv;
         public Savepoint sp;
+        /** The link checked out but its record was deleted (review 4-2):
+         *  the response saves WITHOUT the record, never refused. */
+        public Boolean recordGone = false;
 
         /** The record the link carried, but ONLY when the token passed every
          *  check (signature, form, expiry, invalidation, object, invitation).
          *  null = no link, or a link that isn't usable. Freeform mapping's
          *  "the record in the link" reads this, never a client-sent Id. */
         public Id verifiedRecordId() {
-            return claims == null ? null : claims.recordId;
+            return claims == null || recordGone ? null : claims.recordId;
         }
 
         public void rollback() {
@@ -171,13 +174,13 @@ public without sharing class FinalLinkService {
                     'responded',
                     formId,
                     lockedInv.Id,
-                    claims.recordId
+                    verifiedRecordId()
                 );
             }
             // SO-4: the record ref comes from the VERIFIED TOKEN, never a raw
             // client recordId. It links our own Form_Response__c only.
             if (
-                claims != null &&
+                verifiedRecordId() != null &&
                 responseId != null &&
                 responseId.getSObjectType() == Form_Response__c.SObjectType
             ) {
@@ -220,6 +223,26 @@ public without sharing class FinalLinkService {
         ls.claims = String.isBlank(ls.targetObject)
             ? null
             : validClaims(formId, token, ls.targetObject);
+
+        // The record may have been deleted since the respondent opened the
+        // link. Use the verified token's type and Id, with the same record
+        // access as link prefill. No business fields are needed here.
+        // Owner ruling (4-2): save the answers WITHOUT the record. A tracked
+        // invitation is still checked, locked and marked used below.
+        if (ls.claims != null) {
+            Id recordId = ls.claims.recordId;
+            String objectName = String.valueOf(recordId.getSObjectType());
+            List<SObject> targets = Database.queryWithBinds(
+                'SELECT Id FROM ' +
+                    objectName +
+                    ' WHERE Id = :recordId LIMIT 1',
+                new Map<String, Object>{ 'recordId' => recordId },
+                AccessLevel.SYSTEM_MODE
+            );
+            if (targets.isEmpty()) {
+                ls.recordGone = true;
+            }
+        }
 
         // SO-4 Tier 2: a token carrying an invitation that failed full
         // validation can't submit. Stateless Tier 1 tokens are unaffected.

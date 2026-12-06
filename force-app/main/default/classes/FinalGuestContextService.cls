@@ -177,6 +177,7 @@ public without sharing class FinalGuestContextService {
         }
 
         if (rec == null && !fields.isEmpty()) {
+            empty.put('recordFound', false);
             return empty;
         }
 
