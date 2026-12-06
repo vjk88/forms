@@ -4,17 +4,21 @@ Read-only review of the live stack (`final*` LWC, `Final*` Apex). Nine Sonnet re
 area, at most four at once. Every finding was then opened and checked by hand against the code,
 the spec docs and [DEFERRED.md](../../DEFERRED.md). Nothing was fixed, deployed or committed.
 
-## Status as of 2026-12-05 (checked against `main` at #529)
+## Status as of 2026-12-06 (checked against `main` at #530)
 
 Every row below now carries its status after the arrow in the Verdict column.
 
 The `revclouddev` check-only run `0Afhk000002cno9CAA` reproduced 4-1 and verified the site guest’s access for 1-8. #529 then widened the 4-1 fix from Date fields to every typed field (number and date/time answers failed the same way) and hardened 1-8.
 
+#530 (2-5, 2-6, 6-5) was deployed to `revclouddev` together with the parts of #527 that had only been check-validated: 727 Apex tests across 46 test classes and the full jest suite (5116) pass. #530 also added #529's `.viewer-empty` to the text-contrast inventory, which had left one jest test red.
+
 | Status | Count | Items |
 |---|---:|---|
-| ✅ Fixed | 36 | All 14 should-fix items (incl. 6-2 once the owner ruled), 19 minors, 6-7, 4-1, and 1-8 (hardened: not reproducible in `revclouddev`) |
+| ✅ Fixed | 39 | 36 through #529, plus 2-5, 2-6 and 6-5 in #530 |
 | ➖ Moot | 2 | 2-4, 9-2: survey Map to field was retired (#520), so the code they pointed at no longer runs |
-| 🔴 Open, settle first | 6 | Unsure items: one check decides if they are bugs |
+| 🔴 Open, settle first | 1 | 3-3, simultaneous first-file uploads |
+| Not reproducible in `revclouddev` | 1 | 4-5, a raw error from a current-user lookup filter |
+| Closed | 1 | 5-6, unsupported legacy match source absent from saved versions |
 | Not a defect | 12 | Unchanged |
 
 ### Fixed
@@ -57,20 +61,20 @@ The `revclouddev` check-only run `0Afhk000002cno9CAA` reproduced 4-1 and verifie
 | 9-3 | A damaged import package showed a null-pointer error | #528 (names the bad page/section/element) |
 | 4-1 | A respondent's date (or number, or date/time) answer in a lookup filter emptied search and refused submit | #529 (answers bind as the field's type) |
 | 1-8 | The signed-in address endpoint relied on the guest profile not reading forms | #529 (guests refused outright; they use the capped guest endpoint) |
+| 2-5 | Imported Freeforms with repeat groups could exceed the answer-row budget | #530: counts the answer rows across the submission, including matrix rows |
+| 2-6 | An unbound answer could satisfy a classic repeat minimum while saving zero children | #530: requires a new entry to contain a savable child-field answer to count toward the minimum |
+| 6-5 | An Autofill replacement left the old choice selected, and Back hid a saved “Other” answer | #530: reconciles choices with the current answer and restores “Other” on remount |
 
 ### Still to fix
 
 **Real minors:** none left.
 
-**Settle first (6).** One check each decides whether it is a bug:
-2-5 (Freeform budget check), 2-6 (unbound question in a repeat),
-3-3 (parallel multi-pick upload), 4-5 (`$User.` filter without
-User read), 5-6 (legacy match-step shape), 6-5 (choice widget redraw after Autofill).
+**3-3 remains open.** The live TestSite guest check saved several files picked at once on one upload record. Whether two first-file transactions can overlap and cause one file to be refused remains unverified.
 
 **Before Security Review:** 3-1 is "not a defect" by owner ruling, but the old base64 upload path
 still refuses executables while the new one doesn't. Worth one look.
 
-## Summary
+## Original review summary
 
 | # | Area | Findings | Real | Not a defect | Unsure | Already known | Sonnet tokens |
 |---|------|---------:|-----:|-------------:|-------:|--------------:|--------------:|
@@ -147,8 +151,8 @@ Verdict key:
 | 2-2 | should fix | Known → ✅ Fixed #522 | `FinalSubmitService.cls:1490` (only Freeform reads `submissionKey`); `finalFormViewer.js:4833` comment | A Form or Survey submit that saves but loses its reply, then gets retried, stores a second record. | Already noted in DEFERRED 53: "zero-file survey/classic retries are not replay-safe (separate item)". It has no number of its own. The viewer comment promises more than the server does. |
 | 2-3 | minor | **Real** → ✅ Fixed #522 | `FinalSubmitController.cls:130-137` | A signed-in user who passes an explicit `versionId` can submit against a draft or an old version (drafts load by `c__versionId`; see DEFERRED 71). Writes stay in user mode, so this is a data-integrity issue, not extra access. | Require `Is_Active__c = TRUE` when a `versionId` is given. |
 | 2-4 | minor | Unsure → ➖ Moot (#520 retired survey writeback) | `FinalSubmitService.cls:1904` (`s.abbreviate(max)`) | Survey writeback to a very short text field (fewer than 4 characters) may throw, and a long value gets "..." stamped into the field. | **Settle:** anonymous Apex `'CA'.abbreviate(2)`. If it throws, use `left(max)`. |
-| 2-5 | minor | Unsure → 🔴 Open — settle first | `runFreeform` never calls `checkBudget` (only `:463`, `:1408`) | A Freeform form with big repeat groups may hit a platform limit with a generic error instead of the friendly "too many entries". | **Settle:** one test with 50-entry groups across several plans. |
-| 2-6 | minor | Unsure → 🔴 Open — settle first | `FinalSubmitService.cls:695` (`isStarted`) | An entry that answers only an unbound question counts toward a group's Min but saves nothing. | **Settle:** whether classic repeat sections can hold unbound questions at all. |
+| 2-5 | minor | Confirmed → ✅ Fixed #530 | `FinalSubmitService.runFreeform`, `buildAnswerRows` | Import accepts Freeform repeat groups. Every answered question can add a stored row, even when each group stays under its entry limit. None of the 41 populated Freeform versions checked in `revclouddev` had repeats. | Count the actual answer rows across the submission and return the existing “too many entries” message when the budget is exceeded. |
+| 2-6 | minor | Reproduced in `revclouddev` → ✅ Fixed #530 | `FinalSubmitService` classic repeat counting and child writes | In an imported classic group with Min 1, answering only an unbound Note saved the parent with zero Cases. Answering the bound Case Subject saved one Case. | For new classic entries, apply the minimum to rows that can create a child. |
 
 ## 3. Uploads
 
@@ -156,7 +160,7 @@ Verdict key:
 |---|---|---|---|---|---|
 | 3-1 | should fix (as raised) | Not a defect | `FinalUploadValidation.cls:30` | With no "Allowed file types", a guest can upload `.exe` / `.html`, which then gets AllUsers sharing. | Owner ruling 2026-11-23: "nothing is blocked by the app" ([IMPL_PLAN_GUEST_FILE_UPLOAD.md:117](../../specs/IMPL_PLAN_GUEST_FILE_UPLOAD.md)). **Worth one more look before Security Review:** the old base64 path still refuses executables (`FinalSubmitService.cls:2910`), so the two paths disagree. |
 | 3-2 | minor | Not a defect | `FinalUploadService.cls:52-75` | A file picked after "cancel" lingers. | The hourly cleanup removes it. |
-| 3-3 | minor | Unsure → 🔴 Open — settle first | `FinalUploadGuard.cls:~125-218` | Two files that arrive at the same instant for a brand-new session could both try to create the one `Form_Upload__c`, and the loser gets a generic refusal. | **Settle:** whether the native uploader commits a multi-pick in parallel. DEFERRED 53 says a live multi-pick landed on one record. |
+| 3-3 | minor | 🔴 Open — unconfirmed | `FinalUploadGuard.resolve`, `FinalUploadStore.insertAttempts` | Two first-file transactions could both try to create the upload record. The live guest multi-pick saved every selected file on one record. | Keep open pending a native multi-pick failure tied to a duplicate first insert. See [DEFERRED item 53](../../DEFERRED.md). |
 | 3-4 | minor | Not a defect | `FinalUploadPolicy.cls:14-40` | Signed-in respondents have no default size or count limits. | A documented decision. |
 | 3-5 | minor | Not a defect | `FinalUploadCleanupScheduler.cls:4` | Batch scope 1 is "slow". | The plan asks for small scopes. One hourly run drains the whole query (no LIMIT), so a backlog does not pile up. |
 
@@ -170,7 +174,7 @@ Verdict key:
 | 4-2 | minor | **Real** → ✅ Fixed #528 | `FinalGuestContextService.cls:186` (returns the `empty` map built at `:58`, which has no `recordFound`), `FinalLinkService.cls:97` | A personal link to a **deleted** record opens as "applied" with a blank form. A survey response is then stamped with a record that no longer exists. | Add `'recordFound' => false` to that early return. Add a test. |
 | 4-3 | minor | **Real** → ✅ Fixed #527 | `finalLookup.js:274-279` (short-term branch), `:353` (`handleClear`), `:442` (`_choose`) | Type "ab", then backspace to "a". The late reply for "ab" refills the list. After a pick, a late reply reopens stale rows on the next focus. | Bump `_generation` in those three places. |
 | 4-4 | minor | **Real** → ✅ Fixed #527 | `finalLookup.js:66-75` | Change a controlling answer and the chosen record goes red ("no longer fits"), which blocks Submit. Change the answer back and it stays red until Clear. | Clear the stale mark when the filter key returns to the key at pick time, or when the value is cleared. |
-| 4-5 | minor | Unsure → 🔴 Open — settle first | `FinalLookupService.cls:296` (`loadUserValues`) | A `$User.` filter used by someone without read on User throws a raw error at submit. | **Settle:** whether any real profile lacks User read. Wrapping it in try/catch is cheap either way. |
+| 4-5 | minor | Not reproducible in `revclouddev` | `FinalLookupService.verify`, `loadUserValues` | Minimum Access resolved `$User.Alias` and returned an empty result for `$User.Profile.Name`. Standard User and System Administrator resolved both. The TestSite guest was blocked before a User query. | All four profile checks completed without a raw error in check-only run `0Afhk000002cpwPCAQ`. |
 | 4-6 | minor | **Real** → ✅ Fixed #527 | `FinalAutofillValidator.cls:76` (early return) vs `:141-158` | A public form with a required lookup publishes fine until the author adds *any* Autofill rule; then publish is refused. | Owner call: this check may be obsolete since guest lookups (`allowGuest`) shipped. Either remove it or move it before the early return. |
 | 4-7 | minor | Not a defect | `autofillEngine.js:76, 102` | A dead fallback (`initialDefaults = {}` is always truthy). | No behaviour difference: the viewer copies `staticDefaults` back itself (`finalFormViewer.js:1498`). |
 
@@ -183,7 +187,7 @@ Verdict key:
 | 5-3 | minor | Known → ✅ Fixed #522 | `FinalMappingRules.cls:23-32` | A run stuck on Queued after a limit error can't be retried from any screen. | Spec D43 accepts it; it rides on 5-2. |
 | 5-4 | minor | **Real** → ✅ Fixed #527 | `FinalMappingServiceTest`, `FinalMappingTriggerTest`, `FinalMappingLinkTest.cls:325` | In production the mapping job runs as the site guest, but no test runs it as one. A guest-only regression would pass every test. | One `System.runAs(guest)` test that submits and asserts Done plus the records. |
 | 5-5 | minor | Not a defect | `FinalMappingService.cls:34-45` | Two tabs submitting at the same moment can each create a Contact. | Two tabs are two real submissions; same-tab repeats share the D15 key. Duplicate rules are the platform's answer. |
-| 5-6 | minor | Unsure → 🔴 Open — settle first | `finalMappingModel.js:92-96` (`foldMatch`) | An old match step whose source isn't an answer is silently dropped on the next edit. | **Settle:** whether that legacy shape exists in any saved spec. A search left with no answer comparison is still blocked at publish (`FinalMappingValidator.cls:695-708`). |
+| 5-6 | minor | Closed | `finalMappingModel.foldMatch` | The historical editor produced only answer sources, and publish required one. Unsupported hand-authored JSON can still lose a legacy source on edit. | Checked all 235 visible versions in `revclouddev`, including drafts and archives. Of 205 populated specs, three matches had a legacy answer source and one draft had a field with no source. Zero had a non-answer source. |
 | 5-7 | minor | Not a defect | `FinalMappingRules.cls:209-215` | An unrestricted picklist still rejects values that aren't listed. | Strict on purpose: it is a publish blocker in the spec ([FREEFORM_F2_MAPPING_SPEC.md:477](../../specs/FREEFORM_F2_MAPPING_SPEC.md)). |
 
 ## 6. Viewer runtime
@@ -194,7 +198,7 @@ Verdict key:
 | 6-2 | should fix | Unsure (owner call) → ✅ Fixed #525 (owner ruled: hidden drives nothing) | `finalFormViewer.js:2856` (`_ruleCtx.getValue` reads the stored answer) | Q1 is hidden by a rule but keeps its answer (PR 269). Q2 "shown when Q1 = Yes" stays visible: a follow-up to a question the person can't see. The server gets Q2 without Q1. | **Settle:** an owner ruling on whether hidden questions should drive other rules. If not, return "no answer" for a hidden source (with cycle protection). |
 | 6-3 | should fix | **Real** → ✅ Fixed #513 | `finalExpressionEngine.js:129`; no checkbox seeding in `autofillEngine.js:204-236`; `finalRuleEditor.js:77-80` | "Show X when *Consent* equals false" doesn't fire until someone ticks and then unticks the box. An untouched checkbox is "no answer", not false, yet the editor offers only equals / not-equals because "a checkbox is never null". | Treat a blank checkbox as false in `ruleMatches` for checkbox sources (not yes/no, where blank really means unanswered). |
 | 6-4 | minor | **Real** (also found by area 9) → ✅ Fixed #522 | `finalFormViewer.js:1152-1162` | Switch language to French and quickly to German. The screen can show French while the response is saved as German (`meta.lang`). | Take the sequence number before `await loadLanguage`, and bail out after it if it is stale. |
-| 6-5 | minor | Unsure → 🔴 Open — settle first | `finalElementRenderer.js:213-232, 1680-1693` | A choice widget can keep showing an old pick after Autofill or a late link writes a new answer. After Back, an "Other" text chip isn't re-lit (the answer itself is kept). | **Settle:** a jest test that writes `el.value` after a pick. |
+| 6-5 | minor | Reproduced in Jest → ✅ Fixed #530 | `finalElementRenderer.js` | An Autofill rule set to always replace could update the answer while the old choice stayed selected. Returning to a page hid the saved “Other” text. Late link prefill already protects a manual edit. | Update the selection when the parent supplies a new answer and restore the “Other” input from its saved value on remount. |
 | 6-6 | minor | **Real** → ✅ Fixed #527 | `finalExpressionEngine.js:125-147` | Rule matching is inconsistent: "equals" is case-sensitive but "contains" isn't, and "equals 10" on a number never matches "10.0". | Compare numerically for number sources; pick one case rule. |
 | 6-7 | minor | Unsure → ✅ Fixed #527 | `finalFormViewer.js:2965-2996` | If rules hide every page there is no Submit button. | **Settle:** whether any real spec can do this. Showing Submit when no page is visible is a one-liner. |
 
