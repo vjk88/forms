@@ -348,8 +348,25 @@ private class FinalPublishWarningsTest {
 
     @IsTest
     static void saysNothingOnAFirstPublish() {
-        form = new Form__c(Name = 'Brand new', Form_Type__c = 'Freeform');
+        form = new Form__c(
+            Name = 'Brand new',
+            Form_Type__c = 'Freeform',
+            Status__c = 'Draft'
+        );
         insert form;
+        insert new Form_Version__c(
+            Form__c = form.Id,
+            Version_Number__c = 1,
+            Status__c = 'Draft',
+            Engine_Version__c = 1,
+            Spec_JSON__c = JSON.serialize(
+                specOf(
+                    new List<Object>{ q('el_1', 'Original label', 'number') }
+                )
+            )
+        );
+
+        Test.startTest();
         List<String> found = FinalPublishWarnings.forPublish(
                 form.Id,
                 JSON.serialize(
@@ -357,6 +374,8 @@ private class FinalPublishWarningsTest {
                 )
             )
             .warnings;
+        Test.stopTest();
+
         Assert.areEqual(0, found.size(), 'nothing is live to compare against');
     }
 

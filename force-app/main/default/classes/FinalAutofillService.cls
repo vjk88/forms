@@ -12,6 +12,8 @@ public with sharing class FinalAutofillService {
      *  check exists to protect, and Flow surfaces this text per request. */
     public static final String DISCLOSURE_DENIED = 'You can\'t create a link for this form — it shares information you don\'t have permission to read.';
 
+    public static final String PUBLISH_BEFORE_MINTING = 'Publish this form before creating a personal link.';
+
     public class LinkSourceContract {
         public Boolean publicPublished;
         public String objectApiName;
@@ -290,6 +292,18 @@ public with sharing class FinalAutofillService {
      * runtime must call resolveLinkSourceFromSpec with its already-gated spec.
      */
     public static LinkSourceContract resolveLinkSource(Id formId) {
+        return resolveLinkSource(formId, false);
+    }
+
+    /** Resolve the link contract only when the form has a Published version. */
+    public static LinkSourceContract resolveLinkSourceForMinting(Id formId) {
+        return resolveLinkSource(formId, true);
+    }
+
+    private static LinkSourceContract resolveLinkSource(
+        Id formId,
+        Boolean requirePublishedVersion
+    ) {
         if (formId == null) {
             throw new AuraHandledException('A form Id is required.');
         }
@@ -328,6 +342,14 @@ public with sharing class FinalAutofillService {
             ORDER BY Version_Number__c DESC
             LIMIT 1
         ];
+
+        if (requirePublishedVersion && versions.isEmpty()) {
+            AuraHandledException error = new AuraHandledException(
+                PUBLISH_BEFORE_MINTING
+            );
+            error.setMessage(PUBLISH_BEFORE_MINTING);
+            throw error;
+        }
 
         Map<String, Object> spec = null;
         if (

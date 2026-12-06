@@ -52,6 +52,7 @@ export default class FinalStudioSettingsPanel extends LightningElement {
     @api publicBusy;
     @api publicSaveText;
     @api publicHelp;
+    @api activeVersionId;
     @api mintedLink;
     @api linkBusy;
     @api linkAction;

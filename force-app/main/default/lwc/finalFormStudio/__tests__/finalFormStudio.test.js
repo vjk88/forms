@@ -19,6 +19,8 @@ import getActionSummary from '@salesforce/apex/FinalFormActionsController.getAct
 import archiveForm from '@salesforce/apex/FinalFormActionsController.archiveForm';
 import deleteForm from '@salesforce/apex/FinalFormActionsController.deleteForm';
 import restoreForm from '@salesforce/apex/FinalFormActionsController.restoreForm';
+import mintRecordLink from '@salesforce/apex/FinalStudioController.mintRecordLink';
+import mintTrackedLink from '@salesforce/apex/FinalStudioController.mintTrackedLink';
 import invalidateLinks from '@salesforce/apex/FinalStudioController.invalidateLinks';
 import listLanguages from '@salesforce/apex/FinalStudioController.listLanguages';
 
@@ -113,6 +115,16 @@ jest.mock(
 );
 jest.mock(
     '@salesforce/apex/FinalStudioController.setGuestAccess',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/FinalStudioController.mintRecordLink',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/FinalStudioController.mintTrackedLink',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -2837,6 +2849,92 @@ describe('c-final-form-studio', () => {
             enabled: false
         });
         expect(panel.publicSaveText).toBe('✓ Access saved immediately');
+    });
+
+    it('refreshes invitation availability after first Publish and blocks direct mint events before it', async () => {
+        const spec = {
+            ...SPEC,
+            form: { ...SPEC.form, type: 'survey', targetObject: 'Contact' }
+        };
+        const draft = {
+            name: 'Event feedback',
+            specJson: JSON.stringify(spec),
+            draftVersionId: 'v1',
+            versionNumber: 1,
+            activeVersionNumber: null
+        };
+        loadStudio.mockResolvedValueOnce(draft).mockResolvedValueOnce({
+            ...draft,
+            draftVersionId: null,
+            activeVersionNumber: 1,
+            isPublished: true
+        });
+        listVersions.mockResolvedValue([
+            { id: 'v1', versionNumber: 1, isDraft: true, isPublished: false }
+        ]);
+        publishWarnings.mockResolvedValue({ warnings: [], items: [] });
+        FinalPublishDialog.open.mockResolvedValue(true);
+        saveDraft.mockResolvedValue(savedDraft('v1', 1));
+        publishSpec.mockImplementationOnce(async () => {
+            listVersions.mockResolvedValue([
+                {
+                    id: 'v1',
+                    versionNumber: 1,
+                    isDraft: false,
+                    isPublished: true
+                }
+            ]);
+        });
+        const el = mount();
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+
+        const openAccess = async () => {
+            el.shadowRoot.querySelector('[data-id="settings-trigger"]').click();
+            await flush();
+            el.shadowRoot.querySelector('[data-section="access"]').click();
+            await flush();
+            return el.shadowRoot.querySelector('c-final-studio-settings-panel');
+        };
+        const recordId = '003000000000123AAA';
+        const mint = (panel, tracked) =>
+            panel.dispatchEvent(
+                new CustomEvent('mintlink', { detail: { recordId, tracked } })
+            );
+
+        let settings = await openAccess();
+        expect(
+            settings.shadowRoot.querySelector('c-final-record-link-panel')
+                .activeVersionId
+        ).toBeNull();
+        mint(settings, false);
+        mint(settings, true);
+        expect(mintRecordLink).not.toHaveBeenCalled();
+        expect(mintTrackedLink).not.toHaveBeenCalled();
+
+        el.shadowRoot.querySelector('.st-bar > .st-primary').click();
+        await flush();
+        await flush();
+        expect(publishSpec).toHaveBeenCalledTimes(1);
+        settings = await openAccess();
+        expect(
+            settings.shadowRoot.querySelector('c-final-record-link-panel')
+                .activeVersionId
+        ).toBe('v1');
+        mint(settings, false);
+        await flush();
+        mint(settings, true);
+        await flush();
+        expect(mintRecordLink).toHaveBeenCalledWith({
+            formId: 'a0F1',
+            recordId
+        });
+        expect(mintTrackedLink).toHaveBeenCalledWith(
+            expect.objectContaining({
+                formId: 'a0F1',
+                recordId
+            })
+        );
     });
 
     it('stops earlier links without lightning/confirm (the panel asked inline)', async () => {

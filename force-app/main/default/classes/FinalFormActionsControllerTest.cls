@@ -100,9 +100,9 @@ private class FinalFormActionsControllerTest {
             'Clone should have one v1 version.'
         );
         Assert.areEqual(
-            'Published',
+            'Draft',
             version.Status__c,
-            'Creation convention keeps v1 Published.'
+            'A cloned form starts with Draft v1.'
         );
         Assert.areEqual(
             'Clone result',

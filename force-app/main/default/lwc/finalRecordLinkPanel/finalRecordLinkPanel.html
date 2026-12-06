@@ -65,6 +65,11 @@
                 disabled={createDisabled}
                 onclick={handleCreate}
             ></lightning-button>
+            <template lwc:if={publishRequired}>
+                <p class="rl-help" role="status">
+                    Publish this form before creating a personal link.
+                </p>
+            </template>
         </div>
 
         <template lwc:if={showError}>

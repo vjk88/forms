@@ -517,7 +517,7 @@ public with sharing class FinalStudioController {
             throw new AuraHandledException('A form and record are required.');
         }
 
-        FinalAutofillService.LinkSourceContract contract = FinalAutofillService.resolveLinkSource(
+        FinalAutofillService.LinkSourceContract contract = FinalAutofillService.resolveLinkSourceForMinting(
             formId
         );
         // R8 — record access alone is not enough: the guest read runs in system

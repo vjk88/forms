@@ -81,6 +81,40 @@ private class FinalStudioControllerTest {
     }
 
     @IsTest
+    static void firstAutosaveEditsTheInitialDraftInPlace() {
+        Map<String, Object> created = FinalFormCreateController.createForm(
+            'New form',
+            'Contact',
+            'stepper',
+            'nordic',
+            null
+        );
+        Id formId = (Id) created.get('formId');
+        Id versionId = (Id) created.get('versionId');
+
+        Test.startTest();
+        Id savedId = FinalStudioController.saveDraft(
+            formId,
+            '{"specVersion":1,"edited":true}'
+        );
+        Test.stopTest();
+
+        Assert.areEqual(versionId, savedId, 'autosave updates v1');
+        List<Form_Version__c> versions = [
+            SELECT Status__c, Version_Number__c, Spec_JSON__c
+            FROM Form_Version__c
+            WHERE Form__c = :formId
+        ];
+        Assert.areEqual(1, versions.size(), 'autosave keeps one version');
+        Assert.areEqual('Draft', versions[0].Status__c, 'v1 remains Draft');
+        Assert.areEqual(1, versions[0].Version_Number__c, 'still v1');
+        Assert.isTrue(
+            versions[0].Spec_JSON__c.contains('"edited":true'),
+            'the edit was stored'
+        );
+    }
+
+    @IsTest
     static void saveCreatesThenUpdatesTheDraft() {
         Form__c f = makeForm('Save test');
         makeVersion(f.Id, 3, 'Published', '{"specVersion":1}');
@@ -427,6 +461,29 @@ private class FinalStudioControllerTest {
         } catch (AuraHandledException e) {
             Assert.isTrue(true);
         }
+    }
+
+    @IsTest
+    static void listFormsReportsADraftOnlyForm() {
+        Form__c f = makeForm('Library draft');
+        makeVersion(f.Id, 1, 'Draft', '{}');
+
+        Test.startTest();
+        List<Map<String, Object>> rows = FinalStudioController.listForms(false);
+        Test.stopTest();
+
+        Assert.areEqual(1, rows.size(), 'the draft-only form is listed');
+        Assert.areEqual(
+            f.Id,
+            rows[0].get('id'),
+            'the library returns the intended form'
+        );
+        Assert.isNull(rows[0].get('activeVersion'), 'no version is published');
+        Assert.areEqual(
+            true,
+            rows[0].get('hasDraft'),
+            'v1 is represented as a draft'
+        );
     }
 
     @IsTest

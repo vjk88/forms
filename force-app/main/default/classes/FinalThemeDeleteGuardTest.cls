@@ -63,6 +63,26 @@ private class FinalThemeDeleteGuardTest {
     }
 
     @IsTest
+    static void themeReferencedOnlyByInitialDraftBlocksDelete() {
+        Theme_Definition__c t = theme('Draft theme');
+        Form__c f = form('Never published', 'Draft');
+        version(f, 1, 'Draft', specUsing(t.Id));
+
+        Test.startTest();
+        Database.DeleteResult result = Database.delete(t, false);
+        Test.stopTest();
+
+        Assert.isFalse(
+            result.isSuccess(),
+            'a theme used by Draft v1 cannot be deleted'
+        );
+        Assert.isTrue(
+            result.getErrors()[0].getMessage().contains('Never published'),
+            'the refusal identifies the form using the theme'
+        );
+    }
+
+    @IsTest
     static void activeOnlyReferenceBlocksDelete() {
         Theme_Definition__c t = theme('T');
         Form__c f = form('Active Form', null);

@@ -26,7 +26,8 @@
 | **Add `Spec_JSON__c`** (LongTextArea 131,072)                                                      | THE published spec blob (FORM_SPEC_SCHEMA) incl. the `resolved` token snapshot. One blob = one-query guest load                |
 | **Add `Engine_Version__c`** (Number)                                                               | Pins which themeEngine produced `resolved` (spec §5)                                                                           |
 | Deprecate `Schema_Snapshot__c` / `Layout_Spec__c` / `Layout_Config__c` / `Layout_Mode__c`          | Three-way spec split was the old build; the new spec is ONE document. Deprecate = stop writing, keep until legacy cutover (§5) |
-| Keep `Is_Active__c`, `Version_Number__c`, `Published_By__c`/`Published_Date__c`, `Change_Notes__c` | Already right                                                                                                                  |
+| Read and write `Status__c` for version state | Draft, Published or Archived. The legacy checkbox `Is_Active__c` mirrors Published for the old screens. |
+| Keep `Version_Number__c`, `Published_By__c`/`Published_Date__c`, `Change_Notes__c` | Version numbering and publication history |
 
 > **131k overflow rule (built 2026-11-19, DEFERRED #9):** the spec splits across `Spec_JSON__c`,
 > `Spec_JSON_2__c` and `Spec_JSON_3__c` (up to 393,216 characters). Read and write only through
@@ -35,12 +36,12 @@
 ### `Form__c` — draft-side config consolidates
 
 > **SUPERSEDED — owner ruling 2026-07-08 (P3 slice 1): the draft is SPEC-FIRST.**
-> The working draft is a `Form_Version__c` row (`Is_Active__c=false`) whose `Spec_JSON__c` holds the
-> complete working spec — the builder edits the spec in memory and autosaves that row; publish
-> resolves tokens and activates a new version (existing `publishSpec`), then discards the draft row.
-> **Draft convention (no new fields):** the draft is the single inactive version with
-> `Version_Number__c` greater than the active version's (or any version when nothing is active).
-> Deactivated older versions are HISTORY — never mutated. `Design_Config_JSON__c` is **not
+> New, cloned and imported forms start with v1 Draft. Studio autosaves the complete working spec
+> on that version. First Publish promotes v1 in place. Editing a published version creates a Draft
+> if there is no eligible working copy. Studio chooses the highest-numbered Draft above the
+> Published version, or the highest-numbered Draft when none is Published. Publishing that copy
+> archives the previous Published version. Existing version rows keep their rollout-time states.
+> Archived versions remain available as history. `Design_Config_JSON__c` is **not
 > created**; the child structure objects (`Form_Page__c`/`Form_Section__c`/`Form_Element__c`) are
 > legacy-only (P7 deletion candidates); `Form_Response_Answer__c` joins by `Element_Key__c` (the
 > element lookup stays empty for rebuild forms). Undo/redo = in-memory JSON snapshots, matching the

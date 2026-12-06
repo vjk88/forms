@@ -100,6 +100,7 @@ public with sharing class FinalSurveyLinkInvocable {
                 WITH USER_MODE
             ]
         );
+        Set<Id> formsWithPublishedVersion = new Set<Id>();
         Map<Id, Map<String, Object>> specByFormId = new Map<Id, Map<String, Object>>();
         for (Form_Version__c v : [
             SELECT Form__c, Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
@@ -108,6 +109,7 @@ public with sharing class FinalSurveyLinkInvocable {
             WITH USER_MODE
             ORDER BY Version_Number__c ASC
         ]) {
+            formsWithPublishedVersion.add(v.Form__c);
             if (String.isNotBlank(FinalSpecStore.read(v))) {
                 try {
                     specByFormId.put(
@@ -135,6 +137,13 @@ public with sharing class FinalSurveyLinkInvocable {
                 contractErrors.put(
                     fid,
                     'Connect an object before creating record links.'
+                );
+                continue;
+            }
+            if (!formsWithPublishedVersion.contains(fid)) {
+                contractErrors.put(
+                    fid,
+                    FinalAutofillService.PUBLISH_BEFORE_MINTING
                 );
                 continue;
             }

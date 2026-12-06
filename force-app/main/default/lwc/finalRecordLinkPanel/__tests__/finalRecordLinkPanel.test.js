@@ -7,7 +7,7 @@ const mount = (props = {}) => {
     const element = createElement('c-final-record-link-panel', {
         is: FinalRecordLinkPanel
     });
-    Object.assign(element, props);
+    Object.assign(element, { activeVersionId: 'v001', ...props });
     document.body.appendChild(element);
     return element;
 };
@@ -59,6 +59,42 @@ describe('record invitation panel', () => {
             recipient: '',
             singleUse: false
         });
+    });
+
+    it('gates both kinds of invitation until there is a Published version', async () => {
+        const element = mount({ objectApi: 'Contact', activeVersionId: null });
+        const mint = jest.fn();
+        element.addEventListener('mintlink', mint);
+        const record = inputByLabel(element, 'Salesforce record ID');
+        record.value = '003000000000123AAA';
+        record.dispatchEvent(new CustomEvent('change'));
+        await flush();
+
+        const create = buttonByLabel(element, 'Create invitation link');
+        const tracked = inputByLabel(element, 'Track this invitation');
+        expect(
+            element.shadowRoot
+                .querySelector('[role="status"]')
+                .textContent.trim()
+        ).toBe('Publish this form before creating a personal link.');
+        expect(create.disabled).toBe(true);
+        create.dispatchEvent(new CustomEvent('click'));
+        tracked.checked = true;
+        tracked.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        create.dispatchEvent(new CustomEvent('click'));
+        expect(mint).not.toHaveBeenCalled();
+        expect(
+            buttonByLabel(element, 'Stop earlier links').disabled
+        ).toBeFalsy();
+
+        element.activeVersionId = 'v001';
+        await flush();
+        expect(create.disabled).toBe(false);
+        expect(element.shadowRoot.querySelector('[role="status"]')).toBeNull();
+        create.click();
+        expect(mint).toHaveBeenCalledTimes(1);
+        expect(mint.mock.calls[0][0].detail.tracked).toBe(true);
     });
 
     it('includes tracking options and clears per-invitation fields after mint', async () => {

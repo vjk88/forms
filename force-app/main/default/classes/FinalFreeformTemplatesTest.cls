@@ -35,14 +35,14 @@ private class FinalFreeformTemplatesTest {
         Test.stopTest();
         Map<Id, Form__c> formsById = new Map<Id, Form__c>(
             [
-                SELECT Name, Form_Type__c, Primary_Context_Object__c
+                SELECT Name, Form_Type__c, Primary_Context_Object__c, Status__c
                 FROM Form__c
                 WHERE Id IN :formIds
             ]
         );
         Map<Id, Form_Version__c> versionsById = new Map<Id, Form_Version__c>(
             [
-                SELECT Spec_JSON__c, Status__c
+                SELECT Spec_JSON__c, Status__c, Version_Number__c
                 FROM Form_Version__c
                 WHERE Id IN :versionIds
             ]
@@ -60,6 +60,7 @@ private class FinalFreeformTemplatesTest {
                 form.Form_Type__c,
                 'Freeform record type'
             );
+            Assert.areEqual('Draft', form.Status__c, 'new Freeform is Draft');
             Assert.isTrue(
                 String.isBlank(form.Primary_Context_Object__c),
                 'no object placeholder'
@@ -69,9 +70,14 @@ private class FinalFreeformTemplatesTest {
                 (Id) result.get('versionId')
             );
             Assert.areEqual(
-                'Published',
+                'Draft',
                 version.Status__c,
-                'initial version is Published'
+                'initial version is Draft'
+            );
+            Assert.areEqual(
+                1,
+                version.Version_Number__c,
+                'initial number is v1'
             );
             Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
                 version.Spec_JSON__c

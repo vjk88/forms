@@ -459,6 +459,101 @@ private class FinalSpecControllerTest {
     }
 
     @IsTest
+    static void firstPublishPromotesV1AndRepublishArchivesIt() {
+        Map<String, Object> created = FinalFormCreateController.createForm(
+            'New form',
+            'Contact',
+            'stepper',
+            'nordic',
+            null
+        );
+        Id formId = (Id) created.get('formId');
+        Id initialVersionId = (Id) created.get('versionId');
+
+        Test.startTest();
+        Id first = FinalSpecController.publishSpec(
+            formId,
+            resolvedSpec('first')
+        );
+        Form__c live = [
+            SELECT Status__c, Published_Date__c
+            FROM Form__c
+            WHERE Id = :formId
+        ];
+        Form_Version__c v1 = [
+            SELECT Name, Version_Number__c, Status__c
+            FROM Form_Version__c
+            WHERE Id = :first
+        ];
+        Id nextDraft = FinalStudioController.saveDraft(
+            formId,
+            resolvedSpec('second')
+        );
+        Id second = FinalSpecController.publishSpec(
+            formId,
+            resolvedSpec('second')
+        );
+        Test.stopTest();
+
+        Assert.areEqual(
+            initialVersionId,
+            first,
+            'first publish promotes the existing v1'
+        );
+        Assert.areEqual('v1', v1.Name, 'first version is named v1');
+        Assert.areEqual(
+            1,
+            v1.Version_Number__c,
+            'first publish keeps the version number'
+        );
+        Assert.areEqual(
+            'Published',
+            v1.Status__c,
+            'v1 goes live on first publish'
+        );
+        Assert.areEqual(
+            'Published',
+            live.Status__c,
+            'form is open after first publish'
+        );
+        Assert.isNotNull(live.Published_Date__c, 'first publish is dated');
+        Assert.areEqual(
+            nextDraft,
+            second,
+            'second publish promotes the next draft'
+        );
+        Assert.areEqual(
+            'Archived',
+            [SELECT Status__c FROM Form_Version__c WHERE Id = :first].Status__c,
+            'second publish archives v1'
+        );
+    }
+
+    @IsTest
+    static void envelopeByFormIdRefusesDraftOnlyForm() {
+        Map<String, Object> created = FinalFormCreateController.createForm(
+            'Draft viewer',
+            'Contact',
+            'stepper',
+            'nordic',
+            null
+        );
+        Id formId = (Id) created.get('formId');
+
+        Test.startTest();
+        try {
+            FinalSpecController.getSpecEnvelope(formId, null);
+            Assert.fail('Form-ID viewer should refuse a draft-only form');
+        } catch (AuraHandledException e) {
+            Assert.isNotNull(
+                e.getMessage(),
+                'viewer returns a handled refusal'
+            );
+        }
+        Test.stopTest();
+    }
+
+    @IsTest
     static void publishPromotesTheDraftAndKeepsItsNumber() {
         // review 7-1: publish used to insert a NEW row (max + 1) and delete
         // the draft, so with v2 live and draft v3 the result was v4
