@@ -4,15 +4,14 @@ Read-only review of the live stack (`final*` LWC, `Final*` Apex). Nine Sonnet re
 area, at most four at once. Every finding was then opened and checked by hand against the code,
 the spec docs and [DEFERRED.md](../../DEFERRED.md). Nothing was fixed, deployed or committed.
 
-## Status as of 2026-12-05 (checked against `main` at #527)
+## Status as of 2026-12-05 (checked against `main` at #528)
 
 Every row below now carries its status after the arrow in the Verdict column.
 
 | Status | Count | Items |
 |---|---:|---|
-| ✅ Fixed | 32 | All 14 should-fix items (incl. 6-2 once the owner ruled), 17 minors, and 6-7 |
+| ✅ Fixed | 34 | All 14 should-fix items (incl. 6-2 once the owner ruled), 19 minors, and 6-7 |
 | ➖ Moot | 2 | 2-4, 9-2: survey Map to field was retired (#520), so the code they pointed at no longer runs |
-| 🔴 Open, real | 2 | 4-2, 9-3 (listed below) |
 | 🔴 Open, settle first | 8 | Unsure items: one check decides if they are bugs |
 | Not a defect | 12 | Unchanged |
 
@@ -52,16 +51,12 @@ Every row below now carries its status after the arrow in the Verdict column.
 | 6-7 | Rules hiding every page left a blank form with Submit | #527 ("No questions apply", no Submit) |
 | 7-9 | Old forms with no `form.type` couldn't be cloned/exported | #527 |
 | 8-1 | Design panel judged contrast on old theme colours after a re-save | #527 |
+| 4-2 | A link to a deleted record opened as "applied" with a blank form | #528 (shows unavailable; submit re-checks and saves WITHOUT the record, invitation still marked used) |
+| 9-3 | A damaged import package showed a null-pointer error | #528 (names the bad page/section/element) |
 
 ### Still to fix
 
-**Real minors (2).** Neither loses data on its own. Each one was
-re-read on `main` (2026-12-05, at #523); the "Proof on main" column is what was found.
-
-| Item | What a user would see | Proof on main | Size |
-|---|---|---|---|
-| 4-2 | A personal link to a deleted record opens as "applied" with a blank form | `FinalGuestContextService.cls:180` returns `empty` (built at `:63`, no `recordFound`); `FinalLinkService.cls:97` only treats an explicit `false` as unavailable | tiny |
-| 9-3 | A malformed import package (a null page, section or element) shows "Attempt to de-reference a null object" instead of a clean refusal | `FinalFormPackageService.inspect` runs `FinalSurveyImportNormalizer.normalize` before any structure check and catches only `LimitException`; `normalizePages` calls `page.get('sections')` on a null page | tiny |
+**Real minors:** none left.
 
 **Settle first (8).** One check each decides whether it is a bug:
 1-8 (guest profile access to `Form__c`), 2-5 (Freeform budget check), 2-6 (unbound question in a repeat),
@@ -168,7 +163,7 @@ Verdict key:
 | # | Severity | Verdict | Where | What a user would see | Proposed fix |
 |---|---|---|---|---|---|
 | 4-1 | should fix | Unsure (leans real) → 🔴 Open — settle first | `FinalLookupService.cls:362-369`, `:519-521` | A lookup filter "Start date ≥ the answer to *Date*" binds the answer as text against a Date field. The search would then come back empty and every pick be refused at submit as "no longer available". | **Settle:** one Apex test with a date answer in a filter row. If it fails, convert `$field.` answers with `asFieldType` too. |
-| 4-2 | minor | **Real** → 🔴 Open | `FinalGuestContextService.cls:186` (returns the `empty` map built at `:58`, which has no `recordFound`), `FinalLinkService.cls:97` | A personal link to a **deleted** record opens as "applied" with a blank form. A survey response is then stamped with a record that no longer exists. | Add `'recordFound' => false` to that early return. Add a test. |
+| 4-2 | minor | **Real** → ✅ Fixed #528 | `FinalGuestContextService.cls:186` (returns the `empty` map built at `:58`, which has no `recordFound`), `FinalLinkService.cls:97` | A personal link to a **deleted** record opens as "applied" with a blank form. A survey response is then stamped with a record that no longer exists. | Add `'recordFound' => false` to that early return. Add a test. |
 | 4-3 | minor | **Real** → ✅ Fixed #527 | `finalLookup.js:274-279` (short-term branch), `:353` (`handleClear`), `:442` (`_choose`) | Type "ab", then backspace to "a". The late reply for "ab" refills the list. After a pick, a late reply reopens stale rows on the next focus. | Bump `_generation` in those three places. |
 | 4-4 | minor | **Real** → ✅ Fixed #527 | `finalLookup.js:66-75` | Change a controlling answer and the chosen record goes red ("no longer fits"), which blocks Submit. Change the answer back and it stays red until Clear. | Clear the stale mark when the filter key returns to the key at pick time, or when the value is cleared. |
 | 4-5 | minor | Unsure → 🔴 Open — settle first | `FinalLookupService.cls:296` (`loadUserValues`) | A `$User.` filter used by someone without read on User throws a raw error at submit. | **Settle:** whether any real profile lacks User read. Wrapping it in try/catch is cheap either way. |
@@ -232,7 +227,7 @@ loader's escaping, theme delete guard, asset MIME allow-list and contrast maths.
 |---|---|---|---|---|---|
 | 9-1 | should fix | **Real** → ✅ Fixed #501 | `FinalSurveyLinkInvocable.cls:171-233` → `FinalSurveyInvitationService.cls:33` (`insert`), `:45` (`EventBus.publish`) | A Flow that mints tracked links for a list of 200 records fails **entirely** at about 75: one insert plus one event per record hits the 150-statement limit, which can't be caught. A missing create permission or a huge TTL also fails the whole batch, despite the header's "never a thrown batch failure". | Build the invitations first, then one `Database.insert(list, false, USER_MODE)` and one `EventBus.publish(list)`, mapping each result back to its row. Cap the TTL. Add a 200-row test. |
 | 9-2 | minor | **Real** → ➖ Moot (#520: `el.mapping` ignored everywhere) | `FinalSurveyImportNormalizer.cls:91-108`; test `FinalFormPackageServiceTest.cls:233-300` | Importing a survey into an org without its object warns that "mappings will be removed", but every `el.mapping` stays. Reconnecting an object of the same name quietly revives them. The test uses `binding`, a shape surveys never use. | Drop `el.mapping` when disconnecting or when the field no longer resolves. Fix the test fixture. |
-| 9-3 | minor | **Real** → 🔴 Open | `FinalSurveyImportNormalizer.cls:60-91` | A malformed package (a null page, section or element) shows "Attempt to de-reference a null object" instead of a clean refusal. | Skip null maps, or rethrow as `PackageException`. |
+| 9-3 | minor | **Real** → ✅ Fixed #528 | `FinalSurveyImportNormalizer.cls:60-91` | A malformed package (a null page, section or element) shows "Attempt to de-reference a null object" instead of a clean refusal. | Skip null maps, or rethrow as `PackageException`. |
 | 9-4 | minor | **Real** → ✅ Fixed #514 | `FinalSubmitService.cls:1939-1972` (`matrixAnswerRows`) | A guest who passes the bot check can post thousands of made-up matrix row keys. Each becomes a `Form_Response_Answer__c` row, up to the platform row limit. Matrix values aren't checked against the scale either. | Keep only keys present in `config.rows`, and abbreviate the text value. |
 
 Traced clean by this reviewer:
