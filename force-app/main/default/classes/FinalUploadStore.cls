@@ -65,7 +65,7 @@ public without sharing class FinalUploadStore {
                 SELECT
                     Id,
                     Form__c,
-                    Is_Active__c,
+                    Status__c,
                     Spec_JSON__c,
                     Spec_JSON_2__c,
                     Spec_JSON_3__c
@@ -81,7 +81,7 @@ public without sharing class FinalUploadStore {
                 form == null ||
                 form.Status__c != 'Published' ||
                 v == null ||
-                !v.Is_Active__c ||
+                v.Status__c != 'Published' ||
                 v.Form__c != form.Id ||
                 (a.Public_Host__c
                     ? !form.Is_Public__c

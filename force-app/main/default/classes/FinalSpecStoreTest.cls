@@ -16,7 +16,7 @@ private class FinalSpecStoreTest {
         Form_Version__c v = new Form_Version__c(
             Form__c = f.Id,
             Version_Number__c = 1,
-            Is_Active__c = false,
+            Status__c = 'Draft',
             Engine_Version__c = 1
         );
         FinalSpecStore.write(v, json);

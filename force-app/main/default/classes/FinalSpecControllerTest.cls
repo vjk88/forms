@@ -15,7 +15,7 @@ private class FinalSpecControllerTest {
                 Name = 'v1',
                 Form__c = form.Id,
                 Version_Number__c = 1,
-                Is_Active__c = false,
+                Status__c = 'Archived',
                 Spec_JSON__c = SPEC_OLD,
                 Engine_Version__c = 1
             ),
@@ -23,7 +23,7 @@ private class FinalSpecControllerTest {
                 Name = 'v2',
                 Form__c = form.Id,
                 Version_Number__c = 2,
-                Is_Active__c = true,
+                Status__c = 'Published',
                 Spec_JSON__c = SPEC_ACTIVE,
                 Engine_Version__c = 1
             )
@@ -271,7 +271,7 @@ private class FinalSpecControllerTest {
         Form_Version__c active = [
             SELECT Id
             FROM Form_Version__c
-            WHERE Form__c = :form.Id AND Is_Active__c = TRUE
+            WHERE Form__c = :form.Id AND Status__c = 'Published'
             LIMIT 1
         ];
         Map<String, Object> out;
@@ -428,11 +428,15 @@ private class FinalSpecControllerTest {
         Test.stopTest();
 
         Form_Version__c published = [
-            SELECT Is_Active__c, Version_Number__c, Spec_JSON__c
+            SELECT Status__c, Version_Number__c, Spec_JSON__c
             FROM Form_Version__c
             WHERE Id = :publishedId
         ];
-        Assert.isTrue(published.Is_Active__c, 'New version active');
+        Assert.areEqual(
+            'Published',
+            published.Status__c,
+            'new version is Published'
+        );
         Assert.areEqual(
             3,
             published.Version_Number__c.intValue(),
@@ -443,7 +447,7 @@ private class FinalSpecControllerTest {
             [
                 SELECT COUNT()
                 FROM Form_Version__c
-                WHERE Form__c = :form.Id AND Is_Active__c = TRUE
+                WHERE Form__c = :form.Id AND Status__c = 'Published'
             ],
             'Exactly ONE active version after publish'
         );
@@ -473,20 +477,18 @@ private class FinalSpecControllerTest {
 
         Assert.areEqual(draftId, publishedId, 'the draft row itself goes live');
         Form_Version__c published = [
-            SELECT Name, Version_Number__c, Is_Active__c, Status__c
+            SELECT Name, Version_Number__c, Status__c
             FROM Form_Version__c
             WHERE Id = :publishedId
         ];
         Assert.areEqual(3, published.Version_Number__c.intValue(), 'kept v3');
         Assert.areEqual('v3', published.Name);
-        Assert.isTrue(published.Is_Active__c);
         Assert.areEqual('Published', published.Status__c);
         Form_Version__c previous = [
-            SELECT Is_Active__c, Status__c
+            SELECT Status__c
             FROM Form_Version__c
             WHERE Form__c = :form.Id AND Version_Number__c = 2
         ];
-        Assert.isFalse(previous.Is_Active__c);
         Assert.areEqual('Archived', previous.Status__c, 'old live archived');
         Assert.areEqual(
             3,

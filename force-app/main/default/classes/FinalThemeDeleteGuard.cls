@@ -78,15 +78,15 @@ public without sharing class FinalThemeDeleteGuard {
         }
     }
 
-    /** One working version id per non-archived form: draft, else active. */
+    /** One working version id per non-archived form: draft, else published. */
     private static Set<Id> workingVersionIds() {
         Map<Id, List<Form_Version__c>> byForm = new Map<Id, List<Form_Version__c>>();
         for (Form_Version__c v : [
-            SELECT Id, Form__c, Is_Active__c, Version_Number__c
+            SELECT Id, Form__c, Status__c, Version_Number__c
             FROM Form_Version__c
             WHERE Form__r.Status__c != 'Archived'
             WITH SYSTEM_MODE
-            ORDER BY Form__c, Version_Number__c DESC
+            ORDER BY Form__c, Version_Number__c DESC NULLS LAST
         ]) {
             if (!byForm.containsKey(v.Form__c)) {
                 byForm.put(v.Form__c, new List<Form_Version__c>());
@@ -96,22 +96,12 @@ public without sharing class FinalThemeDeleteGuard {
 
         Set<Id> out = new Set<Id>();
         for (List<Form_Version__c> versions : byForm.values()) {
-            Form_Version__c active = null;
-            for (Form_Version__c v : versions) {
-                if (v.Is_Active__c == true) {
-                    active = v;
-                    break;
-                }
-            }
-            Decimal floor = active == null ? 0 : active.Version_Number__c;
-            Form_Version__c working = active;
-            for (Form_Version__c v : versions) {
-                // DESC order: first inactive above the active one is the draft
-                if (v.Is_Active__c != true && v.Version_Number__c > floor) {
-                    working = v;
-                    break;
-                }
-            }
+            Form_Version__c active = FinalStudioController.liveOf(versions);
+            Form_Version__c draft = FinalStudioController.draftOf(
+                versions,
+                active
+            );
+            Form_Version__c working = draft != null ? draft : active;
             if (working != null) {
                 out.add(working.Id);
             }

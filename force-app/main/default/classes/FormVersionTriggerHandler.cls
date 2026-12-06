@@ -1,13 +1,13 @@
 /**
  * Keeps a form's versions in one of three states (review 2026-12-01, 7-1):
- *   Draft     — the working copy (inactive, numbered above the live one)
- *   Published — the ONE live version (Is_Active__c = true)
- *   Archived  — an earlier published version (inactive, kept as history)
+ *   Draft     — the working copy (numbered above the live version, if one exists)
+ *   Published — the one live version
+ *   Archived  — an earlier published version kept as history
  *
- * Status__c and Is_Active__c always agree: whichever one a writer sets, the
- * before-trigger fills in the other. When a version becomes Published, the
- * after-trigger archives every other Published version of that form, so
- * "one live version" holds whatever code publishes. Two publishes at the
+ * Status__c defines the version lifecycle. For legacy screens, whichever of
+ * Status__c and Is_Active__c a writer sets, the before-trigger fills in the
+ * other. When a version becomes Published, the after-trigger archives the
+ * form's other Published versions. Two publishes at the
  * same instant are kept apart by FinalSpecController.publishSpec locking the
  * Form__c row; a trigger alone cannot see the other transaction's row.
  */

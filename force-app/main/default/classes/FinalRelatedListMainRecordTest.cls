@@ -57,7 +57,7 @@ private class FinalRelatedListMainRecordTest {
         Form_Version__c v = new Form_Version__c(
             Form__c = f.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Engine_Version__c = 1,
             Spec_JSON__c = JSON.serialize(
                 new Map<String, Object>{

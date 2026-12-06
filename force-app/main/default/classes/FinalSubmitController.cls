@@ -157,7 +157,7 @@ public with sharing class FinalSubmitController {
             WHERE
                 Id = :versionId
                 AND Form__c = :formId
-                AND Is_Active__c = TRUE
+                AND Status__c = 'Published'
                 AND Form__r.Status__c = 'Published'
             WITH USER_MODE
             LIMIT 1
@@ -187,7 +187,7 @@ public with sharing class FinalSubmitController {
             versions = [
                 SELECT Id, Form__c, Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
                 FROM Form_Version__c
-                WHERE Form__c = :formId AND Is_Active__c = TRUE
+                WHERE Form__c = :formId AND Status__c = 'Published'
                 WITH USER_MODE
                 ORDER BY Version_Number__c DESC
                 LIMIT 1

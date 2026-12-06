@@ -543,7 +543,7 @@ public without sharing class FinalGuestController {
         Integer isCurrent = [
             SELECT COUNT()
             FROM Form_Version__c
-            WHERE Id = :version.Id AND Is_Active__c = TRUE
+            WHERE Id = :version.Id AND Status__c = 'Published'
         ];
         if (isCurrent == 0) {
             throw new AuraHandledException(VERSION_CHANGED);
@@ -841,7 +841,7 @@ public without sharing class FinalGuestController {
         List<Form_Version__c> versions = [
             SELECT Id, Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
             FROM Form_Version__c
-            WHERE Form__c = :formId AND Is_Active__c = TRUE
+            WHERE Form__c = :formId AND Status__c = 'Published'
             ORDER BY Version_Number__c DESC
             LIMIT 1
         ];

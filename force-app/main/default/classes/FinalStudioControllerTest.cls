@@ -13,13 +13,13 @@ private class FinalStudioControllerTest {
     private static Form_Version__c makeVersion(
         Id formId,
         Integer number_x,
-        Boolean active,
+        String status,
         String spec
     ) {
         Form_Version__c v = new Form_Version__c(
             Form__c = formId,
             Version_Number__c = number_x,
-            Is_Active__c = active,
+            Status__c = status,
             Spec_JSON__c = spec,
             Engine_Version__c = 1
         );
@@ -28,53 +28,74 @@ private class FinalStudioControllerTest {
     }
 
     @IsTest
-    static void loadPrefersDraftOverActive() {
-        Form__c f = makeForm('Load test');
-        makeVersion(f.Id, 1, true, '{"specVersion":1,"v":"active"}');
-        Form_Version__c draft = makeVersion(
+    static void loadPrefersNewestDraftAbovePublishedVersion() {
+        Form__c f = makeForm('Eligible draft test');
+        makeVersion(f.Id, 1, 'Draft', '{"specVersion":1,"v":"below"}');
+        makeVersion(f.Id, 2, 'Published', '{"specVersion":1,"v":"live"}');
+        makeVersion(f.Id, 3, 'Draft', '{"specVersion":1,"v":"older draft"}');
+        Form_Version__c newest = makeVersion(
             f.Id,
-            2,
-            false,
-            '{"specVersion":1,"v":"draft"}'
+            4,
+            'Draft',
+            '{"specVersion":1,"v":"newest draft"}'
         );
 
+        Test.startTest();
         Map<String, Object> out = FinalStudioController.loadStudio(f.Id);
-        Assert.areEqual(draft.Id, out.get('draftVersionId'), 'draft wins');
-        Assert.isTrue(
-            String.valueOf(out.get('specJson')).contains('"draft"'),
-            'draft spec returned'
+        Test.stopTest();
+
+        Assert.areEqual(
+            newest.Id,
+            out.get('draftVersionId'),
+            'newest eligible Draft wins'
         );
-        Assert.areEqual(1, out.get('activeVersionNumber'));
+        Assert.isTrue(
+            String.valueOf(out.get('specJson')).contains('"newest draft"'),
+            'the newest eligible Draft supplies the spec'
+        );
+        Assert.areEqual(
+            2,
+            out.get('activeVersionNumber'),
+            'v2 remains Published'
+        );
     }
 
     @IsTest
-    static void loadFallsBackToActiveAndIgnoresHistory() {
-        Form__c f = makeForm('History test');
-        // deactivated OLD version (history — below active) is NOT a draft
-        makeVersion(f.Id, 1, false, '{"specVersion":1,"v":"old"}');
-        makeVersion(f.Id, 2, true, '{"specVersion":1,"v":"active"}');
+    static void loadFallsBackToPublishedWhenDraftIsBelowIt() {
+        Form__c f = makeForm('Draft below Published test');
+        makeVersion(f.Id, 1, 'Draft', '{"specVersion":1,"v":"below"}');
+        makeVersion(f.Id, 2, 'Published', '{"specVersion":1,"v":"live"}');
 
+        Test.startTest();
         Map<String, Object> out = FinalStudioController.loadStudio(f.Id);
-        Assert.isNull(out.get('draftVersionId'), 'history is not a draft');
-        Assert.isTrue(String.valueOf(out.get('specJson')).contains('"active"'));
+        Test.stopTest();
+
+        Assert.isNull(
+            out.get('draftVersionId'),
+            'v1 is below the working-copy floor'
+        );
+        Assert.isTrue(
+            String.valueOf(out.get('specJson')).contains('"live"'),
+            'the Published version supplies the spec'
+        );
     }
 
     @IsTest
     static void saveCreatesThenUpdatesTheDraft() {
         Form__c f = makeForm('Save test');
-        makeVersion(f.Id, 3, true, '{"specVersion":1}');
+        makeVersion(f.Id, 3, 'Published', '{"specVersion":1}');
 
         Id draftId = FinalStudioController.saveDraft(
             f.Id,
             '{"specVersion":1,"n":1}'
         );
         Form_Version__c draft = [
-            SELECT Version_Number__c, Is_Active__c, Spec_JSON__c
+            SELECT Version_Number__c, Status__c, Spec_JSON__c
             FROM Form_Version__c
             WHERE Id = :draftId
         ];
         Assert.areEqual(4, draft.Version_Number__c, 'max + 1');
-        Assert.isFalse(draft.Is_Active__c);
+        Assert.areEqual('Draft', draft.Status__c, 'autosave creates a Draft');
 
         Id again = FinalStudioController.saveDraft(
             f.Id,
@@ -96,7 +117,7 @@ private class FinalStudioControllerTest {
     @IsTest
     static void checkedSavesChainTheirStamps() {
         Form__c f = makeForm('Stamp chain');
-        makeVersion(f.Id, 1, true, '{"specVersion":1,"v":"live"}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1,"v":"live"}');
         String loaded = (String) FinalStudioController.loadStudio(f.Id)
             .get('stamp');
         Assert.areEqual(
@@ -131,11 +152,11 @@ private class FinalStudioControllerTest {
     @IsTest
     static void aStaleTabIsRefusedAndTheNewerWorkStays() {
         Form__c f = makeForm('Stale tab');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
         Form_Version__c draft = makeVersion(
             f.Id,
             2,
-            false,
+            'Draft',
             '{"specVersion":1,"v":"loaded"}'
         );
         // two tabs open the same draft
@@ -171,7 +192,7 @@ private class FinalStudioControllerTest {
     @IsTest
     static void aDraftStartedElsewhereMakesALiveOnlyTabStale() {
         Form__c f = makeForm('Live-only tab');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
         // both tabs open the live version; no draft yet
         String tabA = (String) FinalStudioController.loadStudio(f.Id)
             .get('stamp');
@@ -203,7 +224,7 @@ private class FinalStudioControllerTest {
     @IsTest
     static void aCheckedSaveNeedsAStamp() {
         Form__c f = makeForm('No stamp');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
         Boolean refused = false;
         try {
             FinalStudioController.saveDraftChecked(
@@ -220,7 +241,7 @@ private class FinalStudioControllerTest {
     @IsTest
     static void aNewDraftIsMarkedDraft() {
         Form__c f = makeForm('Draft status');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
         Id draftId = FinalStudioController.saveDraft(f.Id, '{"specVersion":1}');
         Assert.areEqual(
             'Draft',
@@ -230,78 +251,67 @@ private class FinalStudioControllerTest {
     }
 
     @IsTest
-    static void triggerFillsTheStatusAWriterLeftOut() {
-        Form__c f = makeForm('Trigger status');
-        Form_Version__c history = makeVersion(f.Id, 1, false, '{}');
-        Form_Version__c live = makeVersion(f.Id, 2, true, '{}');
-        Form_Version__c below = makeVersion(f.Id, 1, false, '{}');
-        Form_Version__c above = makeVersion(f.Id, 3, false, '{}');
-        Map<Id, Form_Version__c> rows = new Map<Id, Form_Version__c>(
+    static void legacyWriterOnlySettingIsActiveStillWorks() {
+        Form__c f = makeForm('Legacy version writer');
+        Form_Version__c firstDraft = makeVersion(f.Id, 1, null, '{}');
+        Form_Version__c live = new Form_Version__c(
+            Form__c = f.Id,
+            Version_Number__c = 2,
+            Is_Active__c = true,
+            Spec_JSON__c = '{}',
+            Engine_Version__c = 1
+        );
+        insert live;
+        Form_Version__c below = makeVersion(f.Id, 1, null, '{}');
+        Form_Version__c above = makeVersion(f.Id, 3, null, '{}');
+        Map<Id, Form_Version__c> beforePublish = new Map<Id, Form_Version__c>(
             [SELECT Status__c FROM Form_Version__c WHERE Form__c = :f.Id]
         );
         Assert.areEqual(
             'Draft',
-            rows.get(history.Id).Status__c,
-            'inserted before any live version: a draft'
+            beforePublish.get(firstDraft.Id).Status__c,
+            'no live version yet'
         );
-        Assert.areEqual('Published', rows.get(live.Id).Status__c);
-        Assert.areEqual(
-            'Archived',
-            rows.get(below.Id).Status__c,
-            'inactive at or below the live number is history'
-        );
-        Assert.areEqual('Draft', rows.get(above.Id).Status__c);
-    }
-
-    @IsTest
-    static void goingLiveArchivesThePreviousVersionWhicheverFieldIsSet() {
-        Form__c f = makeForm('Trigger archive');
-        Form_Version__c v1 = makeVersion(f.Id, 1, true, '{}');
-        Form_Version__c v2 = makeVersion(f.Id, 2, false, '{}');
-
-        // a writer that only sets Status__c
-        update new Form_Version__c(Id = v2.Id, Status__c = 'Published');
-        Form_Version__c v2After = [
-            SELECT Is_Active__c, Status__c
-            FROM Form_Version__c
-            WHERE Id = :v2.Id
-        ];
-        Assert.isTrue(v2After.Is_Active__c, 'Published means live');
-        Form_Version__c v1After = [
-            SELECT Is_Active__c, Status__c
-            FROM Form_Version__c
-            WHERE Id = :v1.Id
-        ];
-        Assert.isFalse(v1After.Is_Active__c);
-        Assert.areEqual('Archived', v1After.Status__c);
-
-        // a writer that only sets Is_Active__c (older code paths)
-        Form_Version__c v3 = makeVersion(f.Id, 3, false, '{}');
-        update new Form_Version__c(Id = v3.Id, Is_Active__c = true);
         Assert.areEqual(
             'Published',
-            [SELECT Status__c FROM Form_Version__c WHERE Id = :v3.Id].Status__c
+            beforePublish.get(live.Id).Status__c,
+            'legacy insert publishes'
         );
         Assert.areEqual(
             'Archived',
-            [SELECT Status__c FROM Form_Version__c WHERE Id = :v2.Id].Status__c
+            beforePublish.get(below.Id).Status__c,
+            'below the live number'
         );
         Assert.areEqual(
-            1,
-            [
-                SELECT COUNT()
-                FROM Form_Version__c
-                WHERE Form__c = :f.Id AND Is_Active__c = TRUE
-            ]
+            'Draft',
+            beforePublish.get(above.Id).Status__c,
+            'above the live number'
+        );
+
+        Test.startTest();
+        update new Form_Version__c(Id = above.Id, Is_Active__c = true);
+        Test.stopTest();
+
+        Map<Id, Form_Version__c> afterPublish = new Map<Id, Form_Version__c>(
+            [SELECT Status__c FROM Form_Version__c WHERE Form__c = :f.Id]
+        );
+        Assert.areEqual(
+            'Published',
+            afterPublish.get(above.Id).Status__c,
+            'legacy update publishes'
+        );
+        Assert.areEqual(
+            'Archived',
+            afterPublish.get(live.Id).Status__c,
+            'previous Published version is archived'
         );
     }
 
     @IsTest
     static void anArchivedRowAboveTheLiveOneIsNotADraft() {
         Form__c f = makeForm('Archived above live');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
-        Form_Version__c stray = makeVersion(f.Id, 2, false, '{}');
-        update new Form_Version__c(Id = stray.Id, Status__c = 'Archived');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
+        makeVersion(f.Id, 2, 'Archived', '{}');
         Map<String, Object> out = FinalStudioController.loadStudio(f.Id);
         Assert.isNull(out.get('draftVersionId'), 'Archived is history');
         Id draftId = FinalStudioController.saveDraft(f.Id, '{"specVersion":1}');
@@ -331,43 +341,53 @@ private class FinalStudioControllerTest {
     }
 
     @IsTest
-    static void discardDeletesOnlyInactiveRows() {
+    static void discardDeletesOnlyDraftRows() {
         Form__c f = makeForm('Discard test');
-        Form_Version__c active = makeVersion(
-            f.Id,
-            1,
-            true,
-            '{"specVersion":1}'
-        );
-        Form_Version__c draft = makeVersion(
-            f.Id,
-            2,
-            false,
-            '{"specVersion":1}'
-        );
+        Form_Version__c archived = makeVersion(f.Id, 1, 'Archived', '{}');
+        Form_Version__c published = makeVersion(f.Id, 2, 'Published', '{}');
+        Form_Version__c draft = makeVersion(f.Id, 3, 'Draft', '{}');
 
+        Test.startTest();
         FinalStudioController.discardDraft(draft.Id);
+        FinalStudioController.discardDraft(published.Id);
+        FinalStudioController.discardDraft(archived.Id);
+        Test.stopTest();
+
         Assert.areEqual(
-            1,
-            [SELECT COUNT() FROM Form_Version__c WHERE Form__c = :f.Id]
+            new Set<Id>{ archived.Id, published.Id },
+            new Map<Id, Form_Version__c>(
+                    [SELECT Id FROM Form_Version__c WHERE Form__c = :f.Id]
+                )
+                .keySet(),
+            'discard removes the Draft and preserves Published and Archived versions'
         );
-        // active rows are refused even if handed directly
-        FinalStudioController.discardDraft(active.Id);
+    }
+
+    @IsTest
+    static void discardDeletesTheSoleDraft() {
+        Form__c f = makeForm('Sole draft test');
+        Form_Version__c draft = makeVersion(f.Id, 1, 'Draft', '{}');
+
+        Test.startTest();
+        FinalStudioController.discardDraft(draft.Id);
+        Test.stopTest();
+
         Assert.areEqual(
-            1,
-            [SELECT COUNT() FROM Form_Version__c WHERE Form__c = :f.Id]
+            0,
+            [SELECT COUNT() FROM Form_Version__c WHERE Form__c = :f.Id],
+            'a draft-only form can discard its sole version'
         );
     }
 
     @IsTest
     static void listVersionsFlagsTheDraftNewestFirst() {
         Form__c f = makeForm('Versions test');
-        makeVersion(f.Id, 1, false, '{"specVersion":1}'); // history
-        makeVersion(f.Id, 2, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Archived', '{"specVersion":1}');
+        makeVersion(f.Id, 2, 'Published', '{"specVersion":1}');
         Form_Version__c draft = makeVersion(
             f.Id,
             3,
-            false,
+            'Draft',
             '{"specVersion":1}'
         );
 
@@ -377,25 +397,28 @@ private class FinalStudioControllerTest {
         Assert.areEqual(3, rows.size());
         Assert.areEqual(3, rows[0].versionNumber, 'newest first');
         Assert.areEqual(draft.Id, rows[0].id);
-        Assert.isTrue(rows[0].isDraft, 'inactive above active is THE draft');
-        Assert.isFalse(rows[0].isActive);
+        Assert.isTrue(rows[0].isDraft, 'the eligible working copy is flagged');
+        Assert.isFalse(rows[0].isPublished);
         Assert.areEqual(2, rows[1].versionNumber);
-        Assert.isTrue(rows[1].isActive);
+        Assert.isTrue(rows[1].isPublished);
         Assert.isFalse(rows[1].isDraft);
-        Assert.isFalse(rows[2].isDraft, 'history below active is not a draft');
-        Assert.isFalse(rows[2].isActive);
+        Assert.isFalse(
+            rows[2].isDraft,
+            'the Archived version is not flagged as a draft'
+        );
+        Assert.isFalse(rows[2].isPublished);
     }
 
     @IsTest
     static void listVersionsWithoutDraftFlagsNothingAndRequiresId() {
         Form__c f = makeForm('No-draft versions');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
 
         List<FinalStudioController.VersionEntry> rows = FinalStudioController.listVersions(
             f.Id
         );
         Assert.areEqual(1, rows.size());
-        Assert.isTrue(rows[0].isActive);
+        Assert.isTrue(rows[0].isPublished);
         Assert.isFalse(rows[0].isDraft, 'no draft exists — nothing flagged');
 
         try {
@@ -409,8 +432,8 @@ private class FinalStudioControllerTest {
     @IsTest
     static void listFormsReportsDraftAndActiveState() {
         Form__c f = makeForm('List test');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
-        makeVersion(f.Id, 2, false, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
+        makeVersion(f.Id, 2, 'Draft', '{"specVersion":1}');
 
         List<Map<String, Object>> rows = FinalStudioController.listForms(false);
         Map<String, Object> row;
@@ -427,9 +450,9 @@ private class FinalStudioControllerTest {
     @IsTest
     static void listFormsSeparatesArchivedFromCurrent() {
         Form__c current = makeForm('Current form');
-        makeVersion(current.Id, 1, true, '{"specVersion":1}');
+        makeVersion(current.Id, 1, 'Published', '{"specVersion":1}');
         Form__c archived = makeForm('Archived form');
-        makeVersion(archived.Id, 1, true, '{"specVersion":1}');
+        makeVersion(archived.Id, 1, 'Published', '{"specVersion":1}');
         archived.Status__c = 'Archived';
         update archived;
 
@@ -477,10 +500,10 @@ private class FinalStudioControllerTest {
         Form_Version__c draft = makeVersion(
             f.Id,
             2,
-            false,
+            'Draft',
             '{"specVersion":1,"marker":"before"}'
         );
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
         f.Status__c = 'Archived';
         update f;
 
@@ -513,7 +536,7 @@ private class FinalStudioControllerTest {
     @IsTest
     static void saveStillWorksAfterRestore() {
         Form__c f = makeForm('Restored save');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
         f.Status__c = 'Draft';
         update f;
         Id draftId = FinalStudioController.saveDraft(
@@ -526,7 +549,7 @@ private class FinalStudioControllerTest {
     @IsTest
     static void loadArchivedFormReturnsReadOnlyFlag() {
         Form__c f = makeForm('Archived load');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
         f.Status__c = 'Archived';
         update f;
 
@@ -692,7 +715,7 @@ private class FinalStudioControllerTest {
         Form__c pub = makeForm('Public load');
         pub.Is_Public__c = true;
         update pub;
-        makeVersion(pub.Id, 1, true, '{"specVersion":1}');
+        makeVersion(pub.Id, 1, 'Published', '{"specVersion":1}');
         Map<String, Object> outPub = FinalStudioController.loadStudio(pub.Id);
         Assert.areEqual(true, outPub.get('isPublic'), 'public form → isPublic');
         Assert.areEqual(
@@ -708,7 +731,7 @@ private class FinalStudioControllerTest {
         );
 
         Form__c priv = makeForm('Private load');
-        makeVersion(priv.Id, 1, true, '{"specVersion":1}');
+        makeVersion(priv.Id, 1, 'Published', '{"specVersion":1}');
         Map<String, Object> outPriv = FinalStudioController.loadStudio(priv.Id);
         Assert.areEqual(
             false,
@@ -955,7 +978,7 @@ private class FinalStudioControllerTest {
     @IsTest
     static void saveAndLoadKeepASpecOverOneFieldWhole() {
         Form__c f = makeForm('Big draft');
-        makeVersion(f.Id, 1, true, '{"specVersion":1}');
+        makeVersion(f.Id, 1, 'Published', '{"specVersion":1}');
         String big = bigSpec(200000);
         Assert.isTrue(big.length() > FinalSpecStore.PART);
 

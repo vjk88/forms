@@ -139,7 +139,7 @@ public with sharing class FinalFormCreateController {
             Form_Version__c version = new Form_Version__c();
             version.Form__c = form.Id;
             version.Version_Number__c = 1;
-            version.Is_Active__c = true;
+            version.Status__c = FormVersionTriggerHandler.PUBLISHED;
             FinalSpecStore.write(version, JSON.serialize(spec));
             version.Engine_Version__c = 1;
             insert as user version;
@@ -435,7 +435,7 @@ public with sharing class FinalFormCreateController {
             Form_Version__c version = new Form_Version__c(
                 Form__c = form.Id,
                 Version_Number__c = 1,
-                Is_Active__c = true,
+                Status__c = FormVersionTriggerHandler.PUBLISHED,
                 Engine_Version__c = 1
             );
             FinalSpecStore.write(version, JSON.serialize(tpl.spec));
@@ -519,7 +519,7 @@ public with sharing class FinalFormCreateController {
             Form_Version__c version = new Form_Version__c(
                 Form__c = form.Id,
                 Version_Number__c = 1,
-                Is_Active__c = true,
+                Status__c = FormVersionTriggerHandler.PUBLISHED,
                 Engine_Version__c = 1
             );
             FinalSpecStore.write(version, JSON.serialize(spec));

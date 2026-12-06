@@ -12,7 +12,7 @@ private class FinalSubmitControllerTest {
         Form_Version__c v = new Form_Version__c(
             Form__c = f.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Engine_Version__c = 1,
             Spec_JSON__c = '{"specVersion":1,"form":{"targetObject":"' +
                 targetObject +
@@ -174,7 +174,7 @@ private class FinalSubmitControllerTest {
         insert new Form_Version__c(
             Form__c = f.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Engine_Version__c = 1,
             Spec_JSON__c = '{"specVersion":1,"form":{"targetObject":"Contact"},"pages":[{"id":"pg_1","sections":[{"id":"sec_1","elements":[{"id":"el_ln","type":"field","binding":{"object":"Contact","field":"LastName"}}]}]}]}'
         );
@@ -182,7 +182,7 @@ private class FinalSubmitControllerTest {
         insert new Form_Version__c(
             Form__c = f.Id,
             Version_Number__c = 2,
-            Is_Active__c = false,
+            Status__c = 'Draft',
             Engine_Version__c = 1,
             Spec_JSON__c = '{"specVersion":1,"form":{"targetObject":"Account"},"pages":[]}'
         );
@@ -486,7 +486,7 @@ private class FinalSubmitControllerTest {
         Form_Version__c v = new Form_Version__c(
             Form__c = f.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Engine_Version__c = 1,
             Spec_JSON__c = '{"specVersion":1,"form":{"targetObject":"' +
                 targetObject +
@@ -960,7 +960,7 @@ private class FinalSubmitControllerTest {
         Form_Version__c v = new Form_Version__c(
             Form__c = f.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Engine_Version__c = 1,
             Spec_JSON__c = '{"specVersion":1,"form":{"type":"survey","targetObject":"Contact"},' +
                 '"pages":[{"id":"pg_1","sections":[{"id":"sec_1","elements":[' +

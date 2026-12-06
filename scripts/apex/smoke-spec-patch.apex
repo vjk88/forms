@@ -3,7 +3,7 @@
 // rejection path is asserted via FormLayoutSpecValidator directly; the throw in
 // applySpecPatch is guarded by the same vr.ok check.
 Form_Version__c draft = [
-  SELECT Id FROM Form_Version__c WHERE Is_Active__c = FALSE ORDER BY CreatedDate DESC LIMIT 1
+  SELECT Id FROM Form_Version__c WHERE Status__c != 'Published' ORDER BY CreatedDate DESC LIMIT 1
 ];
 // Idempotent: clear any leftovers from prior runs.
 delete [SELECT Id FROM Spec_History__c WHERE Form_Version__c = :draft.Id];

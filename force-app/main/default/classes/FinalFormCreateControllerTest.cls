@@ -391,11 +391,15 @@ private class FinalFormCreateControllerTest {
         Assert.isNull(form.Primary_Context_Object__c, 'no placeholder object');
 
         Form_Version__c version = [
-            SELECT Spec_JSON__c, Is_Active__c, Version_Number__c
+            SELECT Spec_JSON__c, Status__c, Version_Number__c
             FROM Form_Version__c
             WHERE Id = :(Id) res.get('versionId')
         ];
-        Assert.isTrue(version.Is_Active__c, 'draft is active');
+        Assert.areEqual(
+            'Published',
+            version.Status__c,
+            'initial version is Published'
+        );
         Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
             version.Spec_JSON__c
         );

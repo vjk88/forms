@@ -51,7 +51,9 @@ public with sharing class FinalSpecController {
                         Spec_JSON_2__c,
                         Spec_JSON_3__c
                     FROM Form_Version__c
-                    WHERE Form__c = :formId AND Is_Active__c = TRUE
+                    WHERE
+                        Form__c = :formId
+                        AND Status__c = :FormVersionTriggerHandler.PUBLISHED
                     WITH USER_MODE
                     ORDER BY Version_Number__c DESC
                     LIMIT 1
@@ -198,7 +200,6 @@ public with sharing class FinalSpecController {
                 SELECT
                     Id,
                     Version_Number__c,
-                    Is_Active__c,
                     Status__c,
                     Spec_JSON__c,
                     Spec_JSON_2__c,
@@ -208,13 +209,7 @@ public with sharing class FinalSpecController {
                 WITH USER_MODE
                 ORDER BY Version_Number__c DESC NULLS LAST
             ];
-            Form_Version__c active;
-            for (Form_Version__c v : versions) {
-                if (v.Is_Active__c) {
-                    active = v;
-                    break;
-                }
-            }
+            Form_Version__c active = FinalStudioController.liveOf(versions);
             Form_Version__c draft = FinalStudioController.draftOf(
                 versions,
                 active
@@ -253,7 +248,6 @@ public with sharing class FinalSpecController {
             Form_Version__c published = new Form_Version__c(
                 Name = 'v' + number_x.intValue(),
                 Status__c = FormVersionTriggerHandler.PUBLISHED,
-                Is_Active__c = true,
                 Engine_Version__c = engineVersion
             );
             FinalSpecStore.write(published, specJson);

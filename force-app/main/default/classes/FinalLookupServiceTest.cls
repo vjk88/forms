@@ -742,7 +742,7 @@ private class FinalLookupServiceTest {
         Form_Version__c v = new Form_Version__c(
             Form__c = f.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Spec_JSON__c = JSON.serialize(spec)
         );
         insert v;
@@ -902,7 +902,7 @@ private class FinalLookupServiceTest {
     @isTest
     static void searchRefusesAVersionThatIsNoLongerActive() {
         Form_Version__c v = publishedForm(false);
-        v.Is_Active__c = false;
+        v.Status__c = 'Archived';
         update v;
         try {
             FinalLookupController.search(

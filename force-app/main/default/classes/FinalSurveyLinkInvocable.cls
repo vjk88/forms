@@ -104,7 +104,7 @@ public with sharing class FinalSurveyLinkInvocable {
         for (Form_Version__c v : [
             SELECT Form__c, Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
             FROM Form_Version__c
-            WHERE Form__c IN :formIds AND Is_Active__c = TRUE
+            WHERE Form__c IN :formIds AND Status__c = 'Published'
             WITH USER_MODE
             ORDER BY Version_Number__c ASC
         ]) {

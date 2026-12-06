@@ -90,7 +90,7 @@ private class FinalSubmissionAccessTest {
         Form_Version__c version = new Form_Version__c(
             Form__c = form.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Engine_Version__c = 1,
             Spec_JSON__c = JSON.serialize(
                 new Map<String, Object>{

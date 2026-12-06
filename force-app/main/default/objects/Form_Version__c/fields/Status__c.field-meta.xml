@@ -2,7 +2,7 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Status__c</fullName>
     <description
-    >Where this version is in its life: Draft (the working copy being edited), Published (the one live version) or Archived (an earlier published version). FormVersionTrigger keeps it in step with Is_Active__c: publishing a draft makes it Published and turns the previous Published version into Archived (review 2026-12-01, 7-1).</description>
+    >Where this version is in its life: Draft (the working copy being edited), Published (the one live version) or Archived (an earlier published version). Publishing promotes the draft to Published and archives the previous Published version.</description>
     <inlineHelpText
     >Draft is being edited, Published is live, Archived was live before.</inlineHelpText>
     <label>Status</label>

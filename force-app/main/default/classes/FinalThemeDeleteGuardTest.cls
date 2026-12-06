@@ -34,13 +34,13 @@ private class FinalThemeDeleteGuardTest {
     private static Form_Version__c version(
         Form__c f,
         Integer num,
-        Boolean active,
+        String status,
         String spec
     ) {
         Form_Version__c v = new Form_Version__c(
             Form__c = f.Id,
             Version_Number__c = num,
-            Is_Active__c = active,
+            Status__c = status,
             Engine_Version__c = 1,
             Spec_JSON__c = spec
         );
@@ -52,8 +52,8 @@ private class FinalThemeDeleteGuardTest {
     static void draftReferenceBlocksDelete() {
         Theme_Definition__c t = theme('T');
         Form__c f = form('Draft Form', null);
-        version(f, 1, true, plainSpec());
-        version(f, 2, false, specUsing(t.Id));
+        version(f, 1, 'Published', plainSpec());
+        version(f, 2, 'Draft', specUsing(t.Id));
         Database.DeleteResult r = Database.delete(t, false);
         Assert.isFalse(r.isSuccess());
         Assert.areEqual(
@@ -66,7 +66,7 @@ private class FinalThemeDeleteGuardTest {
     static void activeOnlyReferenceBlocksDelete() {
         Theme_Definition__c t = theme('T');
         Form__c f = form('Active Form', null);
-        version(f, 1, true, specUsing(t.Id));
+        version(f, 1, 'Published', specUsing(t.Id));
         Database.DeleteResult r = Database.delete(t, false);
         Assert.isFalse(r.isSuccess());
         Assert.isTrue(r.getErrors()[0].getMessage().contains('Active Form'));
@@ -76,8 +76,8 @@ private class FinalThemeDeleteGuardTest {
     static void oldHistoryVersionDoesNotBlock() {
         Theme_Definition__c t = theme('T');
         Form__c f = form('History Form', null);
-        version(f, 1, false, specUsing(t.Id)); // old history
-        version(f, 2, true, plainSpec());
+        version(f, 1, 'Archived', specUsing(t.Id));
+        version(f, 2, 'Published', plainSpec());
         Database.DeleteResult r = Database.delete(t, false);
         Assert.isTrue(r.isSuccess());
     }
@@ -86,7 +86,7 @@ private class FinalThemeDeleteGuardTest {
     static void archivedFormDoesNotBlock() {
         Theme_Definition__c t = theme('T');
         Form__c f = form('Old Form', 'Archived');
-        version(f, 1, true, specUsing(t.Id));
+        version(f, 1, 'Published', specUsing(t.Id));
         Database.DeleteResult r = Database.delete(t, false);
         Assert.isTrue(r.isSuccess());
     }
@@ -95,7 +95,7 @@ private class FinalThemeDeleteGuardTest {
     static void unusedThemeDeletes() {
         Theme_Definition__c t = theme('T');
         Form__c f = form('Other Form', null);
-        version(f, 1, true, plainSpec());
+        version(f, 1, 'Published', plainSpec());
         Database.DeleteResult r = Database.delete(t, false);
         Assert.isTrue(r.isSuccess());
         Assert.areEqual(0, [SELECT COUNT() FROM Theme_Definition__c]);
@@ -106,7 +106,7 @@ private class FinalThemeDeleteGuardTest {
         Theme_Definition__c used = theme('Used');
         Theme_Definition__c free = theme('Free');
         Form__c f = form('Bulk Form', null);
-        version(f, 1, true, specUsing(used.Id));
+        version(f, 1, 'Published', specUsing(used.Id));
         List<Database.DeleteResult> rs = Database.delete(
             new List<Theme_Definition__c>{ used, free },
             false
@@ -128,7 +128,7 @@ private class FinalThemeDeleteGuardTest {
         Theme_Definition__c t = theme('T');
         for (Integer i = 1; i <= 4; i++) {
             Form__c f = form('Form ' + i, null);
-            version(f, 1, true, specUsing(t.Id));
+            version(f, 1, 'Published', specUsing(t.Id));
         }
         Database.DeleteResult r = Database.delete(t, false);
         Assert.isFalse(r.isSuccess());

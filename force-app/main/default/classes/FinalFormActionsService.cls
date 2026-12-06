@@ -92,7 +92,7 @@ public with sharing class FinalFormActionsService {
             Form_Version__c version = new Form_Version__c(
                 Form__c = imported.Id,
                 Version_Number__c = 1,
-                Is_Active__c = true,
+                Status__c = FormVersionTriggerHandler.PUBLISHED,
                 Engine_Version__c = 1
             );
             FinalSpecStore.write(version, specJson);
@@ -189,7 +189,7 @@ public with sharing class FinalFormActionsService {
             Form_Version__c version = new Form_Version__c(
                 Form__c = clone.Id,
                 Version_Number__c = 1,
-                Is_Active__c = true,
+                Status__c = FormVersionTriggerHandler.PUBLISHED,
                 Engine_Version__c = 1
             );
             FinalSpecStore.write(version, cloneSpecJson);
