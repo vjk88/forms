@@ -25,6 +25,36 @@ private class FinalSubmitControllerTest {
     }
 
     @IsTest
+    static void submitByFormIdRefusesDraftOnlyForm() {
+        Map<String, Object> created = FinalFormCreateController.createForm(
+            'Never published',
+            'Contact',
+            'stepper',
+            'nordic',
+            null
+        );
+        Id formId = (Id) created.get('formId');
+
+        Test.startTest();
+        try {
+            FinalSubmitController.submitForm(formId, null, '{}');
+            Assert.fail('A draft-only form has no published submit target');
+        } catch (AuraHandledException e) {
+            Assert.isNotNull(
+                e.getMessage(),
+                'submit returns a handled refusal'
+            );
+        }
+        Test.stopTest();
+
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Form_Submission__c],
+            'nothing was recorded'
+        );
+    }
+
+    @IsTest
     static void mapsAnswersCoercesTypesAndInserts() {
         Id versionId = makeActiveVersion(
             'Contact',

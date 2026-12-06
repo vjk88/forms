@@ -1796,4 +1796,144 @@ private class FinalGuestLinkTest {
             'a used single-use link is refused inside Salesforce too'
         );
     }
+
+    @isTest
+    static void studioPersonalLinksRequirePublishedVersion() {
+        grantJobAppAccess();
+        Form__c form = new Form__c(
+            Name = 'Studio personal links',
+            Form_Type__c = 'Survey',
+            Status__c = 'Draft',
+            Is_Public__c = true,
+            Primary_Context_Object__c = 'Job_Application__c'
+        );
+        insert form;
+        Form_Version__c version = new Form_Version__c(
+            Form__c = form.Id,
+            Version_Number__c = 1,
+            Status__c = 'Draft',
+            Spec_JSON__c = specJson()
+        );
+        insert version;
+        Job_Application__c record = makeRecord();
+
+        Test.startTest();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            try {
+                FinalStudioController.mintRecordLink(form.Id, record.Id);
+                Assert.fail('An untracked link requires a Published version.');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(
+                    'Publish this form before creating a personal link.',
+                    e.getMessage(),
+                    'Untracked minting should explain how to enable links.'
+                );
+            }
+            try {
+                FinalStudioController.mintTrackedLink(
+                    form.Id,
+                    record.Id,
+                    null,
+                    false
+                );
+                Assert.fail('A tracked link requires a Published version.');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(
+                    'Publish this form before creating a personal link.',
+                    e.getMessage(),
+                    'Tracked minting should explain how to enable links.'
+                );
+            }
+            Assert.areEqual(
+                0,
+                [
+                    SELECT COUNT()
+                    FROM Survey_Invitation__c
+                    WHERE Form__c = :form.Id
+                ],
+                'Refused requests must leave no invitations.'
+            );
+
+            // A Draft parent can already have a Published version on older forms.
+            version.Status__c = 'Published';
+            update version;
+            Map<String, Object> untracked = FinalStudioController.mintRecordLink(
+                form.Id,
+                record.Id
+            );
+            Map<String, Object> tracked = FinalStudioController.mintTrackedLink(
+                form.Id,
+                record.Id,
+                null,
+                false
+            );
+            Assert.isNotNull(
+                untracked.get('token'),
+                'The Published version enables untracked minting.'
+            );
+            Assert.isNotNull(
+                tracked.get('token'),
+                'The Published version enables tracked minting.'
+            );
+            Assert.isNull(
+                untracked.get('url'),
+                'A Draft parent has no public invitation URL.'
+            );
+            Assert.isNull(
+                tracked.get('url'),
+                'A Draft parent has no public invitation URL.'
+            );
+
+            form.Status__c = 'Published';
+            update form;
+            Assert.isNotNull(
+                FinalStudioController.mintRecordLink(form.Id, record.Id)
+                    .get('token'),
+                'A Published form supports untracked minting.'
+            );
+            Assert.isNotNull(
+                FinalStudioController.mintTrackedLink(
+                        form.Id,
+                        record.Id,
+                        null,
+                        false
+                    )
+                    .get('token'),
+                'A Published form supports tracked minting.'
+            );
+        }
+        Test.stopTest();
+    }
+
+    @isTest
+    static void guestRuntimeRequiresPublishedVersion() {
+        Form__c form = new Form__c(
+            Name = 'Draft-only guest spec',
+            Form_Type__c = 'Survey',
+            Status__c = 'Published',
+            Is_Public__c = true
+        );
+        insert form;
+        insert new Form_Version__c(
+            Form__c = form.Id,
+            Version_Number__c = 1,
+            Status__c = 'Draft',
+            Spec_JSON__c = specJson()
+        );
+
+        Test.startTest();
+        try {
+            FinalGuestController.getGuestRuntimeSpec(form.Id);
+            Assert.fail(
+                'A public form with only a Draft version has no guest spec.'
+            );
+        } catch (AuraHandledException e) {
+            Assert.areEqual(
+                'This form is not available.',
+                e.getMessage(),
+                'The guest read must refuse the Draft spec.'
+            );
+        }
+        Test.stopTest();
+    }
 }

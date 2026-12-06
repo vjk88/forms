@@ -103,13 +103,19 @@ export default class FinalAutofillPanel extends LightningElement {
         );
     }
 
+    get publishRequired() {
+        return !this.activeVersionId;
+    }
+
     get canMintLink() {
         return Boolean(this.activeVersionId && this.hasEnabledLinkRule);
     }
 
     get createLinkDisabled() {
         const id = (this.linkRecordId || '').trim();
-        return this.linkBusy || ![15, 18].includes(id.length);
+        return (
+            !this.canMintLink || this.linkBusy || ![15, 18].includes(id.length)
+        );
     }
 
     get createLinkLabel() {
@@ -304,7 +310,7 @@ export default class FinalAutofillPanel extends LightningElement {
 
     async handleCreateLink() {
         const recordId = (this.linkRecordId || '').trim();
-        if (![15, 18].includes(recordId.length) || this.linkBusy) {
+        if (this.createLinkDisabled) {
             return;
         }
 

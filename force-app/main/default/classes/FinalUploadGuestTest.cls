@@ -111,6 +111,39 @@ private with sharing class FinalUploadGuestTest {
         );
     }
     @IsTest
+    static void publicUploadRefusesDraftVersion() {
+        Form_Version__c v = FinalUploadTestData.published(false);
+        // Keep the parent eligible to isolate the version check.
+        update new Form_Version__c(Id = v.Id, Status__c = 'Draft');
+
+        Test.startTest();
+        try {
+            FinalGuestController.uploadRequest(
+                JSON.serialize(
+                    new Map<String, Object>{
+                        'action' => 'create',
+                        'formId' => v.Form__c,
+                        'versionId' => v.Id
+                    }
+                )
+            );
+            Assert.fail('A Draft version must not receive an upload session');
+        } catch (AuraHandledException e) {
+            Assert.isNotNull(
+                e.getMessage(),
+                'upload returns a handled refusal'
+            );
+        }
+        Test.stopTest();
+
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Form_Upload__c],
+            'no upload attempt was created'
+        );
+    }
+
+    @IsTest
     static void guestBase64CannotBeMixedWithReceipts() {
         Form_Version__c v = FinalUploadTestData.published(false);
         String token = (String) FinalGuestController.uploadRequest(

@@ -14,22 +14,20 @@ private class FinalSurveyTemplatesTest {
         );
         Test.stopTest();
         Form__c form = [
-            SELECT Name, Form_Type__c
+            SELECT Name, Form_Type__c, Status__c
             FROM Form__c
             WHERE Id = :(Id) res.get('formId')
         ];
+        Assert.areEqual('Draft', form.Status__c, 'new Survey is Draft');
         System.assertEquals('Survey', form.Form_Type__c, 'survey typed');
         System.assertEquals('CSAT Pulse', form.Name, 'named');
         Form_Version__c v = [
-            SELECT Spec_JSON__c, Status__c
+            SELECT Spec_JSON__c, Status__c, Version_Number__c
             FROM Form_Version__c
             WHERE Id = :(Id) res.get('versionId')
         ];
-        Assert.areEqual(
-            'Published',
-            v.Status__c,
-            'initial version is Published'
-        );
+        Assert.areEqual('Draft', v.Status__c, 'initial version is Draft');
+        Assert.areEqual(1, v.Version_Number__c, 'initial number is v1');
         Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
             v.Spec_JSON__c
         );

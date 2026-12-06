@@ -386,6 +386,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             stamp: null
         };
         this._saveSession = session;
+        this.activeVersionId = null;
         this.publishError = '';
         this._publishBlockedBySave = false;
         this.closeSettings();
@@ -2472,7 +2473,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     async handleMintLink(event) {
         const detail = event.detail || {};
         const recordId = detail.recordId;
-        if (!recordId || this.linkBusy) {
+        if (!this.activeVersionId || !recordId || this.linkBusy) {
             return;
         }
         this.linkBusy = true;

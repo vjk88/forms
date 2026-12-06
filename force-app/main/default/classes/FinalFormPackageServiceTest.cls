@@ -157,7 +157,7 @@ private class FinalFormPackageServiceTest {
             LIMIT 1
         ];
         Form_Version__c version = [
-            SELECT Spec_JSON__c
+            SELECT Spec_JSON__c, Status__c, Version_Number__c, Form__r.Status__c
             FROM Form_Version__c
             WHERE Form__c = :(Id) imported.get('formId')
             LIMIT 1
@@ -165,6 +165,17 @@ private class FinalFormPackageServiceTest {
         Map<String, Object> stored = mapValue(
             JSON.deserializeUntyped(version.Spec_JSON__c)
         );
+        Assert.areEqual(
+            'Draft',
+            version.Form__r.Status__c,
+            'imported form is Draft'
+        );
+        Assert.areEqual(
+            'Draft',
+            version.Status__c,
+            'imported version is Draft'
+        );
+        Assert.areEqual(1, version.Version_Number__c, 'import starts at v1');
         Map<String, Object> storedTopic = mapValue(
             listAt(mapAt(firstElement(stored), 'analytics'), 'topics')[0]
         );

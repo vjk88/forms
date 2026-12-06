@@ -57,10 +57,12 @@ private class FinalFormCreateControllerTest {
                 Name,
                 Primary_Context_Object__c,
                 Layout_Mode__c,
-                Submission_Storage__c
+                Submission_Storage__c,
+                Status__c
             FROM Form__c
             WHERE Id = :formId
         ];
+        Assert.areEqual('Draft', form.Status__c, 'new form is Draft');
         System.assertEquals('Contact Intake', form.Name);
         System.assertEquals('Contact', form.Primary_Context_Object__c);
         // DATA_MODEL_DELTA tripwire: deprecated/retired fields stay UNWRITTEN.
@@ -81,11 +83,14 @@ private class FinalFormCreateControllerTest {
             SELECT
                 Spec_JSON__c,
                 Engine_Version__c,
+                Status__c,
                 Version_Number__c,
                 Layout_Mode__c
             FROM Form_Version__c
             WHERE Id = :versionId
         ];
+        Assert.areEqual('Draft', v.Status__c, 'initial version is Draft');
+        Assert.areEqual(1, v.Version_Number__c, 'initial number is v1');
         System.assertEquals(1, v.Engine_Version__c);
         System.assertEquals(
             null,
@@ -395,11 +400,7 @@ private class FinalFormCreateControllerTest {
             FROM Form_Version__c
             WHERE Id = :(Id) res.get('versionId')
         ];
-        Assert.areEqual(
-            'Published',
-            version.Status__c,
-            'initial version is Published'
-        );
+        Assert.areEqual('Draft', version.Status__c, 'initial version is Draft');
         Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
             version.Spec_JSON__c
         );

@@ -134,118 +134,112 @@
                         >Make a link that fills this form from one record</span
                     >
                 </div>
-                <template lwc:if={canMintLink}>
-                    <div class="ap-mint-form">
+                <template lwc:if={publishRequired}>
+                    <p class="ap-note" role="status">
+                        Publish this form before creating a personal link.
+                    </p>
+                </template>
+                <div class="ap-mint-form">
+                    <lightning-input
+                        label="Record ID"
+                        value={linkRecordId}
+                        onchange={handleLinkRecordIdChange}
+                        placeholder="Record ID to associate with link"
+                    ></lightning-input>
+                    <div class="ap-checkbox-row">
                         <lightning-input
-                            label="Record ID"
-                            value={linkRecordId}
-                            onchange={handleLinkRecordIdChange}
-                            placeholder="Record ID to associate with link"
+                            type="checkbox"
+                            label="Track invitation & responses"
+                            checked={linkTracked}
+                            onchange={handleLinkTrackedChange}
+                        ></lightning-input>
+                    </div>
+                    <template lwc:if={linkTracked}>
+                        <lightning-input
+                            label="Recipient Email / Identifier"
+                            value={linkRecipient}
+                            onchange={handleLinkRecipientChange}
+                            placeholder="Optional recipient address"
                         ></lightning-input>
                         <div class="ap-checkbox-row">
                             <lightning-input
                                 type="checkbox"
-                                label="Track invitation & responses"
-                                checked={linkTracked}
-                                onchange={handleLinkTrackedChange}
+                                label="Single-use (burn after submission)"
+                                checked={linkSingleUse}
+                                onchange={handleLinkSingleUseChange}
                             ></lightning-input>
                         </div>
-                        <template lwc:if={linkTracked}>
-                            <lightning-input
-                                label="Recipient Email / Identifier"
-                                value={linkRecipient}
-                                onchange={handleLinkRecipientChange}
-                                placeholder="Optional recipient address"
-                            ></lightning-input>
-                            <div class="ap-checkbox-row">
-                                <lightning-input
-                                    type="checkbox"
-                                    label="Single-use (burn after submission)"
-                                    checked={linkSingleUse}
-                                    onchange={handleLinkSingleUseChange}
-                                ></lightning-input>
-                            </div>
-                        </template>
-                        <div class="ap-mint-actions">
-                            <lightning-button
-                                class="ap-btn-primary"
-                                variant="brand"
-                                label={createLinkLabel}
-                                disabled={createLinkDisabled}
-                                onclick={handleCreateLink}
-                            ></lightning-button>
-                            <lightning-button
-                                class="ap-stop-trigger"
-                                label={stopLinksLabel}
-                                disabled={linkBusy}
-                                aria-expanded={stopExpanded}
-                                onclick={handleInvalidateLinks}
-                            ></lightning-button>
-                        </div>
-                        <template lwc:if={confirmingStop}>
-                            <div
-                                class="ap-stop-ask"
-                                role="alertdialog"
-                                aria-labelledby="ap-stop-title"
-                                aria-describedby="ap-stop-text"
-                                onkeydown={handleStopKeydown}
-                            >
-                                <p id="ap-stop-title" class="ap-stop-title">
-                                    Stop every link made so far?
-                                </p>
-                                <p id="ap-stop-text" class="ap-stop-text">
-                                    People who open an earlier link will no
-                                    longer see their answers filled in. Links
-                                    you make after this still work. You can’t
-                                    undo this.
-                                </p>
-                                <div class="ap-stop-actions">
-                                    <lightning-button
-                                        class="ap-stop-cancel"
-                                        label="Cancel"
-                                        onclick={handleStopCancel}
-                                    ></lightning-button>
-                                    <lightning-button
-                                        class="ap-stop-confirm"
-                                        variant="destructive"
-                                        label="Stop links"
-                                        onclick={handleStopConfirm}
-                                    ></lightning-button>
-                                </div>
-                            </div>
-                        </template>
-                        <template lwc:if={linkError}>
-                            <p class="ap-error-inline" role="alert">
-                                {linkError}
+                    </template>
+                    <div class="ap-mint-actions">
+                        <lightning-button
+                            class="ap-btn-primary"
+                            variant="brand"
+                            label={createLinkLabel}
+                            disabled={createLinkDisabled}
+                            onclick={handleCreateLink}
+                        ></lightning-button>
+                        <lightning-button
+                            class="ap-stop-trigger"
+                            label={stopLinksLabel}
+                            disabled={linkBusy}
+                            aria-expanded={stopExpanded}
+                            onclick={handleInvalidateLinks}
+                        ></lightning-button>
+                    </div>
+                    <template lwc:if={confirmingStop}>
+                        <div
+                            class="ap-stop-ask"
+                            role="alertdialog"
+                            aria-labelledby="ap-stop-title"
+                            aria-describedby="ap-stop-text"
+                            onkeydown={handleStopKeydown}
+                        >
+                            <p id="ap-stop-title" class="ap-stop-title">
+                                Stop every link made so far?
                             </p>
-                        </template>
-                        <template lwc:if={linkNotice}>
-                            <p class="ap-notice-inline" role="status">
-                                {linkNotice}
+                            <p id="ap-stop-text" class="ap-stop-text">
+                                People who open an earlier link will no longer
+                                see their answers filled in. Links you make
+                                after this still work. You can’t undo this.
                             </p>
-                        </template>
-                        <template lwc:if={mintedLink}>
-                            <div class="ap-minted-result">
-                                <lightning-input
-                                    label={linkOutputLabel}
-                                    value={mintedLink}
-                                    readonly
-                                ></lightning-input>
+                            <div class="ap-stop-actions">
                                 <lightning-button
-                                    class="ap-copy-btn"
-                                    label={copiedLinkText}
-                                    onclick={handleCopyLink}
+                                    class="ap-stop-cancel"
+                                    label="Cancel"
+                                    onclick={handleStopCancel}
+                                ></lightning-button>
+                                <lightning-button
+                                    class="ap-stop-confirm"
+                                    variant="destructive"
+                                    label="Stop links"
+                                    onclick={handleStopConfirm}
                                 ></lightning-button>
                             </div>
-                        </template>
-                    </div>
-                </template>
-                <template lwc:else>
-                    <p class="ap-note">
-                        Publish this form to create personalized links. Links
-                        cannot be generated from unpublished draft rules.
-                    </p>
-                </template>
+                        </div>
+                    </template>
+                    <template lwc:if={linkError}>
+                        <p class="ap-error-inline" role="alert">{linkError}</p>
+                    </template>
+                    <template lwc:if={linkNotice}>
+                        <p class="ap-notice-inline" role="status">
+                            {linkNotice}
+                        </p>
+                    </template>
+                    <template lwc:if={mintedLink}>
+                        <div class="ap-minted-result">
+                            <lightning-input
+                                label={linkOutputLabel}
+                                value={mintedLink}
+                                readonly
+                            ></lightning-input>
+                            <lightning-button
+                                class="ap-copy-btn"
+                                label={copiedLinkText}
+                                onclick={handleCopyLink}
+                            ></lightning-button>
+                        </div>
+                    </template>
+                </div>
             </div>
         </template>
     </div>

@@ -899,6 +899,31 @@ private class FinalLookupServiceTest {
         }
     }
 
+    @IsTest
+    static void searchRefusesDraftVersion() {
+        Form_Version__c v = publishedForm(false);
+        // Keep the parent eligible to isolate the version check.
+        update new Form_Version__c(Id = v.Id, Status__c = 'Draft');
+
+        Test.startTest();
+        try {
+            FinalLookupController.search(
+                v.Form__c,
+                v.Id,
+                'el_contact',
+                'abc',
+                '{}'
+            );
+            Assert.fail('Lookup search must refuse a Draft version');
+        } catch (AuraHandledException e) {
+            Assert.isNotNull(
+                e.getMessage(),
+                'lookup returns a handled refusal'
+            );
+        }
+        Test.stopTest();
+    }
+
     @isTest
     static void searchRefusesAVersionThatIsNoLongerActive() {
         Form_Version__c v = publishedForm(false);

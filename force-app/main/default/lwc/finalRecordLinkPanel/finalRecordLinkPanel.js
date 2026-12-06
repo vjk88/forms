@@ -6,6 +6,7 @@ import { LightningElement, api } from 'lwc';
  */
 export default class FinalRecordLinkPanel extends LightningElement {
     @api objectApi;
+    @api activeVersionId;
     @api linkBusy;
     @api linkError;
     @api linkNotice;
@@ -48,9 +49,17 @@ export default class FinalRecordLinkPanel extends LightningElement {
     singleUse = false;
     copied = false;
 
+    get publishRequired() {
+        return !this.activeVersionId;
+    }
+
     get createDisabled() {
         const recordId = this.recordId.trim();
-        return this.linkBusy || ![15, 18].includes(recordId.length);
+        return (
+            this.publishRequired ||
+            this.linkBusy ||
+            ![15, 18].includes(recordId.length)
+        );
     }
 
     get createLabel() {
@@ -112,7 +121,7 @@ export default class FinalRecordLinkPanel extends LightningElement {
 
     handleCreate() {
         const recordId = this.recordId.trim();
-        if (![15, 18].includes(recordId.length)) {
+        if (this.createDisabled) {
             return;
         }
         // One link call at a time: creating closes the stop question.

@@ -221,6 +221,52 @@ describe('c-final-autofill-panel', () => {
         }
     );
 
+    it.each([false, true])(
+        'gates link creation until a Published version is available (tracked=%s)',
+        async (tracked) => {
+            const el = mount({ spec: SAMPLE_SPEC, formId: 'a00123' });
+            const [record, track] = el.shadowRoot.querySelectorAll(
+                '.ap-mint-form lightning-input'
+            );
+            record.value = '003000000000123AAA';
+            record.dispatchEvent(new CustomEvent('change'));
+            track.checked = tracked;
+            track.dispatchEvent(new CustomEvent('change'));
+            await flush();
+
+            const create = el.shadowRoot.querySelector(
+                '.ap-mint-actions .ap-btn-primary'
+            );
+            expect(
+                el.shadowRoot.querySelector('.ap-note').textContent.trim()
+            ).toBe('Publish this form before creating a personal link.');
+            expect(create.disabled).toBe(true);
+            create.dispatchEvent(new CustomEvent('click'));
+            expect(mintRecordLink).not.toHaveBeenCalled();
+            expect(mintTrackedLink).not.toHaveBeenCalled();
+            expect(
+                el.shadowRoot.querySelector('.ap-stop-trigger').disabled
+            ).toBe(false);
+
+            el.activeVersionId = 'v001';
+            await flush();
+            expect(
+                el.shadowRoot.querySelector('.ap-mint-section .ap-note')
+            ).toBeNull();
+            expect(create.disabled).toBe(false);
+            create.click();
+            await flush();
+            expect(
+                tracked ? mintTrackedLink : mintRecordLink
+            ).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    formId: 'a00123',
+                    recordId: '003000000000123AAA'
+                })
+            );
+        }
+    );
+
     describe('Stop earlier links asks inline, never with lightning/confirm', () => {
         const openPanel = async () => {
             const el = mount({

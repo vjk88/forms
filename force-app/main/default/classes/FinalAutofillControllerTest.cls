@@ -21,6 +21,36 @@ private class FinalAutofillControllerTest {
             PermissionsRead = true,
             PermissionsEdit = true
         );
+        insert new ObjectPermissions(
+            ParentId = ps.Id,
+            SobjectType = 'Survey_Invitation__c',
+            PermissionsRead = true,
+            PermissionsCreate = true,
+            PermissionsEdit = true
+        );
+        List<FieldPermissions> invitationFields = new List<FieldPermissions>();
+        for (
+            String fieldName : new List<String>{
+                'Form__c',
+                'Record_Id__c',
+                'Record_Type__c',
+                'Recipient__c',
+                'Expires_On__c',
+                'Single_Use__c',
+                'Sent_On__c'
+            }
+        ) {
+            invitationFields.add(
+                new FieldPermissions(
+                    ParentId = ps.Id,
+                    SobjectType = 'Survey_Invitation__c',
+                    Field = 'Survey_Invitation__c.' + fieldName,
+                    PermissionsRead = true,
+                    PermissionsEdit = true
+                )
+            );
+        }
+        insert invitationFields;
         insert new PermissionSetAssignment(
             AssigneeId = UserInfo.getUserId(),
             PermissionSetId = ps.Id
@@ -600,5 +630,113 @@ private class FinalAutofillControllerTest {
         Assert.isNull(out.get('Account.Name'));
         // two hops: never read, so left out
         Assert.isFalse(out.containsKey('Account.Owner.Name'));
+    }
+
+    @isTest
+    static void flowMixedBatchRequiresPublishedVersionForTrackedAndUntrackedLinks() {
+        Form__c draftOnly = new Form__c(
+            Name = 'Flow draft-only survey',
+            Form_Type__c = 'Survey',
+            Status__c = 'Draft',
+            Is_Public__c = true,
+            Primary_Context_Object__c = 'Job_Application__c'
+        );
+        Form__c withPublishedVersion = draftOnly.clone(false);
+        withPublishedVersion.Name = 'Flow published version survey';
+        List<Form__c> surveys = new List<Form__c>{
+            draftOnly,
+            withPublishedVersion
+        };
+        insert surveys;
+        insert new List<Form_Version__c>{
+            new Form_Version__c(
+                Form__c = draftOnly.Id,
+                Version_Number__c = 1,
+                Status__c = 'Draft',
+                Spec_JSON__c = '{}'
+            ),
+            new Form_Version__c(
+                Form__c = withPublishedVersion.Id,
+                Version_Number__c = 1,
+                Status__c = 'Published',
+                Spec_JSON__c = '{}'
+            )
+        };
+        Job_Application__c record = new Job_Application__c(
+            Applicant_Name__c = 'Flow personal links'
+        );
+        insert record;
+        List<FinalSurveyLinkInvocable.Request> requests = new List<FinalSurveyLinkInvocable.Request>();
+        for (Boolean tracked : new List<Boolean>{ false, true }) {
+            for (Form__c survey : surveys) {
+                FinalSurveyLinkInvocable.Request request = new FinalSurveyLinkInvocable.Request();
+                request.formId = survey.Id;
+                request.recordId = record.Id;
+                request.tracked = tracked;
+                requests.add(request);
+            }
+        }
+
+        List<FinalSurveyLinkInvocable.Result> results;
+        Test.startTest();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            results = FinalSurveyLinkInvocable.createLinks(requests);
+        }
+        Test.stopTest();
+
+        Assert.areEqual(
+            requests.size(),
+            results.size(),
+            'Flow preserves request order.'
+        );
+        for (Integer i = 0; i < requests.size(); i++) {
+            FinalSurveyLinkInvocable.Result result = results[i];
+            if (requests[i].formId == draftOnly.Id) {
+                Assert.areEqual(
+                    'Publish this form before creating a personal link.',
+                    result.error,
+                    'A Draft-only Survey must be refused for either tracking mode.'
+                );
+                Assert.isNull(
+                    result.token,
+                    'A refused request must not receive a token.'
+                );
+                Assert.isNull(
+                    result.query,
+                    'A refused request must not receive a link.'
+                );
+            } else {
+                Assert.isNull(
+                    result.error,
+                    'A connected Survey with a Published version needs no Autofill rule.'
+                );
+                Assert.isNotNull(
+                    result.token,
+                    'The eligible request must succeed.'
+                );
+                Assert.isNull(
+                    result.url,
+                    'A Draft parent has no public invitation URL.'
+                );
+            }
+        }
+        Assert.areEqual(
+            0,
+            [
+                SELECT COUNT()
+                FROM Survey_Invitation__c
+                WHERE Form__c = :draftOnly.Id
+            ],
+            'A refused tracked request must leave no invitation.'
+        );
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM Survey_Invitation__c
+                WHERE Form__c = :withPublishedVersion.Id
+            ],
+            'Only the eligible tracked request creates an invitation.'
+        );
     }
 }
