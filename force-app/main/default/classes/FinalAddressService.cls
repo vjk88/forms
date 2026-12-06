@@ -138,7 +138,8 @@ public inherited sharing class FinalAddressService {
         return instantiate(className) != null;
     }
 
-    public static FinalAddress.Result details(String id, String sessionToken) {
+    /** Validate a details request before charging its guest allowance. */
+    public static String validateDetailsInput(String id, String sessionToken) {
         if (
             String.isBlank(id) ||
             id.length() > MAX_ID ||
@@ -146,7 +147,11 @@ public inherited sharing class FinalAddressService {
         ) {
             throw new AddressException(BAD_INPUT);
         }
-        String token = checkToken(sessionToken);
+        return checkToken(sessionToken);
+    }
+
+    public static FinalAddress.Result details(String id, String sessionToken) {
+        String token = validateDetailsInput(id, sessionToken);
         String name = providerName();
         FinalAddressProvider p = requireProvider(name, settingClassName());
         FinalAddress.Result raw;

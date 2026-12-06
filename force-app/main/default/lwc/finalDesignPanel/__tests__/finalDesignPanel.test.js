@@ -24,6 +24,7 @@ jest.mock(
     { virtual: true }
 );
 import listCustomThemes from '@salesforce/apex/FinalThemeController.listCustomThemes';
+import getCustomTheme from '@salesforce/apex/FinalThemeController.getCustomTheme';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -1186,6 +1187,32 @@ describe('c-final-design-panel', () => {
         expect(el.shadowRoot.querySelector('c-final-theme-card').label).toBe(
             'Brand Purple · custom'
         );
+    });
+
+    it('uses the newly saved colours even when an earlier read of the same theme arrives last', async () => {
+        const spec = buildSampleSpec({ layout: 'stepper', themeKey: 'nordic' });
+        spec.theme = { source: 'custom', name: 'brand', overrides: {} };
+        let finishOldRead;
+        getCustomTheme.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishOldRead = resolve;
+                })
+        );
+        const el = mount(spec);
+        getCustomTheme.mockResolvedValueOnce(
+            '{"palette":{"accent":"#156789"}}'
+        );
+        await el.refreshThemes('brand');
+        await flush();
+        const accent = () =>
+            el.shadowRoot.querySelector(
+                'c-final-color-control[data-key="accent"]'
+            ).value;
+        expect(accent()).toBe('#156789');
+        finishOldRead('{"palette":{"accent":"#7c2d9c"}}');
+        await flush();
+        expect(accent()).toBe('#156789');
     });
 
     it('Edit… dispatches the explicit themeedit action (blast-radius rule); Change… does not', async () => {

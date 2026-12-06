@@ -760,24 +760,31 @@ describe('c-final-form-studio', () => {
             expect(loadStudio.mock.calls[1][0].formId).toBe('a0FB');
         });
 
-        it('a failed save still opens form B, with a toast naming form A', async () => {
-            saveDraft.mockRejectedValue({ body: { message: 'boom' } });
-            const el = await openA();
-            const toasts = [];
-            el.addEventListener('lightning__showtoast', (e) =>
-                toasts.push(e.detail)
-            );
-            editA(el, 'Lost?');
-            CurrentPageReference.emit({ state: { c__formId: 'a0FB' } });
-            await flush();
-            await flush();
-            expect(toasts).toHaveLength(1);
-            expect(toasts[0].title).toBe(
-                'Couldn’t save your last change to Form A.'
-            );
-            expect(toasts[0].variant).toBe('error');
-            expect(loadStudio.mock.calls[1][0].formId).toBe('a0FB');
-        });
+        it.each([
+            'boom',
+            'This form was archived, so it can’t be saved or published. Restore it to keep editing.',
+            'This form was changed in another tab. Reload to see the latest; edits made here since then weren’t saved.'
+        ])(
+            'warns when leaving form A after a save refusal (%s)',
+            async (message) => {
+                saveDraft.mockRejectedValue({ body: { message } });
+                const el = await openA();
+                const toasts = [];
+                el.addEventListener('lightning__showtoast', (e) =>
+                    toasts.push(e.detail)
+                );
+                editA(el, 'Lost?');
+                CurrentPageReference.emit({ state: { c__formId: 'a0FB' } });
+                await flush();
+                await flush();
+                expect(toasts).toHaveLength(1);
+                expect(toasts[0].title).toBe(
+                    'Couldn’t save your last change to Form A.'
+                );
+                expect(toasts[0].variant).toBe('error');
+                expect(loadStudio.mock.calls[1][0].formId).toBe('a0FB');
+            }
+        );
 
         it('A → B → C quickly: only C loads', async () => {
             let release;

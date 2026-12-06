@@ -16,6 +16,25 @@ private class FinalSpecTransferServiceTest {
     }
 
     @IsTest
+    static void legacyClassicDesignClonesAndExportsWithExplicitType() {
+        Map<String, Object> spec = baseSpec('form', 'Contact');
+        ((Map<String, Object>) spec.get('form')).remove('type');
+        String legacy = JSON.serialize(spec);
+        for (
+            FinalSpecTransferService.PreparedSpec result : new List<FinalSpecTransferService.PreparedSpec>{
+                FinalSpecTransferService.prepareClone(legacy, 'form'),
+                FinalSpecTransferService.prepareExport(legacy, 'form')
+            }
+        ) {
+            Assert.areEqual(
+                'form',
+                ((Map<String, Object>) result.spec.get('form')).get('type')
+            );
+            Assert.areEqual('Contact', result.targetObject);
+        }
+    }
+
+    @IsTest
     static void shouldRejectTypeMismatch_WhenExpectedTypeIsForm() {
         Map<String, Object> spec = baseSpec('survey', null);
         Test.startTest();

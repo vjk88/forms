@@ -131,6 +131,11 @@
                                 </div>
                             </div>
                         </template>
+                        <template lwc:if={showNoQuestions}>
+                            <p class="viewer-empty" role="status">
+                                {labels.noQuestionsApply}
+                            </p>
+                        </template>
                         <lwc:component
                             lwc:is={navCtor}
                             pages={visiblePages}

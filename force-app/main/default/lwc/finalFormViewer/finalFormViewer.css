@@ -15,6 +15,13 @@
     min-height: 240px;
 }
 
+.viewer-empty {
+    margin: 0;
+    padding: var(--c-space-4, 1rem);
+    color: var(--c-text, inherit);
+    font-size: var(--c-fs-desc, 1rem);
+}
+
 /* Anchors the Autofill cover over the form. */
 .viewer-surface {
     position: relative;
