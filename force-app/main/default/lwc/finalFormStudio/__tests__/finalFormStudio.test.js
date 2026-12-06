@@ -676,6 +676,143 @@ describe('c-final-form-studio', () => {
         jest.useRealTimers();
     });
 
+    describe('switching forms by URL saves the one you leave (review 7-8)', () => {
+        const loadA = {
+            name: 'Form A',
+            specJson: JSON.stringify(SPEC),
+            draftVersionId: 'a0V1',
+            versionNumber: 2,
+            activeVersionNumber: 1,
+            stamp: 'stamp-A'
+        };
+        const loadB = { ...loadA, name: 'Form B', stamp: 'stamp-B' };
+        const editA = (el, label) => {
+            const edited = JSON.parse(JSON.stringify(SPEC));
+            edited.submit.label = label;
+            el.shadowRoot
+                .querySelector('c-final-design-panel')
+                .dispatchEvent(
+                    new CustomEvent('specchange', { detail: { spec: edited } })
+                );
+        };
+        const openA = async () => {
+            loadStudio.mockResolvedValueOnce(loadA).mockResolvedValue(loadB);
+            listVersions.mockResolvedValue([]);
+            const el = mount();
+            CurrentPageReference.emit({ state: { c__formId: 'a0FA' } });
+            await flush();
+            await flush();
+            return el;
+        };
+
+        it('saves the last edit to form A before form B loads', async () => {
+            saveDraft.mockResolvedValue(savedDraft('a0V1'));
+            const el = await openA();
+            editA(el, 'Send A');
+            // navigate inside the 900 ms autosave wait
+            CurrentPageReference.emit({ state: { c__formId: 'a0FB' } });
+            await flush();
+            await flush();
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+            const call = saveDraft.mock.calls[0][0];
+            expect(call.formId).toBe('a0FA');
+            expect(call.baseStamp).toBe('stamp-A');
+            expect(JSON.parse(call.specJson).submit.label).toBe('Send A');
+            // A was saved first, then B loaded
+            expect(loadStudio.mock.calls.map((c) => c[0].formId)).toEqual([
+                'a0FA',
+                'a0FB'
+            ]);
+            expect(
+                saveDraft.mock.invocationCallOrder[0] <
+                    loadStudio.mock.invocationCallOrder[1]
+            ).toBe(true);
+            // the cancelled debounce never fires a save into B
+            await new Promise((r) => setTimeout(r, 1000));
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+        });
+
+        it('finishes an edit made while a save was already running', async () => {
+            let release;
+            saveDraft
+                .mockImplementationOnce(
+                    () =>
+                        new Promise((r) => {
+                            release = () => r(savedDraft('a0V1'));
+                        })
+                )
+                .mockResolvedValue(savedDraft('a0V1'));
+            const el = await openA();
+            editA(el, 'First');
+            await new Promise((r) => setTimeout(r, 1000)); // autosave starts
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+            editA(el, 'Second'); // lands while the first save is in flight
+            CurrentPageReference.emit({ state: { c__formId: 'a0FB' } });
+            await flush();
+            expect(loadStudio).toHaveBeenCalledTimes(1); // B waits
+            release();
+            await flush();
+            await flush();
+            expect(saveDraft).toHaveBeenCalledTimes(2);
+            const second = saveDraft.mock.calls[1][0];
+            expect(second.formId).toBe('a0FA');
+            expect(JSON.parse(second.specJson).submit.label).toBe('Second');
+            expect(loadStudio.mock.calls[1][0].formId).toBe('a0FB');
+        });
+
+        it('a failed save still opens form B, with a toast naming form A', async () => {
+            saveDraft.mockRejectedValue({ body: { message: 'boom' } });
+            const el = await openA();
+            const toasts = [];
+            el.addEventListener('lightning__showtoast', (e) =>
+                toasts.push(e.detail)
+            );
+            editA(el, 'Lost?');
+            CurrentPageReference.emit({ state: { c__formId: 'a0FB' } });
+            await flush();
+            await flush();
+            expect(toasts).toHaveLength(1);
+            expect(toasts[0].title).toBe(
+                'Couldn’t save your last change to Form A.'
+            );
+            expect(toasts[0].variant).toBe('error');
+            expect(loadStudio.mock.calls[1][0].formId).toBe('a0FB');
+        });
+
+        it('A → B → C quickly: only C loads', async () => {
+            let release;
+            saveDraft.mockImplementationOnce(
+                () =>
+                    new Promise((r) => {
+                        release = () => r(savedDraft('a0V1'));
+                    })
+            );
+            const el = await openA();
+            editA(el, 'Edit');
+            CurrentPageReference.emit({ state: { c__formId: 'a0FB' } });
+            await flush();
+            CurrentPageReference.emit({ state: { c__formId: 'a0FC' } });
+            await flush();
+            release();
+            await flush();
+            await flush();
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+            expect(loadStudio.mock.calls.map((c) => c[0].formId)).toEqual([
+                'a0FA',
+                'a0FC'
+            ]);
+        });
+
+        it('nothing unsaved: the next form loads straight away', async () => {
+            const el = await openA();
+            expect(el).toBeTruthy();
+            CurrentPageReference.emit({ state: { c__formId: 'a0FB' } });
+            await flush();
+            expect(saveDraft).not.toHaveBeenCalled();
+            expect(loadStudio.mock.calls[1][0].formId).toBe('a0FB');
+        });
+    });
+
     it('Build mode: palette click-add mints an element with id/binding/validation and autosaves', async () => {
         jest.useFakeTimers();
         loadStudio.mockResolvedValue({
@@ -3660,7 +3797,7 @@ describe('c-final-form-studio', () => {
         });
 
         it.each(['resolve', 'reject'])(
-            'ignores an old form save that settles with %s',
+            'the next form loads only after the old save settles with %s (7-8)',
             async (outcome) => {
                 const oldSave = deferred();
                 saveDraft.mockReturnValueOnce(oldSave.promise);
@@ -3669,11 +3806,14 @@ describe('c-final-form-studio', () => {
                 jest.advanceTimersByTime(900);
                 CurrentPageReference.emit({ state: { c__formId: 'a0F2' } });
                 await micro(12);
-                edit(element, 'New form');
+                expect(loadStudio).toHaveBeenCalledTimes(1); // still on A
                 if (outcome === 'resolve')
                     oldSave.resolve(savedDraft('oldDraftId'));
                 else oldSave.reject(new Error('Old form failed'));
                 await micro(12);
+                expect(loadStudio.mock.calls.at(-1)[0].formId).toBe('a0F2');
+                edit(element, 'New form');
+                await micro(4);
                 expect(status(element)).toBe('Unsaved changes');
                 jest.advanceTimersByTime(900);
                 await micro(12);

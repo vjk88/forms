@@ -1,6 +1,7 @@
 import { LightningElement, api, track, wire } from 'lwc';
 import { canMoveElement } from 'c/finalBuilderCanvas';
 import { CurrentPageReference, NavigationMixin } from 'lightning/navigation';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import loadStudio from '@salesforce/apex/FinalStudioController.loadStudio';
 import readPublicPage from '@salesforce/apex/FinalSettingsController.publicPage';
 import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
@@ -239,6 +240,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     restoreError = '';
 
     _saveTimer;
+    // the form id a route switch is still saving towards (review 7-8)
+    _routeTarget = null;
     _saveSession;
     _redirected = false;
 
@@ -309,9 +312,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         const id = ref.state && ref.state.c__formId;
         if (id) {
             this._redirected = false;
-            if (id !== this.formId) {
-                this.formId = id;
-                this._load();
+            if (id !== (this._routeTarget || this.formId)) {
+                this._switchForm(id);
             }
             return;
         }
@@ -322,6 +324,45 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 attributes: { apiName: FORMS_TAB }
             });
         }
+    }
+
+    /**
+     * Opening another form by URL (Back, a link) while this one has an
+     * unsaved edit: save it to THIS form first, then load the next (review
+     * 7-8). LEX reuses this instance, so disconnectedCallback's flush never
+     * runs here, and _load would cancel the pending autosave. The save loop
+     * writes to the leaving session's form id and finishes every edit made
+     * meanwhile. A failed save still moves on, with a toast naming the form:
+     * by then it happened off-screen. Only the latest route finishes.
+     */
+    async _switchForm(id) {
+        this._routeTarget = id;
+        const leaving = this._saveSession;
+        if (
+            leaving &&
+            leaving.formId &&
+            (leaving.inFlight || leaving.revision > leaving.savedRevision)
+        ) {
+            const name = this.formName;
+            clearTimeout(this._saveTimer);
+            const saved = await this._save();
+            if (this._routeTarget !== id) {
+                return;
+            }
+            if (!saved && this.saveState === 'error') {
+                this.dispatchEvent(
+                    new ShowToastEvent({
+                        title: name
+                            ? `Couldn’t save your last change to ${name}.`
+                            : 'Couldn’t save your last change to the form you left.',
+                        variant: 'error'
+                    })
+                );
+            }
+        }
+        this._routeTarget = null;
+        this.formId = id;
+        this._load();
     }
 
     async _load() {
@@ -1765,7 +1806,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         const settled =
             saved &&
             session === this._saveSession &&
-            session.revision === session.savedRevision;
+            session.revision === session.savedRevision &&
+            // another form was opened meanwhile: that newer move wins (7-8)
+            !this._routeTarget;
         if (!settled) {
             // Stay: the normal save state (error + Retry, or "Unsaved changes")
             // says why. Loading another form already reset the lock itself.
