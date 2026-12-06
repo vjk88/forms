@@ -111,6 +111,29 @@ private class FinalAddressControllerTest {
     }
 
     @IsTest
+    static void aSiteGuestIsNeverServed() {
+        List<User> guests = [
+            SELECT Id
+            FROM User
+            WHERE UserType = 'Guest' AND IsActive = TRUE
+            LIMIT 1
+        ];
+        if (guests.isEmpty()) {
+            return; // no site in this org: nothing to prove
+        }
+        useFake();
+        Form__c f = makeForm(true, ADDRESS_SPEC);
+        System.runAs(guests[0]) {
+            // Guests search through FinalGuestController (ticket + caps).
+            Assert.areEqual(
+                'FINAL_ADDR:NOT_ALLOWED',
+                suggestError(f.Id, 'addr1')
+            );
+        }
+        Assert.areEqual(0, suggestCalls, 'refused before any provider call');
+    }
+
+    @IsTest
     static void missingOrUnreadableFormIsNotAllowed() {
         useFake();
         Id ghost = Id.valueOf(
