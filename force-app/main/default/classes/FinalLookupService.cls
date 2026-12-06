@@ -355,14 +355,19 @@ public inherited sharing class FinalLookupService {
             } else if (MULTI_VALUE_OPS.contains(op)) {
                 out.binds.put(key, asStringList(resolved));
             } else {
-                // A fixed value is saved as text ("false", "5", "2026-01-31");
-                // bind it as the field's own type, or say why it can't be.
-                // Answers and user values arrive already typed (or are a
-                // publish-time placeholder); only fixed text is converted.
+                // Fixed values AND respondent answers arrive as text ("5",
+                // "2026-01-31", "2026-01-31T10:00:00.000Z"); SOQL refuses a
+                // text bind against a number, date or date/time field, so
+                // both are converted to the field's own type (review 4-1).
+                // $User. and $record. values are already typed.
                 Object rawValue = row.get('value');
-                Boolean fixedText = !(rawValue instanceof String &&
-                ((String) rawValue).startsWith('$'));
-                Schema.DescribeFieldResult fd = fixedText
+                String source = rawValue instanceof String
+                    ? (String) rawValue
+                    : '';
+                Boolean literal = !source.startsWith('$');
+                Boolean answer = source.startsWith('$field.');
+                Schema.DescribeFieldResult fd = resolved instanceof String &&
+                    (literal || answer)
                     ? fieldAt(objectName, safePath)
                     : null;
                 try {
@@ -405,10 +410,15 @@ public inherited sharing class FinalLookupService {
     private class ValueException extends Exception {
     }
 
+    /** A browser date/time answer: ISO 8601 carrying its zone. */
+    private static final Pattern ISO_WITH_ZONE = Pattern.compile(
+        '\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,3})?)?(Z|[+-]\\d{2}:?\\d{2})'
+    );
+
     /**
-     * Text saved for a fixed value, as the field's own type: a checkbox
-     * binds true/false, a number binds a number, a date binds a date.
-     * Anything that isn't text (an answer already converted) passes through.
+     * Text (a fixed value or a respondent's answer) as the field's own type:
+     * a checkbox binds true/false, a number binds a number, a date binds a
+     * date. Anything that isn't text passes through.
      * Throws when the text can't be that type.
      */
     @TestVisible
@@ -443,6 +453,14 @@ public inherited sharing class FinalLookupService {
                 return Date.valueOf(s);
             }
             when DATETIME {
+                // The browser's date/time answer: ISO 8601 with a zone
+                // ("2026-01-31T10:00:00.000Z"). JSON reads that natively.
+                if (ISO_WITH_ZONE.matcher(s).matches()) {
+                    return (Datetime) JSON.deserialize(
+                        JSON.serialize(s),
+                        Datetime.class
+                    );
+                }
                 String d = s.replace('T', ' ');
                 return Datetime.valueOf(d.length() == 16 ? d + ':00' : d);
             }

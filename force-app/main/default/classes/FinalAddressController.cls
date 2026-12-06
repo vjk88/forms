@@ -54,7 +54,10 @@ public with sharing class FinalAddressController {
     }
 
     private static void checkQuestion(Id formId, String elementId) {
-        if (formId == null) {
+        // A site guest searches through FinalGuestController (bot ticket +
+        // per-ticket caps). This uncapped endpoint never serves one, whatever
+        // the guest can read in a customer's org (review 1-8).
+        if (formId == null || UserInfo.getUserType() == 'Guest') {
             throw new FinalAddressService.AddressException(
                 FinalAddressService.NOT_ALLOWED
             );

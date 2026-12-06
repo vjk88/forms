@@ -979,6 +979,120 @@ private class FinalLookupServiceTest {
     }
 
     @isTest
+    static void respondentDateFiltersPublishedSearchAndSubmit() {
+        Date cutoff = Date.newInstance(2000, 12, 5);
+        Contact beforeDate = new Contact(
+            LastName = 'DateCheck before',
+            Birthdate = cutoff.addDays(-1)
+        );
+        Contact onDate = new Contact(
+            LastName = 'DateCheck on',
+            Birthdate = cutoff
+        );
+        Contact afterDate = new Contact(
+            LastName = 'DateCheck after',
+            Birthdate = cutoff.addDays(1)
+        );
+        insert new List<Contact>{ beforeDate, onDate, afterDate };
+
+        Map<String, Object> lookup = FinalMappingTestData.question(
+            'el_contact',
+            'reference',
+            'Contact'
+        );
+        lookup.put(
+            'lookupConfig',
+            cfg(
+                'Contact',
+                new List<Object>{ row('Birthdate', 'gte', '$field.el_date') }
+            )
+        );
+        Id versionId = FinalMappingTestData.publish(
+            FinalMappingTestData.spec(
+                new List<Object>{
+                    FinalMappingTestData.question(
+                        'el_date',
+                        'date',
+                        'Birthdate cutoff'
+                    ),
+                    lookup
+                },
+                null
+            )
+        );
+        Id formId = FinalMappingTestData.formId;
+        update new Form__c(Id = formId, Status__c = 'Published');
+        Map<String, Object> answers = new Map<String, Object>{
+            'el_date' => '2000-12-05'
+        };
+        Test.startTest();
+        Set<Id> found = new Set<Id>();
+        for (
+            FinalLookupService.Row result : FinalLookupController.search(
+                formId,
+                versionId,
+                'el_contact',
+                'DateCheck',
+                JSON.serialize(answers)
+            )
+        ) {
+            found.add((Id) result.id);
+        }
+        Assert.areEqual(new Set<Id>{ onDate.Id, afterDate.Id }, found);
+        answers.put('el_contact', onDate.Id);
+        FinalSubmitController.SubmitResult accepted = FinalSubmitController.submitForm(
+            formId,
+            versionId,
+            JSON.serialize(
+                new Map<String, Object>{
+                    'answers' => answers,
+                    'meta' => new Map<String, Object>{
+                        'submissionKey' => 'on-date'
+                    }
+                }
+            )
+        );
+        Assert.isNotNull(
+            accepted.recordId,
+            'A contact born on the cutoff must be accepted.'
+        );
+        answers.put('el_contact', beforeDate.Id);
+        FinalSubmitController.SubmitResult rejected = FinalSubmitController.submitForm(
+            formId,
+            versionId,
+            JSON.serialize(
+                new Map<String, Object>{
+                    'answers' => answers,
+                    'meta' => new Map<String, Object>{
+                        'submissionKey' => 'before-date'
+                    }
+                }
+            )
+        );
+        Test.stopTest();
+        Assert.isNull(rejected.recordId);
+        Assert.areEqual('el_contact', rejected.errors[0].elementId);
+    }
+
+    @isTest
+    static void malformedDateAnswerBlocksTheFilter() {
+        FinalLookupService.Compiled result = FinalLookupService.compile(
+            cfg(
+                'Contact',
+                new List<Object>{ row('Birthdate', 'gte', '$field.el_date') }
+            ),
+            new Map<String, Object>{ 'el_date' => 'not a date' },
+            'Contact'
+        );
+        Assert.isTrue(result.blocked);
+        Assert.isTrue(
+            result.blockedReason.contains(
+                Contact.Birthdate.getDescribe().getLabel()
+            )
+        );
+    }
+
+    @isTest
     static void datesAndDatetimesFromTheEditorBind() {
         Assert.areEqual(
             Date.newInstance(2026, 1, 31),
@@ -994,6 +1108,64 @@ private class FinalLookupServiceTest {
                 Contact.EmailBouncedDate.getDescribe()
             )
         );
+    }
+
+    @IsTest
+    static void respondentNumberAndDatetimeAnswersBindTyped() {
+        // The browser sends every typed answer as text: "5", not 5, and a
+        // date/time as ISO with its zone. Both must bind as the field's type
+        // or SOQL refuses the query (review 4-1, widened).
+        Map<String, Object> config = new Map<String, Object>{
+            'targetObject' => 'Account',
+            'displayFields' => new List<Object>{ 'Name' },
+            'searchFields' => new List<Object>{ 'Name' },
+            'filter' => new Map<String, Object>{
+                'logic' => 'all',
+                'rows' => new List<Object>{
+                    row('NumberOfEmployees', 'gte', '$field.el_n'),
+                    row('AnnualRevenue', 'lte', '$field.el_money'),
+                    row('CreatedDate', 'lte', '$field.el_dt')
+                }
+            }
+        };
+        FinalLookupService.Compiled c = FinalLookupService.compile(
+            config,
+            new Map<String, Object>{
+                'el_n' => '5',
+                'el_money' => '2500.50',
+                'el_dt' => '2099-01-31T10:00:00.000Z'
+            },
+            'Account'
+        );
+        Assert.isFalse(c.blocked, 'blocked: ' + c.blockedReason);
+        Boolean sawInteger = false;
+        Boolean sawDecimal = false;
+        Boolean sawDatetime = false;
+        for (Object v : c.binds.values()) {
+            sawInteger |= v instanceof Integer;
+            sawDecimal |= v instanceof Decimal;
+            if (v instanceof Datetime) {
+                sawDatetime = true;
+                Assert.areEqual(
+                    Datetime.newInstanceGmt(2099, 1, 31, 10, 0, 0),
+                    (Datetime) v
+                );
+            }
+        }
+        Assert.isTrue(
+            sawInteger && sawDecimal && sawDatetime,
+            String.valueOf(c.binds)
+        );
+
+        // Text binds here threw "Invalid bind expression type of String for
+        // column of type Decimal/Datetime". The typed binds must run.
+        // (No insert: org validation rules on Account vary.)
+        List<SObject> found = Database.queryWithBinds(
+            'SELECT Id FROM Account WHERE (' + c.whereClause + ') LIMIT 1',
+            c.binds,
+            AccessLevel.USER_MODE
+        );
+        Assert.isNotNull(found);
     }
 
     @IsTest
