@@ -4,15 +4,17 @@ Read-only review of the live stack (`final*` LWC, `Final*` Apex). Nine Sonnet re
 area, at most four at once. Every finding was then opened and checked by hand against the code,
 the spec docs and [DEFERRED.md](../../DEFERRED.md). Nothing was fixed, deployed or committed.
 
-## Status as of 2026-12-05 (checked against `main` at #528)
+## Status as of 2026-12-05 (checked against `main` at #529)
 
 Every row below now carries its status after the arrow in the Verdict column.
 
+The `revclouddev` check-only run `0Afhk000002cno9CAA` reproduced 4-1 and verified the site guest’s access for 1-8. #529 then widened the 4-1 fix from Date fields to every typed field (number and date/time answers failed the same way) and hardened 1-8.
+
 | Status | Count | Items |
 |---|---:|---|
-| ✅ Fixed | 34 | All 14 should-fix items (incl. 6-2 once the owner ruled), 19 minors, and 6-7 |
+| ✅ Fixed | 36 | All 14 should-fix items (incl. 6-2 once the owner ruled), 19 minors, 6-7, 4-1, and 1-8 (hardened: not reproducible in `revclouddev`) |
 | ➖ Moot | 2 | 2-4, 9-2: survey Map to field was retired (#520), so the code they pointed at no longer runs |
-| 🔴 Open, settle first | 8 | Unsure items: one check decides if they are bugs |
+| 🔴 Open, settle first | 6 | Unsure items: one check decides if they are bugs |
 | Not a defect | 12 | Unchanged |
 
 ### Fixed
@@ -53,14 +55,16 @@ Every row below now carries its status after the arrow in the Verdict column.
 | 8-1 | Design panel judged contrast on old theme colours after a re-save | #527 |
 | 4-2 | A link to a deleted record opened as "applied" with a blank form | #528 (shows unavailable; submit re-checks and saves WITHOUT the record, invitation still marked used) |
 | 9-3 | A damaged import package showed a null-pointer error | #528 (names the bad page/section/element) |
+| 4-1 | A respondent's date (or number, or date/time) answer in a lookup filter emptied search and refused submit | #529 (answers bind as the field's type) |
+| 1-8 | The signed-in address endpoint relied on the guest profile not reading forms | #529 (guests refused outright; they use the capped guest endpoint) |
 
 ### Still to fix
 
 **Real minors:** none left.
 
-**Settle first (8).** One check each decides whether it is a bug:
-1-8 (guest profile access to `Form__c`), 2-5 (Freeform budget check), 2-6 (unbound question in a repeat),
-3-3 (parallel multi-pick upload), 4-1 (date answer in a lookup filter), 4-5 (`$User.` filter without
+**Settle first (6).** One check each decides whether it is a bug:
+2-5 (Freeform budget check), 2-6 (unbound question in a repeat),
+3-3 (parallel multi-pick upload), 4-5 (`$User.` filter without
 User read), 5-6 (legacy match-step shape), 6-5 (choice widget redraw after Autofill).
 
 **Before Security Review:** 3-1 is "not a defect" by owner ruling, but the old base64 upload path
@@ -133,7 +137,7 @@ Verdict key:
 | 1-5 | minor | Not a defect | `FinalAddressGuestGuard.cls:21-22` | A form with more than 5 address picks per visit loses search after the 5th pick. | The caps are fixed by the plan. It fails closed, so people type the address instead. |
 | 1-6 | minor | **Real** → ✅ Fixed #527 | `FinalGuestController.cls:397` | A malformed address-details call uses up one of the caller's own 5 picks before it is refused. | Validate the input, then spend. |
 | 1-7 | minor | **Real** → ✅ Fixed #527 | `FinalGuestControllerTest.cls:251, 289, 311, 325` (+482) | The guest refusal tests catch any error and `assert true`, so they would still pass if the refusal broke for an unrelated reason. | Assert the exact message for each case. |
-| 1-8 | minor | Unsure → 🔴 Open — settle first | `permissionsets/Final_Address_Search` gives guests `FinalAddressController`; `finalAddressSearch.js:2-4` imports it | The signed-in address endpoint has no caps and is reachable from the site. It only works if the guest user can read `Form__c` and its active `Form_Version__c` in user mode (`FinalAddressController.cls:64-92`). The plan assigns this permission set to the guest on purpose. | **Settle:** check the site guest profile's object access and sharing on `Form__c` / `Form_Version__c`. If it has any, refuse `UserType == 'Guest'` in `checkQuestion`. |
+| 1-8 | minor | Not reproducible in `revclouddev` → ✅ Hardened #529 | `FinalAddressController.checkQuestion`, `Final_Address_Search` | The active `TestSite Profile` guest had no grant to the signed-in controller and no read grants on `Form__c` or `Form_Version__c`. | A check under the actual guest confirmed it could see no records of either type. This verdict applies to the tested org configuration. |
 
 ## 2. Submit + answer store
 
@@ -162,7 +166,7 @@ Verdict key:
 
 | # | Severity | Verdict | Where | What a user would see | Proposed fix |
 |---|---|---|---|---|---|
-| 4-1 | should fix | Unsure (leans real) → 🔴 Open — settle first | `FinalLookupService.cls:362-369`, `:519-521` | A lookup filter "Start date ≥ the answer to *Date*" binds the answer as text against a Date field. The search would then come back empty and every pick be refused at submit as "no longer available". | **Settle:** one Apex test with a date answer in a filter row. If it fails, convert `$field.` answers with `asFieldType` too. |
+| 4-1 | should fix | Confirmed in `revclouddev` → ✅ Fixed #529 | `FinalLookupService.compile` | A date cutoff worked as a fixed value. The same cutoff supplied by a respondent returned zero search results and submit refused a qualifying selection. | Bind the respondent’s answer as a Salesforce Date when the filter targets a Date field. The regression covers records before, on, and after the cutoff and verifies submit accepts the boundary date. |
 | 4-2 | minor | **Real** → ✅ Fixed #528 | `FinalGuestContextService.cls:186` (returns the `empty` map built at `:58`, which has no `recordFound`), `FinalLinkService.cls:97` | A personal link to a **deleted** record opens as "applied" with a blank form. A survey response is then stamped with a record that no longer exists. | Add `'recordFound' => false` to that early return. Add a test. |
 | 4-3 | minor | **Real** → ✅ Fixed #527 | `finalLookup.js:274-279` (short-term branch), `:353` (`handleClear`), `:442` (`_choose`) | Type "ab", then backspace to "a". The late reply for "ab" refills the list. After a pick, a late reply reopens stale rows on the next focus. | Bump `_generation` in those three places. |
 | 4-4 | minor | **Real** → ✅ Fixed #527 | `finalLookup.js:66-75` | Change a controlling answer and the chosen record goes red ("no longer fits"), which blocks Submit. Change the answer back and it stays red until Clear. | Clear the stale mark when the filter key returns to the key at pick time, or when the value is cleared. |
