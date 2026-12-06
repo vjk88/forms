@@ -15,6 +15,7 @@ import { getRecord, notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
 import { getObjectInfo } from 'lightning/uiObjectInfoApi';
 import USER_ID from '@salesforce/user/Id';
 import IS_GUEST from '@salesforce/user/isGuest';
+import { usesAnswerStore } from 'c/finalFormTypes';
 import USER_OBJECT from '@salesforce/schema/User';
 import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
@@ -3551,7 +3552,23 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             }
             return { key, values, hidden, errors, started, shown };
         });
-        const startedCount = entries.filter((e) => e.started).length;
+        const answerStore = usesAnswerStore(this._editSpec?.form?.type);
+        // Cached guest specs may predate the eligibility flag. The server
+        // still checks those submissions using the published bindings.
+        const guestProjection = this.delegateSubmit && !sec.repeat.childObject;
+        const startedCount = entries.filter(
+            (entry) =>
+                entry.started &&
+                (answerStore ||
+                    entry.shown.some(
+                        (el) =>
+                            (el.binding?.field != null ||
+                                (guestProjection &&
+                                    el.countsTowardRepeatMinimum !== false)) &&
+                            isAnswerable(el) &&
+                            !isBlankAnswer(entry.values[el.id])
+                    ))
+        ).length;
         return {
             ...store,
             entries,

@@ -106,6 +106,7 @@ const NOT_TEXT = [
     'buttonUrl',
     'childObject',
     'coloring',
+    'countsTowardRepeatMinimum', // guest repeat question eligibility
     'dock',
     'disabled',
     'descriptionDisplay', // where the caption sits, not the caption

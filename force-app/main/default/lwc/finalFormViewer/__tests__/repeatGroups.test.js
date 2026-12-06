@@ -375,6 +375,45 @@ describe('repeating groups in the viewer', () => {
         expect(el.payloads).toHaveLength(1);
     });
 
+    it.each(['bound metadata', 'guest projection'])(
+        'classic repeat minimum requires a record field with %s',
+        async (source) => {
+            const spec = makeSpec({ subject: { binding: null } });
+            if (source === 'guest projection') {
+                const section = spec.pages[0].sections[1];
+                delete section.repeat.childObject;
+                delete section.repeat.relationshipField;
+                const [priority, subject] = section.elements;
+                delete priority.binding;
+                priority.countsTowardRepeatMinimum = true;
+                subject.countsTowardRepeatMinimum = false;
+            }
+            const el = await mount(spec);
+            typeIn(el, 'el_subj::en_0', 'A note only');
+            await flush();
+            await submit(el);
+            expect(el.payloads).toHaveLength(0);
+            expect(deepQuery(el.shadowRoot, '.rep-min').textContent).toBe(
+                'Fill in at least 1 entry.'
+            );
+
+            typeIn(el, 'el_prio::en_0', 'High');
+            await flush();
+            await submit(el);
+            expect(el.payloads).toHaveLength(1);
+        }
+    );
+
+    it('Freeform repeat minimum counts an unbound answer', async () => {
+        const spec = makeSpec({ subject: { binding: null } });
+        spec.form.type = 'freeform';
+        const el = await mount(spec);
+        typeIn(el, 'el_subj::en_0', 'A note');
+        await flush();
+        await submit(el);
+        expect(el.payloads).toHaveLength(1);
+    });
+
     it('a group hidden by a rule neither blocks nor counts its minimum', async () => {
         const spec = makeSpec({ repeat: { min: 1 } });
         spec.pages[0].sections[1].visibility = {

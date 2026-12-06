@@ -43,6 +43,7 @@ public inherited sharing class FinalSubmitService {
         String parentField;
         Boolean writesAnswerType;
         Boolean appliesAnalytics;
+        Integer rowLimit;
 
         AnswerSink(
             SObjectType answerType,
@@ -60,6 +61,13 @@ public inherited sharing class FinalSubmitService {
             SObject row = answerType.newSObject();
             row.put(parentField, parentId);
             return row;
+        }
+
+        void addRow(List<SObject> rows, SObject row) {
+            if (rowLimit != null && rows.size() >= rowLimit) {
+                throw tooManyEntries();
+            }
+            rows.add(row);
         }
     }
 
@@ -342,6 +350,7 @@ public inherited sharing class FinalSubmitService {
                 Map<String, Object> repeatCfg = asMap(sec.get('repeat'));
                 if (repeatCfg != null) {
                     RepeatPlan plan = repeatPlan(asMap(pageObj), sec);
+                    plan.recordFields = boundFields(plan);
                     plan.show = asMap(repeatCfg.get('show'));
                     plan.fills = FinalRepeatFill.parse(repeatCfg);
                     plan.allowDelete = repeatCfg.get('allowDelete') == true;
@@ -586,6 +595,8 @@ public inherited sharing class FinalSubmitService {
         String childObject;
         String relationshipField;
         List<Object> elements;
+        /** Classic groups count only answers that can create a related record. */
+        Map<String, String> recordFields;
         /** Null when the published limits are fine, else why not. */
         String limitProblem;
         Integer min = 1;
@@ -705,6 +716,8 @@ public inherited sharing class FinalSubmitService {
             String elId = el == null ? null : (String) el.get('id');
             if (
                 elId != null &&
+                (plan.recordFields == null ||
+                plan.recordFields.containsKey(elId)) &&
                 entry.containsKey(elId) &&
                 !isBlankValue(entry.get(elId))
             ) {
@@ -924,7 +937,7 @@ public inherited sharing class FinalSubmitService {
                     title + ' can’t be saved: ' + c.blockedReason
                 );
             }
-            Map<String, String> fieldByElement = boundFields(plan);
+            Map<String, String> fieldByElement = plan.recordFields;
 
             // which entries change which record
             Map<Id, Integer> indexById = new Map<Id, Integer>();
@@ -1016,17 +1029,6 @@ public inherited sharing class FinalSubmitService {
                     out.deletedIn.put(recordId, title);
                 }
                 // Min judges what this Save deletes: members − deletes + adds
-                Integer adding = 0;
-                for (Object e : entries) {
-                    Map<String, Object> m = asMap(e);
-                    if (
-                        m != null &&
-                        !m.containsKey(ID_KEY) &&
-                        isStarted(plan, m)
-                    ) {
-                        adding++;
-                    }
-                }
                 Integer members = Database.countQueryWithBinds(
                     'SELECT COUNT() FROM ' +
                         child.getName() +
@@ -1035,7 +1037,7 @@ public inherited sharing class FinalSubmitService {
                     binds,
                     AccessLevel.USER_MODE
                 );
-                if (members - deleteIds.size() + adding < plan.min) {
+                if (members - deleteIds.size() + adds < plan.min) {
                     throw FinalMappingRules.refusal(
                         title +
                             ' needs at least ' +
@@ -1289,10 +1291,14 @@ public inherited sharing class FinalSubmitService {
 
     private static void checkBudget(Integer rows) {
         if (rows > groupRowBudget) {
-            throw FinalMappingRules.refusal(
-                'This response has too many entries. Remove some and try again.'
-            );
+            throw tooManyEntries();
         }
+    }
+
+    private static AuraHandledException tooManyEntries() {
+        return FinalMappingRules.refusal(
+            'This response has too many entries. Remove some and try again.'
+        );
     }
 
     // ===== SURVEY: answer-store submit (SURVEY_PLAN §6 · IMPL_PLAN_SURVEY_S1) =====
@@ -1573,9 +1579,18 @@ public inherited sharing class FinalSubmitService {
         }
 
         AnswerSink sink = freeformSink();
+        if (Limits.getDmlRows() >= Limits.getLimitDmlRows()) {
+            throw tooManyEntries();
+        }
         Savepoint sp = Database.setSavepoint();
         try {
             insertFenced(new List<SObject>{ submission });
+            // The parent and its automation have already used any rows they
+            // need. Bound answer construction by both the app and DML limits.
+            sink.rowLimit = Math.min(
+                groupRowBudget,
+                Limits.getLimitDmlRows() - Limits.getDmlRows()
+            );
 
             List<SObject> rows = buildAnswerRows(
                 flat,
@@ -1817,21 +1832,20 @@ public inherited sharing class FinalSubmitService {
             }
             Object raw = answers.get(elId);
             if (isMatrixElement(el) && raw instanceof Map<String, Object>) {
-                rows.addAll(
-                    matrixAnswerRows(
-                        el,
-                        (Map<String, Object>) raw,
-                        parentId,
-                        null,
-                        validTopics,
-                        sink
-                    )
+                appendMatrixAnswerRows(
+                    rows,
+                    el,
+                    (Map<String, Object>) raw,
+                    parentId,
+                    null,
+                    validTopics,
+                    sink
                 );
                 continue;
             }
             SObject row = answerRow(el, raw, parentId, null, validTopics, sink);
             if (row != null) {
-                rows.add(row);
+                sink.addRow(rows, row);
             }
         }
         for (RepeatPlan plan : plans) {
@@ -1861,7 +1875,7 @@ public inherited sharing class FinalSubmitService {
                         sink
                     );
                     if (row != null) {
-                        rows.add(row);
+                        sink.addRow(rows, row);
                     }
                 }
             }
@@ -1945,7 +1959,8 @@ public inherited sharing class FinalSubmitService {
      *  Element_Key = '<elementId>:<statementKey>'; the label photocopy
      *  carries "question — statement" so reports read standalone. Topics and
      *  the normalized score apply PER ROW. */
-    private static List<SObject> matrixAnswerRows(
+    private static void appendMatrixAnswerRows(
+        List<SObject> rows,
         Map<String, Object> el,
         Map<String, Object> picks,
         Id parentId,
@@ -1953,7 +1968,6 @@ public inherited sharing class FinalSubmitService {
         Set<Id> validTopics,
         AnswerSink sink
     ) {
-        List<SObject> out = new List<SObject>();
         Map<String, Object> config = asMap(el.get('config'));
         Map<String, String> statementLabels = new Map<String, String>();
         for (Object rObj : asList(config == null ? null : config.get('rows'))) {
@@ -2034,9 +2048,8 @@ public inherited sharing class FinalSubmitService {
                 );
             }
             applyAnalytics(row, el, validTopics, sink);
-            out.add(row);
+            sink.addRow(rows, row);
         }
-        return out;
     }
 
     /** One answered element → one typed answer row. Blank values
@@ -2796,40 +2809,25 @@ public inherited sharing class FinalSubmitService {
                 'Unknown object: ' + plan.childObject
             );
         }
-        // element id → bound field, once per section
-        Map<String, String> fieldByElement = new Map<String, String>();
-        for (Object elObj : plan.elements) {
-            Map<String, Object> el = asMap(elObj);
-            Map<String, Object> binding = asMap(el.get('binding'));
-            if (binding != null && binding.get('field') != null) {
-                fieldByElement.put(
-                    (String) el.get('id'),
-                    (String) binding.get('field')
-                );
-            }
-        }
+        Map<String, String> fieldByElement = plan.recordFields;
         List<SObject> children = new List<SObject>();
         // children[k] came from entries[sentIndex[k]]: blanks are skipped,
         // but a refusal must name the entry by its place in the list AS SENT
         List<Integer> sentIndex = new List<Integer>();
         for (Integer i = 0; i < entries.size(); i++) {
             Map<String, Object> entry = asMap(entries[i]);
-            if (entry == null || entry.isEmpty() || entry.containsKey(ID_KEY)) {
-                continue; // `$id` entries change an existing record (above)
+            if (
+                entry == null ||
+                entry.containsKey(ID_KEY) ||
+                !isStarted(plan, entry)
+            ) {
+                continue; // blank entries and `$id` updates do not insert a child
             }
             Map<String, Object> bindings = new Map<String, Object>();
-            Boolean hasValue = false;
             for (String elId : fieldByElement.keySet()) {
                 if (entry.containsKey(elId)) {
-                    Object v = entry.get(elId);
-                    bindings.put(fieldByElement.get(elId), v);
-                    if (!isBlankValue(v)) {
-                        hasValue = true;
-                    }
+                    bindings.put(fieldByElement.get(elId), entry.get(elId));
                 }
-            }
-            if (!hasValue) {
-                continue; // an untouched blank entry inserts nothing
             }
             SObject child = buildRecord(childType, bindings);
             applyFills(child, childType, plan.fills, parentValues);

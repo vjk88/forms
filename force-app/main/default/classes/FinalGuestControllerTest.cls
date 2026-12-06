@@ -40,7 +40,8 @@ private class FinalGuestControllerTest {
             '{"id":"sec_1","elements":[' +
             '{"id":"el_ln","type":"field","binding":{"object":"Contact","field":"LastName"}}]},' +
             '{"id":"sec_rep","repeat":{"childObject":"Case","relationshipField":"ContactId"},' +
-            '"elements":[{"id":"el_sub","type":"field","binding":{"object":"Case","field":"Subject"}}]}' +
+            '"elements":[{"id":"el_sub","type":"field","binding":{"object":"Case","field":"Subject"}},' +
+            '{"id":"el_note","type":"field"}]}' +
             ']}]}';
     }
 
@@ -70,6 +71,21 @@ private class FinalGuestControllerTest {
         // display structure survives
         Assert.isTrue(json.contains('"id":"el_ln"'), 'element id kept');
         Assert.isTrue(json.contains('sec_rep'), 'repeat section kept');
+        Map<String, Object> spec = (Map<String, Object>) System.JSON.deserializeUntyped(
+            json
+        );
+        Map<String, Object> page = (Map<String, Object>) ((List<Object>) spec.get(
+            'pages'
+        ))[0];
+        Map<String, Object> caseSection = (Map<String, Object>) ((List<Object>) page.get(
+            'sections'
+        ))[1];
+        List<Object> questions = (List<Object>) caseSection.get('elements');
+        Map<String, Object> bound = (Map<String, Object>) questions[0];
+        Map<String, Object> unbound = (Map<String, Object>) questions[1];
+        Assert.isFalse(bound.containsKey('binding'));
+        Assert.areEqual(true, bound.get('countsTowardRepeatMinimum'));
+        Assert.areEqual(false, unbound.get('countsTowardRepeatMinimum'));
     }
 
     @IsTest

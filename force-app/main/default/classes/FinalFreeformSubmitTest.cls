@@ -107,6 +107,119 @@ private class FinalFreeformSubmitTest {
         return out;
     }
 
+    private static List<Map<String, Object>> answerBudgetFixture() {
+        Map<String, Object> spec = makeForm(
+            new List<Object>{
+                question('el_flat', 'field', 'Outside the groups', null),
+                question(
+                    'el_matrix',
+                    'matrix',
+                    'Two statements',
+                    new Map<String, Object>{
+                        'rows' => new List<Object>{
+                            new Map<String, Object>{ 'value' => 'first' },
+                            new Map<String, Object>{ 'value' => 'second' }
+                        }
+                    }
+                )
+            },
+            null
+        );
+        Map<String, Object> page = (Map<String, Object>) ((List<Object>) spec.get(
+            'pages'
+        ))[0];
+        List<Object> sections = (List<Object>) page.get('sections');
+        Map<String, Object> repeats = new Map<String, Object>();
+        for (Integer groupIndex = 0; groupIndex < 3; groupIndex++) {
+            String sectionId = 'sec_repeat_' + groupIndex;
+            String elementId = 'el_repeat_' + groupIndex;
+            sections.add(
+                new Map<String, Object>{
+                    'id' => sectionId,
+                    'repeat' => new Map<String, Object>{
+                        'min' => 0,
+                        'max' => 50
+                    },
+                    'elements' => new List<Object>{
+                        question(elementId, 'field', 'In the group', null)
+                    }
+                }
+            );
+            List<Object> entries = new List<Object>();
+            for (Integer entry = 0; entry < 50; entry++) {
+                entries.add(new Map<String, Object>{ elementId => 'Present' });
+            }
+            repeats.put(sectionId, entries);
+        }
+        Map<String, Object> request = payload(
+            new Map<String, Object>{
+                'el_flat' => 'Present',
+                'el_matrix' => new Map<String, Object>{
+                    'first' => 1,
+                    'second' => 2,
+                    'not_a_statement' => 3
+                }
+            },
+            'answer-budget'
+        );
+        request.put('repeats', repeats);
+        return new List<Map<String, Object>>{ spec, request };
+    }
+
+    @IsTest
+    static void countsOnlyRowsThatWillBeStoredAtTheBudget() {
+        List<Map<String, Object>> fixture = answerBudgetFixture();
+        Integer expectedRows = 3 * 50 + 1 + 2;
+        FinalSubmitService.groupRowBudget = expectedRows;
+
+        Test.startTest();
+        FinalSubmitService.SubmitOutcome submitted = FinalSubmitService.run(
+            fixture[0],
+            fixture[1],
+            versionId,
+            FinalSubmitService.Posture.INTERNAL
+        );
+        Test.stopTest();
+
+        Assert.areEqual(
+            expectedRows,
+            submitted.childCount,
+            'Three groups, one flat answer, and two matrix rows should fit'
+        );
+    }
+
+    @IsTest
+    static void rollsBackWhenActualRowsExceedTheBudget() {
+        List<Map<String, Object>> fixture = answerBudgetFixture();
+        FinalSubmitService.groupRowBudget = 3 * 50 + 1;
+
+        Test.startTest();
+        try {
+            FinalSubmitService.run(
+                fixture[0],
+                fixture[1],
+                versionId,
+                FinalSubmitService.Posture.INTERNAL
+            );
+            Assert.fail(
+                'The second matrix row should put the total over budget'
+            );
+        } catch (AuraHandledException e) {
+            Assert.areEqual(
+                'This response has too many entries. Remove some and try again.',
+                e.getMessage(),
+                'The respondent should receive the entry budget message'
+            );
+        }
+        Test.stopTest();
+
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Form_Submission__c WHERE Form__c = :formId],
+            'The parent submission should roll back with its answers'
+        );
+    }
+
     @IsTest
     static void storesVisibilitySnapshotForTheSubmissionReader() {
         Map<String, Object> spec = makeForm(
