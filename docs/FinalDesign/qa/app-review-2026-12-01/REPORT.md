@@ -4,7 +4,7 @@ Read-only review of the live stack (`final*` LWC, `Final*` Apex). Nine Sonnet re
 area, at most four at once. Every finding was then opened and checked by hand against the code,
 the spec docs and [DEFERRED.md](../../DEFERRED.md). Nothing was fixed, deployed or committed.
 
-## Status as of 2026-12-06 (checked against `main` at #530)
+## Status as of 2026-12-06 (checked against `main` at #531)
 
 Every row below now carries its status after the arrow in the Verdict column.
 
@@ -14,9 +14,8 @@ The `revclouddev` check-only run `0Afhk000002cno9CAA` reproduced 4-1 and verifie
 
 | Status | Count | Items |
 |---|---:|---|
-| ✅ Fixed | 39 | 36 through #529, plus 2-5, 2-6 and 6-5 in #530 |
+| ✅ Fixed | 40 | 36 through #529, 2-5, 2-6 and 6-5 in #530, and 3-3 in #531 |
 | ➖ Moot | 2 | 2-4, 9-2: survey Map to field was retired (#520), so the code they pointed at no longer runs |
-| 🔴 Open, settle first | 1 | 3-3, simultaneous first-file uploads |
 | Not reproducible in `revclouddev` | 1 | 4-5, a raw error from a current-user lookup filter |
 | Closed | 1 | 5-6, unsupported legacy match source absent from saved versions |
 | Not a defect | 12 | Unchanged |
@@ -64,12 +63,13 @@ The `revclouddev` check-only run `0Afhk000002cno9CAA` reproduced 4-1 and verifie
 | 2-5 | Imported Freeforms with repeat groups could exceed the answer-row budget | #530: counts the answer rows across the submission, including matrix rows |
 | 2-6 | An unbound answer could satisfy a classic repeat minimum while saving zero children | #530: requires a new entry to contain a savable child-field answer to count toward the minimum |
 | 6-5 | An Autofill replacement left the old choice selected, and Back hid a saved “Other” answer | #530: reconciles choices with the current answer and restores “Other” on remount |
+| 3-3 | Two files of one pick arriving at once could both try to create the upload record; one was refused | #531 (on the duplicate, the file joins the record the other file created) |
 
 ### Still to fix
 
 **Real minors:** none left.
 
-**3-3 remains open.** The live TestSite guest check saved several files picked at once on one upload record. Whether two first-file transactions can overlap and cause one file to be refused remains unverified.
+**Nothing left open.** 3-3 was never seen live; #531 makes the race harmless (the losing file joins the record the other file created).
 
 **Before Security Review:** 3-1 is "not a defect" by owner ruling, but the old base64 upload path
 still refuses executables while the new one doesn't. Worth one look.
@@ -160,7 +160,7 @@ Verdict key:
 |---|---|---|---|---|---|
 | 3-1 | should fix (as raised) | Not a defect | `FinalUploadValidation.cls:30` | With no "Allowed file types", a guest can upload `.exe` / `.html`, which then gets AllUsers sharing. | Owner ruling 2026-11-23: "nothing is blocked by the app" ([IMPL_PLAN_GUEST_FILE_UPLOAD.md:117](../../specs/IMPL_PLAN_GUEST_FILE_UPLOAD.md)). **Worth one more look before Security Review:** the old base64 path still refuses executables (`FinalSubmitService.cls:2910`), so the two paths disagree. |
 | 3-2 | minor | Not a defect | `FinalUploadService.cls:52-75` | A file picked after "cancel" lingers. | The hourly cleanup removes it. |
-| 3-3 | minor | 🔴 Open — unconfirmed | `FinalUploadGuard.resolve`, `FinalUploadStore.insertAttempts` | Two first-file transactions could both try to create the upload record. The live guest multi-pick saved every selected file on one record. | Keep open pending a native multi-pick failure tied to a duplicate first insert. See [DEFERRED item 53](../../DEFERRED.md). |
+| 3-3 | minor | Never seen live → ✅ Fixed #531 | `FinalUploadGuard.resolve`, `FinalUploadStore.insertAttempts` | Two first-file transactions could both try to create the upload record. The live guest multi-pick saved every selected file on one record. | Keep open pending a native multi-pick failure tied to a duplicate first insert. See [DEFERRED item 53](../../DEFERRED.md). |
 | 3-4 | minor | Not a defect | `FinalUploadPolicy.cls:14-40` | Signed-in respondents have no default size or count limits. | A documented decision. |
 | 3-5 | minor | Not a defect | `FinalUploadCleanupScheduler.cls:4` | Batch scope 1 is "slow". | The plan asks for small scopes. One hourly run drains the whole query (no LIMIT), so a backlog does not pile up. |
 
