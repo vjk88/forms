@@ -15,7 +15,7 @@ Form_Element__c el = new Form_Element__c(
 );
 insert el;
 
-Form_Version__c ver = new Form_Version__c(Id = v1, Is_Active__c = true);
+Form_Version__c ver = new Form_Version__c(Id = v1, Status__c = 'Published');
 update ver;
 
 try {

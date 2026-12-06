@@ -2,7 +2,9 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Is_Active__c</fullName>
     <defaultValue>false</defaultValue>
-    <label>Is Active</label>
+    <description>Retired 2026-12. A copy of Status = Published, kept only so the old non-final screens keep working. Use Status. Do not report or filter on it.</description>
+    <inlineHelpText>Not used. See Status.</inlineHelpText>
+    <label>Is Active (not used)</label>
     <trackTrending>false</trackTrending>
     <type>Checkbox</type>
 </CustomField>

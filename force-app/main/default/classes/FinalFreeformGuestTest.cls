@@ -68,7 +68,7 @@ private class FinalFreeformGuestTest {
         activeVersion = new Form_Version__c(
             Form__c = form.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Engine_Version__c = 1,
             Spec_JSON__c = specJson(responseCap)
         );
@@ -108,12 +108,12 @@ private class FinalFreeformGuestTest {
     static void refusesAnswersAimedAtAVersionThatIsNoLongerLive() {
         publish(null);
         Id oldVersionId = activeVersion.Id;
-        activeVersion.Is_Active__c = false;
+        activeVersion.Status__c = 'Archived';
         update activeVersion;
         insert new Form_Version__c(
             Form__c = form.Id,
             Version_Number__c = 2,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Engine_Version__c = 1,
             Spec_JSON__c = specJson(null)
         );

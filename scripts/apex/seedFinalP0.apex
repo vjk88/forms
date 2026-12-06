@@ -21,10 +21,10 @@ Form__c form = new Form__c(
 insert form;
 
 List<Map<String, Object>> variants = new List<Map<String, Object>>{
-    new Map<String, Object>{ 'num' => 1, 'active' => true, 'fit' => 'cover', 'themed' => true, 'label' => 'Cover' },
-    new Map<String, Object>{ 'num' => 2, 'active' => false, 'fit' => 'contain', 'themed' => true, 'label' => 'Contain' },
-    new Map<String, Object>{ 'num' => 3, 'active' => false, 'fit' => 'tile', 'themed' => true, 'label' => 'Tile' },
-    new Map<String, Object>{ 'num' => 4, 'active' => false, 'fit' => null, 'themed' => false, 'label' => 'No Theme' }
+    new Map<String, Object>{ 'num' => 1, 'status' => 'Published', 'fit' => 'cover', 'themed' => true, 'label' => 'Cover' },
+    new Map<String, Object>{ 'num' => 2, 'status' => 'Draft', 'fit' => 'contain', 'themed' => true, 'label' => 'Contain' },
+    new Map<String, Object>{ 'num' => 3, 'status' => 'Draft', 'fit' => 'tile', 'themed' => true, 'label' => 'Tile' },
+    new Map<String, Object>{ 'num' => 4, 'status' => 'Draft', 'fit' => null, 'themed' => false, 'label' => 'No Theme' }
 };
 
 List<Form_Version__c> versions = new List<Form_Version__c>();
@@ -138,7 +138,7 @@ for (Map<String, Object> v : variants) {
         Name = 'P0 v' + String.valueOf(v.get('num')) + ' — ' + (String) v.get('label'),
         Form__c = form.Id,
         Version_Number__c = (Integer) v.get('num'),
-        Is_Active__c = (Boolean) v.get('active'),
+        Status__c = (String) v.get('status'),
         Spec_JSON__c = JSON.serialize(spec),
         Engine_Version__c = 1
     ));
@@ -263,7 +263,7 @@ for (Map<String, Object> sv : p1Variants) {
         Name = 'P1 v' + String.valueOf(sv.get('num')) + ' — ' + (String) sv.get('label'),
         Form__c = form.Id,
         Version_Number__c = (Integer) sv.get('num'),
-        Is_Active__c = false,
+        Status__c = 'Draft',
         Spec_JSON__c = JSON.serialize(spec),
         Engine_Version__c = 1
     ));

@@ -111,7 +111,7 @@ private class FinalGuestLinkTest {
         insert new Form_Version__c(
             Form__c = form.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Spec_JSON__c = specJson()
         );
         return form;
@@ -123,7 +123,7 @@ private class FinalGuestLinkTest {
         return [
             SELECT Id
             FROM Form_Version__c
-            WHERE Form__c = :formId AND Is_Active__c = TRUE
+            WHERE Form__c = :formId AND Status__c = 'Published'
             LIMIT 1
         ]
         .Id;
@@ -796,7 +796,7 @@ private class FinalGuestLinkTest {
         Form_Version__c v = [
             SELECT Id, Spec_JSON__c
             FROM Form_Version__c
-            WHERE Form__c = :form.Id AND Is_Active__c = TRUE
+            WHERE Form__c = :form.Id AND Status__c = 'Published'
             LIMIT 1
         ];
         Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
@@ -1453,7 +1453,7 @@ private class FinalGuestLinkTest {
         insert new Form_Version__c(
             Form__c = form.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Spec_JSON__c = JSON.serialize(spec)
         );
         return form;
@@ -1466,7 +1466,7 @@ private class FinalGuestLinkTest {
         Form_Version__c activeVer = [
             SELECT Id
             FROM Form_Version__c
-            WHERE Form__c = :form.Id AND Is_Active__c = TRUE
+            WHERE Form__c = :form.Id AND Status__c = 'Published'
             LIMIT 1
         ];
         String token;
@@ -1543,7 +1543,7 @@ private class FinalGuestLinkTest {
         Form_Version__c activeVer = [
             SELECT Id
             FROM Form_Version__c
-            WHERE Form__c = :form.Id AND Is_Active__c = TRUE
+            WHERE Form__c = :form.Id AND Status__c = 'Published'
             LIMIT 1
         ];
         String token;

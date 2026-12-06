@@ -42,7 +42,7 @@ private class FinalFreeformTemplatesTest {
         );
         Map<Id, Form_Version__c> versionsById = new Map<Id, Form_Version__c>(
             [
-                SELECT Spec_JSON__c, Is_Active__c
+                SELECT Spec_JSON__c, Status__c
                 FROM Form_Version__c
                 WHERE Id IN :versionIds
             ]
@@ -68,7 +68,11 @@ private class FinalFreeformTemplatesTest {
             Form_Version__c version = versionsById.get(
                 (Id) result.get('versionId')
             );
-            Assert.isTrue(version.Is_Active__c, 'active initial version');
+            Assert.areEqual(
+                'Published',
+                version.Status__c,
+                'initial version is Published'
+            );
             Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
                 version.Spec_JSON__c
             );

@@ -112,7 +112,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     activeVersionNumber;
     activeVersionId = null;
 
-    /** Top-bar picker rows ({id, versionNumber, isActive, isDraft}). */
+    /** Top-bar picker rows ({id, versionNumber, isPublished, isDraft}). */
     versions = [];
     /** Non-null = viewing that version READ-ONLY; `spec` stays the draft. */
     viewVersionId = null;
@@ -466,7 +466,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             }
             this.versions = [];
         }
-        const active = this.versions.find((v) => v.isActive);
+        const active = this.versions.find((v) => v.isPublished);
         this.activeVersionId = active ? active.id : null;
     }
 
@@ -526,7 +526,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             let label = `v${v.versionNumber}`;
             if (v.isDraft) {
                 label += ' · Draft';
-            } else if (v.isActive) {
+            } else if (v.isPublished) {
                 label += ' · Published';
             } else {
                 // same word the read-only notice uses — one vocabulary
@@ -590,7 +590,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (!v) {
             return '';
         }
-        const kind = v.isActive ? 'published' : 'archived';
+        const kind = v.isPublished ? 'published' : 'archived';
         return `Viewing v${v.versionNumber} (${kind}) — read-only.`;
     }
 

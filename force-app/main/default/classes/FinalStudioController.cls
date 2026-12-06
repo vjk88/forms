@@ -2,7 +2,7 @@
  * FinalStudioController — the builder's draft plumbing (BUILD_PHASES P3,
  * spec-first ruling 2026-07-08 in DATA_MODEL_DELTA §2).
  *
- * The draft is a Form_Version__c row (Status__c = Draft, Is_Active__c=false)
+ * The draft is a Form_Version__c row (Status__c = Draft)
  * whose Spec_JSON__c holds the complete working spec, numbered ABOVE the
  * live one. Publish promotes that same row to Published and the previous
  * live version becomes Archived (FormVersionTrigger, review 7-1). Archived
@@ -111,7 +111,6 @@ public with sharing class FinalStudioController {
                 SELECT
                     Id,
                     Version_Number__c,
-                    Is_Active__c,
                     Status__c,
                     Spec_JSON__c,
                     Spec_JSON_2__c,
@@ -121,13 +120,7 @@ public with sharing class FinalStudioController {
                 WITH USER_MODE
                 ORDER BY Version_Number__c DESC NULLS LAST
             ];
-            Form_Version__c active;
-            for (Form_Version__c v : versions) {
-                if (v.Is_Active__c) {
-                    active = v;
-                    break;
-                }
-            }
+            Form_Version__c active = liveOf(versions);
             Form_Version__c draft = draftOf(versions, active);
             Form_Version__c source = draft != null ? draft : active;
             if (source == null || String.isBlank(FinalSpecStore.read(source))) {
@@ -172,7 +165,7 @@ public with sharing class FinalStudioController {
         @AuraEnabled
         public Integer versionNumber;
         @AuraEnabled
-        public Boolean isActive;
+        public Boolean isPublished;
         @AuraEnabled
         public Boolean isDraft;
     }
@@ -188,19 +181,13 @@ public with sharing class FinalStudioController {
         }
         try {
             List<Form_Version__c> versions = [
-                SELECT Id, Version_Number__c, Is_Active__c, Status__c
+                SELECT Id, Version_Number__c, Status__c
                 FROM Form_Version__c
                 WHERE Form__c = :formId
                 WITH USER_MODE
                 ORDER BY Version_Number__c DESC NULLS LAST
             ];
-            Form_Version__c active;
-            for (Form_Version__c v : versions) {
-                if (v.Is_Active__c) {
-                    active = v;
-                    break;
-                }
-            }
+            Form_Version__c active = liveOf(versions);
             Form_Version__c draft = draftOf(versions, active);
             List<VersionEntry> out = new List<VersionEntry>();
             for (Form_Version__c v : versions) {
@@ -209,7 +196,8 @@ public with sharing class FinalStudioController {
                 entry.versionNumber = v.Version_Number__c == null
                     ? null
                     : v.Version_Number__c.intValue();
-                entry.isActive = v.Is_Active__c;
+                entry.isPublished =
+                    v.Status__c == FormVersionTriggerHandler.PUBLISHED;
                 entry.isDraft = draft != null && v.Id == draft.Id;
                 out.add(entry);
             }
@@ -278,19 +266,13 @@ public with sharing class FinalStudioController {
             // create a draft (review 7-1).
             lockForm(formId);
             List<Form_Version__c> versions = [
-                SELECT Id, Version_Number__c, Is_Active__c, Status__c
+                SELECT Id, Version_Number__c, Status__c
                 FROM Form_Version__c
                 WHERE Form__c = :formId
                 WITH USER_MODE
                 ORDER BY Version_Number__c DESC NULLS LAST
             ];
-            Form_Version__c active;
-            for (Form_Version__c v : versions) {
-                if (v.Is_Active__c) {
-                    active = v;
-                    break;
-                }
-            }
+            Form_Version__c active = liveOf(versions);
             Form_Version__c draft = draftOf(versions, active);
             if (baseStamp != null) {
                 // the row this tab's copy came from: the draft, else live
@@ -314,7 +296,6 @@ public with sharing class FinalStudioController {
                     Form__c = formId,
                     Version_Number__c = nextVersionNumber(versions),
                     Status__c = FormVersionTriggerHandler.DRAFT,
-                    Is_Active__c = false,
                     Engine_Version__c = 1
                 );
                 FinalSpecStore.write(saved, specJson);
@@ -723,9 +704,11 @@ public with sharing class FinalStudioController {
         }
         try {
             List<Form_Version__c> rows = [
-                SELECT Id, Is_Active__c
+                SELECT Id
                 FROM Form_Version__c
-                WHERE Id = :draftVersionId AND Is_Active__c = FALSE
+                WHERE
+                    Id = :draftVersionId
+                    AND Status__c = :FormVersionTriggerHandler.DRAFT
                 WITH USER_MODE
                 LIMIT 1
             ];
@@ -733,7 +716,7 @@ public with sharing class FinalStudioController {
                 delete as user rows;
             }
         } catch (Exception e) {
-            // Cleanup only: an orphaned inactive row below the active version
+            // Cleanup only: an orphaned draft below the published version
             // is inert by the draft convention, but the failure stays visible.
             System.debug(
                 LoggingLevel.WARN,
@@ -1038,7 +1021,7 @@ public with sharing class FinalStudioController {
                           Primary_Context_Object__c,
                           LastModifiedDate,
                           (
-                              SELECT Version_Number__c, Is_Active__c
+                              SELECT Version_Number__c, Status__c
                               FROM Form_Versions__r
                               ORDER BY Version_Number__c DESC
                           )
@@ -1057,7 +1040,7 @@ public with sharing class FinalStudioController {
                           Primary_Context_Object__c,
                           LastModifiedDate,
                           (
-                              SELECT Version_Number__c, Is_Active__c
+                              SELECT Version_Number__c, Status__c
                               FROM Form_Versions__r
                               ORDER BY Version_Number__c DESC
                           )
@@ -1088,7 +1071,10 @@ public with sharing class FinalStudioController {
                     if (v.Version_Number__c > maxNumber) {
                         maxNumber = v.Version_Number__c;
                     }
-                    if (v.Is_Active__c && activeNumber == null) {
+                    if (
+                        v.Status__c == FormVersionTriggerHandler.PUBLISHED &&
+                        activeNumber == null
+                    ) {
                         activeNumber = v.Version_Number__c;
                     }
                 }
@@ -1116,10 +1102,17 @@ public with sharing class FinalStudioController {
         }
     }
 
-    /**
-     * Draft = the inactive, not-Archived version numbered above the live one.
-     * Rows from before Status__c existed have no status and still count.
-     */
+    /** Returns the first Published version from the descending version list. */
+    public static Form_Version__c liveOf(List<Form_Version__c> versionsDesc) {
+        for (Form_Version__c v : versionsDesc) {
+            if (v.Status__c == FormVersionTriggerHandler.PUBLISHED) {
+                return v;
+            }
+        }
+        return null;
+    }
+
+    /** Returns the newest Draft numbered above the live version. */
     public static Form_Version__c draftOf(
         List<Form_Version__c> versionsDesc,
         Form_Version__c active
@@ -1127,8 +1120,7 @@ public with sharing class FinalStudioController {
         Decimal floorNumber = active != null ? active.Version_Number__c : 0;
         for (Form_Version__c v : versionsDesc) {
             if (
-                !v.Is_Active__c &&
-                v.Status__c != FormVersionTriggerHandler.ARCHIVED &&
+                v.Status__c == FormVersionTriggerHandler.DRAFT &&
                 v.Version_Number__c != null &&
                 v.Version_Number__c > floorNumber
             ) {

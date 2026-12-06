@@ -55,7 +55,7 @@ private class FinalPublishWarningsTest {
         Form_Version__c live = new Form_Version__c(
             Form__c = form.Id,
             Version_Number__c = 1,
-            Is_Active__c = true,
+            Status__c = 'Published',
             Spec_JSON__c = JSON.serialize(specOf(elements)),
             Engine_Version__c = 1
         );

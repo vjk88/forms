@@ -178,8 +178,8 @@ const SPEC = {
 };
 
 const VERSIONS = [
-    { id: 'a0V2', versionNumber: 2, isActive: false, isDraft: true },
-    { id: 'a0V1', versionNumber: 1, isActive: true, isDraft: false }
+    { id: 'a0V2', versionNumber: 2, isPublished: false, isDraft: true },
+    { id: 'a0V1', versionNumber: 1, isPublished: true, isDraft: false }
 ];
 
 /** What saveDraftChecked returns (review 7-2). */
@@ -418,6 +418,26 @@ describe('c-final-form-studio', () => {
             expect(canvas.selection).toEqual({ kind: 'page', id: 'p2' });
         });
     });
+    it('labels the lone working version as v1 Draft', async () => {
+        loadStudio.mockResolvedValue({
+            name: 'Unpublished form',
+            specJson: JSON.stringify(SPEC),
+            draftVersionId: 'a0V1',
+            versionNumber: 1,
+            activeVersionNumber: null
+        });
+        listVersions.mockResolvedValue([
+            { id: 'a0V1', versionNumber: 1, isPublished: false, isDraft: true }
+        ]);
+        const el = mount();
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+        await flush();
+
+        const option = el.shadowRoot.querySelector('.st-verselect option');
+        expect(option.textContent).toBe('v1 · Draft');
+    });
+
     it('shares editable preview answers and device across Build/Design, isolates history, and resets on form load', async () => {
         const spec = {
             ...SPEC,

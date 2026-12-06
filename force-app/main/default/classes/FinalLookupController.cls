@@ -404,7 +404,7 @@ public with sharing class FinalLookupController {
             WHERE
                 Id = :versionId
                 AND Form__c = :formId
-                AND Is_Active__c = TRUE
+                AND Status__c = 'Published'
                 AND Form__r.Status__c = 'Published'
             LIMIT 1
         ];

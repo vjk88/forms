@@ -38,7 +38,7 @@ private class FinalFormActionsControllerTest {
             WHERE Id = :cloneId
         ];
         Form_Version__c version = [
-            SELECT Version_Number__c, Is_Active__c, Spec_JSON__c
+            SELECT Version_Number__c, Status__c, Spec_JSON__c
             FROM Form_Version__c
             WHERE Id = :cloneVersionId
         ];
@@ -99,9 +99,10 @@ private class FinalFormActionsControllerTest {
             version.Version_Number__c,
             'Clone should have one v1 version.'
         );
-        Assert.isTrue(
-            version.Is_Active__c,
-            'Creation convention keeps v1 active.'
+        Assert.areEqual(
+            'Published',
+            version.Status__c,
+            'Creation convention keeps v1 Published.'
         );
         Assert.areEqual(
             'Clone result',

@@ -35,7 +35,7 @@ public class TestDataFactory {
                 new Form_Version__c(
                     Form__c = formId,
                     Version_Number__c = i + 1,
-                    Is_Active__c = isActive,
+                    Status__c = isActive ? 'Published' : 'Draft',
                     Layout_Config__c = '{"pages":[]}',
                     Published_Date__c = System.now()
                 )
@@ -66,7 +66,7 @@ public class TestDataFactory {
         Form_Version__c version = new Form_Version__c(
             Form__c = formId,
             Version_Number__c = versionNumber,
-            Is_Active__c = isActive,
+            Status__c = isActive ? 'Published' : 'Draft',
             Spec_JSON__c = specJson,
             Engine_Version__c = 1
         );
