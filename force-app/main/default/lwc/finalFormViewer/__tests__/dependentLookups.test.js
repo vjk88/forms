@@ -127,10 +127,10 @@ async function pickContact(el) {
     await flush();
 }
 
-async function mount() {
+async function mount(spec = SPEC) {
     getSpecEnvelope.mockResolvedValue({
         versionId: 'a0Vserved',
-        spec: JSON.stringify(SPEC)
+        spec: JSON.stringify(spec)
     });
     submitForm.mockResolvedValue({ recordId: '500x', childCount: 0 });
     search.mockResolvedValue([
@@ -201,6 +201,72 @@ describe('c-final-form-viewer — dependent lookups', () => {
         await flush();
         await flush();
         expect(submitForm).not.toHaveBeenCalled();
+    });
+
+    it('returning to the original filter preserves the selection and permits submit', async () => {
+        const el = await mount();
+        typeAccount(el, '001AAA');
+        await flush();
+        await pickContact(el);
+
+        typeAccount(el, '001BBB');
+        await flush();
+        expect(
+            lookupOf(el).shadowRoot.querySelector('.fl-error')
+        ).not.toBeNull();
+
+        typeAccount(el, '001AAA');
+        await flush();
+        expect(lookupOf(el).value).toBe('003a');
+        expect(lookupOf(el).shadowRoot.querySelector('.fl-error')).toBeNull();
+
+        deepQuery(el.shadowRoot, 'c-final-submit-bar').dispatchEvent(
+            new CustomEvent('submit')
+        );
+        await flush();
+        expect(submitForm).toHaveBeenCalledTimes(1);
+    });
+
+    it('remembers the selection filter when navigating away and back', async () => {
+        const [page] = SPEC.pages;
+        const [section] = page.sections;
+        const [account, contact] = section.elements;
+        const el = await mount({
+            ...SPEC,
+            layout: { type: 'stepper', options: {} },
+            pages: [
+                { ...page, sections: [{ ...section, elements: [account] }] },
+                {
+                    id: 'pg_2',
+                    name: 'Two',
+                    sections: [{ ...section, id: 'sec_2', elements: [contact] }]
+                }
+            ]
+        });
+        const navigate = async (direction) => {
+            deepQuery(el.shadowRoot, 'c-final-submit-bar').dispatchEvent(
+                new CustomEvent(direction)
+            );
+            await flush();
+            await flush();
+        };
+
+        typeAccount(el, '001AAA');
+        await navigate('next');
+        await pickContact(el);
+        await navigate('back');
+        expect(lookupOf(el)).toBeNull();
+        typeAccount(el, '001BBB');
+        await navigate('next');
+        expect(
+            lookupOf(el).shadowRoot.querySelector('.fl-error')
+        ).not.toBeNull();
+
+        await navigate('back');
+        typeAccount(el, '001AAA');
+        await navigate('next');
+        expect(lookupOf(el).value).toBe('003a');
+        expect(lookupOf(el).shadowRoot.querySelector('.fl-error')).toBeNull();
     });
 
     it('choosing again clears the mark and lets the submit through', async () => {

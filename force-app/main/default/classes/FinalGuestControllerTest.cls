@@ -83,12 +83,7 @@ private class FinalGuestControllerTest {
         Id ghost =
             Form__c.SObjectType.getDescribe().getKeyPrefix() +
             '000000000000AAA';
-        try {
-            FinalGuestController.getGuestSpec(ghost);
-            Assert.fail('should throw');
-        } catch (AuraHandledException e) {
-            Assert.isTrue(true, 'gate blocked a non-existent form');
-        }
+        assertUnavailable(ghost);
     }
 
     @IsTest
@@ -111,15 +106,11 @@ private class FinalGuestControllerTest {
     }
 
     private static void assertUnavailable(Id formId) {
-        // AuraHandledException.getMessage() isn't reliable in Apex test
-        // context (returns the platform placeholder, not our string), so the
-        // generic-message guarantee is verified at the LWC layer; here we
-        // assert the gate BLOCKS (throws) rather than serving anything.
         try {
             FinalGuestController.getGuestSpec(formId);
             Assert.fail('gate should have blocked ' + formId);
         } catch (AuraHandledException e) {
-            Assert.isTrue(true, 'gate blocked');
+            Assert.areEqual('This form is not available.', e.getMessage());
         }
     }
 
@@ -249,7 +240,7 @@ private class FinalGuestControllerTest {
             );
             Assert.fail('update mode must be refused for guests');
         } catch (AuraHandledException e) {
-            Assert.isTrue(true, 'guest update refused');
+            Assert.areEqual('This form is not available.', e.getMessage());
         }
     }
 
@@ -286,7 +277,10 @@ private class FinalGuestControllerTest {
             );
             Assert.fail('should throw');
         } catch (AuraHandledException e) {
-            Assert.isTrue(true);
+            Assert.areEqual(
+                'Your response could not be saved. Nothing was recorded.',
+                e.getMessage()
+            );
         }
         Assert.areEqual(
             0,
@@ -308,7 +302,7 @@ private class FinalGuestControllerTest {
             );
             Assert.fail('should throw');
         } catch (AuraHandledException e) {
-            Assert.isTrue(true, 'unpublished submit blocked');
+            Assert.areEqual('This form is not available.', e.getMessage());
         }
     }
 
@@ -322,7 +316,10 @@ private class FinalGuestControllerTest {
             );
             Assert.fail('should throw');
         } catch (AuraHandledException e) {
-            Assert.isTrue(true);
+            Assert.areEqual(
+                'A submission payload is required.',
+                e.getMessage()
+            );
         }
     }
 
@@ -479,7 +476,10 @@ private class FinalGuestControllerTest {
             );
             Assert.fail('closed form must reject a submit');
         } catch (AuraHandledException e) {
-            Assert.isTrue(true, 'closed submit rejected');
+            Assert.areEqual(
+                'This form is no longer accepting responses.',
+                e.getMessage()
+            );
         }
     }
 

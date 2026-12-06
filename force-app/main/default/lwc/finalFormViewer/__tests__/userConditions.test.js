@@ -113,6 +113,28 @@ afterEach(() => {
 });
 
 describe('Current user conditions in the viewer', () => {
+    it('waits for user context before announcing that no questions apply', async () => {
+        const el = createElement('c-final-form-viewer', {
+            is: FinalFormViewer
+        });
+        const spec = specWith();
+        spec.pages[0].visibility = show([
+            { ...profileIsAdmin, value: 'Auditor' }
+        ]);
+        el.spec = spec;
+        document.body.appendChild(el);
+        const status = () => el.shadowRoot.querySelector('.viewer-empty');
+
+        await flush();
+        expect(status()).toBeNull();
+        getRecord.emit(USER_RECORD);
+        await flush();
+        expect(status()).toBeNull();
+        getObjectInfo.emit(USER_INFO);
+        await flush();
+        expect(status().textContent.trim()).toBe('No questions apply');
+    });
+
     it('asks for the user only when a rule reads them, and only those fields', async () => {
         await mount(show([profileIsAdmin]));
         const config = getRecord.getLastConfig();

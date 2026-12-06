@@ -799,6 +799,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _lookupStale = {};
     /** elementId → the resolved name of a restored selection. */
     _lookupLabels = {};
+    _lookupSelections = {};
     // ---- DEFERRED 56: fill from a link (IMPL_PLAN_LINK_PREFILL §5) ----
     /** The page state: lower-cased keys, one `c__` stripped. */
     _urlParams = {};
@@ -904,6 +905,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this._lookupListenerBound = true;
             this.addEventListener('lookupinvalid', (e) =>
                 this.handleLookupInvalid(e)
+            );
+            this.addEventListener('lookupselection', (e) =>
+                this.handleLookupSelection(e)
             );
             // Owner 2026-09-27: while Autofill fills the form, nothing can be
             // typed, tabbed to or pasted (the cover takes the clicks). Focus
@@ -1662,6 +1666,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                         el.id,
                         input === 'date' ||
                             input === 'datetime' ||
+                            input === 'number' ||
                             input === 'checkbox'
                             ? input
                             : el.type
@@ -2422,6 +2427,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._repeatKeys = {};
         this._lookupStale = {};
         this._lookupLabels = {};
+        this._lookupSelections = {};
         this._serverFieldErrors = {};
         this._serverEntryErrors = {};
         this._serverItems = [];
@@ -2685,7 +2691,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             loadingRecord: t('Final_Run_LoadingRecord'),
             retry: t('Final_Run_Retry'),
             fillingDetails: t('Final_Run_FillingDetails'),
-            loadingForm: t('Final_Run_LoadingForm')
+            loadingForm: t('Final_Run_LoadingForm'),
+            noQuestionsApply: t('Final_Run_NoQuestionsApply')
         };
     }
 
@@ -3308,6 +3315,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                                         base,
                                                         this.answers
                                                     ),
+                                                    savedFilterKey:
+                                                        this.lookupSavedFilterKey(
+                                                            el.id,
+                                                            this.answers[el.id]
+                                                        ),
                                                     displayLabel:
                                                         this._lookupLabels[
                                                             el.id
@@ -3548,7 +3560,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         };
     }
 
-    _entryLookups(elements, values) {
+    _entryLookups(elements, values, key) {
         const lookupElements = elements.filter((el) => el.lookup);
         if (!lookupElements.length) {
             return {};
@@ -3560,7 +3572,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         return Object.fromEntries(
             lookupElements.map((el) => [
                 el.id,
-                { answers, filterKey: lookupFilterKey(el, answers) }
+                {
+                    answers,
+                    filterKey: lookupFilterKey(el, answers),
+                    savedFilterKey: this.lookupSavedFilterKey(
+                        `${el.id}::${key}`,
+                        values[el.id]
+                    )
+                }
             ])
         );
     }
@@ -3607,7 +3626,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 reveal && g.minUnmet ? minimumMessage(g.limits.min) : '',
             ...(mine && mine.add ? { focusAdd: mine.n } : {}),
             entries: g.entries.map((e) => ({
-                lookups: this._entryLookups(section.elements, e.values),
+                lookups: this._entryLookups(section.elements, e.values, e.key),
                 key: e.key,
                 values: e.values,
                 hidden: e.hidden,
@@ -4020,9 +4039,29 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     /** Submit ONLY on the final page (BUILD_PHASES checklist #1). */
     get showSubmit() {
+        if (!this.model) {
+            return false;
+        }
+        const lastIndex = this.lastPageIndex;
         return (
-            this.model &&
-            (!this.model.paginates || this.pageIndex === this.lastPageIndex)
+            lastIndex >= 0 &&
+            (!this.model.paginates || this.pageIndex === lastIndex)
+        );
+    }
+
+    get showNoQuestions() {
+        const userContextPending =
+            this._userPaths.length > 0 &&
+            !IS_GUEST &&
+            !this._userFailed &&
+            !this._contextAvailable('user');
+        return (
+            !this.completed &&
+            !this.isEditBlocked &&
+            !this._surveyLoading &&
+            !this.isAutofillPending &&
+            !userContextPending &&
+            this.lastPageIndex === -1
         );
     }
 
@@ -4686,6 +4725,23 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._lookupStale = next;
     }
 
+    handleLookupSelection(event) {
+        const { elementId, value, filterKey } = (event && event.detail) || {};
+        if (!elementId) {
+            return;
+        }
+        if (value) {
+            this._lookupSelections[elementId] = { value, filterKey };
+        } else {
+            delete this._lookupSelections[elementId];
+        }
+    }
+
+    lookupSavedFilterKey(elementId, value) {
+        const selection = this._lookupSelections[elementId];
+        return selection?.value === value ? selection?.filterKey : undefined;
+    }
+
     get hasStaleLookups() {
         return Object.keys(this._lookupStale).length > 0;
     }
@@ -4698,6 +4754,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // already knew). One check for both: a marked lookup used to return
         // early and hide the missing answers on every other page.
         const pages = this.visiblePages;
+        if (!pages.length) return;
         const validity = this.pageValidity;
         const stale = this._lookupStale;
         const bad = [];

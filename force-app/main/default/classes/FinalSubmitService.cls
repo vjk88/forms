@@ -551,9 +551,7 @@ public inherited sharing class FinalSubmitService {
             // group and the entry; guests still get the flat refusal
             Database.rollback(sp);
             if (mode == Posture.GUEST) {
-                throw new AuraHandledException(
-                    'Your response could not be saved. Nothing was recorded.'
-                );
+                throw saveFailure();
             }
             SubmitOutcome res = new SubmitOutcome();
             res.errors = e.errors;
@@ -564,19 +562,22 @@ public inherited sharing class FinalSubmitService {
             // rejected the write — a public form must not become a probe for
             // an org's validation rules. Guests keep the flat refusal.
             if (mode == Posture.GUEST) {
-                throw new AuraHandledException(
-                    'Your response could not be saved. Nothing was recorded.'
-                );
+                throw saveFailure();
             }
             SubmitOutcome res = new SubmitOutcome();
             res.errors = dmlErrors(e);
             return res;
         } catch (Exception e) {
             Database.rollback(sp);
-            throw new AuraHandledException(
-                'Your response could not be saved. Nothing was recorded.'
-            );
+            throw saveFailure();
         }
+    }
+
+    private static AuraHandledException saveFailure() {
+        String message = 'Your response could not be saved. Nothing was recorded.';
+        AuraHandledException e = new AuraHandledException(message);
+        e.setMessage(message);
+        return e;
     }
 
     private class RepeatPlan {

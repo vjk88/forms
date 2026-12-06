@@ -195,6 +195,97 @@ describe('c-final-lookup', () => {
         expect(opts[0].textContent).toContain('Later');
     });
 
+    it('ignores a response after the term falls below the minimum', async () => {
+        const el = mount();
+        let resolve;
+        search.mockReturnValueOnce(
+            new Promise((done) => {
+                resolve = done;
+            })
+        );
+        await type(el, 'ro');
+        await type(el, 'r');
+        resolve(ROWS);
+        await flush();
+        expect(options(el)).toHaveLength(0);
+        expect(el.shadowRoot.querySelector('.fl-empty').textContent).toContain(
+            '2 or more'
+        );
+    });
+
+    it('reruns the current search when the filter changes and ignores the old response', async () => {
+        const el = mount({ filterKey: 'before' });
+        let resolve;
+        search.mockReturnValueOnce(
+            new Promise((done) => {
+                resolve = done;
+            })
+        );
+        await type(el, 'ro');
+
+        el.answers = { q: 'new' };
+        el.filterKey = 'after';
+        resolve(ROWS);
+        await flush();
+        expect(options(el)).toHaveLength(0);
+
+        search.mockResolvedValueOnce([{ id: '003z', title: 'New filter' }]);
+        jest.runOnlyPendingTimers();
+        await flush();
+        expect(options(el)).toHaveLength(1);
+        expect(options(el)[0].textContent).toContain('New filter');
+        expect(search).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                term: 'ro',
+                answersJson: '{"q":"new"}'
+            })
+        );
+    });
+
+    it('ignores a pending response after selecting and clearing a record', async () => {
+        const el = mount();
+        await type(el, 'ro');
+        let resolve;
+        search.mockReturnValueOnce(
+            new Promise((done) => {
+                resolve = done;
+            })
+        );
+        await type(el, 'ros');
+        key(el, 'ArrowDown');
+        key(el, 'Enter');
+        await flush();
+        el.shadowRoot.querySelector('.fl-clear').click();
+        resolve(ROWS);
+        await flush();
+        input(el).dispatchEvent(new FocusEvent('focus'));
+        await flush();
+        expect(options(el)).toHaveLength(0);
+        expect(el.shadowRoot.querySelector('.fl-spinner')).toBeNull();
+    });
+
+    it('clears a stale selection error when the original filter returns', async () => {
+        const el = mount({ filterKey: 'initial' });
+        const invalid = jest.fn((event) => {
+            el.validationError = event.detail.message;
+        });
+        el.addEventListener('lookupinvalid', invalid);
+        await type(el, 'ros');
+        key(el, 'ArrowDown');
+        key(el, 'Enter');
+        el.filterKey = 'other';
+        await flush();
+        expect(el.shadowRoot.querySelector('.fl-error')).not.toBeNull();
+        el.filterKey = 'third';
+        el.filterKey = 'initial';
+        await flush();
+        expect(
+            invalid.mock.calls.map(([event]) => event.detail.invalid)
+        ).toEqual([true, false]);
+        expect(el.value).toBe('003a');
+        expect(el.shadowRoot.querySelector('.fl-error')).toBeNull();
+    });
+
     it('arrow keys move the active option and wrap at both ends', async () => {
         const el = mount();
         await type(el, 'ros');

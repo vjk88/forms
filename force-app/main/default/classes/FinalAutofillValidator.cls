@@ -80,7 +80,6 @@ public with sharing class FinalAutofillValidator {
         // 1. Index elements in spec
         Map<String, Map<String, Object>> elementById = new Map<String, Map<String, Object>>();
         Map<String, Boolean> isInsideRepeater = new Map<String, Boolean>();
-        Boolean hasRequiredLookup = false;
 
         List<Object> pages = asList(spec.get('pages'));
         for (Object pObj : (pages != null ? pages : new List<Object>())) {
@@ -110,41 +109,8 @@ public with sharing class FinalAutofillValidator {
                     if (String.isNotBlank(elId)) {
                         elementById.put(elId, el);
                         isInsideRepeater.put(elId, inRep);
-
-                        // Check if required reference/lookup exists
-                        Map<String, Object> cfg = asMap(el.get('config'));
-                        String inputType = cfg != null
-                            ? (String) cfg.get('inputType')
-                            : null;
-                        if (
-                            inputType == 'reference' &&
-                            el.get('required') == true
-                        ) {
-                            hasRequiredLookup = true;
-                        }
                     }
                 }
-            }
-        }
-
-        // Check anonymous audience restriction on required lookups
-        if (formId != null && hasRequiredLookup) {
-            List<Form__c> forms = [
-                SELECT Is_Public__c
-                FROM Form__c
-                WHERE Id = :formId
-                WITH USER_MODE
-                LIMIT 1
-            ];
-            if (!forms.isEmpty() && forms[0].Is_Public__c == true) {
-                diagnostics.add(
-                    new Diagnostic(
-                        'AUTOFILL_REQUIRED_LOOKUP_ANONYMOUS',
-                        null,
-                        null,
-                        'A required lookup field cannot be published for an anonymous guest audience in this release.'
-                    )
-                );
             }
         }
 

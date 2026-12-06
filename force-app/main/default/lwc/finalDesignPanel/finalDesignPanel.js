@@ -104,6 +104,7 @@ export default class FinalDesignPanel extends LightningElement {
     @track _customThemes = [];
     @track _customProps = null;
     _customPropsId = null;
+    _customPropsRequest = 0;
     _spec = {};
     _pendingControlFocus;
     focusedControlKey;
@@ -273,30 +274,35 @@ export default class FinalDesignPanel extends LightningElement {
 
     /** Re-list custom themes (host calls this after the editor saves). */
     @api
-    refreshThemes() {
-        return listCustomThemes()
+    refreshThemes(savedThemeId) {
+        const props = savedThemeId
+            ? this._loadCustomProps(savedThemeId, true)
+            : undefined;
+        const catalog = listCustomThemes()
             .then((themes) => {
                 this._customThemes = themes || [];
             })
             .catch(() => {
                 this._customThemes = [];
             });
+        return Promise.all([catalog, props]);
     }
 
-    _loadCustomProps(themeId) {
-        if (this._customPropsId === themeId && this._customProps) {
-            return;
+    _loadCustomProps(themeId, force = false) {
+        if (!force && this._customPropsId === themeId) {
+            return Promise.resolve();
         }
+        const request = ++this._customPropsRequest;
         this._customPropsId = themeId;
         this._customProps = null;
-        getCustomTheme({ themeId })
+        return getCustomTheme({ themeId })
             .then((json) => {
-                if (this._customPropsId === themeId) {
+                if (this._customPropsRequest === request) {
                     this._customProps = JSON.parse(json);
                 }
             })
             .catch(() => {
-                if (this._customPropsId === themeId) {
+                if (this._customPropsRequest === request) {
                     this._customProps = {};
                 }
             });

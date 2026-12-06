@@ -349,7 +349,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             if (this._routeTarget !== id) {
                 return;
             }
-            if (!saved && this.saveState === 'error') {
+            if (!saved && leaving.revision > leaving.savedRevision) {
                 this.dispatchEvent(
                     new ShowToastEvent({
                         title: name
@@ -4099,7 +4099,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.handleSpecChange({ detail: { spec: next } });
         const panel = this.template.querySelector('c-final-design-panel');
         if (panel) {
-            await panel.refreshThemes();
+            await panel.refreshThemes(id);
         }
     }
 }

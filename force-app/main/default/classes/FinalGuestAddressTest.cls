@@ -84,12 +84,21 @@ private class FinalGuestAddressTest {
     }
 
     private static String detailsError(Id formId, String ticket) {
+        return detailsError(formId, ticket, 'p1', 'token-12345');
+    }
+
+    private static String detailsError(
+        Id formId,
+        String ticket,
+        String placeId,
+        String sessionToken
+    ) {
         try {
             FinalGuestController.addressDetails(
                 formId,
                 'addr1',
-                'p1',
-                'token-12345',
+                placeId,
+                sessionToken,
                 ticket
             );
         } catch (AuraHandledException e) {
@@ -145,8 +154,7 @@ private class FinalGuestAddressTest {
             FinalGuestController.addressStatus(f.Id);
             Assert.fail('a non-public form must be refused');
         } catch (AuraHandledException e) {
-            // gate() refuses without setMessage, so only the type is stable
-            Assert.isNotNull(e);
+            Assert.areEqual('This form is not available.', e.getMessage());
         }
     }
 
@@ -157,14 +165,14 @@ private class FinalGuestAddressTest {
         setup();
         Form__c f = makeForm(false);
         String ticket = FinalGuestTicketTestUtil.agedTicket(f.Id);
-        // gate() refuses with an AuraHandledException that carries no
-        // readable message in tests; the point is that it refused before
-        // any provider call.
-        Assert.areNotEqual(
-            'NONE',
+        Assert.areEqual(
+            'This form is not available.',
             suggestError(f.Id, 'addr1', 'main street', ticket)
         );
-        Assert.areNotEqual('NONE', detailsError(f.Id, ticket));
+        Assert.areEqual(
+            'This form is not available.',
+            detailsError(f.Id, ticket)
+        );
         Assert.areEqual(0, providerCalls);
     }
 
@@ -232,6 +240,34 @@ private class FinalGuestAddressTest {
     }
 
     // ----- caps -----
+
+    @IsTest
+    static void malformedDetailsDoesNotSpendAllowance() {
+        setup();
+        Form__c f = makeForm(true);
+        String ticket = FinalGuestTicketTestUtil.agedTicket(f.Id);
+
+        Test.startTest();
+        Assert.areEqual(
+            'FINAL_ADDR:BAD_INPUT',
+            detailsError(f.Id, ticket, 'invalid place id', 'token-12345')
+        );
+        Assert.areEqual(
+            'FINAL_ADDR:BAD_INPUT',
+            detailsError(f.Id, ticket, 'p1', 'short')
+        );
+        Test.stopTest();
+
+        Assert.areEqual(
+            0,
+            providerCalls,
+            'Malformed details never call the provider'
+        );
+        Assert.isTrue(
+            FinalAddressGuestGuard.memoryCache.isEmpty(),
+            'Neither the per-ticket nor hourly allowance should be charged'
+        );
+    }
 
     @IsTest
     static void thirtyFirstSuggestIsLimited() {

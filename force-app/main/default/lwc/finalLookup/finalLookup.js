@@ -60,6 +60,9 @@ export default class FinalLookup extends LightningElement {
     /** Parent-supplied message when the held record no longer qualifies. */
     @api validationError;
 
+    /** Filter at pick time, restored when the viewer remounts this question. */
+    @api savedFilterKey;
+
     /**
      * A fingerprint of the answers this lookup filters on. When it changes
      * while a record is still held, that record may no longer qualify.
@@ -78,13 +81,19 @@ export default class FinalLookup extends LightningElement {
         const changed = had && value !== this._filterKey;
         this._filterKey = value;
         this._filterKeySeen = true;
-        if (changed && this._value) {
-            this._markStale(true);
+        if (!had && this._value) {
+            this._selectionFilterKey = value;
+        } else if (changed && this._value) {
+            this._markStale(value !== this._selectionFilterKey);
+        } else if (changed && this.term) {
+            this.results = [];
+            this._queueSearch();
         }
     }
 
     _filterKey = '';
     _filterKeySeen = false;
+    _selectionFilterKey;
     _stale = false;
 
     _value = null;
@@ -100,6 +109,7 @@ export default class FinalLookup extends LightningElement {
     _debounce;
     _generation = 0;
     _pendingActive = false;
+    _restoringFilter = true;
 
     // ------------------------------------------------------------- value i/o
 
@@ -111,9 +121,12 @@ export default class FinalLookup extends LightningElement {
         const v = next || null;
         if (v !== this._value) {
             this._value = v;
+            this._selectionFilterKey = v ? this._filterKey : undefined;
+            this._resetSearch();
             if (!v) {
                 this._displayLabel = '';
             }
+            this._markStale(false);
         }
     }
 
@@ -145,12 +158,14 @@ export default class FinalLookup extends LightningElement {
         // a synthetic one here would loop straight back through the parent.
         this._value = null;
         this._displayLabel = '';
-        this.term = '';
-        this._close();
+        this._selectionFilterKey = undefined;
+        this._stale = false;
+        this._resetSearch();
     }
 
     disconnectedCallback() {
         clearTimeout(this._debounce);
+        this._generation += 1;
     }
 
     // ------------------------------------------------------------- rendering
@@ -258,6 +273,13 @@ export default class FinalLookup extends LightningElement {
     }
 
     renderedCallback() {
+        if (this._restoringFilter) {
+            this._restoringFilter = false;
+            if (this._value && this.savedFilterKey != null) {
+                this._selectionFilterKey = this.savedFilterKey;
+                this._markStale(this._filterKey !== this._selectionFilterKey);
+            }
+        }
         if (!this._pendingActive) {
             return;
         }
@@ -283,17 +305,22 @@ export default class FinalLookup extends LightningElement {
 
     handleInput(event) {
         this.term = event.target.value || '';
+        this.open = true;
+        this._queueSearch();
+    }
+
+    _queueSearch() {
+        this._generation += 1;
         this.activeIndex = -1;
+        this._pendingActive = true;
         this.searched = false;
         clearTimeout(this._debounce);
         if (this.term.length < MIN_TERM) {
             this.results = [];
             this.loading = false;
-            this.open = true;
             return;
         }
         this.loading = true;
-        this.open = true;
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         this._debounce = setTimeout(() => this._run(), DEBOUNCE_MS);
     }
@@ -366,11 +393,8 @@ export default class FinalLookup extends LightningElement {
     }
 
     handleClear() {
-        this._value = null;
-        this._displayLabel = '';
-        this.term = '';
-        this.results = [];
         this._markStale(false);
+        this.clearSelection();
         this._emit(null, '');
         // Put the caret back where the user expects to keep typing.
         // eslint-disable-next-line @lwc/lwc/no-async-operation
@@ -380,7 +404,7 @@ export default class FinalLookup extends LightningElement {
     // --------------------------------------------------------------- private
 
     async _run() {
-        const generation = ++this._generation;
+        const generation = this._generation;
         const term = this.term;
         try {
             const answersJson = JSON.stringify(this.answers || {});
@@ -460,11 +484,20 @@ export default class FinalLookup extends LightningElement {
         }
         this._value = row.id;
         this._displayLabel = row.title;
-        this.term = '';
-        this.results = [];
-        this._close();
+        this._selectionFilterKey = this._filterKey;
+        this._resetSearch();
         this._markStale(false);
         this._emit(row.id, row.title);
+    }
+
+    _resetSearch() {
+        clearTimeout(this._debounce);
+        this._generation += 1;
+        this.term = '';
+        this.results = [];
+        this.loading = false;
+        this.searched = false;
+        this._close();
     }
 
     _close() {
@@ -474,6 +507,17 @@ export default class FinalLookup extends LightningElement {
     }
 
     _emit(value, label) {
+        this.dispatchEvent(
+            new CustomEvent('lookupselection', {
+                detail: {
+                    elementId: this.elementId,
+                    value,
+                    filterKey: this._selectionFilterKey
+                },
+                bubbles: true,
+                composed: true
+            })
+        );
         this.dispatchEvent(
             new CustomEvent('valuechange', {
                 detail: { elementId: this.elementId, value, label },

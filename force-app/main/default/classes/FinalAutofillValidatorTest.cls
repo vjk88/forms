@@ -57,10 +57,8 @@ private class FinalAutofillValidatorTest {
         };
     }
 
-    /** A public form with a REQUIRED lookup question is refused for an
-     *  anonymous audience (the switch is Form__c.Is_Public__c). */
     @isTest
-    static void aRequiredLookupOnAPublicFormIsRefused() {
+    static void unrelatedAutofillDoesNotBlockPublicFormWithRequiredLookup() {
         Form__c f = new Form__c(
             Name = 'Public lookup',
             Primary_Context_Object__c = 'Contact',
@@ -75,7 +73,6 @@ private class FinalAutofillValidatorTest {
                 .get('sections'))[0])
             .get('elements'))[2];
         lookup.put('required', true);
-        // the validator only runs for a form that has Autofill rules
         ((Map<String, Object>) ((Map<String, Object>) spec.get('settings'))
                 .get('prefill'))
             .put(
@@ -91,30 +88,8 @@ private class FinalAutofillValidatorTest {
             );
 
         Test.startTest();
-        List<FinalAutofillValidator.Diagnostic> onPublic = FinalAutofillValidator.validate(
-            spec,
-            f.Id
-        );
-        f.Is_Public__c = false;
-        update f;
-        List<FinalAutofillValidator.Diagnostic> onPrivate = FinalAutofillValidator.validate(
-            spec,
-            f.Id
-        );
+        FinalAutofillValidator.validateForPublish(f.Id, spec);
         Test.stopTest();
-
-        Boolean refused = false;
-        for (FinalAutofillValidator.Diagnostic d : onPublic) {
-            refused = refused || d.code == 'AUTOFILL_REQUIRED_LOOKUP_ANONYMOUS';
-        }
-        System.assert(refused, 'public + required lookup is refused');
-        for (FinalAutofillValidator.Diagnostic d : onPrivate) {
-            System.assertNotEquals(
-                'AUTOFILL_REQUIRED_LOOKUP_ANONYMOUS',
-                d.code,
-                'a form that is not public is not refused'
-            );
-        }
     }
 
     private static Map<String, Object> rule(

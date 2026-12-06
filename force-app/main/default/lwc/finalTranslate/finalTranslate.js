@@ -47,6 +47,7 @@ import Final_Run_PressCtrlEnter from '@salesforce/label/c.Final_Run_PressCtrlEnt
 import Final_Run_PressReturn from '@salesforce/label/c.Final_Run_PressReturn';
 import Final_Run_ExpandCollapse from '@salesforce/label/c.Final_Run_ExpandCollapse';
 import Final_Run_LoadingForm from '@salesforce/label/c.Final_Run_LoadingForm';
+import Final_Run_NoQuestionsApply from '@salesforce/label/c.Final_Run_NoQuestionsApply';
 import Final_Run_LoadingRecord from '@salesforce/label/c.Final_Run_LoadingRecord';
 import Final_Run_FillingDetails from '@salesforce/label/c.Final_Run_FillingDetails';
 import Final_Run_FormCouldNotLoad from '@salesforce/label/c.Final_Run_FormCouldNotLoad';
@@ -196,6 +197,7 @@ const IMPORTED = {
     Final_Run_PressReturn,
     Final_Run_ExpandCollapse,
     Final_Run_LoadingForm,
+    Final_Run_NoQuestionsApply,
     Final_Run_LoadingRecord,
     Final_Run_FillingDetails,
     Final_Run_FormCouldNotLoad,

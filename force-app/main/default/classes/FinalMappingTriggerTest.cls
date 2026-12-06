@@ -70,6 +70,111 @@ private class FinalMappingTriggerTest {
     }
 
     @IsTest
+    static void aSiteGuestSubmissionRunsTheQueuedMapping() {
+        List<User> guests = [
+            SELECT Id
+            FROM User
+            WHERE UserType = 'Guest' AND IsActive = TRUE
+            LIMIT 1
+        ];
+        if (guests.isEmpty()) {
+            return; // Salesforce provisions guest users only for configured sites.
+        }
+
+        Map<String, Object> relatedContact = new Map<String, Object>{
+            'id' => 'act_related',
+            'object' => 'Contact',
+            'operation' => 'create',
+            'fields' => new List<Object>{
+                FinalMappingTestData.field(
+                    'LastName',
+                    FinalMappingTestData.literal('Related')
+                ),
+                FinalMappingTestData.field(
+                    'ReportsToId',
+                    FinalMappingTestData.ref('action:act_primary')
+                )
+            }
+        };
+        Id versionId = FinalMappingTestData.publish(
+            FinalMappingTestData.spec(
+                new List<Object>{
+                    FinalMappingTestData.question('el_last', 'text', 'Surname'),
+                    FinalMappingTestData.question('el_email', 'email', 'Email')
+                },
+                new List<Object>{
+                    FinalMappingTestData.createContact('act_primary'),
+                    relatedContact
+                }
+            )
+        );
+        Id formId = FinalMappingTestData.formId;
+        update new Form__c(
+            Id = formId,
+            Status__c = 'Published',
+            Is_Public__c = true
+        );
+        String payload = FinalGuestTicketTestUtil.withTicket(
+            formId,
+            JSON.serialize(
+                new Map<String, Object>{
+                    'answers' => jane(),
+                    'meta' => new Map<String, Object>{
+                        'submissionKey' => 'guest-mapping',
+                        'specVersionId' => String.valueOf(versionId)
+                    }
+                }
+            )
+        );
+
+        System.runAs(guests[0]) {
+            Test.startTest();
+            FinalGuestController.GuestSubmitResult result = FinalGuestController.submitGuest(
+                formId,
+                payload
+            );
+            Assert.isTrue(result.success, JSON.serialize(result.errors));
+            Test.stopTest();
+        }
+
+        Form_Submission__c submission = [
+            SELECT Mapping_Status__c, Mapping_Message__c, Created_Records__c
+            FROM Form_Submission__c
+            WHERE Form__c = :formId
+        ];
+        Assert.areEqual(
+            'Done',
+            submission.Mapping_Status__c,
+            'Mapping status after guest submission: ' +
+            submission.Mapping_Message__c
+        );
+        Map<String, Object> created = (Map<String, Object>) JSON.deserializeUntyped(
+            submission.Created_Records__c
+        );
+        Id primaryId = (String) created.get('act_primary');
+        Id relatedId = (String) created.get('act_related');
+        Set<Id> contactIds = new Set<Id>{ primaryId, relatedId };
+        Map<Id, Contact> contacts = new Map<Id, Contact>(
+            [
+                SELECT Email, LastName, ReportsToId
+                FROM Contact
+                WHERE Id IN :contactIds
+            ]
+        );
+        Assert.areEqual(
+            2,
+            contacts.size(),
+            'Both mapping steps should create a Contact.'
+        );
+        Assert.areEqual(jane().get('el_email'), contacts.get(primaryId).Email);
+        Assert.areEqual(
+            jane().get('el_last'),
+            contacts.get(primaryId).LastName
+        );
+        Assert.areEqual(primaryId, contacts.get(relatedId).ReportsToId);
+    }
+
+    @IsTest
     static void aSubmissionWithNoRoomIsSavedAsFailedNotRefused() {
         // Test 16 (D46): other code has used every slot.
         publishWithMapping();

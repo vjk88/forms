@@ -102,6 +102,14 @@ public with sharing class FinalSpecTransferValidator {
             spec.get('form'),
             'The form block'
         );
+        // The oldest classic forms predate form.type. Give their portable
+        // copies an explicit type while still checking the source record.
+        if (formBlock.get('type') == null) {
+            formBlock.put(
+                'type',
+                FinalFormTypes.fromSpecOrDefault(spec, FinalFormTypes.FORM)
+            );
+        }
         String formType = requireString(formBlock.get('type'), 'The form type');
         if (!FORM_TYPES.contains(formType) || formType != expectedType) {
             throw new ValidationException(

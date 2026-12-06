@@ -57,6 +57,7 @@ public without sharing class FinalGuestController {
         'Final_Run_PressReturn',
         'Final_Run_ExpandCollapse',
         'Final_Run_LoadingForm',
+        'Final_Run_NoQuestionsApply',
         'Final_Run_LoadingRecord',
         'Final_Run_FillingDetails',
         'Final_Run_FormCouldNotLoad',
@@ -383,8 +384,8 @@ public without sharing class FinalGuestController {
         }
     }
 
-    /** The picked address for a guest; same order of checks as addressSuggest,
-     *  counted against the (smaller) per-ticket details cap. */
+    /** The picked address for a guest. Validate the request after the ticket
+     *  check and before counting it against the details cap. */
     @AuraEnabled
     public static FinalAddress.Result addressDetails(
         Id formId,
@@ -397,6 +398,7 @@ public without sharing class FinalGuestController {
             Form__c f = gate(formId);
             requireAddressQuestion(f.Id, elementId);
             FinalGuestTicket.verifySigned(ticket, f.Id);
+            FinalAddressService.validateDetailsInput(placeId, sessionToken);
             FinalAddressGuestGuard.spend(ticket, true);
             return FinalAddressService.details(placeId, sessionToken);
         } catch (FinalAddressService.AddressException e) {
@@ -484,7 +486,7 @@ public without sharing class FinalGuestController {
     @AuraEnabled
     public static GuestSubmitResult submitGuest(Id formId, String payloadJson) {
         if (String.isBlank(payloadJson)) {
-            throw new AuraHandledException('A submission payload is required.');
+            throw refuse('A submission payload is required.');
         }
         Form__c f = gate(formId);
         Form_Version__c version = activeVersion(f.Id);
@@ -499,7 +501,7 @@ public without sharing class FinalGuestController {
             throw new AuraHandledException('The payload is not valid JSON.');
         }
         if (payload == null) {
-            throw new AuraHandledException('A submission payload is required.');
+            throw refuse('A submission payload is required.');
         }
         Map<String, Object> meta = asMap(payload.get('meta'));
         String claimedVersionId = getStr(meta, 'specVersionId');
@@ -578,9 +580,7 @@ public without sharing class FinalGuestController {
             FinalSubmitService.isClosed(spec) ||
             FinalSubmitService.responseCapReached(spec, version.Id)
         ) {
-            throw new AuraHandledException(
-                FinalSubmitService.closedMessage(spec)
-            );
+            throw refuse(FinalSubmitService.closedMessage(spec));
         }
 
         // Guests never update — a saveMode='update' spec is refused with the
@@ -588,7 +588,7 @@ public without sharing class FinalGuestController {
         Map<String, Object> form = asMap(spec.get('form'));
         String saveMode = form == null ? null : (String) form.get('saveMode');
         if (saveMode == 'update') {
-            throw new AuraHandledException(UNAVAILABLE);
+            throw refuse(UNAVAILABLE);
         }
 
         // The browser tells us which version it rendered. When that is not
@@ -805,7 +805,7 @@ public without sharing class FinalGuestController {
     @SuppressWarnings('PMD.ApexCRUDViolation')
     private static Form__c gate(Id formId) {
         if (formId == null) {
-            throw new AuraHandledException(UNAVAILABLE);
+            throw refuse(UNAVAILABLE);
         }
         List<Form__c> forms = [
             // Form_Type__c + Primary_Context_Object__c feed the Autofill link
@@ -822,12 +822,12 @@ public without sharing class FinalGuestController {
             LIMIT 1
         ];
         if (forms.isEmpty()) {
-            throw new AuraHandledException(UNAVAILABLE);
+            throw refuse(UNAVAILABLE);
         }
         Form__c f = forms[0];
         Boolean isPublic = f.Is_Public__c == true;
         if (f.Status__c != 'Published' || !isPublic) {
-            throw new AuraHandledException(UNAVAILABLE);
+            throw refuse(UNAVAILABLE);
         }
         return f;
     }
@@ -849,7 +849,7 @@ public without sharing class FinalGuestController {
             versions.isEmpty() ||
             String.isBlank(FinalSpecStore.read(versions[0]))
         ) {
-            throw new AuraHandledException(UNAVAILABLE);
+            throw refuse(UNAVAILABLE);
         }
         return versions[0];
     }
@@ -858,7 +858,7 @@ public without sharing class FinalGuestController {
         try {
             return (Map<String, Object>) JSON.deserializeUntyped(specJson);
         } catch (Exception e) {
-            throw new AuraHandledException(UNAVAILABLE);
+            throw refuse(UNAVAILABLE);
         }
     }
 

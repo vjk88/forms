@@ -29,6 +29,7 @@ const OPERATORS = new Set([
 ]);
 
 const DATE_TYPES = new Set(['date', 'datetime']);
+const NUMBER_TYPES = new Set(['number', 'rating', 'nps', 'scale']);
 
 /** Questions answered by ticking one box: blank means unticked (6-3). */
 const TICK_BOX_TYPES = new Set(['checkbox', 'consent']);
@@ -54,6 +55,17 @@ function asNumber(v) {
     }
     const n = Number(v);
     return Number.isFinite(n) ? n : null;
+}
+
+function asNumericAnswer(value) {
+    if (
+        typeof value !== 'number' &&
+        (typeof value !== 'string' ||
+            !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()))
+    ) {
+        return null;
+    }
+    return asNumber(value);
 }
 
 function asTime(v) {
@@ -124,11 +136,12 @@ export function ruleMatches(rule, ctx) {
     // A question a rule hides has NO answer for other rules (review 6-2),
     // not even an untouched tick box's false.
     const hidden = Boolean(ctx.isHidden && ctx.isHidden(rule.source));
+    const sourceType = ctx.getType ? ctx.getType(rule.source) : null;
     const actual =
         (rule.operator === 'equals' || rule.operator === 'notEquals') &&
         !hidden &&
         isBlank(raw) &&
-        TICK_BOX_TYPES.has(ctx.getType ? ctx.getType(rule.source) : null)
+        TICK_BOX_TYPES.has(sourceType)
             ? false
             : raw;
     switch (rule.operator) {
@@ -136,21 +149,25 @@ export function ruleMatches(rule, ctx) {
             return isBlank(actual);
         case 'isNotBlank':
             return !isBlank(actual);
-        case 'equals': {
+        case 'equals':
+        case 'notEquals': {
+            let equal;
             // multi-select answers are arrays: "equals X" = membership (the
             // selection includes X), mirroring contains' array branch —
             // String(array) would compare "A,B" !== "A" and never match
             if (Array.isArray(actual)) {
-                return actual.map(String).includes(String(rule.value ?? ''));
+                equal = actual.map(String).includes(String(rule.value ?? ''));
+            } else if (NUMBER_TYPES.has(sourceType)) {
+                const a = asNumericAnswer(actual);
+                const b = asNumericAnswer(rule.value);
+                equal =
+                    a !== null && b !== null
+                        ? a === b
+                        : String(actual ?? '') === String(rule.value ?? '');
+            } else {
+                equal = String(actual ?? '') === String(rule.value ?? '');
             }
-            // loose string compare — element values arrive as input strings
-            return String(actual ?? '') === String(rule.value ?? '');
-        }
-        case 'notEquals': {
-            if (Array.isArray(actual)) {
-                return !actual.map(String).includes(String(rule.value ?? ''));
-            }
-            return String(actual ?? '') !== String(rule.value ?? '');
+            return rule.operator === 'equals' ? equal : !equal;
         }
         case 'contains': {
             if (isBlank(actual)) {

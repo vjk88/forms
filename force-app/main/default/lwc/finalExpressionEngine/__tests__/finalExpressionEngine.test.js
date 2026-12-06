@@ -58,6 +58,33 @@ describe('ruleMatches — an untouched tick box is unticked (review 6-3)', () =>
 });
 
 describe('ruleMatches — operators', () => {
+    it.each([
+        ['number', '10.0', '10', true, false],
+        ['number', '11', '10', false, true],
+        ['number', '', '0', false, true],
+        ['number', '', '', true, false],
+        ['number', 'invalid', '10', false, true],
+        ['number', '0', ' ', false, true],
+        ['nps', 10, '10.0', true, false],
+        ['rating', 4, '4.0', true, false],
+        ['scale', 5, '5.0', true, false],
+        ['text', '10.0', '10', false, true],
+        ['text', 'Yes', 'yes', false, true],
+        ['radio', '010', '10', false, true],
+        ['picklist', ['Yes'], 'yes', false, true]
+    ])(
+        '%s answer %j against %j gives equals %s and notEquals %s',
+        (type, answer, value, equals, notEquals) => {
+            const c = ctx({ q: answer }, { q: type });
+            expect(
+                ruleMatches({ source: 'q', operator: 'equals', value }, c)
+            ).toBe(equals);
+            expect(
+                ruleMatches({ source: 'q', operator: 'notEquals', value }, c)
+            ).toBe(notEquals);
+        }
+    );
+
     it('equals / notEquals compare loosely as strings (inputs arrive stringly)', () => {
         const c = ctx({ a: '5', b: 5, c: 'Yes' });
         expect(
@@ -831,15 +858,16 @@ describe('address answers (required = street, city, country)', () => {
 });
 
 describe('hidden rule sources (review 6-2)', () => {
-    const { ruleMatches } = require('../finalExpressionEngine');
     it('a hidden tick box is not read as unticked', () => {
-        const ctx = {
+        const hiddenCtx = {
             getValue: () => undefined,
             getType: () => 'checkbox',
             isHidden: () => true
         };
         const rule = { source: 'el_ok', operator: 'equals', value: 'false' };
-        expect(ruleMatches(rule, ctx)).toBe(false);
-        expect(ruleMatches(rule, { ...ctx, isHidden: () => false })).toBe(true);
+        expect(ruleMatches(rule, hiddenCtx)).toBe(false);
+        expect(ruleMatches(rule, { ...hiddenCtx, isHidden: () => false })).toBe(
+            true
+        );
     });
 });

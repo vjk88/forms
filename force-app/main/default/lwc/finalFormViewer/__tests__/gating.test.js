@@ -173,6 +173,7 @@ describe('c-final-form-viewer gating (F8)', () => {
         bar2.dispatchEvent(new CustomEvent('submit'));
         await flush();
         expect(deepQuery(el.shadowRoot, 'c-final-after-submit')).not.toBeNull();
+        expect(deepQuery(el.shadowRoot, '.viewer-empty')).toBeNull();
     });
 
     it('gated stepper locks steps past the first invalid page (real pageValidity)', async () => {
@@ -184,6 +185,27 @@ describe('c-final-form-viewer gating (F8)', () => {
         type(el, 'a@b.co');
         await flush();
         expect(deepQuery(el.shadowRoot, '.step-btn[disabled]')).toBeNull();
+    });
+
+    it('can render no Stepper pages on a plain link when every page requires a linked record', async () => {
+        const visibility = {
+            action: 'show',
+            logic: 'all',
+            rules: [{ source: 'record:Name', operator: 'isNotBlank' }]
+        };
+        const el = await mount({
+            ...SPEC,
+            pages: SPEC.pages.map((page) => ({ ...page, visibility }))
+        });
+
+        expect(deepQuery(el.shadowRoot, '.page-panel')).toBeNull();
+        expect(deepQuery(el.shadowRoot, '.step-count')).toBeNull();
+        const status = deepQuery(el.shadowRoot, '.viewer-empty');
+        expect(status.getAttribute('role')).toBe('status');
+        expect(status.textContent.trim()).toBe('No questions apply');
+        expect(deepQuery(el.shadowRoot, 'c-final-submit-bar').showSubmit).toBe(
+            false
+        );
     });
 
     it('revealed errors stay on THEIR page when a rule hides an earlier page (identity, not index)', async () => {

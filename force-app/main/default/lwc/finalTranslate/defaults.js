@@ -26,6 +26,7 @@ export const EN = {
     Final_Run_PressReturn: 'or press Return',
     Final_Run_ExpandCollapse: 'Expand or collapse this section',
     Final_Run_LoadingForm: 'Loading form',
+    Final_Run_NoQuestionsApply: 'No questions apply',
     Final_Run_LoadingRecord: 'Loading record',
     Final_Run_FillingDetails: 'Filling in details…',
     Final_Run_FormCouldNotLoad: 'This form could not be loaded.',

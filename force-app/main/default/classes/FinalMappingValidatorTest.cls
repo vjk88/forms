@@ -1140,8 +1140,7 @@ private class FinalMappingValidatorTest {
         );
     }
 
-    @IsTest
-    static void typedConditionsRunAsThePublisher() {
+    private static User publisherWithoutTitleAccess() {
         Profile minimum = [
             SELECT Id
             FROM Profile
@@ -1175,6 +1174,12 @@ private class FinalMappingValidatorTest {
             AssigneeId = noAccess.Id,
             PermissionSetId = contactsOnly.Id
         );
+        return noAccess;
+    }
+
+    @IsTest
+    static void typedConditionsRunAsThePublisher() {
+        User noAccess = publisherWithoutTitleAccess();
         List<String> found;
         System.runAs(noAccess) {
             found = conditionBlockers(
@@ -1187,6 +1192,89 @@ private class FinalMappingValidatorTest {
         Assert.isTrue(
             anyContains(found, 'Salesforce refused these conditions'),
             String.valueOf(found)
+        );
+    }
+
+    private static Map<String, Object> rowSearch(
+        String fieldPath,
+        String value
+    ) {
+        Map<String, Object> action = FinalMappingTestData.findOrCreateContact(
+            'act_a',
+            'reuse'
+        );
+        Map<String, Object> match = (Map<String, Object>) action.get('match');
+        match.put(
+            'filter',
+            new Map<String, Object>{
+                'logic' => 'all',
+                'rows' => new List<Object>{
+                    new Map<String, Object>{
+                        'fieldPath' => fieldPath,
+                        'operator' => 'eq',
+                        'value' => value
+                    }
+                }
+            }
+        );
+        return action;
+    }
+
+    @IsTest
+    static void aRowFilterFieldMustBeReadableByThePublisher() {
+        User noAccess = publisherWithoutTitleAccess();
+        Map<String, Object> action = rowSearch('Title', 'Manager');
+        // Keep Title out of the create fields so only the row's read access
+        // can cause the query refusal.
+        action.put(
+            'fields',
+            FinalMappingTestData.createContact('act_a').get('fields')
+        );
+        Test.startTest();
+        List<String> found;
+        System.runAs(noAccess) {
+            Assert.isFalse(Contact.Title.getDescribe().isAccessible());
+            found = blockers(check(new List<Object>{ action }));
+        }
+        Test.stopTest();
+        Assert.isTrue(
+            anyContains(found, 'Salesforce refused these conditions'),
+            String.valueOf(found)
+        );
+    }
+
+    @IsTest
+    static void aRowFilterFieldMustBeFilterable() {
+        Test.startTest();
+        List<String> found = blockers(
+            check(new List<Object>{ rowSearch('Description', 'Notes') })
+        );
+        Test.stopTest();
+        Assert.isTrue(
+            anyContains(found, 'Salesforce refused these conditions'),
+            String.valueOf(found)
+        );
+    }
+
+    @IsTest
+    static void aRowFilterBindsAnAnswerAsTheFieldType() {
+        List<Object> questions = FinalMappingTestData.standardQuestions();
+        questions.add(
+            FinalMappingTestData.question('el_bd', 'date', 'Birthday')
+        );
+        Map<String, Object> spec = FinalMappingTestData.spec(
+            questions,
+            new List<Object>{ rowSearch('Birthdate', '$field.el_bd') }
+        );
+        Test.startTest();
+        List<String> found = blockers(
+            FinalMappingValidator.validate(spec, null)
+        );
+        Test.stopTest();
+        Assert.areEqual(
+            new List<String>(),
+            found,
+            'The date comparison should publish.'
         );
     }
 

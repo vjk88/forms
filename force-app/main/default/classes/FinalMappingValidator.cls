@@ -154,6 +154,9 @@ public with sharing class FinalMappingValidator {
                         '.'
                 )
             );
+            // Each search step can issue a validation query. Enforce the
+            // step limit before probing an oversized imported design.
+            return out;
         }
 
         Context ctx = new Context();
@@ -186,11 +189,6 @@ public with sharing class FinalMappingValidator {
                 ? null
                 : linkContract.objectApiName;
         }
-        ctx.placeholders = new Map<String, Object>();
-        for (String key : ctx.questions.keySet()) {
-            ctx.placeholders.put(key, 'x');
-        }
-
         Set<String> seenIds = new Set<String>();
         Integer index = 0;
         for (Object o : raw) {
@@ -237,7 +235,6 @@ public with sharing class FinalMappingValidator {
         Map<String, Map<String, Object>> questions;
         Map<String, FinalMappingRules.Skippable> skippable;
         Boolean isPublic;
-        Map<String, Object> placeholders;
         /** The step being checked: its label and its sections' headings. */
         String stepLabel;
         String objectLabel;
@@ -831,50 +828,56 @@ public with sharing class FinalMappingValidator {
                 );
             } else if (hasRows) {
                 answerKeys.addAll(checkRowAnswers(filter, d, id, ctx, out));
-                // "The record in the link": checked here, then compiled as a
-                // placeholder Id so the rest of the filter is still judged.
-                Map<String, Object> placeholders = new Map<String, Object>(
-                    ctx.placeholders
-                );
-                Map<String, Object> toCompile = filter;
-                if (
-                    JSON.serialize(filter).contains(FinalMappingSoql.LINK_TOKEN)
+                // One placeholder per row, since one answer can be used
+                // against fields of different compatible types.
+                Map<String, Object> placeholders = new Map<String, Object>();
+                List<Object> probeRows = new List<Object>();
+                for (
+                    Object rowObj : FinalMappingRules.asList(filter.get('rows'))
                 ) {
-                    toCompile = (Map<String, Object>) JSON.deserializeUntyped(
-                        JSON.serialize(filter)
-                    );
-                    for (
-                        Object rowObj : FinalMappingRules.asList(
-                            toCompile.get('rows')
-                        )
-                    ) {
-                        Map<String, Object> row = FinalMappingRules.asMap(
-                            rowObj
-                        );
-                        if (
-                            row == null ||
-                            row.get('value') != FinalMappingSoql.LINK_TOKEN
-                        ) {
-                            continue;
-                        }
+                    Map<String, Object> row = FinalMappingRules.asMap(rowObj);
+                    Object value = row == null ? null : row.get('value');
+                    Boolean link = value == FinalMappingSoql.LINK_TOKEN;
+                    if (link || isAnswerToken(value)) {
                         String path = str(row.get('fieldPath'));
-                        checkLink(
-                            path,
-                            path == null
-                                ? null
-                                : FinalMappingRules.fieldAt(d.getName(), path),
-                            (str(row.get('operator')) == 'eq' ||
-                            str(row.get('operator')) == 'equals'),
-                            id,
-                            d,
-                            ctx,
-                            out
-                        );
-                        answerKeys.add(FinalMappingSoql.LINK_TOKEN);
-                        row.put('value', '$field.__link');
-                        placeholders.put('__link', '000000000000000AAA');
+                        Schema.DescribeFieldResult field = path == null
+                            ? null
+                            : FinalMappingRules.fieldAt(d.getName(), path);
+                        if (link) {
+                            checkLink(
+                                path,
+                                field,
+                                (str(row.get('operator')) == 'eq' ||
+                                str(row.get('operator')) == 'equals'),
+                                id,
+                                d,
+                                ctx,
+                                out
+                            );
+                            answerKeys.add(FinalMappingSoql.LINK_TOKEN);
+                        }
+                        if (
+                            link ||
+                            ctx.questions.containsKey(
+                                ((String) value).substring(7)
+                            )
+                        ) {
+                            String key = 'probe' + probeRows.size();
+                            row = new Map<String, Object>(row);
+                            row.put('value', '$field.' + key);
+                            placeholders.put(
+                                key,
+                                link
+                                    ? '000000000000000AAA'
+                                    : placeholderFor(field)
+                            );
+                            rowObj = row;
+                        }
                     }
+                    probeRows.add(rowObj);
                 }
+                Map<String, Object> toCompile = new Map<String, Object>(filter);
+                toCompile.put('rows', probeRows);
                 FinalLookupService.Compiled c = FinalLookupService.compile(
                     new Map<String, Object>{ 'filter' => toCompile },
                     placeholders,
@@ -883,6 +886,16 @@ public with sharing class FinalMappingValidator {
                 if (c.blocked) {
                     out.add(
                         at(BLOCKER, id, null, ctx, ctx.search, c.blockedReason)
+                    );
+                } else {
+                    probeConditions(
+                        d.getName(),
+                        c.whereClause,
+                        c.binds,
+                        id,
+                        null,
+                        ctx,
+                        out
                     );
                 }
             }
@@ -1128,15 +1141,34 @@ public with sharing class FinalMappingValidator {
             );
             binds.put(t.bindName, placeholderFor(f));
         }
+        probeConditions(
+            d.getName(),
+            p.whereClause,
+            binds,
+            id,
+            CONDITIONS_FIELD,
+            ctx,
+            out
+        );
+        return seen;
+    }
+
+    /** Check either compiled row filters or parsed typed conditions as the publisher. */
+    private static void probeConditions(
+        String objectName,
+        String whereClause,
+        Map<String, Object> binds,
+        String id,
+        String diagnosticField,
+        Context ctx,
+        List<Diagnostic> out
+    ) {
         try {
-            // The object name comes from describe; the conditions were
-            // parsed above (no second statement, no binds of the author's
-            // own, no sub-query) and run as the author, in USER_MODE.
             Database.queryWithBinds(
-                'SELECT Id FROM ' + // NOPMD — see FinalMappingSoql (typed conditions, D50)
-                    d.getName() +
+                'SELECT Id FROM ' + // NOPMD — object from describe, conditions parsed or compiled
+                    objectName +
                     ' WHERE (' +
-                    p.whereClause +
+                    whereClause +
                     ') LIMIT 0',
                 binds,
                 AccessLevel.USER_MODE
@@ -1146,14 +1178,13 @@ public with sharing class FinalMappingValidator {
                 at(
                     BLOCKER,
                     id,
-                    CONDITIONS_FIELD,
+                    diagnosticField,
                     ctx,
                     ctx.search,
                     FinalMappingSoql.readableError(e.getMessage())
                 )
             );
         }
-        return seen;
     }
 
     /**
