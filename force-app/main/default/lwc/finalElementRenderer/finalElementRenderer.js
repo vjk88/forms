@@ -45,6 +45,8 @@ const INPUT_TYPES = {
     email: 'email',
     phone: 'tel',
     number: 'number',
+    currency: 'number',
+    percent: 'number',
     date: 'date',
     datetime: 'datetime',
     url: 'url',
@@ -806,6 +808,20 @@ export default class FinalElementRenderer extends LightningElement {
             !this.isToggle &&
             !this.isSlider
         );
+    }
+
+    get nativeNumberFormatter() {
+        if (this.cfg.inputType === 'currency') {
+            return 'currency';
+        }
+        if (this.cfg.inputType === 'percent') {
+            return 'percent-fixed';
+        }
+        return undefined;
+    }
+
+    get nativeNumberStep() {
+        return this.nativeNumberFormatter ? '0.01' : undefined;
     }
 
     get inputType() {

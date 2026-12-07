@@ -90,20 +90,38 @@ public with sharing class FinalFormCreateController {
         String themeName,
         String paneFlow
     ) {
+        return createFormWithDescription(
+            formName,
+            objectApiName,
+            layoutType,
+            themeName,
+            paneFlow,
+            null
+        );
+    }
+
+    public static Map<String, Object> createFormWithDescription(
+        String formName,
+        String objectApiName,
+        String layoutType,
+        String themeName,
+        String paneFlow,
+        String description
+    ) {
         if (String.isBlank(formName)) {
-            throw new AuraHandledException('A form name is required.');
+            throw FinalMappingRules.refusal('A form name is required.');
         }
         if (String.isBlank(objectApiName)) {
-            throw new AuraHandledException('Pick an object for the form.');
+            throw FinalMappingRules.refusal('Pick an object for the form.');
         }
         Schema.SObjectType t = Schema.getGlobalDescribe()
             .get(objectApiName.toLowerCase());
         if (t == null) {
-            throw new AuraHandledException('Invalid object selected.');
+            throw FinalMappingRules.refusal('Invalid object selected.');
         }
         Schema.DescribeSObjectResult objDesc = t.getDescribe();
         if (!objDesc.isUpdateable() || !objDesc.isAccessible()) {
-            throw new AuraHandledException(
+            throw FinalMappingRules.refusal(
                 'You cannot build a form on ' + objDesc.getLabel() + '.'
             );
         }
@@ -114,7 +132,7 @@ public with sharing class FinalFormCreateController {
         String resolvedPaneFlow = null;
         if (String.isNotBlank(paneFlow)) {
             if (layout != 'splitHero' || paneFlow != 'oneAtATime') {
-                throw new AuraHandledException('Invalid pane flow option.');
+                throw FinalMappingRules.refusal('Invalid pane flow option.');
             }
             resolvedPaneFlow = paneFlow;
         }
@@ -124,6 +142,9 @@ public with sharing class FinalFormCreateController {
             Form__c form = new Form__c();
             form.Name = formName.trim();
             form.Primary_Context_Object__c = resolvedObject;
+            if (description != null) {
+                form.Description__c = description;
+            }
             insert as user form;
 
             Map<String, Object> spec = buildSpec(
@@ -153,7 +174,7 @@ public with sharing class FinalFormCreateController {
             throw e;
         } catch (Exception e) {
             Database.rollback(sp);
-            throw new AuraHandledException(
+            throw FinalMappingRules.refusal(
                 'Could not create the form: ' + e.getMessage()
             );
         }
@@ -372,15 +393,35 @@ public with sharing class FinalFormCreateController {
         String layoutType,
         String paneFlow
     ) {
+        return createSurveyFromTemplateWithDescription(
+            templateKey,
+            surveyName,
+            themeName,
+            objectApiName,
+            layoutType,
+            paneFlow,
+            null
+        );
+    }
+
+    public static Map<String, Object> createSurveyFromTemplateWithDescription(
+        String templateKey,
+        String surveyName,
+        String themeName,
+        String objectApiName,
+        String layoutType,
+        String paneFlow,
+        String description
+    ) {
         SurveyTemplate tpl = surveyTemplate(templateKey, surveyName);
         if (tpl == null) {
-            throw new AuraHandledException('Unknown survey template.');
+            throw FinalMappingRules.refusal('Unknown survey template.');
         }
         String layout = String.isBlank(layoutType) ? 'oneAtATime' : layoutType;
         // Same rule as the other creators: pane flow belongs to splitHero.
         if (String.isNotBlank(paneFlow)) {
             if (layout != 'splitHero' || paneFlow != 'oneAtATime') {
-                throw new AuraHandledException('Invalid pane flow option.');
+                throw FinalMappingRules.refusal('Invalid pane flow option.');
             }
         }
         if (layout != 'oneAtATime') {
@@ -396,11 +437,11 @@ public with sharing class FinalFormCreateController {
             Schema.SObjectType t = Schema.getGlobalDescribe()
                 .get(objectApiName.toLowerCase());
             if (t == null) {
-                throw new AuraHandledException('Invalid object selected.');
+                throw FinalMappingRules.refusal('Invalid object selected.');
             }
             Schema.DescribeSObjectResult objDesc = t.getDescribe();
             if (!objDesc.isUpdateable() || !objDesc.isAccessible()) {
-                throw new AuraHandledException(
+                throw FinalMappingRules.refusal(
                     'You cannot use ' + objDesc.getLabel() + ' here.'
                 );
             }
@@ -431,6 +472,9 @@ public with sharing class FinalFormCreateController {
                     ? 'Contact'
                     : resolvedObject
             );
+            if (description != null) {
+                form.Description__c = description;
+            }
             insert as user form;
             Form_Version__c version = new Form_Version__c(
                 Form__c = form.Id,
@@ -449,7 +493,7 @@ public with sharing class FinalFormCreateController {
             throw e;
         } catch (Exception e) {
             Database.rollback(sp);
-            throw new AuraHandledException(
+            throw FinalMappingRules.refusal(
                 'Could not create the survey: ' + e.getMessage()
             );
         }
@@ -480,10 +524,28 @@ public with sharing class FinalFormCreateController {
         String layoutType,
         String paneFlow
     ) {
+        return createFreeformFromTemplateWithDescription(
+            templateKey,
+            formName,
+            themeName,
+            layoutType,
+            paneFlow,
+            null
+        );
+    }
+
+    public static Map<String, Object> createFreeformFromTemplateWithDescription(
+        String templateKey,
+        String formName,
+        String themeName,
+        String layoutType,
+        String paneFlow,
+        String description
+    ) {
         String key = String.isBlank(templateKey) ? 'blank' : templateKey;
         FreeformTemplate template = freeformTemplate(key);
         if (template == null) {
-            throw new AuraHandledException('Unknown freeform template.');
+            throw FinalMappingRules.refusal('Unknown freeform template.');
         }
         String layout = String.isBlank(layoutType) ? 'scroll' : layoutType;
         // Same rule as createForm: pane flow belongs to splitHero alone, and
@@ -491,7 +553,7 @@ public with sharing class FinalFormCreateController {
         String resolvedPaneFlow = null;
         if (String.isNotBlank(paneFlow)) {
             if (layout != 'splitHero' || paneFlow != 'oneAtATime') {
-                throw new AuraHandledException('Invalid pane flow option.');
+                throw FinalMappingRules.refusal('Invalid pane flow option.');
             }
             resolvedPaneFlow = paneFlow;
         }
@@ -507,6 +569,9 @@ public with sharing class FinalFormCreateController {
                     FinalFormTypes.FREEFORM
                 )
             );
+            if (description != null) {
+                form.Description__c = description;
+            }
             insert as user form;
             Map<String, Object> spec = freeformSpec(
                 form.Id,
@@ -533,7 +598,7 @@ public with sharing class FinalFormCreateController {
             throw e;
         } catch (Exception e) {
             Database.rollback(sp);
-            throw new AuraHandledException(
+            throw FinalMappingRules.refusal(
                 'Could not create the freeform: ' + e.getMessage()
             );
         }

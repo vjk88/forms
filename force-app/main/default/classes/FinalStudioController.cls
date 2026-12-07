@@ -107,27 +107,15 @@ public with sharing class FinalStudioController {
                     'isPublished' => false
                 };
             }
-            List<Form_Version__c> versions = [
-                SELECT
-                    Id,
-                    Version_Number__c,
-                    Status__c,
-                    Spec_JSON__c,
-                    Spec_JSON_2__c,
-                    Spec_JSON_3__c
-                FROM Form_Version__c
-                WHERE Form__c = :formId
-                WITH USER_MODE
-                ORDER BY Version_Number__c DESC NULLS LAST
-            ];
-            Form_Version__c active = liveOf(versions);
-            Form_Version__c draft = draftOf(versions, active);
-            Form_Version__c source = draft != null ? draft : active;
-            if (source == null || String.isBlank(FinalSpecStore.read(source))) {
+            WorkingCopy copy = readWorkingCopies(new Set<Id>{ formId })
+                .get(formId);
+            if (copy == null || String.isBlank(copy.specJson)) {
                 throw new AuraHandledException(
                     'This form has no specification to edit.'
                 );
             }
+            Form_Version__c draft = copy.draft;
+            Form_Version__c active = copy.published;
             Boolean isPublic = forms[0].Is_Public__c == true;
             return new Map<String, Object>{
                 'formId' => forms[0].Id,
@@ -135,11 +123,11 @@ public with sharing class FinalStudioController {
                 // record-level fallback: pre-creation-controller specs may
                 // lack form.targetObject; the palette needs SOME object
                 'objectApi' => forms[0].Primary_Context_Object__c,
-                'specJson' => FinalSpecStore.read(source),
+                'specJson' => copy.specJson,
                 // sent back with each save to catch a stale tab (review 7-2)
-                'stamp' => stampOf(FinalSpecStore.read(source)),
+                'stamp' => stampOf(copy.specJson),
                 'draftVersionId' => draft != null ? (Object) draft.Id : null,
-                'versionNumber' => source.Version_Number__c,
+                'versionNumber' => copy.source.Version_Number__c,
                 'activeVersionNumber' => active != null
                     ? (Object) active.Version_Number__c
                     : null,
@@ -157,6 +145,92 @@ public with sharing class FinalStudioController {
         } catch (Exception e) {
             throw new AuraHandledException('The form could not be loaded.');
         }
+    }
+
+    /** The version rows and stored JSON that an editor can read. */
+    public class WorkingCopy {
+        public Form_Version__c published;
+        public Form_Version__c draft;
+        public Form_Version__c source;
+        public String specJson;
+    }
+
+    /** Reads the version metadata used to select a working copy. */
+    public static Map<Id, WorkingCopy> readVersionHeads(Set<Id> formIds) {
+        Map<Id, WorkingCopy> copies = new Map<Id, WorkingCopy>();
+        if (formIds == null || formIds.isEmpty()) {
+            return copies;
+        }
+
+        Map<Id, List<Form_Version__c>> versionsByForm = new Map<Id, List<Form_Version__c>>();
+        for (Form_Version__c version : [
+            SELECT Id, Form__c, Version_Number__c, Status__c
+            FROM Form_Version__c
+            WHERE Form__c IN :formIds AND Status__c IN ('Draft', 'Published')
+            WITH USER_MODE
+            ORDER BY Version_Number__c DESC NULLS LAST
+        ]) {
+            if (!versionsByForm.containsKey(version.Form__c)) {
+                versionsByForm.put(
+                    version.Form__c,
+                    new List<Form_Version__c>()
+                );
+            }
+            versionsByForm.get(version.Form__c).add(version);
+        }
+
+        for (Id formId : versionsByForm.keySet()) {
+            List<Form_Version__c> versions = versionsByForm.get(formId);
+            WorkingCopy copy = new WorkingCopy();
+            copy.published = liveOf(versions);
+            copy.draft = draftOf(versions, copy.published);
+            copy.source = copy.draft == null ? copy.published : copy.draft;
+            if (copy.source != null) {
+                copies.put(formId, copy);
+            }
+        }
+
+        return copies;
+    }
+
+    /** Reads the stored JSON only from the selected draft or published fallback. */
+    public static Map<Id, WorkingCopy> readWorkingCopies(Set<Id> formIds) {
+        Map<Id, WorkingCopy> copies = readVersionHeads(formIds);
+        Map<Id, WorkingCopy> copiesByVersion = new Map<Id, WorkingCopy>();
+        for (WorkingCopy copy : copies.values()) {
+            copiesByVersion.put(copy.source.Id, copy);
+        }
+        if (!copiesByVersion.isEmpty()) {
+            for (Form_Version__c version : [
+                SELECT
+                    Id,
+                    Status__c,
+                    Version_Number__c,
+                    Spec_JSON__c,
+                    Spec_JSON_2__c,
+                    Spec_JSON_3__c
+                FROM Form_Version__c
+                WHERE Id IN :copiesByVersion.keySet()
+                WITH USER_MODE
+            ]) {
+                WorkingCopy copy = copiesByVersion.get(version.Id);
+                if (
+                    copy.source.Status__c == version.Status__c &&
+                    copy.source.Version_Number__c == version.Version_Number__c
+                ) {
+                    copy.specJson = FinalSpecStore.read(version);
+                }
+            }
+        }
+        return copies;
+    }
+
+    /** Returns a Studio link suitable for opening from another app. */
+    public static String studioUrl(Id formId) {
+        return URL.getOrgDomainUrl().toExternalForm() +
+            Page.FinalStudio.getUrl() +
+            '?c__formId=' +
+            EncodingUtil.urlEncode(String.valueOf(formId), 'UTF-8');
     }
 
     /** One row of the top-bar versions dropdown. */
@@ -961,7 +1035,7 @@ public with sharing class FinalStudioController {
     }
 
     /** DisplayType → spec inputType; null = not palette material (v1). */
-    private static String inputTypeOf(Schema.DisplayType t) {
+    public static String inputTypeOf(Schema.DisplayType t) {
         switch on t {
             when STRING {
                 return 'text';

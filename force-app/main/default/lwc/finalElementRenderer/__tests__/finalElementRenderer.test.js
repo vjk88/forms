@@ -316,6 +316,22 @@ describe('c-final-element-renderer', () => {
         );
     });
 
+    it.each([
+        ['currency', 'currency'],
+        ['percent', 'percent-fixed']
+    ])(
+        'renders %s amounts with number input and the expected formatter',
+        async (kind, formatter) => {
+            const cmp = await mount(
+                FIELD({ id: 'el_amount', config: { inputType: kind } })
+            );
+            const input = cmp.shadowRoot.querySelector('lightning-input');
+            expect(input.type).toBe('number');
+            expect(input.formatter).toBe(formatter);
+            expect(input.step).toBe('0.01');
+        }
+    );
+
     describe('lookup rendering', () => {
         it('a bound reference field renders the standard Salesforce lookup', async () => {
             // "Default" for a reference field means the platform's own field:

@@ -451,6 +451,93 @@ describe('c-final-form-studio', () => {
         expect(option.textContent).toBe('v1 · Draft');
     });
 
+    it('loads an Apex-authored draft with a required currency question and standalone consent', async () => {
+        const question = {
+            id: 'el_6ff71b61f51abe46',
+            type: 'field',
+            binding: null,
+            label: 'Quoted price',
+            required: true,
+            visibility: null,
+            config: { inputType: 'currency' },
+            validation: [
+                {
+                    id: 'vr_k6sd3vf8',
+                    type: 'required',
+                    message: 'Quoted price is required.'
+                }
+            ]
+        };
+        const consent = {
+            id: 'el_63d53ee987ad37aa',
+            type: 'consent',
+            binding: null,
+            label: 'Accept terms',
+            required: true,
+            visibility: null,
+            config: { html: '<p>Confirm terms.</p>' },
+            validation: [
+                {
+                    id: 'vr_di1xz624',
+                    type: 'required',
+                    message: 'Please accept to continue.'
+                }
+            ]
+        };
+        const spec = {
+            ...SPEC,
+            form: { type: 'freeform', name: 'Quote request' },
+            pages: [
+                {
+                    id: 'pg_27477bcbb956f206',
+                    name: 'Quote',
+                    sections: [
+                        {
+                            id: 'sec_1e8294a2e7d80111',
+                            title: 'Price',
+                            columns: 1,
+                            elements: [question]
+                        },
+                        {
+                            id: 'sec_8f69eca12bdf76ac',
+                            title: '',
+                            style: 'plain',
+                            columns: 1,
+                            block: true,
+                            elements: [consent]
+                        }
+                    ]
+                }
+            ]
+        };
+        loadStudio.mockResolvedValue({
+            name: 'Quote request',
+            specJson: JSON.stringify(spec),
+            stamp: 'apex-draft-stamp',
+            draftVersionId: 'a0V1',
+            versionNumber: 1
+        });
+        listVersions.mockResolvedValue([]);
+        const el = mount();
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+        await flush();
+
+        let viewer = previewViewer(el);
+        expect(viewer.spec.pages[0].sections[0].elements[0]).toMatchObject(
+            question
+        );
+        el.shadowRoot.querySelector('.st-mode').click();
+        await flush();
+        await flush();
+        const canvas = el.shadowRoot.querySelector('c-final-builder-canvas');
+        expect(canvas.spec.pages[0].sections[1]).toMatchObject({
+            block: true,
+            elements: [consent]
+        });
+        expect(loadStudio).toHaveBeenCalledWith({ formId: 'a0F1' });
+    });
+
     it('shares editable preview answers and device across Build/Design, isolates history, and resets on form load', async () => {
         const spec = {
             ...SPEC,
