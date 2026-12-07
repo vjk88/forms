@@ -2851,6 +2851,38 @@ describe('c-final-form-studio', () => {
         expect(panel.publicSaveText).toBe('✓ Access saved immediately');
     });
 
+    it('keeps link creation available on a published form when the version picker fails to load', async () => {
+        const spec = {
+            ...SPEC,
+            form: { ...SPEC.form, type: 'survey', targetObject: 'Contact' }
+        };
+        loadStudio.mockResolvedValue({
+            name: 'Event feedback',
+            specJson: JSON.stringify(spec),
+            draftVersionId: null,
+            versionNumber: 1,
+            activeVersionNumber: 1,
+            activeVersionId: 'a0V1'
+        });
+        listVersions.mockRejectedValue(new Error('down'));
+        const el = mount();
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+        await flush();
+
+        el.shadowRoot.querySelector('[data-id="settings-trigger"]').click();
+        await flush();
+        el.shadowRoot.querySelector('[data-section="access"]').click();
+        await flush();
+        const settings = el.shadowRoot.querySelector(
+            'c-final-studio-settings-panel'
+        );
+        expect(
+            settings.shadowRoot.querySelector('c-final-record-link-panel')
+                .activeVersionId
+        ).toBe('a0V1');
+    });
+
     it('refreshes invitation availability after first Publish and blocks direct mint events before it', async () => {
         const spec = {
             ...SPEC,
