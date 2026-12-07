@@ -21,9 +21,10 @@ Salesforce CLI 2.135.7, Apex API 66.0 and PowerShell 7.6.9. The temporary action
 
 POST requests supplied a top-level inputs array. Each action response was an array with a result envelope containing isSuccess, errors and outputValues. Both the Salesforce envelope and the application's ok output matter. A successful shell exit alone does not identify a successful action. Save responses directly with --stream-to-file, then parse the saved JSON. Quote the entire @path argument when passing a request file. Salesforce CLI labels this command beta. Version 2.135.7 is the version tested here.
 
+Codex is the required live test client for this plan.
+
 ## Remaining checks
 
-- Claude Code is installed and requires sign-in before its end-to-end check.
 - Class-access denial remains pending. The available CLI logins include only one identity for revclouddev.
-- Cleanup remains pending. The exact targets are ApexClass:FinalAiRestProbe and ApexClass:FinalAiRestProbeTest. Keep the probe available while client tests remain.
+- Cleanup remains pending. The exact targets are ApexClass:FinalAiRestProbe and ApexClass:FinalAiRestProbeTest. Remove the probe after the available checks are complete.
 - Verify discovery and invocation of the namespaced actions in a subscriber org before the first managed package release.

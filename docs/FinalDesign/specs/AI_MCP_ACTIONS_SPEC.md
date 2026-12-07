@@ -379,13 +379,13 @@ Every edit action returns:
   wording change and verify only the French translation changes.
 - In the live skill check, ask the agent to change a header title and verify the existing logo
   stays intact. Then ask it to replace the logo and verify it directs the admin to Studio.
-- **Live check on revclouddev, in both Claude Code and Codex:** install the skill from its zip
+- **Live check on revclouddev in Codex:** install the skill from its zip
   exactly as the install notes say, then run a scripted conversation per kind (form, survey,
   freeform): create → edit each applicable layer → open in the Studio and verify (Studio host, per
   the verify-on-Studio rule) → publish by hand → submit a test response. Include a stale-stamp retry,
   an access refusal (user without `Form_Builder_Admin`), a form large enough to exceed 30k
   characters of JSON, and a Windows PowerShell run (the `--body "@request.json"` path).
-- **Skill install notes** verified by following them from scratch on a clean machine profile, and
+- **Skill install notes** verified by following them from scratch with Codex on a clean machine profile, and
   the action-discovery step verified against a namespaced package before the first managed release.
 
 ## 11 · Left to the builder
