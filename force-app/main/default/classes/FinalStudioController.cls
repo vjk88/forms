@@ -143,6 +143,7 @@ public with sharing class FinalStudioController {
                 'activeVersionNumber' => active != null
                     ? (Object) active.Version_Number__c
                     : null,
+                'activeVersionId' => active != null ? (Object) active.Id : null,
                 // guest-access state for the studio's Public-link toggle (A1.5b)
                 'isPublic' => isPublic,
                 'publicPage' => FinalSettingsController.publicPage(),

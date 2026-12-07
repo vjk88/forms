@@ -411,6 +411,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.draftVersionId = out.draftVersionId;
             this.versionNumber = out.versionNumber;
             this.activeVersionNumber = out.activeVersionNumber;
+            // from the server, so a failed picker call cannot make a published
+            // form look unpublished to the link panels
+            this.activeVersionId = out.activeVersionId || null;
             // validation rules get stable ids (translation keys follow them);
             // the next autosave persists the migration
             const spec = ensureRuleIds(JSON.parse(out.specJson));
@@ -465,7 +468,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             if (session !== this._saveSession) {
                 return;
             }
+            // keep the id loadStudio gave: the picker failing says nothing
+            // about whether a version is published
             this.versions = [];
+            return;
         }
         const active = this.versions.find((v) => v.isPublished);
         this.activeVersionId = active ? active.id : null;

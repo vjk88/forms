@@ -58,6 +58,27 @@ private class FinalStudioControllerTest {
             out.get('activeVersionNumber'),
             'v2 remains Published'
         );
+        Assert.areEqual(
+            [
+                SELECT Id
+                FROM Form_Version__c
+                WHERE Form__c = :f.Id AND Version_Number__c = 2
+            ][0]
+            .Id,
+            out.get('activeVersionId'),
+            'the Published row id comes back with the form'
+        );
+    }
+
+    @IsTest
+    static void loadReturnsNoPublishedIdForADraftOnlyForm() {
+        Form__c f = makeForm('Draft only id test');
+        makeVersion(f.Id, 1, 'Draft', '{"specVersion":1,"v":"only"}');
+
+        Map<String, Object> out = FinalStudioController.loadStudio(f.Id);
+
+        Assert.isNull(out.get('activeVersionId'));
+        Assert.isNull(out.get('activeVersionNumber'));
     }
 
     @IsTest
