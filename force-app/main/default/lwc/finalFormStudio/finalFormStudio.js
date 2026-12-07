@@ -11,7 +11,7 @@ import setGuestAccess from '@salesforce/apex/FinalStudioController.setGuestAcces
 import mintRecordLink from '@salesforce/apex/FinalStudioController.mintRecordLink';
 import mintTrackedLink from '@salesforce/apex/FinalStudioController.mintTrackedLink';
 import invalidateLinks from '@salesforce/apex/FinalStudioController.invalidateLinks';
-import publishSpec from '@salesforce/apex/FinalSpecController.publishSpec';
+import publishSpec from '@salesforce/apex/FinalSpecController.publishSpecChecked';
 import publishWarnings from '@salesforce/apex/FinalPublishWarnings.forPublish';
 import FinalPublishDialog from 'c/finalPublishDialog';
 import describeFields from '@salesforce/apex/FinalStudioController.describeFields';
@@ -52,8 +52,7 @@ import listLanguages from '@salesforce/apex/FinalStudioController.listLanguages'
  * Draft model (spec-first ruling, DATA_MODEL_DELTA §2): the working spec is
  * a Form_Version__c row; edits autosave it (debounced); Publish resolves
  * tokens client-side (builder MAY import the catalog — the published path
- * never does) and activates via FinalSpecController.publishSpec, then the
- * draft row is discarded.
+ * never does). FinalSpecController.publishSpecChecked promotes the saved draft.
  *
  * This slice ships the shell + Design mode (the P2 panel over real drafts).
  * Build mode is a placeholder until the canvas slice; undo/redo until the
@@ -381,6 +380,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             formId: this.formId,
             revision: 0,
             savedRevision: 0,
+            savedSpecJson: null,
             inFlight: null,
             // fingerprint of the stored spec this tab last saw (review 7-2)
             stamp: null
@@ -3754,14 +3754,16 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.saveState = 'saving';
             try {
                 // Serialization is deliberate: concurrent requests can overwrite newer edits.
+                const specJson = JSON.stringify(this.spec);
                 // eslint-disable-next-line no-await-in-loop
                 const out = await saveDraft({
                     formId: session.formId,
-                    specJson: JSON.stringify(this.spec),
+                    specJson,
                     baseStamp: session.stamp
                 });
                 if (session !== this._saveSession) return false;
                 session.stamp = out.stamp;
+                session.savedSpecJson = specJson;
                 this.draftVersionId = out.draftVersionId;
                 session.savedRevision = revision;
                 if (!hadDraft) {
@@ -3986,17 +3988,21 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                     'Publishing didn’t start because the draft couldn’t be saved. Retry saving your draft first.';
                 return;
             }
+            // Keep the acknowledged spec and its stamp together across the theme fetch.
+            const { formId, stamp, savedSpecJson } = session;
+            const savedSpec = JSON.parse(savedSpecJson);
             let customProps = null;
-            const theme = this.spec.theme || {};
+            const theme = savedSpec.theme || {};
             if (theme.source === 'custom' && theme.name) {
                 const json = await getCustomTheme({ themeId: theme.name });
                 customProps = json ? JSON.parse(json) : null;
             }
             if (session !== this._saveSession) return;
-            const resolved = resolveSpecForPublish(this.spec, customProps);
+            const resolved = resolveSpecForPublish(savedSpec, customProps);
             await publishSpec({
-                formId: session.formId,
-                specJson: JSON.stringify(resolved)
+                formId,
+                specJson: JSON.stringify(resolved),
+                baseStamp: stamp
             });
             // The draft row IS the published version now (review 7-1):
             // there is no draft to delete, so a reload finishes publishing.
@@ -4010,6 +4016,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             if (session === this._saveSession) {
                 if (isArchivedRefusal(error)) {
                     this._showArchivedKeepingEdits();
+                    return;
+                }
+                if (isStaleRefusal(error)) {
+                    this.saveState = 'stale';
                     return;
                 }
                 this.publishError =

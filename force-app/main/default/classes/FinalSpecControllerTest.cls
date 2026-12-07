@@ -598,6 +598,161 @@ private class FinalSpecControllerTest {
     }
 
     @IsTest
+    static void checkedPublishPromotesTheAcknowledgedDraft() {
+        Form__c form = [SELECT Id FROM Form__c LIMIT 1];
+        Map<String, Object> saved = FinalStudioController.saveDraftChecked(
+            form.Id,
+            '{"specVersion":1,"marker":"reviewed draft"}',
+            FinalStudioController.stampOf(SPEC_ACTIVE)
+        );
+
+        Test.startTest();
+        Id published = FinalSpecController.publishSpecChecked(
+            form.Id,
+            resolvedSpec('reviewed draft'),
+            (String) saved.get('stamp')
+        );
+        Test.stopTest();
+
+        Assert.areEqual(saved.get('draftVersionId'), published);
+        Assert.areEqual(
+            resolvedSpec('reviewed draft'),
+            FinalSpecController.getSpec(form.Id, null)
+        );
+    }
+
+    @IsTest
+    static void checkedPublishKeepsTheLiveVersionAndNewerDraft() {
+        Form__c form = [SELECT Id, Status__c FROM Form__c LIMIT 1];
+        form.Status__c = 'Published';
+        form.Links_Invalidated_On__c = Datetime.newInstanceGmt(
+            2026,
+            7,
+            6,
+            0,
+            0,
+            0
+        );
+        update form;
+        Id liveId = (Id) FinalSpecController.getSpecEnvelope(form.Id, null)
+            .get('versionId');
+
+        Map<String, Object> reviewed = FinalStudioController.saveDraftChecked(
+            form.Id,
+            '{"specVersion":1,"marker":"reviewed draft"}',
+            FinalStudioController.stampOf(SPEC_ACTIVE)
+        );
+        String newerDraftJson = '{"specVersion":1,"marker":"AI edit"}';
+        FinalStudioController.saveDraftChecked(
+            form.Id,
+            newerDraftJson,
+            (String) reviewed.get('stamp')
+        );
+
+        Test.startTest();
+        assertCheckedPublishRefusal(
+            form.Id,
+            (String) reviewed.get('stamp'),
+            FinalStudioController.STALE_REFUSAL
+        );
+        Test.stopTest();
+
+        Map<String, Object> stillLive = FinalSpecController.getSpecEnvelope(
+            form.Id,
+            null
+        );
+        Assert.areEqual(liveId, stillLive.get('versionId'));
+        Assert.areEqual(SPEC_ACTIVE, stillLive.get('spec'));
+        Map<String, Object> draft = FinalStudioController.loadStudio(form.Id);
+        Assert.areEqual(
+            reviewed.get('draftVersionId'),
+            draft.get('draftVersionId')
+        );
+        Assert.areEqual(newerDraftJson, draft.get('specJson'));
+        Assert.areEqual(
+            form.Links_Invalidated_On__c,
+            [SELECT Links_Invalidated_On__c FROM Form__c WHERE Id = :form.Id]
+            .Links_Invalidated_On__c
+        );
+    }
+
+    @IsTest
+    static void checkedPublishRequiresAStamp() {
+        Form__c form = [SELECT Id FROM Form__c LIMIT 1];
+
+        Test.startTest();
+        assertCheckedPublishRefusal(form.Id, null, 'A stamp is required.');
+        Test.stopTest();
+
+        Assert.areEqual(
+            SPEC_ACTIVE,
+            FinalSpecController.getSpec(form.Id, null)
+        );
+    }
+
+    @IsTest
+    static void checkedPublishRequiresAnExistingDraft() {
+        Form__c form = [SELECT Id FROM Form__c LIMIT 1];
+
+        Test.startTest();
+        assertCheckedPublishRefusal(
+            form.Id,
+            FinalStudioController.stampOf(SPEC_ACTIVE),
+            FinalStudioController.STALE_REFUSAL
+        );
+        Test.stopTest();
+
+        Assert.areEqual(
+            SPEC_ACTIVE,
+            FinalSpecController.getSpec(form.Id, null)
+        );
+    }
+
+    @IsTest
+    static void checkedPublishRefusesAnArchivedForm() {
+        Form__c form = [SELECT Id FROM Form__c LIMIT 1];
+        Id draftId = FinalStudioController.saveDraft(
+            form.Id,
+            '{"specVersion":1,"marker":"draft before archive"}'
+        );
+        String stamp = (String) FinalStudioController.loadStudio(form.Id)
+            .get('stamp');
+        form.Status__c = 'Archived';
+        update form;
+
+        Test.startTest();
+        assertCheckedPublishRefusal(
+            form.Id,
+            stamp,
+            FinalStudioController.ARCHIVED_REFUSAL
+        );
+        Test.stopTest();
+
+        Assert.areEqual(
+            'Draft',
+            [SELECT Status__c FROM Form_Version__c WHERE Id = :draftId]
+            .Status__c
+        );
+    }
+
+    private static void assertCheckedPublishRefusal(
+        Id formId,
+        String stamp,
+        String expectedMessage
+    ) {
+        try {
+            FinalSpecController.publishSpecChecked(
+                formId,
+                resolvedSpec('reviewed draft'),
+                stamp
+            );
+            Assert.fail('Expected checked Publish to refuse the request.');
+        } catch (AuraHandledException refusal) {
+            Assert.areEqual(expectedMessage, refusal.getMessage());
+        }
+    }
+
+    @IsTest
     static void publishKeepsLanguagesAndTranslationsInTheSnapshot() {
         Form__c form = [SELECT Id FROM Form__c LIMIT 1];
         String spec =

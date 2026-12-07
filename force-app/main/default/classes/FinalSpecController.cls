@@ -94,6 +94,33 @@ public with sharing class FinalSpecController {
      */
     @AuraEnabled
     public static Id publishSpec(Id formId, String specJson) {
+        return publishSpecInternal(formId, specJson, null);
+    }
+
+    /**
+     * Promotes the draft only if it is still the one Studio last saved.
+     * @param formId The form whose draft will be promoted.
+     * @param specJson The saved specification with the resolved theme added.
+     * @param baseStamp The stamp returned by Studio's final checked save.
+     * @return The promoted version Id.
+     */
+    @AuraEnabled
+    public static Id publishSpecChecked(
+        Id formId,
+        String specJson,
+        String baseStamp
+    ) {
+        if (String.isBlank(baseStamp)) {
+            throw FinalMappingRules.refusal('A stamp is required.');
+        }
+        return publishSpecInternal(formId, specJson, baseStamp);
+    }
+
+    private static Id publishSpecInternal(
+        Id formId,
+        String specJson,
+        String baseStamp
+    ) {
         if (formId == null || String.isBlank(specJson)) {
             throw new AuraHandledException(
                 'A form Id and a specification are required.'
@@ -196,6 +223,7 @@ public with sharing class FinalSpecController {
             // clicks at once would otherwise each make their own live
             // version (review 2026-12-01, 7-1). The second waits here.
             FinalStudioController.lockForm(formId);
+            FinalStudioController.refuseIfArchived(formId);
             List<Form_Version__c> versions = [
                 SELECT
                     Id,
@@ -214,6 +242,17 @@ public with sharing class FinalSpecController {
                 versions,
                 active
             );
+
+            if (
+                baseStamp != null &&
+                (draft == null ||
+                FinalStudioController.stampOf(FinalSpecStore.read(draft)) !=
+                baseStamp)
+            ) {
+                throw FinalMappingRules.refusal(
+                    FinalStudioController.STALE_REFUSAL
+                );
+            }
 
             Boolean disclosureChanged = false;
             if (
@@ -287,9 +326,15 @@ public with sharing class FinalSpecController {
             throw tooLarge;
         } catch (Exception e) {
             Database.rollback(sp);
-            throw new AuraHandledException(
-                'Publishing failed: ' + e.getMessage()
-            );
+            String message = e.getMessage();
+            if (
+                e instanceof AuraHandledException &&
+                (message == FinalStudioController.STALE_REFUSAL ||
+                message == FinalStudioController.ARCHIVED_REFUSAL)
+            ) {
+                throw e;
+            }
+            throw new AuraHandledException('Publishing failed: ' + message);
         }
     }
 

@@ -260,12 +260,12 @@ public with sharing class FinalStudioController {
         if (!(parsed instanceof Map<String, Object>)) {
             throw new AuraHandledException('The spec must be a JSON object.');
         }
-        refuseIfArchived(formId);
         Savepoint sp = Database.setSavepoint();
         try {
             // Same lock as publish: two first saves at once would each
             // create a draft (review 7-1).
             lockForm(formId);
+            refuseIfArchived(formId);
             List<Form_Version__c> versions = [
                 SELECT Id, Version_Number__c, Status__c
                 FROM Form_Version__c

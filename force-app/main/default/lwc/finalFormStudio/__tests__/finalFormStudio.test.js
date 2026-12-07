@@ -3,7 +3,8 @@ import FinalFormStudio from 'c/finalFormStudio';
 import { CurrentPageReference } from 'lightning/navigation';
 import loadStudio from '@salesforce/apex/FinalStudioController.loadStudio';
 import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
-import publishSpec from '@salesforce/apex/FinalSpecController.publishSpec';
+import publishSpec from '@salesforce/apex/FinalSpecController.publishSpecChecked';
+import getCustomTheme from '@salesforce/apex/FinalThemeController.getCustomTheme';
 import discardDraft from '@salesforce/apex/FinalStudioController.discardDraft';
 import LightningConfirm from 'lightning/confirm';
 import FinalPublishDialog from 'c/finalPublishDialog';
@@ -104,7 +105,7 @@ jest.mock(
     { virtual: true }
 );
 jest.mock(
-    '@salesforce/apex/FinalSpecController.publishSpec',
+    '@salesforce/apex/FinalSpecController.publishSpecChecked',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -3676,6 +3677,81 @@ describe('c-final-form-studio', () => {
             expect(element.shadowRoot.textContent).not.toContain(
                 'Publishing didn’t start'
             );
+        });
+
+        it('hands Publish the acknowledged stamp and opens Reload on a stale refusal', async () => {
+            saveDraft.mockResolvedValueOnce({
+                ...savedDraft('a0V2'),
+                stamp: 'stamp-final-save'
+            });
+            publishSpec.mockRejectedValueOnce(staleRefusal());
+            const element = await ready();
+            edit(element, 'Checked draft');
+            publish(element);
+            await micro(30);
+
+            const [request] = publishSpec.mock.calls[0];
+            expect(request.formId).toBe('a0F1');
+            expect(request.baseStamp).toBe('stamp-final-save');
+            expect(JSON.parse(request.specJson).submit.label).toBe(
+                'Checked draft'
+            );
+            expect(status(element)).toContain(
+                'This form was changed in another tab'
+            );
+            expect(
+                element.shadowRoot.querySelector('.st-publish-error')
+            ).toBeNull();
+
+            loadStudio.mockResolvedValueOnce({
+                name: 'Recovery test',
+                specJson: JSON.stringify({
+                    ...SPEC,
+                    submit: { label: 'Saved by the other editor' }
+                }),
+                draftVersionId: 'a0V2',
+                versionNumber: 2,
+                stamp: 'stamp-other-editor'
+            });
+            const reload = element.shadowRoot.querySelector(
+                '.st-save-status .st-retry'
+            );
+            expect(reload.textContent.trim()).toBe('Reload');
+            reload.click();
+            await micro(16);
+            expect(
+                element.shadowRoot.querySelector('c-final-design-panel').spec
+                    .submit.label
+            ).toBe('Saved by the other editor');
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+        });
+
+        it('stops publishing the old form when its custom theme resolves after a route change', async () => {
+            const theme = deferred();
+            getCustomTheme.mockReturnValueOnce(theme.promise);
+            loadStudio.mockResolvedValueOnce({
+                name: 'Custom theme form',
+                specJson: JSON.stringify({
+                    ...SPEC,
+                    theme: { source: 'custom', name: 'theme-id' }
+                }),
+                draftVersionId: 'a0V2',
+                versionNumber: 2,
+                stamp: 'stamp-load'
+            });
+            const element = await ready();
+            publish(element);
+            await micro(20);
+            expect(getCustomTheme).toHaveBeenCalledWith({
+                themeId: 'theme-id'
+            });
+
+            CurrentPageReference.emit({ state: { c__formId: 'a0F2' } });
+            await micro(16);
+            theme.resolve('{}');
+            await micro(16);
+            expect(loadStudio).toHaveBeenLastCalledWith({ formId: 'a0F2' });
+            expect(publishSpec).not.toHaveBeenCalled();
         });
 
         it('switches to the archived screen when Publish is refused as archived', async () => {
