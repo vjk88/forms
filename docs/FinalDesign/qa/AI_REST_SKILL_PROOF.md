@@ -15,13 +15,13 @@ Salesforce CLI 2.135.7, Apex API 66.0 and PowerShell 7.6.9. The temporary action
 | Echo | isSuccess was true and outputValues.ok was true. The synthetic text matched. |
 | Expected refusal | isSuccess was true, outputValues.ok was false, and outputValues.message held the refusal. |
 | Deliberate Apex fault | isSuccess was false and errors contained APEX_FAILED. The streaming CLI exit code was zero. |
+| Git Bash 5.3.9 | Discovery and all four cases matched PowerShell. Used the CLI Node entry point with MSYS2 argument conversion disabled to preserve the API path. |
 | Large response | Parsed 65,536 characters from the saved response file. The final 16 characters were 0123456789abcdef. The input and output paths contained spaces. |
 
 POST requests supplied a top-level inputs array. Each action response was an array with a result envelope containing isSuccess, errors and outputValues. Both the Salesforce envelope and the application's ok output matter. A successful shell exit alone does not identify a successful action. Save responses directly with --stream-to-file, then parse the saved JSON. Quote the entire @path argument when passing a request file. Salesforce CLI labels this command beta. Version 2.135.7 is the version tested here.
 
 ## Remaining checks
 
-- Git Bash verification in progress.
 - The signed-in Codex client proof is in progress. Claude Code is installed and requires sign-in.
 - Class-access denial remains pending. The available CLI logins include only one identity for revclouddev.
 - Cleanup remains pending. The exact targets are ApexClass:FinalAiRestProbe and ApexClass:FinalAiRestProbeTest. Keep the probe available while client tests remain.
