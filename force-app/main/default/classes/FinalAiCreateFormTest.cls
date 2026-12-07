@@ -110,6 +110,153 @@ private with sharing class FinalAiCreateFormTest {
         );
     }
 
+    @IsTest
+    static void staysPrivateUntilStudioPublishesTheSameVersion() {
+        User respondent = new User(
+            Alias = 'aiview',
+            Email = 'ai-create-viewer@example.com',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US',
+            LastName = 'AI Create Viewer',
+            LocaleSidKey = 'en_US',
+            ProfileId = [
+                SELECT Id
+                FROM Profile
+                WHERE Name = 'Minimum Access - Salesforce'
+                WITH USER_MODE
+                LIMIT 1
+            ]
+            .Id,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            Username = 'ai-create-viewer.' +
+                Crypto.getRandomLong() +
+                '@example.com'
+        );
+        insert as user respondent;
+        PermissionSet viewerAccess = [
+            SELECT Id
+            FROM PermissionSet
+            WHERE Name = 'Final_Form_Respondent'
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        insert as user new PermissionSetAssignment(
+            AssigneeId = respondent.Id,
+            PermissionSetId = viewerAccess.Id
+        );
+
+        Test.startTest();
+        Id formId;
+        Id draftId;
+        String stamp;
+        String specJson;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            FinalAiCreateForm.Request survey = request(
+                'survey',
+                'AI Viewer Gate'
+            );
+            survey.templateKey = 'csat';
+            FinalAiCreateForm.Response created = FinalAiCreateForm.invoke(
+                new List<FinalAiCreateForm.Request>{ survey }
+            )[0];
+            Assert.isTrue(
+                created.ok,
+                created.message ?? 'Expected the survey draft.'
+            );
+            formId = created.formId;
+
+            FinalAiEditStructure.Request edit = new FinalAiEditStructure.Request();
+            edit.formId = formId;
+            edit.stamp = created.stamp;
+            edit.changesJson = '[{"op":"updateQuestion","question":"el_csat_why","label":"What should we improve?"}]';
+            Id initialVersion = (Id) FinalStudioController.loadStudio(formId)
+                .get('draftVersionId');
+            FinalAiEditStructure.Response edited = FinalAiEditStructure.invoke(
+                new List<FinalAiEditStructure.Request>{ edit }
+            )[0];
+            Assert.isTrue(
+                edited.ok,
+                edited.message ?? 'Expected the first edit to succeed.'
+            );
+            Map<String, Object> studio = FinalStudioController.loadStudio(
+                formId
+            );
+            draftId = (Id) studio.get('draftVersionId');
+            Assert.areEqual(
+                initialVersion,
+                draftId,
+                'The first edit updates the original Draft v1.'
+            );
+            Assert.areEqual(1, studio.get('versionNumber'));
+            specJson = (String) studio.get('specJson');
+            stamp = edited.stamp;
+
+            // Isolate the guest publication check from the separate Public toggle.
+            update as user new Form__c(Id = formId, Is_Public__c = true);
+            try {
+                FinalGuestController.getGuestSpec(formId);
+                Assert.fail(
+                    'The guest route must refuse the unpublished survey.'
+                );
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e.getMessage());
+            }
+        }
+        System.runAs(respondent) {
+            try {
+                FinalRuntimeController.getSpecEnvelope(null, draftId);
+                Assert.fail(
+                    'A respondent with the draft version ID must be refused.'
+                );
+            } catch (AuraHandledException e) {
+                Assert.areEqual(
+                    'No published specification found for this form.',
+                    e.getMessage()
+                );
+            }
+        }
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Map<String, Object> authoringSpec = (Map<String, Object>) JSON.deserializeUntyped(
+                specJson
+            );
+            authoringSpec.put(
+                'resolved',
+                new Map<String, Object>{
+                    'tokens' => new Map<String, String>{
+                        '--c-accent' => '#123456'
+                    },
+                    'engineVersion' => 1
+                }
+            );
+            Id published = FinalSpecController.publishSpecChecked(
+                formId,
+                JSON.serialize(authoringSpec),
+                stamp
+            );
+            Assert.areEqual(
+                draftId,
+                published,
+                'Studio promotes Draft v1 in place.'
+            );
+            Assert.isNotNull(
+                FinalGuestController.getGuestSpec(formId),
+                'The public survey is available after Publish.'
+            );
+        }
+        System.runAs(respondent) {
+            Map<String, Object> opened = FinalRuntimeController.getSpecEnvelope(
+                null,
+                draftId
+            );
+            Assert.areEqual(draftId, opened.get('versionId'));
+            Assert.isTrue(
+                ((String) opened.get('spec'))
+                    .contains('What should we improve?')
+            );
+        }
+        Test.stopTest();
+    }
+
     private static List<Map<String, Object>> assertDrafts(
         List<FinalAiCreateForm.Response> responses
     ) {
