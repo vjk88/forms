@@ -1,0 +1,163 @@
+{
+  "published": {
+    "specVersion": 1,
+    "form": {
+      "type": "survey"
+    },
+    "header": {
+      "title": "Intake",
+      "logo": {
+        "src": "https://example.test/logo.png",
+        "alt": "Sample"
+      }
+    },
+    "unknown": {
+      "preserve": true
+    },
+    "theme": {
+      "source": "builtin",
+      "name": "slate",
+      "overrides": {
+        "palette": {
+          "text": "#111111"
+        }
+      }
+    },
+    "layout": {
+      "type": "oneAtATime",
+      "maxWidth": "medium",
+      "options": {
+        "showProgressBar": false
+      },
+      "extra": true
+    },
+    "pages": [
+      {
+        "id": "pg_main",
+        "name": "Start",
+        "sections": [
+          {
+            "id": "sec_main",
+            "title": "Questions",
+            "elements": [
+              {
+                "id": "el_note",
+                "type": "field",
+                "label": "Note",
+                "config": {
+                  "inputType": "text"
+                }
+              },
+              {
+                "id": "el_file",
+                "type": "file",
+                "label": "Upload",
+                "config": {
+                  "maxFiles": 2
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "languages": {
+      "default": "en_US",
+      "available": ["en_US", "es"]
+    },
+    "translations": {
+      "es": {
+        "header.title": "Solicitud"
+      }
+    },
+    "translationSources": {
+      "es": {
+        "header.title": "original"
+      }
+    },
+    "resolved": {
+      "tokens": {
+        "--c-accent": "#112233"
+      }
+    }
+  },
+  "expected": {
+    "specVersion": 1,
+    "form": {
+      "type": "survey"
+    },
+    "header": {
+      "title": "Intake",
+      "logo": {
+        "src": "https://example.test/logo.png",
+        "alt": "Sample"
+      }
+    },
+    "unknown": {
+      "preserve": true
+    },
+    "theme": {
+      "source": "builtin",
+      "name": "forestMist",
+      "overrides": {
+        "palette": {
+          "text": "#111111",
+          "accent": "#807060"
+        },
+        "density": "compact"
+      }
+    },
+    "layout": {
+      "type": "oneAtATime",
+      "maxWidth": "medium",
+      "options": {
+        "showProgressBar": false
+      },
+      "extra": true
+    },
+    "pages": [
+      {
+        "id": "pg_main",
+        "name": "Start",
+        "sections": [
+          {
+            "id": "sec_main",
+            "title": "Questions",
+            "elements": [
+              {
+                "id": "el_note",
+                "type": "field",
+                "label": "Note",
+                "config": {
+                  "inputType": "text"
+                }
+              },
+              {
+                "id": "el_file",
+                "type": "file",
+                "label": "Upload",
+                "config": {
+                  "maxFiles": 2
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "languages": {
+      "default": "en_US",
+      "available": ["en_US", "es"]
+    },
+    "translations": {
+      "es": {
+        "header.title": "Solicitud"
+      }
+    },
+    "translationSources": {
+      "es": {
+        "header.title": "original"
+      }
+    }
+  }
+}

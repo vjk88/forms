@@ -1,3 +1,4 @@
+import lookParity from '../../../../../../scripts/qa/ai-look-parity.json';
 import { createElement } from 'lwc';
 import FinalFormStudio from 'c/finalFormStudio';
 import { evaluateVisibility } from 'c/finalExpressionEngine';
@@ -229,6 +230,37 @@ function stageButton(stageEl, group, value) {
 }
 
 describe('c-final-form-studio', () => {
+    it('opens the Forest Mist draft from the Apex Look regression in Studio', async () => {
+        loadStudio.mockResolvedValue({
+            name: 'Intake',
+            specJson: JSON.stringify(lookParity.expected),
+            draftVersionId: 'a0V2',
+            versionNumber: 2,
+            activeVersionNumber: 1,
+            formType: 'Survey'
+        });
+        listVersions.mockResolvedValue(VERSIONS);
+        const studio = mount();
+        try {
+            CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+            await flush();
+            await flush();
+            const opened = previewViewer(studio).spec;
+            expect(opened.theme).toEqual(lookParity.expected.theme);
+            expect(opened.header.logo).toEqual(
+                lookParity.published.header.logo
+            );
+            expect(opened.pages[0].sections[0].elements[1]).toMatchObject(
+                lookParity.published.pages[0].sections[0].elements[1]
+            );
+            expect(opened.translations).toEqual(
+                lookParity.published.translations
+            );
+            expect(opened.unknown).toEqual(lookParity.published.unknown);
+        } finally {
+            studio.remove();
+        }
+    });
     describe('builder keyboard and move actions', () => {
         afterEach(async () => {
             // Let the real preview's lazy layout render finish before teardown.

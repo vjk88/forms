@@ -85,6 +85,12 @@ Call `FinalAiChangeGuide` with `layer: "rules"`. Call `FinalAiEditRules` with th
 - For Autofill choose the `source` type and writable destinations supported by Studio. Reuse existing mapping IDs when updating them. Enable `guestAllowed` only when the administrator asks to disclose that field to a guest. Review the draft and publish in Studio before checking live behavior.
 
 
+## Change the look and settings
+
+Call `FinalAiChangeGuide` with `layer: "look"` to learn the current theme, layout, and settings operations. Use `FinalAiEditLook` with the form ID, current stamp, and JSON-encoded change list. Use the guide’s gallery keys or an existing custom theme the admin can read. Send only the fields requested and review any warnings about translated text.
+
+For changes that add, replace, or remove an image or logo, send the admin to Studio. Keep existing images, URLs, and markup intact when editing unrelated text or settings.
+
 ## Authoring rules
 
 Work on one draft at a time. Save and use the latest stamp from Describe, Create, or the last successful edit. If a stamp is stale, describe the draft again and review the change before reapplying the requested edit. If a Create reply is lost, find by the requested name and kind before considering another Create. Describe candidate drafts and ask the admin when more than one matches or when no match is found.

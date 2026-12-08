@@ -3,6 +3,7 @@ public with sharing class FinalAiChangeCatalog {
     public static final String STRUCTURE = 'structure';
     public static final String TRANSLATIONS = 'translations';
     public static final String RULES = 'rules';
+    public static final String LOOK = 'look';
     public static final Integer MAX_CHANGES = 50;
 
     public class RefusalException extends Exception {
@@ -81,6 +82,9 @@ public with sharing class FinalAiChangeCatalog {
             }
             if (layer == RULES) {
                 return FinalAiRules.apply(spec, targetObject, name, change);
+            }
+            if (layer == LOOK) {
+                return FinalAiLook.apply(spec, kind, name, change);
             }
             return FinalAiStructure.apply(
                 spec,
@@ -377,11 +381,82 @@ public with sharing class FinalAiChangeCatalog {
             'ruleId',
             '',
             new Map<String, Object>{ 'ruleId' => 'af_email' }
+        ),
+        new Operation(
+            LOOK,
+            'setTheme',
+            'Set a gallery or saved custom theme',
+            '',
+            'key customThemeId overrides',
+            new Map<String, Object>{
+                'key' => 'forestMist',
+                'overrides' => new Map<String, Object>{ 'density' => 'compact' }
+            }
+        ),
+        new Operation(
+            LOOK,
+            'setLayout',
+            'Set layout and supported options',
+            '',
+            'type options maxWidth onePerScreen',
+            new Map<String, Object>{
+                'type' => 'stepper',
+                'options' => new Map<String, Object>{ 'showStepCount' => true }
+            }
+        ),
+        new Operation(
+            LOOK,
+            'setHeader',
+            'Edit the header text or arrangement',
+            '',
+            'title description arrangement brandName highlight',
+            new Map<String, Object>{ 'title' => 'Contact details' }
+        ),
+        new Operation(
+            LOOK,
+            'setSubmit',
+            'Edit the form actions',
+            '',
+            'label nextLabel backLabel advanceLabel buttonArrangement alignment placement',
+            new Map<String, Object>{ 'label' => 'Send request' }
+        ),
+        new Operation(
+            LOOK,
+            'setAfterSubmit',
+            'Edit the completion experience',
+            '',
+            'mode title message autoRedirect redirectTo redirectUrl redirectDelay actionButton buttonLabel buttonGoesTo buttonUrl',
+            new Map<String, Object>{
+                'mode' => 'screen',
+                'message' => 'Thank you.'
+            }
+        ),
+        new Operation(
+            LOOK,
+            'setAvailability',
+            'Set availability and response limits',
+            '',
+            'status opensAt closesAt responseCap closedMessage',
+            new Map<String, Object>{
+                'status' => 'closed',
+                'closedMessage' => 'Registration is closed.'
+            }
+        ),
+        new Operation(
+            LOOK,
+            'setSpamProtection',
+            'Set the supported spam protection',
+            'mode',
+            '',
+            new Map<String, Object>{ 'mode' => 'honeypot' }
         )
     };
 
     public static Boolean supportsLayer(String layer) {
-        return layer == STRUCTURE || layer == TRANSLATIONS || layer == RULES;
+        return layer == STRUCTURE ||
+            layer == TRANSLATIONS ||
+            layer == RULES ||
+            layer == LOOK;
     }
 
     private static List<String> splitFields(String fields) {
