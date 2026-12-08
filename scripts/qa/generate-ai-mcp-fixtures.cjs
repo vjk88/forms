@@ -375,6 +375,24 @@ const testData = Object.entries({
     .join('\n');
 writeGenerated(testTarget, testSource.replace(testMarkers, testData + '\n'));
 
+const lookFixturePath = path.join(root, 'scripts/qa/ai-look-parity.json');
+const lookFixture = JSON.parse(fs.readFileSync(lookFixturePath, 'utf8'));
+const lookTestPath = path.join(metadata, 'classes', 'FinalAiEditLookTest.cls');
+const lookTest = fs.readFileSync(lookTestPath, 'utf8');
+const publishedBlock = lookTest.match(/String PUBLISHED =([\s\S]*?);/)[1];
+const publishedFixture = JSON.parse(
+    [...publishedBlock.matchAll(/\x27([^\x27]*)\x27/g)]
+        .map((match) => match[1])
+        .join('')
+);
+if (
+    JSON.stringify(publishedFixture) !== JSON.stringify(lookFixture.published)
+) {
+    throw new Error(
+        'The Apex and Studio Look tests must use the same Published fixture.'
+    );
+}
+
 function writeGenerated(filename, output) {
     if (!process.argv.includes('--check')) {
         fs.writeFileSync(filename, output, 'utf8');
@@ -382,7 +400,8 @@ function writeGenerated(filename, output) {
     }
     const saved = fs.readFileSync(filename, 'utf8').replace(/\r\n/g, '\n');
     const matches = filename.endsWith('.json')
-        ? JSON.stringify(JSON.parse(saved)) === JSON.stringify(JSON.parse(output))
+        ? JSON.stringify(JSON.parse(saved)) ===
+          JSON.stringify(JSON.parse(output))
         : saved === output;
     if (!matches) {
         throw new Error(
