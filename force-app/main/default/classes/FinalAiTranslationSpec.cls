@@ -414,4 +414,339 @@ public with sharing class FinalAiTranslationSpec {
         }
         return tables;
     }
+
+    /** The current translation inventory, in the same source-text order as Studio. */
+    public static Map<String, Object> describe(
+        Map<String, Object> spec,
+        String requested
+    ) {
+        Map<String, Object> settings = FinalMappingRules.asMap(
+            spec.get('languages')
+        );
+        String defaultCode = defaultLanguage(settings);
+        List<String> targetCodes = new List<String>();
+        for (String code : availableLanguages(settings)) {
+            if (!code.equals(defaultCode) && !targetCodes.contains(code)) {
+                targetCodes.add(code);
+            }
+        }
+        List<String> requestedCodes = targetCodes;
+        if (hasText(requested)) {
+            String code = requireLanguage(requested);
+            if (!targetCodes.contains(code)) {
+                throw refusal(
+                    'Language "' +
+                        code +
+                        '" is not an added target language. Use Change translations to add it.'
+                );
+            }
+            requestedCodes = new List<String>{ code };
+        }
+
+        Map<String, Map<String, Object>> translationsByCode = new Map<String, Map<String, Object>>();
+        Map<String, Map<String, Object>> sourcesByCode = new Map<String, Map<String, Object>>();
+        for (String code : requestedCodes) {
+            translationsByCode.put(code, readTable(spec, 'translations', code));
+            sourcesByCode.put(
+                code,
+                readTable(spec, 'translationSources', code)
+            );
+        }
+        List<Object> texts = new List<Object>();
+        for (Text entry : listTexts(spec)) {
+            String fingerprint;
+            for (String code : requestedCodes) {
+                String translated = getString(
+                    translationsByCode.get(code).get(entry.key)
+                );
+                String status = 'missing';
+                if (hasText(translated)) {
+                    fingerprint = fingerprint ?? textFingerprint(entry.source);
+                    status = fingerprint.equals(
+                            getString(sourcesByCode.get(code).get(entry.key))
+                        )
+                        ? 'done'
+                        : 'changed';
+                }
+                texts.add(
+                    new Map<String, Object>{
+                        'key' => entry.key,
+                        'source' => entry.source,
+                        'kind' => entry.kind,
+                        'rich' => entry.rich,
+                        'language' => code,
+                        'translation' => status == 'missing' ? '' : translated,
+                        'status' => status,
+                        'statusLabel' => STATUS_LABELS.get(status)
+                    }
+                );
+            }
+        }
+
+        return new Map<String, Object>{
+            'defaultLanguage' => defaultCode,
+            'availableLanguages' => targetCodes,
+            'languages' => requestedCodes,
+            'showSwitcher' => settings?.get('showSwitcher') != false,
+            'texts' => texts
+        };
+    }
+
+    /** Apply the selected translation operation to an in-memory authoring spec. */
+    public static String apply(
+        Map<String, Object> spec,
+        String action,
+        Map<String, Object> change
+    ) {
+        if (action == 'setLanguageOptions') {
+            Object showSwitcher = change.get('showSwitcher');
+            if (!(showSwitcher instanceof Boolean)) {
+                throw refusal('Set showSwitcher to true or false.');
+            }
+            Map<String, Object> settings = putMap(spec, 'languages');
+            if (!settings.containsKey('default')) {
+                settings.put('default', 'en_US');
+            }
+            if (!settings.containsKey('available')) {
+                settings.put(
+                    'available',
+                    new List<Object>{ defaultLanguage(settings) }
+                );
+            }
+            settings.put('showSwitcher', showSwitcher);
+            return showSwitcher == true
+                ? 'Enabled the language switcher.'
+                : 'Disabled the language switcher.';
+        }
+        Map<String, Object> settings = FinalMappingRules.asMap(
+            spec.get('languages')
+        );
+        String code = requireLanguage(getString(change.get('language')));
+        String defaultCode = defaultLanguage(settings);
+        if (code.equals(defaultCode)) {
+            throw refusal(
+                'The default language is edited in Studio. Choose an added target language.'
+            );
+        }
+        List<String> available = availableLanguages(settings);
+        if (action == 'addLanguage') {
+            if (available.isEmpty()) {
+                available.add(defaultCode);
+            } else if (!available.contains(defaultCode)) {
+                available.add(0, defaultCode);
+            }
+            if (!available.contains(code)) {
+                available.add(code);
+            }
+            Map<String, Object> settingsToSave = putMap(spec, 'languages');
+            settingsToSave.put('default', defaultCode);
+            List<Object> storedCodes = new List<Object>();
+            storedCodes.addAll(available);
+            settingsToSave.put('available', storedCodes);
+            return 'Available language: ' + code + '.';
+        }
+        if (!available.contains(code)) {
+            throw refusal(
+                'Language "' +
+                    code +
+                    '" is not added. Use addLanguage before editing its translations.'
+            );
+        }
+        if (action == 'removeLanguage') {
+            List<Object> remaining = new List<Object>();
+            for (Object value : children(settings, 'available')) {
+                if (!code.equals(normalizeLanguage(getString(value)))) {
+                    remaining.add(value);
+                }
+            }
+            settings.put('available', remaining);
+            for (String block : TABLE_BLOCKS) {
+                Map<String, Object> tables = FinalMappingRules.asMap(
+                    spec.get(block)
+                );
+                if (tables != null) {
+                    tables.remove(code);
+                }
+            }
+            return 'Removed ' + code + ' and its translations.';
+        }
+
+        Map<String, Text> inventory = new Map<String, Text>();
+        for (Text entry : listTexts(spec)) {
+            inventory.put(entry.key, entry);
+        }
+        if (action == 'setTranslations') {
+            Map<String, Object> values = FinalMappingRules.asMap(
+                change.get('translations')
+            );
+            if (values == null) {
+                throw refusal(
+                    'Supply translations as a JSON object mapping Describe text keys to translated text.'
+                );
+            }
+            writeTranslations(spec, code, values, inventory);
+            return 'Updated ' +
+                values.size() +
+                ' translation keys for ' +
+                code +
+                '.';
+        }
+        clearTranslations(spec, code, change, inventory);
+        return 'Cleared translations for ' + code + '.';
+    }
+
+    private static void writeTranslations(
+        Map<String, Object> spec,
+        String code,
+        Map<String, Object> values,
+        Map<String, Text> inventory
+    ) {
+        Map<String, Object> translations = putMap(
+            putMap(spec, 'translations'),
+            code
+        );
+        Map<String, Object> sources = putMap(
+            putMap(spec, 'translationSources'),
+            code
+        );
+        for (String key : values.keySet()) {
+            Text entry = requireKey(inventory, key);
+            Object value = values.get(key);
+            if (value != null && !(value instanceof String)) {
+                throw refusal(
+                    'Translation for "' + key + '" must be text or blank.'
+                );
+            }
+            String translated = getString(value);
+            if (!hasText(translated)) {
+                translations.remove(key);
+                sources.remove(key);
+                continue;
+            }
+            if (
+                key.startsWith('sec:') &&
+                key.endsWith('.entryLabel') &&
+                !translated.contains('{index}')
+            ) {
+                throw refusal(
+                    'Keep {index} in the translation for "' + key + '".'
+                );
+            }
+            translations.put(key, translated);
+            sources.put(key, textFingerprint(entry.source));
+        }
+    }
+
+    private static void clearTranslations(
+        Map<String, Object> spec,
+        String code,
+        Map<String, Object> change,
+        Map<String, Text> inventory
+    ) {
+        Map<String, Object> translations = readTable(
+            spec,
+            'translations',
+            code
+        );
+        Map<String, Object> sources = readTable(
+            spec,
+            'translationSources',
+            code
+        );
+        if (!change.containsKey('keys')) {
+            translations.clear();
+            sources.clear();
+            return;
+        }
+        Object keys = change.get('keys');
+        if (!(keys instanceof List<Object>)) {
+            throw refusal(
+                'Supply keys as a JSON list, or omit keys to clear the language.'
+            );
+        }
+        for (Object item : (List<Object>) keys) {
+            String key = getString(item);
+            requireKey(inventory, key);
+            translations.remove(key);
+            sources.remove(key);
+        }
+    }
+
+    private static Text requireKey(Map<String, Text> inventory, String key) {
+        Text entry = inventory.get(key);
+        if (entry == null) {
+            throw refusal(
+                'Translation key "' +
+                    key +
+                    '" is unavailable. Use the current Describe form translation view.'
+            );
+        }
+        return entry;
+    }
+
+    private static String defaultLanguage(Map<String, Object> settings) {
+        return normalizeLanguage(getString(settings?.get('default'))) ??
+            'en_US';
+    }
+
+    private static List<String> availableLanguages(
+        Map<String, Object> settings
+    ) {
+        List<String> codes = new List<String>();
+        for (Object value : children(settings, 'available')) {
+            String code = normalizeLanguage(getString(value));
+            if (code != null) {
+                codes.add(code);
+            }
+        }
+        return codes;
+    }
+
+    private static String requireLanguage(String value) {
+        String code = normalizeLanguage(value);
+        if (code == null) {
+            throw refusal(
+                'Use a Salesforce language code such as fr or fr_CA.'
+            );
+        }
+        return code;
+    }
+
+    private static String normalizeLanguage(String value) {
+        return FinalSpecLanguage.normalize(normalizeWhitespace(value));
+    }
+
+    private static Map<String, Object> readTable(
+        Map<String, Object> spec,
+        String block,
+        String code
+    ) {
+        Map<String, Object> tables = FinalMappingRules.asMap(spec.get(block));
+        return FinalMappingRules.asMap(tables?.get(code)) ??
+            new Map<String, Object>();
+    }
+
+    private static Map<String, Object> putMap(
+        Map<String, Object> node,
+        String key
+    ) {
+        Map<String, Object> stored = FinalMappingRules.asMap(node.get(key));
+        if (stored == null) {
+            stored = new Map<String, Object>();
+            node.put(key, stored);
+        }
+        return stored;
+    }
+
+    private static FinalAiChangeCatalog.RefusalException refusal(
+        String message
+    ) {
+        return new FinalAiChangeCatalog.RefusalException(message);
+    }
+
+    private static final Map<String, String> STATUS_LABELS = new Map<String, String>{
+        'missing' => 'Missing',
+        'done' => 'Up to date',
+        'changed' => 'Default text changed since translated'
+    };
 }

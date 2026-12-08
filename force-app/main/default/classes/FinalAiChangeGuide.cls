@@ -42,7 +42,7 @@ global with sharing class FinalAiChangeGuide {
                 result.message = 'Choose form, survey or freeform.';
             } else if (
                 String.isNotBlank(layer) &&
-                layer != FinalAiChangeCatalog.STRUCTURE
+                !FinalAiChangeCatalog.supportsLayer(layer)
             ) {
                 result.ok = false;
                 result.message = 'This editing layer is unavailable in the installed version. Read the guide without a layer to see what is available.';

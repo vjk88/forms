@@ -59,6 +59,142 @@ private with sharing class FinalAiTranslationSpecTest {
         '"message": "Enter a valid value"' +
         '}' +
         ']' +
+        '},' +
+        '{' +
+        '"id": "el_copy",' +
+        '"label": "Illustrated message",' +
+        '"type": "richText",' +
+        '"config": {' +
+        '"html": "<p><img src=\\"https://example.test/demo.png\\">Welcome 😀</p>"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_text",' +
+        '"type": "field",' +
+        '"label": "Question text",' +
+        '"config": {' +
+        '"inputType": "text"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_textarea",' +
+        '"type": "field",' +
+        '"label": "Question textarea",' +
+        '"config": {' +
+        '"inputType": "textarea"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_number",' +
+        '"type": "field",' +
+        '"label": "Question number",' +
+        '"config": {' +
+        '"inputType": "number"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_currency",' +
+        '"type": "field",' +
+        '"label": "Question currency",' +
+        '"config": {' +
+        '"inputType": "currency"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_percent",' +
+        '"type": "field",' +
+        '"label": "Question percent",' +
+        '"config": {' +
+        '"inputType": "percent"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_date",' +
+        '"type": "field",' +
+        '"label": "Question date",' +
+        '"config": {' +
+        '"inputType": "date"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_datetime",' +
+        '"type": "field",' +
+        '"label": "Question datetime",' +
+        '"config": {' +
+        '"inputType": "datetime"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_email",' +
+        '"type": "field",' +
+        '"label": "Question email",' +
+        '"config": {' +
+        '"inputType": "email"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_phone",' +
+        '"type": "field",' +
+        '"label": "Question phone",' +
+        '"config": {' +
+        '"inputType": "phone"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_url",' +
+        '"type": "field",' +
+        '"label": "Question url",' +
+        '"config": {' +
+        '"inputType": "url"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_picklist",' +
+        '"type": "field",' +
+        '"label": "Question picklist",' +
+        '"config": {' +
+        '"inputType": "picklist"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_multipicklist",' +
+        '"type": "field",' +
+        '"label": "Question multipicklist",' +
+        '"config": {' +
+        '"inputType": "multipicklist"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_checkbox",' +
+        '"type": "field",' +
+        '"label": "Question checkbox",' +
+        '"config": {' +
+        '"inputType": "checkbox"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_rating",' +
+        '"type": "rating",' +
+        '"label": "Question rating",' +
+        '"config": {' +
+        '"inputType": "rating"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_nps",' +
+        '"type": "nps",' +
+        '"label": "Question nps",' +
+        '"config": {' +
+        '"inputType": "nps"' +
+        '}' +
+        '},' +
+        '{' +
+        '"id": "el_scale",' +
+        '"type": "scale",' +
+        '"label": "Question scale",' +
+        '"config": {' +
+        '"inputType": "scale"' +
+        '}' +
         '}' +
         ']' +
         '}' +
@@ -182,6 +318,132 @@ private with sharing class FinalAiTranslationSpecTest {
         '"fingerprint": "6010f1c9"' +
         '},' +
         '{' +
+        '"key": "el:el_copy.label",' +
+        '"source": "Illustrated message",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "e8215119"' +
+        '},' +
+        '{' +
+        '"key": "el:el_copy.html",' +
+        '"source": "<p><img src=\\"https://example.test/demo.png\\">Welcome 😀</p>",' +
+        '"kind": "Content",' +
+        '"rich": true,' +
+        '"fingerprint": "98df746d"' +
+        '},' +
+        '{' +
+        '"key": "el:el_text.label",' +
+        '"source": "Question text",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "e9756da8"' +
+        '},' +
+        '{' +
+        '"key": "el:el_textarea.label",' +
+        '"source": "Question textarea",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "02300e21"' +
+        '},' +
+        '{' +
+        '"key": "el:el_number.label",' +
+        '"source": "Question number",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "e2f89b9e"' +
+        '},' +
+        '{' +
+        '"key": "el:el_currency.label",' +
+        '"source": "Question currency",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "ae8e9014"' +
+        '},' +
+        '{' +
+        '"key": "el:el_percent.label",' +
+        '"source": "Question percent",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "c385ebf4"' +
+        '},' +
+        '{' +
+        '"key": "el:el_date.label",' +
+        '"source": "Question date",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "5e03c3bb"' +
+        '},' +
+        '{' +
+        '"key": "el:el_datetime.label",' +
+        '"source": "Question datetime",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "30a6e232"' +
+        '},' +
+        '{' +
+        '"key": "el:el_email.label",' +
+        '"source": "Question email",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "0943012d"' +
+        '},' +
+        '{' +
+        '"key": "el:el_phone.label",' +
+        '"source": "Question phone",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "0ae1ab3d"' +
+        '},' +
+        '{' +
+        '"key": "el:el_url.label",' +
+        '"source": "Question url",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "a51e71f8"' +
+        '},' +
+        '{' +
+        '"key": "el:el_picklist.label",' +
+        '"source": "Question picklist",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "b882ef4e"' +
+        '},' +
+        '{' +
+        '"key": "el:el_multipicklist.label",' +
+        '"source": "Question multipicklist",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "9ae66afd"' +
+        '},' +
+        '{' +
+        '"key": "el:el_checkbox.label",' +
+        '"source": "Question checkbox",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "9f53f8fe"' +
+        '},' +
+        '{' +
+        '"key": "el:el_rating.label",' +
+        '"source": "Question rating",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "97c5671e"' +
+        '},' +
+        '{' +
+        '"key": "el:el_nps.label",' +
+        '"source": "Question nps",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "b622b06e"' +
+        '},' +
+        '{' +
+        '"key": "el:el_scale.label",' +
+        '"source": "Question scale",' +
+        '"kind": "Question",' +
+        '"rich": false,' +
+        '"fingerprint": "43c7ea1f"' +
+        '},' +
+        '{' +
         '"key": "layout.advanceLabel",' +
         '"source": "Continue",' +
         '"kind": "Continue button",' +
@@ -196,6 +458,257 @@ private with sharing class FinalAiTranslationSpecTest {
         '"fingerprint": "c343272f"' +
         '}' +
         ']';
+    // prettier-ignore
+    private static final String CHANGES =
+        '[' +
+        '{' +
+        '"op": "addLanguage",' +
+        '"language": "fr-ca"' +
+        '},' +
+        '{' +
+        '"op": "setTranslations",' +
+        '"language": "fr_CA",' +
+        '"translations": {' +
+        '"header.title": "  Service  😀 Québec  ",' +
+        '"page:0.name": "À votre sujet",' +
+        '"el:el_fixture.msg:0": "Erreur obligatoire",' +
+        '"el:el_fixture.optalt:photo": "Exemple de photo",' +
+        '"sec:sec_fixture.entryLabel": "Personne {index}",' +
+        '"el:el_copy.html": "<p><img src=\\"https://example.test/demo.png\\">Bonjour 😀</p>"' +
+        '}' +
+        '},' +
+        '{' +
+        '"op": "addLanguage",' +
+        '"language": "es"' +
+        '},' +
+        '{' +
+        '"op": "setTranslations",' +
+        '"language": "es",' +
+        '"translations": {' +
+        '"header.title": "Servicio"' +
+        '}' +
+        '},' +
+        '{' +
+        '"op": "setTranslations",' +
+        '"language": "fr_CA",' +
+        '"translations": {' +
+        '"el:el_fixture.optalt:photo": " "' +
+        '}' +
+        '},' +
+        '{' +
+        '"op": "removeLanguage",' +
+        '"language": "es"' +
+        '}' +
+        ']';
+    // prettier-ignore
+    private static final String EXPECTED_EDIT =
+        '{' +
+        '"languages": {' +
+        '"default": "en_US",' +
+        '"available": [' +
+        '"en_US",' +
+        '"fr_CA"' +
+        ']' +
+        '},' +
+        '"translations": {' +
+        '"fr": {' +
+        '"page:0.name": "Parlez-nous de vous",' +
+        '"el:el_fixture.msg:0": "Obligatoire"' +
+        '},' +
+        '"fr_CA": {' +
+        '"header.title": "  Service  😀 Québec  ",' +
+        '"page:0.name": "À votre sujet",' +
+        '"el:el_fixture.msg:0": "Erreur obligatoire",' +
+        '"sec:sec_fixture.entryLabel": "Personne {index}",' +
+        '"el:el_copy.html": "<p><img src=\\"https://example.test/demo.png\\">Bonjour 😀</p>"' +
+        '}' +
+        '},' +
+        '"translationSources": {' +
+        '"fr": {' +
+        '"page:0.name": "page-source",' +
+        '"el:el_fixture.msg:0": "fixture-source"' +
+        '},' +
+        '"fr_CA": {' +
+        '"header.title": "4b07ba0e",' +
+        '"page:0.name": "3969ee38",' +
+        '"el:el_fixture.msg:0": "591dc657",' +
+        '"sec:sec_fixture.entryLabel": "4f367675",' +
+        '"el:el_copy.html": "98df746d"' +
+        '}' +
+        '},' +
+        '"statuses": [' +
+        '{' +
+        '"key": "header.title",' +
+        '"translation": "  Service  😀 Québec  ",' +
+        '"status": "done"' +
+        '},' +
+        '{' +
+        '"key": "header.highlight",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "pane.title",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "page:0.name",' +
+        '"translation": "À votre sujet",' +
+        '"status": "done"' +
+        '},' +
+        '{' +
+        '"key": "sec:sec_fixture.title",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "sec:sec_fixture.entryLabel",' +
+        '"translation": "Personne {index}",' +
+        '"status": "done"' +
+        '},' +
+        '{' +
+        '"key": "el:el_fixture.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_fixture.help",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_fixture.leftLabel",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_fixture.opt:photo",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_fixture.optdesc:photo",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_fixture.optalt:photo",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_fixture.msg:0",' +
+        '"translation": "Erreur obligatoire",' +
+        '"status": "done"' +
+        '},' +
+        '{' +
+        '"key": "el:el_fixture.msg:vr_fixture",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_copy.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_copy.html",' +
+        '"translation": "<p><img src=\\"https://example.test/demo.png\\">Bonjour 😀</p>",' +
+        '"status": "done"' +
+        '},' +
+        '{' +
+        '"key": "el:el_text.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_textarea.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_number.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_currency.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_percent.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_date.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_datetime.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_email.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_phone.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_url.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_picklist.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_multipicklist.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_checkbox.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_rating.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_nps.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "el:el_scale.label",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "layout.advanceLabel",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '},' +
+        '{' +
+        '"key": "done.message",' +
+        '"translation": "",' +
+        '"status": "missing"' +
+        '}' +
+        ']' +
+        '}';
     // END GENERATED TEST DATA
 
     @IsTest
@@ -300,9 +813,73 @@ private with sharing class FinalAiTranslationSpecTest {
     }
 
     @IsTest
+    static void translationWritesMatchTheStudioFixture() {
+        Map<String, Object> spec = FinalMappingRules.asMap(
+            JSON.deserializeUntyped(FIXTURE)
+        );
+        List<Object> changes = FinalMappingRules.asList(
+            JSON.deserializeUntyped(CHANGES)
+        );
+        Map<String, Object> expected = FinalMappingRules.asMap(
+            JSON.deserializeUntyped(EXPECTED_EDIT)
+        );
+
+        for (Object raw : changes) {
+            Map<String, Object> change = FinalMappingRules.asMap(raw);
+            FinalAiTranslationSpec.apply(
+                spec,
+                (String) change.get('op'),
+                change
+            );
+        }
+        FinalAiTranslationSpec.pruneTranslations(
+            spec,
+            FinalAiTranslationSpec.listTexts(spec)
+        );
+
+        for (
+            String property : new List<String>{
+                'languages',
+                'translations',
+                'translationSources'
+            }
+        ) {
+            Assert.areEqual(
+                expected.get(property),
+                spec.get(property),
+                property
+            );
+        }
+        Map<String, Object> described = FinalAiTranslationSpec.describe(
+            spec,
+            'fr-ca'
+        );
+        List<Object> sourceRows = FinalMappingRules.asList(
+            described.get('texts')
+        );
+        List<Object> statuses = new List<Object>();
+        for (Object raw : sourceRows) {
+            Map<String, Object> row = FinalMappingRules.asMap(raw);
+            statuses.add(
+                new Map<String, Object>{
+                    'key' => row.get('key'),
+                    'translation' => row.get('translation'),
+                    'status' => row.get('status')
+                }
+            );
+        }
+        Assert.areEqual(
+            expected.get('statuses'),
+            statuses,
+            'The translated inventory stays in Studio text order.'
+        );
+    }
+
+    @IsTest
     static void guideUsesCurrentCatalogAndActualOperationExamples() {
         FinalAiChangeGuide.Request guide = new FinalAiChangeGuide.Request();
         guide.kind = 'survey';
+        guide.layer = 'structure';
         FinalAiChangeGuide.Request invalidKind = new FinalAiChangeGuide.Request();
         invalidKind.kind = 'bad kind';
         FinalAiChangeGuide.Request invalidLayer = new FinalAiChangeGuide.Request();
