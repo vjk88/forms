@@ -1,6 +1,7 @@
 /** The edit vocabulary consumed by both the engine and Change guide. */
 public with sharing class FinalAiChangeCatalog {
     public static final String STRUCTURE = 'structure';
+    public static final String TRANSLATIONS = 'translations';
     public static final Integer MAX_CHANGES = 50;
 
     public class RefusalException extends Exception {
@@ -21,9 +22,20 @@ public with sharing class FinalAiChangeCatalog {
             String optional,
             Map<String, Object> example
         ) {
+            this(STRUCTURE, name, label, required, optional, example);
+        }
+
+        Operation(
+            String layer,
+            String name,
+            String label,
+            String required,
+            String optional,
+            Map<String, Object> example
+        ) {
             this.name = name;
             this.label = label;
-            this.layer = STRUCTURE;
+            this.layer = layer;
             this.required = splitFields(required);
             this.optional = splitFields(optional);
             this.example = example.clone();
@@ -62,6 +74,9 @@ public with sharing class FinalAiChangeCatalog {
                             '". Use the Change guide for an example.'
                     );
                 }
+            }
+            if (layer == TRANSLATIONS) {
+                return FinalAiTranslationSpec.apply(spec, name, change);
             }
             return FinalAiStructure.apply(
                 spec,
@@ -212,8 +227,60 @@ public with sharing class FinalAiChangeCatalog {
             'content',
             '',
             new Map<String, Object>{ 'content' => 'el_details' }
+        ),
+        new Operation(
+            TRANSLATIONS,
+            'addLanguage',
+            'Add a target language',
+            'language',
+            '',
+            new Map<String, Object>{ 'language' => 'fr_CA' }
+        ),
+        new Operation(
+            TRANSLATIONS,
+            'removeLanguage',
+            'Remove a target language and its translations',
+            'language',
+            '',
+            new Map<String, Object>{ 'language' => 'fr_CA' }
+        ),
+        new Operation(
+            TRANSLATIONS,
+            'setLanguageOptions',
+            'Show or hide the respondent language switcher',
+            'showSwitcher',
+            '',
+            new Map<String, Object>{ 'showSwitcher' => true }
+        ),
+        new Operation(
+            TRANSLATIONS,
+            'setTranslations',
+            'Write or clear translations for the supplied text keys',
+            'language translations',
+            '',
+            new Map<String, Object>{
+                'language' => 'fr',
+                'translations' => new Map<String, String>{
+                    'header.title' => 'Bienvenue'
+                }
+            }
+        ),
+        new Operation(
+            TRANSLATIONS,
+            'clearTranslations',
+            'Clear selected keys or all text for one added language',
+            'language',
+            'keys',
+            new Map<String, Object>{
+                'language' => 'fr',
+                'keys' => new List<String>{ 'header.title' }
+            }
         )
     };
+
+    public static Boolean supportsLayer(String layer) {
+        return layer == STRUCTURE || layer == TRANSLATIONS;
+    }
 
     private static List<String> splitFields(String fields) {
         return fields == '' ? new List<String>() : fields.split(' ');

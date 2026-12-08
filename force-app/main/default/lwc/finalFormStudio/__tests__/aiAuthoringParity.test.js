@@ -1,4 +1,8 @@
 import {
+    addLanguage,
+    removeLanguage,
+    setTranslation,
+    pruneTranslations,
     listTexts,
     textFingerprint,
     translationStatus
@@ -32,5 +36,36 @@ describe('Forms actions agree with Studio authoring', () => {
         expect(
             statuses.find(({ key }) => key === 'el:el_fixture.msg:0').status
         ).toBe('changed');
+    });
+
+    it('shares language additions, translation writes and removal with Apex', () => {
+        let edited = parity.spec;
+        for (const change of parity.changes) {
+            if (change.op === 'addLanguage') {
+                edited = addLanguage(edited, change.language);
+            } else if (change.op === 'removeLanguage') {
+                edited = removeLanguage(edited, change.language);
+            } else {
+                for (const [key, translation] of Object.entries(
+                    change.translations
+                )) {
+                    edited = setTranslation(
+                        edited,
+                        change.language,
+                        key,
+                        translation
+                    );
+                }
+            }
+        }
+        edited = pruneTranslations(edited);
+        expect({
+            languages: edited.languages,
+            translations: edited.translations,
+            translationSources: edited.translationSources,
+            statuses: translationStatus(edited, 'fr_CA').map(
+                ({ key, translation, status }) => ({ key, translation, status })
+            )
+        }).toEqual(parity.expectedEdit);
     });
 });

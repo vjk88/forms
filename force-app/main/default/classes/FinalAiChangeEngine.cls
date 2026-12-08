@@ -26,7 +26,7 @@ public with sharing class FinalAiChangeEngine {
                 null
             );
         }
-        if (layer != FinalAiChangeCatalog.STRUCTURE) {
+        if (!FinalAiChangeCatalog.supportsLayer(layer)) {
             return refusal(
                 'This change layer is unavailable. Read the installed Change guide.',
                 null
@@ -58,6 +58,7 @@ public with sharing class FinalAiChangeEngine {
             );
         }
 
+        Boolean updatesStructure = layer == FinalAiChangeCatalog.STRUCTURE;
         Integer changeNumber;
         try {
             List<Form__c> forms = [
@@ -97,16 +98,22 @@ public with sharing class FinalAiChangeEngine {
                     null
                 );
             }
-            FinalAiTranslationSpec.ensureAuthoringIds(spec);
-            List<FinalAiTranslationSpec.Text> before = FinalAiTranslationSpec.listTexts(
-                spec
-            );
-            FinalAiStructureDependencies.Snapshot original = FinalAiStructureDependencies.inspect(
-                spec
-            );
+            // A translation edit can receive legacy page and rule position keys
+            // from Describe. Migrate them only after the last operation accepts them.
+            if (updatesStructure) {
+                FinalAiTranslationSpec.ensureAuthoringIds(spec);
+            }
+            List<FinalAiTranslationSpec.Text> before = updatesStructure
+                ? FinalAiTranslationSpec.listTexts(spec)
+                : null;
+            FinalAiStructureDependencies.Snapshot original = updatesStructure
+                ? FinalAiStructureDependencies.inspect(spec)
+                : null;
             FinalAiStructureDependencies.Snapshot last = original;
             Map<String, Integer> changedElements = new Map<String, Integer>();
-            Set<String> earlierWarnings = publishWarnings(spec).keySet();
+            Set<String> earlierWarnings = updatesStructure
+                ? publishWarnings(spec).keySet()
+                : null;
             EditResult result = new EditResult();
             for (Integer index = 0; index < changes.size(); index++) {
                 changeNumber = index + 1;
@@ -149,7 +156,10 @@ public with sharing class FinalAiChangeEngine {
                         change
                     )
                 );
-                if (name.startsWith('move') || name.startsWith('remove')) {
+                if (
+                    updatesStructure &&
+                    (name.startsWith('move') || name.startsWith('remove'))
+                ) {
                     FinalAiStructureDependencies.Snapshot current = FinalAiStructureDependencies.inspect(
                         spec
                     );
@@ -158,33 +168,42 @@ public with sharing class FinalAiChangeEngine {
                 }
             }
 
-            FinalAiStructureDependencies.Snapshot finalSnapshot = FinalAiStructureDependencies.inspect(
-                spec
-            );
-            Set<String> existingProblems = original.problemKeys();
-            for (
-                FinalAiStructureDependencies.Problem problem : finalSnapshot.problems()
-            ) {
-                if (!existingProblems.contains(problem.key)) {
-                    Integer failed = changedElements.get(problem.elementId) ??
-                        changedElements.get(problem.ownerId) ?? changeNumber;
-                    return refusal(problem.message, failed);
+            if (updatesStructure) {
+                FinalAiStructureDependencies.Snapshot finalSnapshot = FinalAiStructureDependencies.inspect(
+                    spec
+                );
+                Set<String> existingProblems = original.problemKeys();
+                for (
+                    FinalAiStructureDependencies.Problem problem : finalSnapshot.problems()
+                ) {
+                    if (!existingProblems.contains(problem.key)) {
+                        Integer failed = changedElements.get(
+                            problem.elementId
+                        ) ?? changedElements.get(problem.ownerId) ??
+                            changeNumber;
+                        return refusal(problem.message, failed);
+                    }
                 }
+            } else {
+                FinalAiTranslationSpec.ensureAuthoringIds(spec);
             }
 
             List<FinalAiTranslationSpec.Text> after = FinalAiTranslationSpec.listTexts(
                 spec
             );
-            result.warnings.addAll(
-                FinalAiTranslationSpec.changedWarnings(spec, before, after)
-            );
-            FinalAiTranslationSpec.pruneTranslations(spec, after);
-            Map<String, String> currentWarnings = publishWarnings(spec);
-            for (String key : currentWarnings.keySet()) {
-                if (!earlierWarnings.contains(key)) {
-                    result.warnings.add(currentWarnings.get(key));
+            if (updatesStructure) {
+                result.warnings.addAll(
+                    FinalAiTranslationSpec.changedWarnings(spec, before, after)
+                );
+                Map<String, String> currentWarnings = publishWarnings(spec);
+                for (String key : currentWarnings.keySet()) {
+                    if (!earlierWarnings.contains(key)) {
+                        result.warnings.add(currentWarnings.get(key));
+                    }
                 }
             }
+            FinalAiTranslationSpec.pruneTranslations(spec, after);
+
             spec.remove('resolved');
             String json = JSON.serialize(spec);
             if (json.length() > FinalSpecStore.MAX) {

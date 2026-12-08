@@ -222,6 +222,40 @@ const fixture = {
         }
     }
 };
+const simpleTypes = [
+    'text',
+    'textarea',
+    'number',
+    'currency',
+    'percent',
+    'date',
+    'datetime',
+    'email',
+    'phone',
+    'url',
+    'picklist',
+    'multipicklist',
+    'checkbox',
+    'rating',
+    'nps',
+    'scale'
+];
+fixture.pages[0].sections[0].elements.push(
+    {
+        id: 'el_copy',
+        label: 'Illustrated message',
+        type: 'richText',
+        config: {
+            html: '<p><img src="https://example.test/demo.png">Welcome 😀</p>'
+        }
+    },
+    ...simpleTypes.map((type) => ({
+        id: 'el_' + type,
+        type: ['rating', 'nps', 'scale'].includes(type) ? type : 'field',
+        label: 'Question ' + type,
+        config: { inputType: type }
+    }))
+);
 const expected = vm.runInNewContext(
     inventory +
         '\n' +
@@ -229,9 +263,87 @@ const expected = vm.runInNewContext(
         '\nlistTexts(fixture).map(({ key, text, kind, rich }) => ({ key, source: text, kind, rich, fingerprint: textFingerprint(text) }));',
     { fixture }
 );
+const changes = [
+    { op: 'addLanguage', language: 'fr-ca' },
+    {
+        op: 'setTranslations',
+        language: 'fr_CA',
+        translations: {
+            'header.title': '  Service\u00a0 😀 Québec  ',
+            'page:0.name': 'À votre sujet',
+            'el:el_fixture.msg:0': 'Erreur obligatoire',
+            'el:el_fixture.optalt:photo': 'Exemple de photo',
+            'sec:sec_fixture.entryLabel': 'Personne {index}',
+            'el:el_copy.html':
+                '<p><img src="https://example.test/demo.png">Bonjour 😀</p>'
+        }
+    },
+    { op: 'addLanguage', language: 'es' },
+    {
+        op: 'setTranslations',
+        language: 'es',
+        translations: { 'header.title': 'Servicio' }
+    },
+    {
+        op: 'setTranslations',
+        language: 'fr_CA',
+        translations: { 'el:el_fixture.optalt:photo': '\u00a0' }
+    },
+    { op: 'removeLanguage', language: 'es' }
+];
+const normalizeStart = translations.indexOf(
+    'export function normalizeLanguage'
+);
+const normalizeCode = translations
+    .slice(
+        normalizeStart,
+        translations.indexOf('function fromUrl', normalizeStart)
+    )
+    .replace(/^export /gm, '');
+const editMethods = translations
+    .slice(translations.indexOf('function tableOf', fingerprintStart))
+    .replace(/^export /gm, '');
+const langPattern = translations.match(/^const LANG_PATTERN = .*$/m)[0];
+const expectedEdit = vm.runInNewContext(
+    [
+        langPattern,
+        normalizeCode,
+        inventory,
+        fingerprintCode,
+        editMethods,
+        `
+        let edited = fixture;
+        for (const change of changes) {
+            if (change.op === 'addLanguage') {
+                edited = addLanguage(edited, change.language);
+            } else if (change.op === 'removeLanguage') {
+                edited = removeLanguage(edited, change.language);
+            } else {
+                for (const [key, translation] of Object.entries(change.translations)) {
+                    edited = setTranslation(edited, change.language, key, translation);
+                }
+            }
+        }
+        edited = pruneTranslations(edited);
+        ({
+            languages: edited.languages,
+            translations: edited.translations,
+            translationSources: edited.translationSources,
+            statuses: translationStatus(edited, 'fr_CA').map(({key, translation, status}) => ({
+                key, translation, status
+            }))
+        });
+    `
+    ].join('\n'),
+    { fixture, changes }
+);
 writeGenerated(
     path.join(__dirname, 'ai-translation-parity.json'),
-    JSON.stringify({ spec: fixture, expected }, null, 2) + '\n'
+    JSON.stringify(
+        { spec: fixture, expected, changes, expectedEdit },
+        null,
+        2
+    ) + '\n'
 );
 
 const testTarget = path.join(
@@ -242,7 +354,12 @@ const testTarget = path.join(
 const testSource = fs.readFileSync(testTarget, 'utf8').replace(/\r\n/g, '\n');
 const testMarkers =
     /(?<=^    \/\/ BEGIN GENERATED TEST DATA\n)[\s\S]*?(?=^    \/\/ END GENERATED TEST DATA)/m;
-const testData = Object.entries({ FIXTURE: fixture, EXPECTED: expected })
+const testData = Object.entries({
+    FIXTURE: fixture,
+    EXPECTED: expected,
+    CHANGES: changes,
+    EXPECTED_EDIT: expectedEdit
+})
     .map(([key, value]) => {
         const lines = JSON.stringify(value, null, 2)
             .split('\n')
@@ -261,9 +378,13 @@ writeGenerated(testTarget, testSource.replace(testMarkers, testData + '\n'));
 function writeGenerated(filename, output) {
     if (!process.argv.includes('--check')) {
         fs.writeFileSync(filename, output, 'utf8');
-    } else if (
-        fs.readFileSync(filename, 'utf8').replace(/\r\n/g, '\n') !== output
-    ) {
+        return;
+    }
+    const saved = fs.readFileSync(filename, 'utf8').replace(/\r\n/g, '\n');
+    const matches = filename.endsWith('.json')
+        ? JSON.stringify(JSON.parse(saved)) === JSON.stringify(JSON.parse(output))
+        : saved === output;
+    if (!matches) {
         throw new Error(
             path.relative(root, filename) +
                 ' is out of date. Run node scripts/qa/generate-ai-mcp-fixtures.cjs.'

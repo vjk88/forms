@@ -128,9 +128,10 @@ global with sharing class FinalAiDescribeForm {
         if (
             String.isNotBlank(detail) &&
             detail != 'full' &&
-            detail != 'outline'
+            detail != 'outline' &&
+            detail != 'translations'
         ) {
-            return refuse('Choose full or outline.');
+            return refuse('Choose full, outline or translations.');
         }
         if (which == 'live' && copy?.draft != null) {
             return refuse(
@@ -168,9 +169,19 @@ global with sharing class FinalAiDescribeForm {
             result.objectApiName = root.Primary_Context_Object__c;
         }
         result.studioUrl = FinalStudioController.studioUrl(root.Id);
-        result.detailJson = detail == 'outline'
-            ? JSON.serialize(outline(spec))
-            : copy.specJson;
+        if (detail == 'translations') {
+            try {
+                result.detailJson = JSON.serialize(
+                    FinalAiTranslationSpec.describe(spec, request.language)
+                );
+            } catch (FinalAiChangeCatalog.RefusalException e) {
+                return refuse(e.getMessage());
+            }
+        } else {
+            result.detailJson = detail == 'outline'
+                ? JSON.serialize(outline(spec))
+                : copy.specJson;
+        }
         return result;
     }
 
