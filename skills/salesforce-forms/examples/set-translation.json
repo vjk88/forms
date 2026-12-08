@@ -1,0 +1,9 @@
+{
+  "inputs": [
+    {
+      "formId": "<form-id>",
+      "stamp": "<draft-stamp>",
+      "changesJson": "[{\"op\":\"setTranslations\",\"language\":\"fr\",\"translations\":{\"<text-key>\":\"Adresse e-mail\"}}]"
+    }
+  ]
+}

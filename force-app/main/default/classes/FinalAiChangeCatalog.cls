@@ -4,6 +4,7 @@ public with sharing class FinalAiChangeCatalog {
     public static final String TRANSLATIONS = 'translations';
     public static final String RULES = 'rules';
     public static final String LOOK = 'look';
+    public static final String MAPPING = 'mapping';
     public static final Integer MAX_CHANGES = 50;
 
     public class RefusalException extends Exception {
@@ -85,6 +86,9 @@ public with sharing class FinalAiChangeCatalog {
             }
             if (layer == LOOK) {
                 return FinalAiLook.apply(spec, kind, name, change);
+            }
+            if (layer == MAPPING) {
+                return FinalAiMapping.apply(spec, kind, name, change);
             }
             return FinalAiStructure.apply(
                 spec,
@@ -449,6 +453,56 @@ public with sharing class FinalAiChangeCatalog {
             'mode',
             '',
             new Map<String, Object>{ 'mode' => 'honeypot' }
+        ),
+        new Operation(
+            MAPPING,
+            'addMappingStep',
+            'Add a step that creates or finds a record',
+            'object operation fields',
+            'match before',
+            new Map<String, Object>{
+                'object' => 'Contact',
+                'operation' => 'create',
+                'fields' => new List<Object>{
+                    new Map<String, Object>{
+                        'field' => 'LastName',
+                        'source' => new Map<String, Object>{
+                            'kind' => 'answer',
+                            'elementKey' => 'el_last'
+                        }
+                    }
+                }
+            }
+        ),
+        new Operation(
+            MAPPING,
+            'updateMappingStep',
+            'Edit an existing mapping step definition',
+            'stepId',
+            'object operation fields match',
+            new Map<String, Object>{
+                'stepId' => 'act_contact',
+                'match' => new Map<String, Object>{ 'onMatch' => 'update' }
+            }
+        ),
+        new Operation(
+            MAPPING,
+            'moveMappingStep',
+            'Move a mapping step before another or to the end',
+            'stepId',
+            'before',
+            new Map<String, Object>{
+                'stepId' => 'act_contact',
+                'before' => 'act_review'
+            }
+        ),
+        new Operation(
+            MAPPING,
+            'removeMappingStep',
+            'Remove an existing mapping step by ID',
+            'stepId',
+            '',
+            new Map<String, Object>{ 'stepId' => 'act_contact' }
         )
     };
 
@@ -456,7 +510,8 @@ public with sharing class FinalAiChangeCatalog {
         return layer == STRUCTURE ||
             layer == TRANSLATIONS ||
             layer == RULES ||
-            layer == LOOK;
+            layer == LOOK ||
+            layer == MAPPING;
     }
 
     private static List<String> splitFields(String fields) {
