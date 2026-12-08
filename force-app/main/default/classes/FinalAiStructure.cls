@@ -811,6 +811,16 @@ public with sharing class FinalAiStructure {
         return result;
     }
 
+    /** Find an editable node by stable ID or exact unique label. */
+    public static Map<String, Object> selectTarget(
+        Map<String, Object> spec,
+        String kind,
+        String selector
+    ) {
+        return find(FinalMappingRules.asList(spec.get('pages')), kind, selector)
+            .value;
+    }
+
     private static Node find(
         List<Object> pages,
         String category,

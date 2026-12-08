@@ -59,6 +59,7 @@ public with sharing class FinalAiChangeEngine {
         }
 
         Boolean updatesStructure = layer == FinalAiChangeCatalog.STRUCTURE;
+        Boolean preservesInputKeys = layer == FinalAiChangeCatalog.TRANSLATIONS;
         Integer changeNumber;
         try {
             List<Form__c> forms = [
@@ -100,10 +101,10 @@ public with sharing class FinalAiChangeEngine {
             }
             // A translation edit can receive legacy page and rule position keys
             // from Describe. Migrate them only after the last operation accepts them.
-            if (updatesStructure) {
+            if (!preservesInputKeys) {
                 FinalAiTranslationSpec.ensureAuthoringIds(spec);
             }
-            List<FinalAiTranslationSpec.Text> before = updatesStructure
+            List<FinalAiTranslationSpec.Text> before = !preservesInputKeys
                 ? FinalAiTranslationSpec.listTexts(spec)
                 : null;
             FinalAiStructureDependencies.Snapshot original = updatesStructure
@@ -114,6 +115,10 @@ public with sharing class FinalAiChangeEngine {
             Set<String> earlierWarnings = updatesStructure
                 ? publishWarnings(spec).keySet()
                 : null;
+            Set<String> previousAutofillProblems;
+            Map<String, Integer> autofillChangeByRule = new Map<String, Integer>();
+            Integer lastAutofillChange;
+
             EditResult result = new EditResult();
             for (Integer index = 0; index < changes.size(); index++) {
                 changeNumber = index + 1;
@@ -148,6 +153,28 @@ public with sharing class FinalAiChangeEngine {
                         changeNumber
                     );
                 }
+                Boolean changesAutofill =
+                    layer == FinalAiChangeCatalog.RULES &&
+                    name.endsWith('AutofillRule');
+                Set<String> priorRuleIds;
+                if (changesAutofill) {
+                    if (previousAutofillProblems == null) {
+                        previousAutofillProblems = new Set<String>();
+                        for (
+                            FinalAutofillValidator.Diagnostic problem : FinalAutofillValidator.validate(
+                                spec,
+                                formId
+                            )
+                        ) {
+                            previousAutofillProblems.add(
+                                FinalAiRules.diagnosticKey(problem)
+                            );
+                        }
+                    }
+                    priorRuleIds = FinalAiRules.autofillIds(spec);
+                    lastAutofillChange = changeNumber;
+                }
+
                 result.changes.add(
                     operation.apply(
                         spec,
@@ -156,6 +183,19 @@ public with sharing class FinalAiChangeEngine {
                         change
                     )
                 );
+                if (changesAutofill) {
+                    String id = (String) change.get('ruleId');
+                    if (id != null) {
+                        autofillChangeByRule.put(id, changeNumber);
+                    } else {
+                        Set<String> addedIds = FinalAiRules.autofillIds(spec);
+                        addedIds.removeAll(priorRuleIds);
+                        for (String newId : addedIds) {
+                            autofillChangeByRule.put(newId, changeNumber);
+                        }
+                    }
+                }
+
                 if (
                     updatesStructure &&
                     (name.startsWith('move') || name.startsWith('remove'))
@@ -184,17 +224,44 @@ public with sharing class FinalAiChangeEngine {
                         return refusal(problem.message, failed);
                     }
                 }
-            } else {
+            }
+            if (preservesInputKeys) {
                 FinalAiTranslationSpec.ensureAuthoringIds(spec);
+            }
+
+            if (previousAutofillProblems != null) {
+                for (
+                    FinalAutofillValidator.Diagnostic problem : FinalAutofillValidator.validate(
+                        spec,
+                        formId
+                    )
+                ) {
+                    if (
+                        !previousAutofillProblems.contains(
+                            FinalAiRules.diagnosticKey(problem)
+                        )
+                    ) {
+                        Integer failed = autofillChangeByRule.get(
+                            problem.ruleId
+                        ) ?? lastAutofillChange;
+                        return refusal(
+                            problem.message +
+                            ' Check the rule in Studio’s Autofill editor.',
+                            failed
+                        );
+                    }
+                }
             }
 
             List<FinalAiTranslationSpec.Text> after = FinalAiTranslationSpec.listTexts(
                 spec
             );
-            if (updatesStructure) {
+            if (!preservesInputKeys) {
                 result.warnings.addAll(
                     FinalAiTranslationSpec.changedWarnings(spec, before, after)
                 );
+            }
+            if (updatesStructure) {
                 Map<String, String> currentWarnings = publishWarnings(spec);
                 for (String key : currentWarnings.keySet()) {
                     if (!earlierWarnings.contains(key)) {

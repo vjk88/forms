@@ -1,5 +1,6 @@
 import { createElement } from 'lwc';
 import FinalFormStudio from 'c/finalFormStudio';
+import { evaluateVisibility } from 'c/finalExpressionEngine';
 import { CurrentPageReference } from 'lightning/navigation';
 import loadStudio from '@salesforce/apex/FinalStudioController.loadStudio';
 import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
@@ -536,6 +537,69 @@ describe('c-final-form-studio', () => {
             elements: [consent]
         });
         expect(loadStudio).toHaveBeenCalledWith({ formId: 'a0F1' });
+    });
+
+    it('loads authored conditions in Studio preview and evaluates both answer branches', async () => {
+        const visibility = {
+            action: 'show',
+            logic: 'custom',
+            customLogic: '1 AND NOT (2)',
+            rules: [
+                { source: 'el_age', operator: 'greaterThan', value: 17 },
+                { source: 'el_age', operator: 'isBlank' }
+            ]
+        };
+        const fixture = {
+            ...SPEC,
+            form: { type: 'freeform', name: 'Rules fixture' },
+            pages: [
+                {
+                    id: 'pg_rules',
+                    name: 'Eligibility',
+                    sections: [
+                        {
+                            id: 'sec_rules',
+                            title: 'Questions',
+                            elements: [
+                                {
+                                    id: 'el_age',
+                                    type: 'field',
+                                    label: 'Age',
+                                    config: { inputType: 'number' }
+                                },
+                                {
+                                    id: 'el_notes',
+                                    type: 'field',
+                                    label: 'Notes',
+                                    visibility
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        };
+        loadStudio.mockResolvedValue({
+            name: 'Rules fixture',
+            specJson: JSON.stringify(fixture),
+            draftVersionId: 'a0V1',
+            versionNumber: 1
+        });
+        listVersions.mockResolvedValue([]);
+        const el = mount();
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+        await flush();
+
+        const condition =
+            previewViewer(el).spec.pages[0].sections[0].elements[1].visibility;
+        const context = (value) => ({
+            getValue: () => value,
+            getType: () => 'number'
+        });
+        expect(condition).toEqual(visibility);
+        expect(evaluateVisibility(condition, context(15))).toBe(false);
+        expect(evaluateVisibility(condition, context(20))).toBe(true);
     });
 
     it('shares editable preview answers and device across Build/Design, isolates history, and resets on form load', async () => {

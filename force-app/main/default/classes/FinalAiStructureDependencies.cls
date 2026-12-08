@@ -110,7 +110,11 @@ public with sharing class FinalAiStructureDependencies {
             String use,
             Boolean rule
         ) {
-            if (String.isNotBlank(element) && !element.startsWith('record:')) {
+            if (
+                String.isNotBlank(element) &&
+                !element.startsWith('record:') &&
+                !element.startsWith('user:')
+            ) {
                 references.add(new Reference(owner, element, scope, use, rule));
             }
         }

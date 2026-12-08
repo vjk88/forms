@@ -76,6 +76,15 @@ Call `FinalAiEditTranslations` with the `formId`, current `stamp`, and JSON-enco
 
 Use the new stamp for each batch. Read the target language again and report any missing or changed text before handing the administrator the Studio link.
 
+## Change rules and Autofill
+
+Call `FinalAiChangeGuide` with `layer: "rules"`. Call `FinalAiEditRules` with the form ID, current stamp, and JSON-encoded change list. Use Describe form to find stable question, section, page, and rule IDs.
+
+- For visibility use `targetType` (`page`, `section`, or `question`), `target`, and `visibility`. Use Studio condition rows with an answer ID or an available record or User source. Custom logic uses condition numbers, AND, OR, NOT, and parentheses.
+- For validation use `question` and `validation`. Set `type` to `required`, `pattern`, `range`, or `custom`. Add `when` only for conditional validation. Read the saved rule ID before removing a validation or Autofill rule.
+- For Autofill choose the `source` type and writable destinations supported by Studio. Reuse existing mapping IDs when updating them. Enable `guestAllowed` only when the administrator asks to disclose that field to a guest. Review the draft and publish in Studio before checking live behavior.
+
+
 ## Authoring rules
 
 Work on one draft at a time. Save and use the latest stamp from Describe, Create, or the last successful edit. If a stamp is stale, describe the draft again and review the change before reapplying the requested edit. If a Create reply is lost, find by the requested name and kind before considering another Create. Describe candidate drafts and ask the admin when more than one matches or when no match is found.
