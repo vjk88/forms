@@ -2,6 +2,7 @@
 public with sharing class FinalAiChangeCatalog {
     public static final String STRUCTURE = 'structure';
     public static final String TRANSLATIONS = 'translations';
+    public static final String RULES = 'rules';
     public static final Integer MAX_CHANGES = 50;
 
     public class RefusalException extends Exception {
@@ -77,6 +78,9 @@ public with sharing class FinalAiChangeCatalog {
             }
             if (layer == TRANSLATIONS) {
                 return FinalAiTranslationSpec.apply(spec, name, change);
+            }
+            if (layer == RULES) {
+                return FinalAiRules.apply(spec, targetObject, name, change);
             }
             return FinalAiStructure.apply(
                 spec,
@@ -275,11 +279,109 @@ public with sharing class FinalAiChangeCatalog {
                 'language' => 'fr',
                 'keys' => new List<String>{ 'header.title' }
             }
+        ),
+        new Operation(
+            RULES,
+            'setVisibility',
+            'Set visibility on a page, section or question',
+            'targetType target visibility',
+            '',
+            new Map<String, Object>{
+                'targetType' => 'question',
+                'target' => 'el_notes',
+                'visibility' => new Map<String, Object>{
+                    'action' => 'show',
+                    'logic' => 'all',
+                    'rules' => new List<Object>{
+                        new Map<String, Object>{
+                            'source' => 'el_ready',
+                            'operator' => 'equals',
+                            'value' => 'Yes'
+                        }
+                    }
+                }
+            }
+        ),
+        new Operation(
+            RULES,
+            'clearVisibility',
+            'Clear visibility conditions',
+            'targetType target',
+            '',
+            new Map<String, Object>{
+                'targetType' => 'question',
+                'target' => 'el_notes'
+            }
+        ),
+        new Operation(
+            RULES,
+            'addValidation',
+            'Add a validation rule',
+            'question validation',
+            '',
+            new Map<String, Object>{
+                'question' => 'el_email',
+                'validation' => new Map<String, Object>{
+                    'type' => 'pattern',
+                    'preset' => 'email'
+                }
+            }
+        ),
+        new Operation(
+            RULES,
+            'removeValidation',
+            'Remove a validation rule by ID',
+            'question ruleId',
+            '',
+            new Map<String, Object>{
+                'question' => 'el_email',
+                'ruleId' => 'vr_email'
+            }
+        ),
+        new Operation(
+            RULES,
+            'addAutofillRule',
+            'Add an Autofill rule',
+            'source mappings',
+            'name enabled policy',
+            new Map<String, Object>{
+                'name' => 'Email from a link',
+                'source' => new Map<String, Object>{
+                    'type' => 'link',
+                    'objectApiName' => 'Contact'
+                },
+                'mappings' => new List<Object>{
+                    new Map<String, Object>{
+                        'from' => 'Email',
+                        'to' => 'el_email',
+                        'guestAllowed' => false
+                    }
+                }
+            }
+        ),
+        new Operation(
+            RULES,
+            'updateAutofillRule',
+            'Update selected settings of an Autofill rule',
+            'ruleId',
+            'name enabled policy source mappings',
+            new Map<String, Object>{
+                'ruleId' => 'af_email',
+                'enabled' => false
+            }
+        ),
+        new Operation(
+            RULES,
+            'removeAutofillRule',
+            'Remove an Autofill rule by ID',
+            'ruleId',
+            '',
+            new Map<String, Object>{ 'ruleId' => 'af_email' }
         )
     };
 
     public static Boolean supportsLayer(String layer) {
-        return layer == STRUCTURE || layer == TRANSLATIONS;
+        return layer == STRUCTURE || layer == TRANSLATIONS || layer == RULES;
     }
 
     private static List<String> splitFields(String fields) {
