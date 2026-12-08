@@ -1,0 +1,8 @@
+{
+  "inputs": [
+    {
+      "kind": "survey",
+      "layer": "mapping"
+    }
+  ]
+}

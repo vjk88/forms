@@ -118,6 +118,23 @@ public with sharing class FinalAiChangeEngine {
             Set<String> previousAutofillProblems;
             Map<String, Integer> autofillChangeByRule = new Map<String, Integer>();
             Integer lastAutofillChange;
+            Boolean changesMapping = layer == FinalAiChangeCatalog.MAPPING;
+            Set<String> mappingProblemsBefore = new Set<String>();
+            Map<String, Integer> mappingChangeByStep = new Map<String, Integer>();
+            Set<String> mappingStepIds;
+            if (changesMapping) {
+                for (
+                    FinalMappingValidator.Diagnostic problem : FinalMappingValidator.validate(
+                        spec,
+                        formId
+                    )
+                ) {
+                    mappingProblemsBefore.add(
+                        FinalAiMapping.diagnosticKey(problem)
+                    );
+                }
+                mappingStepIds = FinalAiMapping.stepIds(spec);
+            }
 
             EditResult result = new EditResult();
             for (Integer index = 0; index < changes.size(); index++) {
@@ -183,6 +200,20 @@ public with sharing class FinalAiChangeEngine {
                         change
                     )
                 );
+                if (changesMapping) {
+                    String stepId = (String) change.get('stepId');
+                    if (stepId == null) {
+                        Set<String> currentIds = FinalAiMapping.stepIds(spec);
+                        Set<String> added = currentIds.clone();
+                        added.removeAll(mappingStepIds);
+                        for (String id : added) {
+                            mappingChangeByStep.put(id, changeNumber);
+                        }
+                        mappingStepIds = currentIds;
+                    } else {
+                        mappingChangeByStep.put(stepId, changeNumber);
+                    }
+                }
                 if (changesAutofill) {
                     String id = (String) change.get('ruleId');
                     if (id != null) {
@@ -250,6 +281,32 @@ public with sharing class FinalAiChangeEngine {
                             failed
                         );
                     }
+                }
+            }
+
+            if (changesMapping) {
+                for (
+                    FinalMappingValidator.Diagnostic problem : FinalMappingValidator.validate(
+                        spec,
+                        formId
+                    )
+                ) {
+                    if (
+                        mappingProblemsBefore.contains(
+                            FinalAiMapping.diagnosticKey(problem)
+                        )
+                    ) {
+                        continue;
+                    }
+                    if (problem.severity == FinalMappingValidator.BLOCKER) {
+                        Integer failed = FinalAiMapping.diagnosticChange(
+                            spec,
+                            problem,
+                            mappingChangeByStep
+                        );
+                        return refusal(problem.message, failed ?? changeNumber);
+                    }
+                    result.warnings.add(problem.message);
                 }
             }
 

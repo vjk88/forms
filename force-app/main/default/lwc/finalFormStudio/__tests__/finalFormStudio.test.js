@@ -4505,9 +4505,10 @@ describe('c-final-form-studio', () => {
 });
 
 describe('Mapping in the Build rail (no Data tab)', () => {
-    async function open(type) {
+    async function open(type, mapping) {
         const spec = JSON.parse(JSON.stringify(SPEC));
         spec.form = { id: 'a0F1', name: 'Mapped', type };
+        if (mapping) spec.mapping = mapping;
         loadStudio.mockResolvedValue({
             name: 'Mapped',
             specJson: JSON.stringify(spec),
@@ -4558,6 +4559,61 @@ describe('Mapping in the Build rail (no Data tab)', () => {
         expect(editor(el).isPublic).toBe(false);
         expect(editor(el).readOnly).toBe(false);
     });
+
+    it.each(['freeform', 'survey'])(
+        'opens ordered actions and types from the Apex mapping authoring action (%s)',
+        async (kind) => {
+            const actions = [
+                {
+                    id: 'act_first',
+                    object: 'Contact',
+                    operation: 'findOrCreate',
+                    match: {
+                        onMatch: 'update',
+                        filterMode: 'rows',
+                        filter: {
+                            logic: 'all',
+                            rows: [
+                                {
+                                    fieldPath: 'Email',
+                                    operator: 'eq',
+                                    value: '$field.el_email'
+                                }
+                            ]
+                        }
+                    },
+                    fields: [
+                        {
+                            field: 'LastName',
+                            source: { kind: 'literal', value: 'Sample' },
+                            writeOnMatch: true
+                        }
+                    ]
+                },
+                {
+                    id: 'act_followup',
+                    object: 'Contact',
+                    operation: 'create',
+                    fields: [
+                        {
+                            field: 'ReportsToId',
+                            source: {
+                                kind: 'recordRef',
+                                ref: 'action:act_first'
+                            }
+                        }
+                    ]
+                }
+            ];
+            const el = await open(kind, { actions });
+            try {
+                await openMapping(el);
+                expect(editor(el).spec.mapping.actions).toEqual(actions);
+            } finally {
+                el.remove();
+            }
+        }
+    );
 
     it('Cancel leaves the form as it was', async () => {
         const el = await open('freeform');
