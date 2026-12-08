@@ -351,6 +351,8 @@
             <template lwc:else>
                 <lightning-input
                     type={inputType}
+                    formatter={nativeNumberFormatter}
+                    step={nativeNumberStep}
                     label={el.label}
                     value={nativeInputValue}
                     checked={nativeInputChecked}

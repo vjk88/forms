@@ -1,0 +1,255 @@
+/** The edit vocabulary consumed by both the engine and Change guide. */
+public with sharing class FinalAiChangeCatalog {
+    public static final String STRUCTURE = 'structure';
+    public static final Integer MAX_CHANGES = 50;
+
+    public class RefusalException extends Exception {
+    }
+
+    public class Operation {
+        public String name;
+        public String layer;
+        public String label;
+        public List<String> required;
+        public List<String> optional;
+        public Map<String, Object> example;
+
+        Operation(
+            String name,
+            String label,
+            String required,
+            String optional,
+            Map<String, Object> example
+        ) {
+            this.name = name;
+            this.label = label;
+            this.layer = STRUCTURE;
+            this.required = splitFields(required);
+            this.optional = splitFields(optional);
+            this.example = example.clone();
+            this.example.put('op', name);
+        }
+
+        public String apply(
+            Map<String, Object> spec,
+            String kind,
+            String targetObject,
+            Map<String, Object> change
+        ) {
+            Set<String> allowed = new Set<String>(required);
+            allowed.addAll(optional);
+            for (String key : change.keySet()) {
+                if (key != 'op' && !allowed.contains(key)) {
+                    throw new RefusalException(
+                        '"' +
+                            key +
+                            '" is not accepted by ' +
+                            name +
+                            '. Check the Change guide.'
+                    );
+                }
+            }
+            for (String key : required) {
+                Object value = change.get(key);
+                if (
+                    value == null ||
+                    (value instanceof String && String.isBlank((String) value))
+                ) {
+                    throw new RefusalException(
+                        name +
+                            ' needs "' +
+                            key +
+                            '". Use the Change guide for an example.'
+                    );
+                }
+            }
+            return FinalAiStructure.apply(
+                spec,
+                kind,
+                targetObject,
+                name,
+                change
+            );
+        }
+    }
+
+    private static final List<Operation> OPERATIONS = new List<Operation>{
+        new Operation(
+            'addPage',
+            'Add page',
+            'name',
+            'before',
+            new Map<String, Object>{ 'name' => 'Your details' }
+        ),
+        new Operation(
+            'renamePage',
+            'Rename page',
+            'page name',
+            '',
+            new Map<String, Object>{
+                'page' => 'pg_details',
+                'name' => 'Contact details'
+            }
+        ),
+        new Operation(
+            'movePage',
+            'Move page',
+            'page',
+            'before',
+            new Map<String, Object>{
+                'page' => 'pg_details',
+                'before' => 'pg_review'
+            }
+        ),
+        new Operation(
+            'removePage',
+            'Remove page',
+            'page',
+            '',
+            new Map<String, Object>{ 'page' => 'pg_details' }
+        ),
+        new Operation(
+            'addSection',
+            'Add section',
+            'page title',
+            'description style columns collapsible before',
+            new Map<String, Object>{
+                'page' => 'pg_details',
+                'title' => 'Contact'
+            }
+        ),
+        new Operation(
+            'updateSection',
+            'Update section',
+            'section',
+            'title description style columns collapsible',
+            new Map<String, Object>{
+                'section' => 'sec_contact',
+                'columns' => 2
+            }
+        ),
+        new Operation(
+            'moveSection',
+            'Move section',
+            'section toPage',
+            'before',
+            new Map<String, Object>{
+                'section' => 'sec_contact',
+                'toPage' => 'pg_details'
+            }
+        ),
+        new Operation(
+            'removeSection',
+            'Remove section',
+            'section',
+            '',
+            new Map<String, Object>{ 'section' => 'sec_contact' }
+        ),
+        new Operation(
+            'addQuestion',
+            'Add question',
+            'section',
+            'type label field required help placeholder default width choices config before',
+            new Map<String, Object>{
+                'section' => 'sec_contact',
+                'type' => 'email',
+                'label' => 'Email address'
+            }
+        ),
+        new Operation(
+            'updateQuestion',
+            'Update question',
+            'question',
+            'label required help placeholder default width choices config',
+            new Map<String, Object>{
+                'question' => 'el_email',
+                'required' => true
+            }
+        ),
+        new Operation(
+            'moveQuestion',
+            'Move question',
+            'question toSection',
+            'before',
+            new Map<String, Object>{
+                'question' => 'el_email',
+                'toSection' => 'sec_contact'
+            }
+        ),
+        new Operation(
+            'removeQuestion',
+            'Remove question',
+            'question',
+            '',
+            new Map<String, Object>{ 'question' => 'el_email' }
+        ),
+        new Operation(
+            'addContent',
+            'Add content',
+            'type',
+            'section page before label config required',
+            new Map<String, Object>{
+                'type' => 'richText',
+                'page' => 'pg_details',
+                'config' => new Map<String, Object>{
+                    'html' => '<p>Your details</p>'
+                }
+            }
+        ),
+        new Operation(
+            'updateContent',
+            'Update content',
+            'content',
+            'label config required',
+            new Map<String, Object>{
+                'content' => 'el_details',
+                'label' => 'More information'
+            }
+        ),
+        new Operation(
+            'removeContent',
+            'Remove content',
+            'content',
+            '',
+            new Map<String, Object>{ 'content' => 'el_details' }
+        )
+    };
+
+    private static List<String> splitFields(String fields) {
+        return fields == '' ? new List<String>() : fields.split(' ');
+    }
+
+    public static Operation get(String name) {
+        for (Operation operation : OPERATIONS) {
+            if (operation.name.equals(name)) {
+                return operation;
+            }
+        }
+        return null;
+    }
+
+    /** Exports only operations shipped by this package version. */
+    public static Map<String, Object> guide(String kind, String layer) {
+        List<Object> entries = new List<Object>();
+        for (Operation operation : OPERATIONS) {
+            if (String.isBlank(layer) || operation.layer == layer) {
+                entries.add(operation);
+            }
+        }
+        Map<String, String> layouts = FinalAiThemeCatalog.layouts();
+        layouts.put('splitHero:oneAtATime', 'Conversational');
+        return new Map<String, Object>{
+            'kind' => kind,
+            'maxChanges' => MAX_CHANGES,
+            'operations' => entries,
+            'questionTypes' => FinalAiStructure.questionTypes(),
+            'contentTypes' => FinalAiStructure.contentTypes(),
+            'layouts' => layouts,
+            'themes' => FinalAiThemeCatalog.galleryThemes(),
+            'placement' => 'Use a stable ID or an exact, unique label. Leave before blank to place the item last.',
+            'creation' => kind == FinalFormTypes.FORM
+                ? 'A Form uses its Salesforce object as the starter. Use a field API name to add a question.'
+                : 'Supply a name and choose a question type for unbound questions. The default starter template is blank.'
+        };
+    }
+}

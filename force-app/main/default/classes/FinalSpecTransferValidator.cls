@@ -482,21 +482,36 @@ public with sharing class FinalSpecTransferValidator {
         Result result,
         String repeatScope
     ) {
-        if (!result.elementIds.contains(source)) {
-            throw new ValidationException(
-                'A rule references a missing element: ' + source + '.'
-            );
+        String problem = elementReferenceProblem(
+            source,
+            result.elementIds,
+            result.repeatSectionByElement,
+            repeatScope
+        );
+        if (problem != null) {
+            throw new ValidationException(problem);
         }
-        String sourceRepeat = result.repeatSectionByElement.get(source);
+    }
+
+    /** Validates one reference without importing or remapping IDs. */
+    public static String elementReferenceProblem(
+        String source,
+        Set<String> elementIds,
+        Map<String, String> repeatSectionByElement,
+        String repeatScope
+    ) {
+        if (!elementIds.contains(source)) {
+            return 'A rule references a missing element: ' + source + '.';
+        }
+        String sourceRepeat = repeatSectionByElement.get(source);
         if (
             sourceRepeat != null &&
             (repeatScope == null ||
             sourceRepeat != repeatScope)
         ) {
-            throw new ValidationException(
-                'A rule crosses a repeatable-section boundary.'
-            );
+            return 'A rule crosses a repeatable-section boundary.';
         }
+        return null;
     }
 
     private static void validateRecordSource(

@@ -3,7 +3,8 @@ import FinalFormStudio from 'c/finalFormStudio';
 import { CurrentPageReference } from 'lightning/navigation';
 import loadStudio from '@salesforce/apex/FinalStudioController.loadStudio';
 import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
-import publishSpec from '@salesforce/apex/FinalSpecController.publishSpec';
+import publishSpec from '@salesforce/apex/FinalSpecController.publishSpecChecked';
+import getCustomTheme from '@salesforce/apex/FinalThemeController.getCustomTheme';
 import discardDraft from '@salesforce/apex/FinalStudioController.discardDraft';
 import LightningConfirm from 'lightning/confirm';
 import FinalPublishDialog from 'c/finalPublishDialog';
@@ -104,7 +105,7 @@ jest.mock(
     { virtual: true }
 );
 jest.mock(
-    '@salesforce/apex/FinalSpecController.publishSpec',
+    '@salesforce/apex/FinalSpecController.publishSpecChecked',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -448,6 +449,93 @@ describe('c-final-form-studio', () => {
 
         const option = el.shadowRoot.querySelector('.st-verselect option');
         expect(option.textContent).toBe('v1 · Draft');
+    });
+
+    it('loads an Apex-authored draft with a required currency question and standalone consent', async () => {
+        const question = {
+            id: 'el_6ff71b61f51abe46',
+            type: 'field',
+            binding: null,
+            label: 'Quoted price',
+            required: true,
+            visibility: null,
+            config: { inputType: 'currency' },
+            validation: [
+                {
+                    id: 'vr_k6sd3vf8',
+                    type: 'required',
+                    message: 'Quoted price is required.'
+                }
+            ]
+        };
+        const consent = {
+            id: 'el_63d53ee987ad37aa',
+            type: 'consent',
+            binding: null,
+            label: 'Accept terms',
+            required: true,
+            visibility: null,
+            config: { html: '<p>Confirm terms.</p>' },
+            validation: [
+                {
+                    id: 'vr_di1xz624',
+                    type: 'required',
+                    message: 'Please accept to continue.'
+                }
+            ]
+        };
+        const spec = {
+            ...SPEC,
+            form: { type: 'freeform', name: 'Quote request' },
+            pages: [
+                {
+                    id: 'pg_27477bcbb956f206',
+                    name: 'Quote',
+                    sections: [
+                        {
+                            id: 'sec_1e8294a2e7d80111',
+                            title: 'Price',
+                            columns: 1,
+                            elements: [question]
+                        },
+                        {
+                            id: 'sec_8f69eca12bdf76ac',
+                            title: '',
+                            style: 'plain',
+                            columns: 1,
+                            block: true,
+                            elements: [consent]
+                        }
+                    ]
+                }
+            ]
+        };
+        loadStudio.mockResolvedValue({
+            name: 'Quote request',
+            specJson: JSON.stringify(spec),
+            stamp: 'apex-draft-stamp',
+            draftVersionId: 'a0V1',
+            versionNumber: 1
+        });
+        listVersions.mockResolvedValue([]);
+        const el = mount();
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+        await flush();
+
+        let viewer = previewViewer(el);
+        expect(viewer.spec.pages[0].sections[0].elements[0]).toMatchObject(
+            question
+        );
+        el.shadowRoot.querySelector('.st-mode').click();
+        await flush();
+        await flush();
+        const canvas = el.shadowRoot.querySelector('c-final-builder-canvas');
+        expect(canvas.spec.pages[0].sections[1]).toMatchObject({
+            block: true,
+            elements: [consent]
+        });
+        expect(loadStudio).toHaveBeenCalledWith({ formId: 'a0F1' });
     });
 
     it('shares editable preview answers and device across Build/Design, isolates history, and resets on form load', async () => {
@@ -3676,6 +3764,81 @@ describe('c-final-form-studio', () => {
             expect(element.shadowRoot.textContent).not.toContain(
                 'Publishing didn’t start'
             );
+        });
+
+        it('hands Publish the acknowledged stamp and opens Reload on a stale refusal', async () => {
+            saveDraft.mockResolvedValueOnce({
+                ...savedDraft('a0V2'),
+                stamp: 'stamp-final-save'
+            });
+            publishSpec.mockRejectedValueOnce(staleRefusal());
+            const element = await ready();
+            edit(element, 'Checked draft');
+            publish(element);
+            await micro(30);
+
+            const [request] = publishSpec.mock.calls[0];
+            expect(request.formId).toBe('a0F1');
+            expect(request.baseStamp).toBe('stamp-final-save');
+            expect(JSON.parse(request.specJson).submit.label).toBe(
+                'Checked draft'
+            );
+            expect(status(element)).toContain(
+                'This form was changed in another tab'
+            );
+            expect(
+                element.shadowRoot.querySelector('.st-publish-error')
+            ).toBeNull();
+
+            loadStudio.mockResolvedValueOnce({
+                name: 'Recovery test',
+                specJson: JSON.stringify({
+                    ...SPEC,
+                    submit: { label: 'Saved by the other editor' }
+                }),
+                draftVersionId: 'a0V2',
+                versionNumber: 2,
+                stamp: 'stamp-other-editor'
+            });
+            const reload = element.shadowRoot.querySelector(
+                '.st-save-status .st-retry'
+            );
+            expect(reload.textContent.trim()).toBe('Reload');
+            reload.click();
+            await micro(16);
+            expect(
+                element.shadowRoot.querySelector('c-final-design-panel').spec
+                    .submit.label
+            ).toBe('Saved by the other editor');
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+        });
+
+        it('stops publishing the old form when its custom theme resolves after a route change', async () => {
+            const theme = deferred();
+            getCustomTheme.mockReturnValueOnce(theme.promise);
+            loadStudio.mockResolvedValueOnce({
+                name: 'Custom theme form',
+                specJson: JSON.stringify({
+                    ...SPEC,
+                    theme: { source: 'custom', name: 'theme-id' }
+                }),
+                draftVersionId: 'a0V2',
+                versionNumber: 2,
+                stamp: 'stamp-load'
+            });
+            const element = await ready();
+            publish(element);
+            await micro(20);
+            expect(getCustomTheme).toHaveBeenCalledWith({
+                themeId: 'theme-id'
+            });
+
+            CurrentPageReference.emit({ state: { c__formId: 'a0F2' } });
+            await micro(16);
+            theme.resolve('{}');
+            await micro(16);
+            expect(loadStudio).toHaveBeenLastCalledWith({ formId: 'a0F2' });
+            expect(publishSpec).not.toHaveBeenCalled();
         });
 
         it('switches to the archived screen when Publish is refused as archived', async () => {
