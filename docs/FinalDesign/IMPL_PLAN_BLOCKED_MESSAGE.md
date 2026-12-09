@@ -7,7 +7,7 @@ Owner rulings, 2026-10-31 (buttons in chat):
 - **"Count, as designed"**: the line by the button says how many questions need fixing, as COMPONENT_CATALOG §1 "Blocked Message" specified in P1. It does not list each error.
 - **"Jump to it"**: a blocked click also scrolls to the first red question and puts the cursor in it, as catalog §2 specified.
 - **"Down by the button"**: when the server refuses a Submit, that sentence moves from the top of the form to the same line by the button.
-- **"We don't need this for one at a time"**, and **"Yes, leave it out too"** for Split with Pane flow = One at a time. Both step-flow layouts stay exactly as they are today.
+- **"We don't need this for one at a time"**, and **"Yes, leave it out too"** for Split with Pane flow = One at a time. Both step-flow layouts stay exactly as they are today. **Revised 2026-12-09 (owner, PR #543):** they still get no count line, but now jump to a red question that is not on the current screen (§3a).
 
 ## 1. In plain words
 
@@ -33,7 +33,7 @@ Why it was missing: `finalSubmitBar` has had the line since P1 (`blockedMessage`
 
 ## 3. Jump to the first red question
 
-- **When:** every blocked Next or Submit, and a Submit the server refused because of named fields (not in the step-flow layouts, §3a). Submit already moves to the first page with a problem; the jump happens after that page renders.
+- **When:** every blocked Next or Submit, and a Submit the server refused because of named fields. In the step-flow layouts, only when no red question is on the current screen (§3a). Submit already moves to the first page with a problem; the jump happens after that page renders.
 - **What:** the question scrolls to the middle of its scroll area (smoothly, or instantly when the person has reduced motion switched on), and its control takes focus: the text box, dropdown, lookup, first choice button, slider, and so on. When a question has nothing to focus, it only scrolls.
 - **How (engineering):** data flows down the way answers and errors already do, so none of the seven layouts needs a new method.
   - **One fixed target per blocked click** (review round 2, P2). At the click the viewer takes the next number from a module-level counter (unique even with two viewers on one page). It records `{ n, elementId, sectionIds, pageKey }`: the first red question, plus every section holding a red question at that moment. It stamps `focusRequest: n` on **that element id only**, and the section counter on **those section ids only**. It never recomputes "the first red question" afterwards, so fixing Q1 cannot hand the number to Q2 and pull the cursor away mid-typing.
@@ -43,9 +43,16 @@ Why it was missing: `finalSubmitBar` has had the line since P1 (`blockedMessage`
   2. **Open the panel that holds the focus target.** When incoming page data carries a `focusRequest` number it has not acted on, Accordion opens that question's panel (alongside the others when "Allow multiple" is on, instead of them when it is off). The question then renders and the renderer does the jump as usual.
 - **Folded sections unfold too.** A collapsible section that is folded does not draw its questions either (`finalSectionRenderer` `showBody`), so the same trap applies inside any layout. The viewer stamps the same counter on every section that holds a red question at a blocked click, and a folded section unfolds when it sees a new number. Every counted question can then be seen, not only the first. The person's own fold state otherwise survives as today (re-init only when a different section arrives).
 
-## 3a. Not changed: the step-flow layouts (owner, 2026-10-31)
+## 3a. The step-flow layouts (owner 2026-10-31, revised 2026-12-09)
 
-**One at a time** and **Split with Pane flow = One at a time** are left exactly as today: no count line, no jump, no change to how they deny an advance. The viewer already flags both with one value, `ownsAdvance`. `blockedMessage` returns empty and no `focusRequest` is stamped while it is true. Split with Pane flow = **Pages** is a paged layout and gets the full change.
+**No count line.** **One at a time** and **Split with Pane flow = One at a time** get no line by the button. The viewer flags both with one value, `ownsAdvance`, and `blockedMessage` returns empty while it is true. Split with Pane flow = **Pages** is a paged layout and gets the full change.
+
+**They jump only when the error is out of view** (revised 2026-12-09, PR #543). The 2026-10-31 ruling left these layouts with no jump at all, which left a dead end. One page here spans several screens, one section each, and moving between screens of the same page is free. A respondent could leave `abc` in an email on screen 1, go to screen 2, and have Continue refuse at the page edge with nothing red in view (review 2026-12-08, P1). Now a blocked Continue, a blocked Submit and a Submit the server refused for named fields all check the current screen first:
+
+- **A red question is on the current screen:** nothing moves. Its inline message is the feedback, as before.
+- **None is:** the layout shows the screen holding the first red question and puts the cursor in it.
+
+How: `_requestFocus` stamps `focusRequest` for these layouts too, except when one of the sections holding a red question is the layout's `currentSectionId` (a new `@api` getter on `finalNavOneAtATime` and `finalNavSplitHero`). The layouts' `pages` setters already show the screen a focus request names: that was the error-link fix from the 2026-12-04 review.
 
 **Their submit failures stay at the top** (review round 2, P1). §5 moves server and save failures to the line by the button, but these two layouts get no line (One at a time has no button bar at all). Moving the sentence would make it vanish. So while `ownsAdvance` is true, the top banner keeps showing Submit failures (server refusal, failed save, the guest site's `failSubmit`) exactly as today.
 
@@ -91,7 +98,7 @@ The line is already `aria-live="polite"`, so the count and the server sentence a
 - Server field refusal: the sentence sits on the bar, not the top; it beats the count; cleared by the next Submit. `failSubmit` lands on the bar too.
 - Autofill failure stays at the top and is not on the bar.
 - `focusRequest` is stamped on the first red question only, and a new number appears on each blocked click; the renderer focuses once per number and calls `scrollIntoView` with `behavior: 'auto'` under reduced motion.
-- Step-flow layouts unchanged: with `oneAtATime`, and with `splitHero` + Pane flow One at a time, a blocked advance leaves `blockedMessage` empty and stamps no `focusRequest`; `splitHero` + Pane flow Pages gets both.
+- Step-flow layouts (§3a): with `oneAtATime`, and with `splitHero` + Pane flow One at a time, a blocked Continue or Submit leaves `blockedMessage` empty. With the red question on the current screen it stamps no `focusRequest`. With it on an earlier screen of the page, the layout shows that screen and the input takes focus. `splitHero` + Pane flow Pages gets the line and the jump.
 - Step-flow Submit failures still visible: in both step-flow layouts, a server field refusal, a failed save and `failSubmit` each show in the top banner (and not on the bar).
 - Fixed target: after a blocked click, fixing the first red question does **not** stamp the number on the second, and focus does not move. Answer updates keep the stamp on the original element id only.
 - Consumed once: Accordion, blocked click lands on a question in panel 2 (focused). The person fixes it, closes panel 2 and reopens it with no new blocked click, and nothing is focused or scrolled. A second blocked click (new number) jumps again.
@@ -110,4 +117,4 @@ Deploy, run a site publish (pre-authorized), then on the **Studio preview** (`/a
 
 - Listing each error by the button (the owner chose the count).
 - Per-entry errors inside repeat sections (DEFERRED: repeats validate as one value).
-- One at a time and Split with Pane flow = One at a time (§3a, owner).
+- The count line in One at a time and Split with Pane flow = One at a time (§3a, owner).
