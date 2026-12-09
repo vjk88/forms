@@ -581,8 +581,11 @@ export default class FinalGuestHost extends LightningElement {
                         viewer.failSubmit(null, {
                             errors: result.errors || []
                         });
-                    } else {
+                    } else if (result?.success === true) {
                         viewer.completeSubmit();
+                    } else {
+                        // An HTTP failure can resolve without an Apex result.
+                        viewer.failSubmit(t('Final_Run_SaveFailed'));
                     }
                 }
                 return;
