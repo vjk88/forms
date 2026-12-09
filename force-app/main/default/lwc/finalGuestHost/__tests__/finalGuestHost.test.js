@@ -531,6 +531,30 @@ describe('c-final-guest-host bot checks and submit', () => {
         expect(failSpy).toHaveBeenCalledWith('Closed.');
     });
 
+    it.each([
+        undefined,
+        null,
+        {},
+        { message: 'Unavailable' },
+        { success: 'true' }
+    ])(
+        'keeps the form open for a manual retry after an unconfirmed result %j',
+        async (result) => {
+            submitGuest.mockResolvedValueOnce(result);
+            const { viewer, doneSpy, failSpy } = await mountReady();
+            request(viewer);
+            await advance(2000);
+            expect(doneSpy).not.toHaveBeenCalled();
+            expect(failSpy).toHaveBeenCalledWith(t('Final_Run_SaveFailed'));
+            expect(submitGuest).toHaveBeenCalledTimes(1);
+
+            request(viewer);
+            await advance();
+            expect(sentMeta(1).submissionKey).toBe(sentMeta(0).submissionKey);
+            expect(doneSpy).toHaveBeenCalledTimes(1);
+        }
+    );
+
     it('a refused submit (success:false + errors) never completes the viewer: the errors go to it', async () => {
         const errors = [{ message: 'Last name is required.', fields: [] }];
         submitGuest.mockResolvedValue({ success: false, errors });
