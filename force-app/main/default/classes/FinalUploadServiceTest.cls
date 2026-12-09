@@ -208,6 +208,41 @@ private with sharing class FinalUploadServiceTest {
         );
     }
     @IsTest
+    static void aFileThatLosesTheFirstInsertRaceJoinsTheWinner() {
+        // Review 3-3: another file of the same pick creates the session's
+        // upload record between this file's lock query and its insert.
+        Form_Version__c v = FinalUploadTestData.published(false);
+        String token = FinalUploadTestData.attempt(v);
+        String tag = (String) FinalUploadTestData.reserve(token).get('tag');
+        FinalUploadGuard.simulateRivalFirstFile = true;
+        Test.startTest();
+        Database.SaveResult result = FinalUploadTestData.tryUpload(
+            tag,
+            'second.txt'
+        );
+        Test.stopTest();
+        Assert.isFalse(
+            FinalUploadGuard.simulateRivalFirstFile,
+            'The rival record was inserted first'
+        );
+        Assert.isTrue(
+            result.isSuccess(),
+            'The losing file is added, not refused: ' +
+            FinalUploadGuard.testDiagnostic
+        );
+        List<Form_Upload__c> attempts = [
+            SELECT Files_JSON__c
+            FROM Form_Upload__c
+        ];
+        Assert.areEqual(1, attempts.size(), 'One upload record per session');
+        List<Object> files = FinalUploadService.files(attempts[0]);
+        Assert.areEqual(1, files.size(), 'The file joined the rival record');
+        Assert.areEqual(
+            'second.txt',
+            FinalUploadPolicy.mapOf(files[0]).get('name')
+        );
+    }
+    @IsTest
     static void oneTagTakesSeveralFilesOnOneAttempt() {
         Form_Version__c v = FinalUploadTestData.published(false);
         String token = FinalUploadTestData.attempt(v);
