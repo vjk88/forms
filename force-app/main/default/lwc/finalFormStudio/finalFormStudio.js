@@ -8,9 +8,11 @@ import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
 import setContextObject from '@salesforce/apex/FinalStudioController.setContextObject';
 import listVersions from '@salesforce/apex/FinalStudioController.listVersions';
 import setGuestAccess from '@salesforce/apex/FinalStudioController.setGuestAccess';
-import mintRecordLink from '@salesforce/apex/FinalStudioController.mintRecordLink';
-import mintTrackedLink from '@salesforce/apex/FinalStudioController.mintTrackedLink';
-import invalidateLinks from '@salesforce/apex/FinalStudioController.invalidateLinks';
+import {
+    createLink,
+    stopLinks,
+    watchLinkActions
+} from 'c/finalStudioLinkActions';
 import publishSpec from '@salesforce/apex/FinalSpecController.publishSpecChecked';
 import publishWarnings from '@salesforce/apex/FinalPublishWarnings.forPublish';
 import FinalPublishDialog from 'c/finalPublishDialog';
@@ -214,6 +216,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.template.querySelector('.st-copy-address')?.select();
         }
     }
+    // Only pending writes are retained. A reopened form may have read its
+    // previous access setting before its write committed.
+    _publicWrites = new Map();
     togglingPublic = false;
     publicError = '';
     publicSaved = false;
@@ -272,6 +277,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     connectedCallback() {
         window.addEventListener('pageshow', this._onPageShow);
         window.addEventListener('focus', this._refreshPublicPage);
+        if (this.formId) this._watchLinks();
         if (this.hostFormId && !this.formId) {
             this.formId = this.hostFormId;
             this._load();
@@ -283,6 +289,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  edit; a post-unmount timer would fire on a dead component). _save's
      *  own catch owns failures. */
     disconnectedCallback() {
+        this._unwatchLinks?.();
+        this._unwatchLinks = null;
         window.removeEventListener('pageshow', this._onPageShow);
         window.removeEventListener('focus', this._refreshPublicPage);
         this._unobserveWorkspace();
@@ -399,11 +407,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.objectError = '';
         this.mappingFields = null;
         this.mintedLink = null;
-        this.linkBusy = false;
-        this.linkAction = '';
+        this._watchLinks();
         this.linkError = '';
         this.linkNotice = '';
-        this.togglingPublic = false;
+        const pendingAccess = this._publicWrites.get(session.formId);
+        this.togglingPublic = Boolean(pendingAccess);
         this.publicError = '';
         this.publicSaved = false;
         this.activeVersionId = null;
@@ -446,7 +454,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.spec = spec;
             this._history.reset(JSON.stringify(spec));
             this._syncHistoryFlags();
-            this.isPublic = Boolean(out.isPublic);
+            this.isPublic = pendingAccess?.committed ?? Boolean(out.isPublic);
             this.isPublished = Boolean(out.isPublished);
             this.publicPage = out.publicPage;
             this.settingsUrl = out.settingsUrl;
@@ -551,11 +559,13 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     get selectedVersionId() {
-        return (
-            this._versionRequest?.id ||
-            this.viewVersionId ||
-            this.editableVersionId
-        );
+        return this.viewVersionId || this.editableVersionId;
+    }
+
+    get loadingVersionText() {
+        return this._versionRequest
+            ? `Opening v${this._versionRequest.versionNumber}…`
+            : '';
     }
 
     get versionOptions() {
@@ -659,7 +669,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (!entry) {
             return;
         }
-        const request = { id };
+        // Native selects change immediately. Keep the visible option paired
+        // with the spec on screen until the requested version can be shown.
+        picker.value = this.selectedVersionId;
+        const request = { versionNumber: entry.versionNumber };
         this._versionRequest = request;
         // flush a pending edit BEFORE the read-only guards arm — switching
         // to view history must never eat the draft's last keystrokes
@@ -668,13 +681,21 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             if (request !== this._versionRequest) return;
             if (!saved) {
                 this._versionRequest = null;
-                picker.value = this.editableVersionId;
                 return;
             }
         }
         try {
             const json = await getSpec({ versionId: id });
             if (request !== this._versionRequest) return;
+            // The author can still edit while the history read is pending.
+            if (this.isEditable && this.saveState !== 'saved') {
+                const saved = await this._save();
+                if (request !== this._versionRequest) return;
+                if (!saved) {
+                    this._versionRequest = null;
+                    return;
+                }
+            }
             this.capturePreviewSession();
             // read-only viewing KEEPS `resolved` — the frozen tokens ARE the
             // published render; stripping is only for specs re-entering the
@@ -693,15 +714,17 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             }
         } catch {
             if (request !== this._versionRequest) return;
-            // stay editable; renderedCallback snaps the select back
-            this.handleBackToEditable();
+            this._versionRequest = null;
         }
+    }
+
+    cancelVersionRequest() {
+        this._versionRequest = null;
     }
 
     handleBackToEditable() {
         this._versionRequest = null;
-        // Only LEAVING history collapses. A failed version load lands here
-        // too, and must leave the current (possibly expanded) preview alone.
+        // Only leaving a displayed history version collapses the preview.
         if (this.viewVersionId) {
             this.previewExpanded = false;
         }
@@ -2523,63 +2546,30 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             return;
         }
         const session = this._saveSession;
-        this.linkBusy = true;
-        this.linkAction = 'mint';
-        this.linkError = '';
-        this.linkNotice = '';
         this.mintedLink = null;
         try {
-            const res = detail.tracked
-                ? await mintTrackedLink({
-                      formId: session.formId,
-                      recordId,
-                      recipient: detail.recipient || null,
-                      singleUse: Boolean(detail.singleUse)
-                  })
-                : await mintRecordLink({ formId: session.formId, recordId });
+            const res = await createLink(session.formId, detail);
             if (session !== this._saveSession) return;
             this.mintedLink = res?.url || res?.query || null;
         } catch (e) {
             if (session !== this._saveSession) return;
             this.linkError =
                 (e && e.body && e.body.message) || "Couldn't create that link.";
-        } finally {
-            if (session === this._saveSession) {
-                this.linkBusy = false;
-                this.linkAction = '';
-            }
         }
     }
 
     // c/finalRecordLinkPanel has already asked "Stop every link made so
     // far?" inline (lightning/confirm never settles after Cancel in the
     // VF-hosted Studio), so this only does the stopping.
-    async handleInvalidateLinks() {
-        if (this.linkBusy) {
-            return;
-        }
-        const session = this._saveSession;
-        this.linkBusy = true;
-        this.linkAction = 'stop';
-        this.linkError = '';
-        this.linkNotice = '';
-        try {
-            await invalidateLinks({ formId: session.formId });
-            if (session !== this._saveSession) return;
-            this.mintedLink = null;
-            this.linkNotice =
-                'Earlier links are stopped. Links you make from now on will work.';
-        } catch (e) {
-            if (session !== this._saveSession) return;
-            this.linkError =
-                (e && e.body && e.body.message) ||
-                "Couldn't stop earlier links.";
-        } finally {
-            if (session === this._saveSession) {
-                this.linkBusy = false;
-                this.linkAction = '';
-            }
-        }
+    handleInvalidateLinks() {
+        return stopLinks(this.formId);
+    }
+
+    _watchLinks() {
+        this._unwatchLinks?.();
+        this._unwatchLinks = watchLinkActions(this.formId, (state) =>
+            Object.assign(this, state)
+        );
     }
 
     handleRepeatChange(event) {
@@ -2803,7 +2793,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** SO-4: last minted record-link query string (shown on the card). */
     mintedLink = null;
     /** SO-4: a mint / invalidate call is in flight. */
-    linkBusy = false;
+    get linkBusy() {
+        return Boolean(this.linkAction);
+    }
     /** What the busy link call is: 'mint', 'stop' or ''. */
     linkAction = '';
     /** SO-4: a mint failure, shown IN the record-links block (not the card top). */
@@ -3882,32 +3874,37 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     async handleTogglePublic(event) {
+        if (this.togglingPublic) return;
         const next = event.detail?.checked ?? event.target.checked;
         const session = this._saveSession;
         this.publicError = '';
         this.publicSaved = false;
         // Turning it ON was already asked inline by the settings panel
         // (lightning/confirm never settles after Cancel in the VF Studio).
+        const write = {};
+        this._publicWrites.set(session.formId, write);
         this.togglingPublic = true;
         try {
             const result = await setGuestAccess({
                 formId: session.formId,
                 enabled: next
             });
+            write.committed = Boolean(result);
+            if (session.formId !== this.formId) return;
+            this.isPublic = write.committed;
+            this.publicSaved = true;
             if (session !== this._saveSession) return;
-            this.isPublic = Boolean(result);
             this.justPublishedPrivate = false;
             this.mintedLink = null;
             this.copyStatus = '';
             this.showCopyAddress = false;
-            this.publicSaved = true;
         } catch (error) {
-            if (session !== this._saveSession) return;
-            this.isPublic = !next; // revert on failure
+            if (session.formId !== this.formId) return;
             this.publicError =
                 error?.body?.message || "Couldn't save public access.";
         } finally {
-            if (session === this._saveSession) this.togglingPublic = false;
+            this._publicWrites.delete(session.formId);
+            if (session.formId === this.formId) this.togglingPublic = false;
         }
     }
 

@@ -118,6 +118,8 @@ const FREEFORM_TEMPLATES = [
 ];
 
 export default class FinalCreationGallery extends LightningElement {
+    /** The library opts in when it hosts the gallery in its modal dialog. */
+    @api modal = false;
     // type → (form) look → details → done
     // type → (survey | freeform) templates → look → details → done
     // "look" = the one page for layout and theme (step key 'theme').
@@ -148,10 +150,21 @@ export default class FinalCreationGallery extends LightningElement {
     objectsFailed = false;
     objectsLoading = true;
     _lastStep;
+    _retryPicker;
 
     @wire(getUpdatableObjects)
     wiredObjects({ data, error }) {
         if (data || error) {
+            // Retry stays focusable during the request. Hand focus to its
+            // picker only when this update removes the currently focused Retry.
+            if (
+                data &&
+                this.template.activeElement?.classList.contains('object-retry')
+            ) {
+                this._retryPicker = this.template.querySelector(
+                    'c-final-object-picker'
+                );
+            }
             this._objects = data || [];
             if (
                 data &&
@@ -202,7 +215,7 @@ export default class FinalCreationGallery extends LightningElement {
     }
 
     handleDialogKeys(event) {
-        if (event.defaultPrevented) return;
+        if (!this.modal || event.defaultPrevented) return;
         if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
@@ -502,12 +515,18 @@ export default class FinalCreationGallery extends LightningElement {
     }
 
     renderedCallback() {
-        if (this._lastStep && this._lastStep !== this.step) {
+        if (this.modal && this._lastStep && this._lastStep !== this.step) {
             const entry =
                 this.template.querySelector('.d-input') || this.firstAction;
             entry?.focus();
         }
         this._lastStep = this.step;
+        if (this._retryPicker) {
+            if (this._retryPicker.isConnected && !this.template.activeElement) {
+                this._retryPicker.focus();
+            }
+            this._retryPicker = null;
+        }
         this._watchPreview();
     }
 

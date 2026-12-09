@@ -49,6 +49,25 @@ function byText(root, selector, text) {
     );
 }
 
+function press(target, key, shiftKey = false) {
+    return target.dispatchEvent(
+        new KeyboardEvent('keydown', {
+            key,
+            shiftKey,
+            bubbles: true,
+            composed: true,
+            cancelable: true
+        })
+    );
+}
+
+function pickerInput(root) {
+    return root
+        .querySelector('c-final-object-picker')
+        .shadowRoot.querySelector('c-final-typeahead')
+        .shadowRoot.querySelector('input');
+}
+
 describe('type-first creation flow', () => {
     afterEach(() => {
         jest.clearAllMocks();
@@ -66,6 +85,26 @@ describe('type-first creation flow', () => {
             [...cards].map((c) => c.querySelector('.type-name').textContent)
         ).toEqual(['Form', 'Survey', 'Freeform']);
         expect(el.shadowRoot.querySelector('.card-grid')).toBeNull();
+    });
+
+    it('lets the standalone page own Tab, Escape and focus outside the gallery', async () => {
+        const adjacent = document.createElement('button');
+        document.body.appendChild(adjacent);
+        adjacent.focus();
+        const el = await mount();
+        const root = el.shadowRoot;
+        const first = root.querySelector('.type-card');
+        const closed = jest.fn();
+        el.addEventListener('close', closed);
+        expect(press(first, 'Tab', true)).toBe(true);
+        expect(press(root.querySelector('.g-close'), 'Tab')).toBe(true);
+        expect(press(first, 'Escape')).toBe(true);
+        expect(closed).not.toHaveBeenCalled();
+        first.click();
+        await flush();
+        root.querySelector('.d-back').click();
+        await flush();
+        expect(document.activeElement).toBe(adjacent);
     });
 
     it('Form opens the layout + theme page on Scroll, with no templates; Survey goes to templates', async () => {
@@ -164,6 +203,7 @@ describe('type-first creation flow', () => {
         );
         expect(root.querySelector('.cg-create').disabled).toBe(true);
         const retry = root.querySelector('.object-retry');
+        retry.focus();
         let rejectRefresh;
         getUpdatableObjects.mockImplementationOnce(
             () =>
@@ -174,11 +214,13 @@ describe('type-first creation flow', () => {
         retry.click();
         retry.click();
         await flush();
-        expect(retry.disabled).toBe(true);
+        expect(retry.getAttribute('aria-disabled')).toBe('true');
+        expect(root.activeElement).toBe(retry);
         expect(getUpdatableObjects).toHaveBeenCalledTimes(1);
         rejectRefresh(new Error('Still unavailable'));
         await flush();
-        expect(retry.disabled).toBe(false);
+        expect(retry.getAttribute('aria-disabled')).toBe('false');
+        expect(root.activeElement).toBe(retry);
         getUpdatableObjects.mockResolvedValueOnce([
             { label: 'Account', value: 'Account' }
         ]);
@@ -187,6 +229,8 @@ describe('type-first creation flow', () => {
         expect(getUpdatableObjects).toHaveBeenCalledTimes(2);
         expect(root.querySelector('.object-retry')).toBeNull();
         expect(picker.disabled).toBe(false);
+        const input = pickerInput(root);
+        expect(input.getRootNode().activeElement).toBe(input);
         expect(picker.objects).toEqual([
             { label: 'Account', value: 'Account' }
         ]);
@@ -208,6 +252,45 @@ describe('type-first creation flow', () => {
         );
     });
 
+    it.each(['another control', 'a new details screen'])(
+        'preserves focus after moving to %s during Retry',
+        async (destination) => {
+            const root = (await mount()).shadowRoot;
+            getUpdatableObjects.error();
+            byText(root, '.type-card', 'Form').click();
+            await flush();
+            root.querySelector('c-final-theme-gallery').dispatchEvent(
+                new CustomEvent('themeselect', {
+                    detail: { themeKey: 'nordic' }
+                })
+            );
+            await flush();
+            let resolveRetry;
+            getUpdatableObjects.mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveRetry = resolve;
+                    })
+            );
+            const retry = root.querySelector('.object-retry');
+            retry.focus();
+            retry.click();
+            await flush();
+            if (destination === 'a new details screen') {
+                root.querySelector('.d-layout-chip').click();
+                await flush();
+                root.querySelector('.d-back').click();
+                await flush();
+            }
+            const next = root.querySelector('.d-layout-chip');
+            next.focus();
+            resolveRetry([{ label: 'Account', value: 'Account' }]);
+            await flush();
+            expect(root.activeElement).toBe(next);
+            expect(root.querySelector('.object-retry')).toBeNull();
+        }
+    );
+
     it('allows creating a survey without an object while its roster is unavailable', async () => {
         const root = (await mount()).shadowRoot;
         getUpdatableObjects.error();
@@ -219,7 +302,9 @@ describe('type-first creation flow', () => {
             new CustomEvent('themeselect', { detail: { themeKey: 'nordic' } })
         );
         await flush();
-        expect(root.querySelector('.object-retry').label).toBe('Retry');
+        expect(root.querySelector('.object-retry').textContent.trim()).toBe(
+            'Retry'
+        );
         expect(root.querySelector('.cg-create').disabled).toBe(false);
         root.querySelector('.cg-create').click();
         await flush();
@@ -228,6 +313,38 @@ describe('type-first creation flow', () => {
                 templateKey: 'nps',
                 objectApiName: null
             })
+        );
+    });
+
+    it('clears a previously selected survey object using the keyboard after a roster error', async () => {
+        const root = (await mount()).shadowRoot;
+        getUpdatableObjects.emit([{ label: 'Account', value: 'Account' }]);
+        byText(root, '.type-card', 'Survey').click();
+        await flush();
+        root.querySelector('.tpl-card[data-key="nps"]').click();
+        await flush();
+        root.querySelector('c-final-theme-gallery').dispatchEvent(
+            new CustomEvent('themeselect', { detail: { themeKey: 'nordic' } })
+        );
+        await flush();
+        const input = pickerInput(root);
+        input.value = 'Acc';
+        input.dispatchEvent(new Event('input'));
+        press(input, 'Enter');
+        await flush();
+        getUpdatableObjects.error();
+        await flush();
+        expect(input.value).toBe('Account');
+        expect(input.disabled).toBe(false);
+        input.value = 'No connected object';
+        input.dispatchEvent(new Event('input'));
+        press(input, 'Enter');
+        await flush();
+        expect(root.querySelector('.cg-create').disabled).toBe(false);
+        root.querySelector('.cg-create').click();
+        await flush();
+        expect(createSurveyFromTemplate).toHaveBeenCalledWith(
+            expect.objectContaining({ objectApiName: null })
         );
     });
 

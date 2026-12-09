@@ -370,6 +370,27 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _uploadSpecIdentity;
     _fileUploadSession;
     _fileUploadKey;
+    _pendingFileReads = [];
+
+    async handleFileReadStart(event) {
+        event.stopPropagation();
+        const read = event.detail;
+        this._pendingFileReads = [...this._pendingFileReads, read];
+        try {
+            await read.settled;
+        } finally {
+            this._pendingFileReads = this._pendingFileReads.filter(
+                (pending) => pending !== read
+            );
+        }
+    }
+
+    // A stepper can unmount the picker while keeping the same answers.
+    // Retire its read only when the viewer abandons that answer session.
+    _cancelFileReads() {
+        for (const read of this._pendingFileReads) read.cancel();
+        this._pendingFileReads = [];
+    }
     get stagedUploads() {
         return this._editSpec?.settings?.uploads?.transport === 'stagedV1';
     }
@@ -418,16 +439,46 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         event.stopPropagation();
         const { operation, resolve, reject } = event.detail;
         const identity = this._uploadIdentity();
+        let session;
         try {
             if (this._submitting || !this.stagedUploads || this.uploadPreview)
                 throw new Error(t('Final_Run_UploadUnavailable'));
-            const result = await this._uploads().run(operation);
+            session = this._uploads();
+            const result = await session.run(operation);
             if (identity !== this._uploadIdentity())
                 throw new Error(t('Final_Run_UploadUnavailable'));
+            if (operation.action === 'remove')
+                this._finishRemoval(operation, true);
             resolve(result);
         } catch (error) {
+            if (
+                operation.action === 'remove' &&
+                session &&
+                session === this._fileUploadSession &&
+                identity === this._uploadIdentity()
+            )
+                this._finishRemoval(operation, false);
             reject(error);
         }
+    }
+
+    // A step change can unmount the picker before deletion settles. Update
+    // the viewer's answer even then. An unconfirmed result enables Retry.
+    _finishRemoval({ elementId, fileKey }, confirmed) {
+        const rows = this.answers[elementId];
+        if (
+            !Array.isArray(rows) ||
+            !rows.some((row) => row.key === fileKey && row.state === 'removing')
+        )
+            return;
+        const value = confirmed
+            ? rows.filter((row) => row.key !== fileKey)
+            : rows.map((row) => {
+                  return row.key === fileKey
+                      ? { ...row, state: 'pending' }
+                      : row;
+              });
+        this._applyValueChange({ elementId, value });
     }
 
     /**
@@ -958,6 +1009,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      *  (An LWR reconnect re-arms nothing: completion state survives, and the
      *  respondent can still use the completion screen's own controls.) */
     disconnectedCallback() {
+        this._cancelFileReads();
         this._fileUploadSession?.dispose();
         this._fileUploadSession = undefined;
         this._fileUploadKey = undefined;
@@ -1035,6 +1087,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             return;
         }
         this._loadedKey = key;
+        this._cancelFileReads();
         this._servedVersionId = null;
         this._servedFormId = null;
         this._submitGeneration += 1;
@@ -1169,6 +1222,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     async _apply(incoming, { preserveNav, keepSession } = {}) {
         const seq = (this._applySeq = (this._applySeq || 0) + 1);
         if (!keepSession) {
+            this._cancelFileReads();
             this._submitGeneration += 1;
             this._submitting = false;
         }
@@ -2423,6 +2477,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      * until a reload. A re-render on the same record keeps them.
      */
     _resetRecordSession() {
+        this._cancelFileReads();
         this._listDeletes = {};
         this._listBaseline = {};
         this._sentKeys = {};
@@ -2684,6 +2739,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this.isEditBlocked ||
             this._surveyLoading ||
             this.isAutofillPending ||
+            this._pendingFileReads.length > 0 ||
             this._submitting ||
             this._submitLocked
         );
@@ -3233,14 +3289,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                             answered !== undefined && !s.repeat
                                                 ? { ...el, value: answered }
                                                 : el;
-                                        if (
-                                            el.type === 'file' &&
-                                            this.stagedUploads
-                                        ) {
+                                        if (el.type === 'file') {
                                             base = {
                                                 ...base,
                                                 upload: {
-                                                    staged: true,
+                                                    staged: this.stagedUploads,
                                                     preview: this.uploadPreview,
                                                     context: this._uploadEpoch
                                                 }
@@ -3904,7 +3957,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     handleValueChange(event) {
         if (this._submitting) return;
-        const { elementId, value } = event.detail;
+        this._applyValueChange(event.detail);
+    }
+
+    _applyValueChange(detail) {
+        const { elementId, value } = detail;
         // A server rejection describes the value that was SENT. The moment the
         // respondent changes that field the message is about something that no
         // longer exists, so it goes — otherwise they fix the field and the
@@ -3932,7 +3989,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             typeof elementId === 'string' &&
             elementId.indexOf('repeat:') === 0
         ) {
-            this._groupChanged(elementId.slice(7), event.detail);
+            this._groupChanged(elementId.slice(7), detail);
         }
         const pages = this.visiblePages;
         const at =

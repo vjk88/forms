@@ -3,7 +3,6 @@ import FinalFileUpload from 'c/finalFileUpload';
 
 const flush = () =>
     new Promise((resolve) => {
-        // eslint-disable-next-line @lwc/lwc/no-async-operation
         setTimeout(resolve, 0);
     });
 const TAG = {
@@ -251,27 +250,40 @@ describe('file upload: one tag per question, rows from the server', () => {
         expect(changed.mock.calls[0][0].detail.value[0].base64).toBeUndefined();
     });
 
-    it('keeps an attachment when removal fails', async () => {
-        const el = mount();
-        el.value = [
-            { kind: 'stagedV1', key: 'k1', name: 'a.txt', state: 'ready' }
-        ];
-        el.addEventListener('uploadoperation', (event) => {
-            if (event.detail.operation.action === 'remove')
-                event.detail.reject({
-                    body: { message: 'Try removing again.' }
-                });
-            else event.detail.resolve(TAG);
-        });
-        document.body.appendChild(el);
-        await flush();
-        el.shadowRoot.querySelector('lightning-button-icon').click();
-        await flush();
-        expect(el.value).toHaveLength(1);
-        expect(
-            el.shadowRoot.querySelector('[role="alert"]').textContent
-        ).toContain('Try removing again');
-    });
+    it.each([true, false])(
+        'rechecks an unconfirmed removal when the file still exists: %s',
+        async (stillExists) => {
+            const el = mount();
+            el.value = [
+                { kind: 'stagedV1', key: 'k1', name: 'a.txt', state: 'ready' }
+            ];
+            el.addEventListener('uploadoperation', (event) => {
+                if (event.detail.operation.action === 'remove')
+                    event.detail.reject({
+                        body: { message: 'Try removing again.' }
+                    });
+                else if (event.detail.operation.action === 'status')
+                    event.detail.resolve({
+                        files: stillExists ? [ready('k1', 'a.txt')] : []
+                    });
+                else event.detail.resolve(TAG);
+            });
+            document.body.appendChild(el);
+            await flush();
+            el.shadowRoot.querySelector('lightning-button-icon').click();
+            await flush();
+            expect(el.value[0]).toMatchObject({ key: 'k1', state: 'pending' });
+            expect(
+                el.shadowRoot.querySelector('[role="alert"]').textContent
+            ).toContain('Try removing again');
+            el.shadowRoot.querySelector('lightning-button').click();
+            await flush();
+            expect(el.value).toMatchObject(
+                stillExists ? [{ key: 'k1', state: 'ready' }] : []
+            );
+            expect(el.shadowRoot.querySelector('[role="alert"]')).toBeNull();
+        }
+    );
 
     it('offers Retry when the tag could not be prepared', async () => {
         const el = mount();

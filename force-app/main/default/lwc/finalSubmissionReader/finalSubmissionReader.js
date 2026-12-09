@@ -1,6 +1,7 @@
 import { LightningElement, api, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
 import { matrixPoints } from 'c/finalChoiceLook';
+import { localizeSpec } from 'c/finalTranslate';
 import getSubmission from '@salesforce/apex/FinalSubmissionController.getSubmission';
 
 /**
@@ -100,7 +101,8 @@ export default class FinalSubmissionReader extends NavigationMixin(
 
     get _spec() {
         try {
-            return JSON.parse((this.data && this.data.specJson) || '{}');
+            const spec = JSON.parse(this.data?.specJson || '{}');
+            return localizeSpec(spec, this.data?.language);
         } catch {
             return {};
         }
@@ -372,14 +374,13 @@ function displayValue(a, el) {
             return plain(optionLabel(a.text, points));
         if (a.number == null) return plain('');
         // Apex also stores numeric strings such as "01" as decimal scores.
-        const point = points.find(
-            (p) =>
-                p?.value != null &&
-                String(p.value).trim() !== '' &&
-                Number(p.value) === Number(a.number)
+        const key = decimalKey(a.number);
+        const matches = points.filter(
+            (p) => key && decimalKey(p?.value) === key
         );
         const score = String(a.number);
-        const wording = point?.label?.trim();
+        // The stored decimal cannot distinguish two choices with the same score.
+        const wording = matches.length === 1 && matches[0].label?.trim();
         return plain(
             wording && wording !== score ? `${wording} (${score})` : score
         );
@@ -419,6 +420,26 @@ function displayValue(a, el) {
         default:
             return plain(a.text || '');
     }
+}
+
+// Match decimal spellings without interpreting text keys such as "0x1" as
+// numbers or losing precision when Apex serializes a large Decimal as text.
+function decimalKey(value) {
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(
+        String(value).trim()
+    );
+    if (!match || (!match[2] && !match[3])) return null;
+    const fraction = match[3] || '';
+    const digits = (match[2] + fraction).replace(/^0+/, '');
+    if (!digits) return '0';
+    const significant = digits.replace(/0+$/, '');
+    const exponent =
+        Number(match[4] || 0) -
+        fraction.length +
+        digits.length -
+        significant.length;
+    return `${match[1] === '-' ? '-' : ''}${significant}e${exponent}`;
 }
 
 function plain(value) {

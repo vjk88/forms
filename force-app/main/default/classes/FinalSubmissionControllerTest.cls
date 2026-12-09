@@ -45,6 +45,7 @@ private class FinalSubmissionControllerTest {
         Form_Submission__c sub = new Form_Submission__c(
             Form__c = form.Id,
             Form_Version__c = version.Id,
+            Language__c = 'fr',
             Submitted_Date__c = Datetime.now(),
             Submitted_By__c = UserInfo.getUserId()
         );
@@ -71,6 +72,7 @@ private class FinalSubmissionControllerTest {
 
         Assert.areEqual('Reader test', data.get('formName'), 'form name');
         Assert.areEqual(1, data.get('versionNumber'), 'version number');
+        Assert.areEqual('fr', data.get('language'), 'language used to answer');
         Assert.isNotNull(data.get('submittedBy'), 'submitter named');
 
         // The spec must travel with the submission - rendering from the

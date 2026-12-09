@@ -133,7 +133,7 @@ function formatBytes(bytes) {
 function readAsBase64(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onerror = () => reject(reader.error);
+        reader.onerror = reader.onabort = () => reject(reader.error);
         reader.onload = () => {
             const result = String(reader.result || '');
             const comma = result.indexOf(',');
@@ -212,7 +212,11 @@ export default class FinalElementRenderer extends LightningElement {
     }
     set element(value) {
         const previous = this._element;
-        if (value?.upload?.context !== previous?.upload?.context) {
+        if (
+            value?.id !== previous?.id ||
+            value?.upload?.context !== previous?.upload?.context
+        ) {
+            this._fileReadGeneration += 1;
             this._localFiles = undefined;
             this.fileError = undefined;
         }
@@ -223,6 +227,7 @@ export default class FinalElementRenderer extends LightningElement {
             (value.previewRevision !== previous?.previewRevision ||
                 value.id !== previous?.id);
         if (previewChanged) {
+            this._fileReadGeneration += 1;
             this._scaleValue = undefined;
             this._rankOrder = undefined;
             this._matrixPicks = undefined;
@@ -329,6 +334,7 @@ export default class FinalElementRenderer extends LightningElement {
     /** File upload: local picks (win over the hydrated answer), the drag-over
      *  flag, and the client-side rejection message. */
     _localFiles;
+    _fileReadGeneration = 0;
     _fileDragging = false;
     fileError;
 
@@ -1027,10 +1033,29 @@ export default class FinalElementRenderer extends LightningElement {
 
     /** Read each pick to base64, rejecting oversize before it reaches the
      *  answer store so a doomed payload is never assembled. */
-    async _ingestFiles(picked) {
+    _ingestFiles(picked) {
         if (!picked.length) {
             return;
         }
+        // The viewer holds Submit through the valuechange (or read error).
+        // Each selection has its own promise, including overlapping drops.
+        const settled = this._readFiles(picked);
+        this.dispatchEvent(
+            new CustomEvent('filereadstart', {
+                bubbles: true,
+                composed: true,
+                detail: {
+                    settled,
+                    cancel: () => {
+                        this._fileReadGeneration += 1;
+                    }
+                }
+            })
+        );
+    }
+
+    async _readFiles(picked) {
+        const generation = this._fileReadGeneration;
         const oversize = picked.filter((f) => f.size > MAX_FILE_BYTES);
         const usable = picked.filter((f) => f.size <= MAX_FILE_BYTES);
         const chosen = this.fileMultiple ? usable : usable.slice(0, 1);
@@ -1046,10 +1071,12 @@ export default class FinalElementRenderer extends LightningElement {
                 )
             );
         } catch {
-            this.fileError = t('Final_Run_FileReadFailed');
+            if (generation === this._fileReadGeneration)
+                this.fileError = t('Final_Run_FileReadFailed');
             return;
         }
 
+        if (generation !== this._fileReadGeneration) return;
         this.fileError = oversize.length
             ? t(
                   'Final_Run_FileTooLarge',

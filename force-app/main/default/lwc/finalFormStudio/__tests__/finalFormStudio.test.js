@@ -3756,7 +3756,7 @@ describe('c-final-form-studio', () => {
             }
         );
 
-        it('keeps a new invitation when a public-access change returns from an earlier session for the same survey', async () => {
+        it('reconciles reopened public access without clearing the new invitation', async () => {
             const element = mount();
             await route('a0F1');
             const previous = await settings(element, 'access');
@@ -3772,6 +3772,11 @@ describe('c-final-form-studio', () => {
             await route('a0F2');
             await route('a0F1');
             const current = await settings(element, 'access');
+            expect(current.publicBusy).toBe(true);
+            current.dispatchEvent(
+                new CustomEvent('publicchange', { detail: { checked: false } })
+            );
+            expect(setGuestAccess).toHaveBeenCalledTimes(1);
             mintRecordLink.mockResolvedValueOnce({
                 url: 'https://example.test/current'
             });
@@ -3782,8 +3787,129 @@ describe('c-final-form-studio', () => {
             expect(invitation(current).value).toBe(
                 'https://example.test/current'
             );
-            expect(current.isPublic).toBe(false);
+            expect(current.isPublic).toBe(true);
+            expect(current.publicBusy).toBe(false);
         });
+
+        it.each(['success', 'failure'])(
+            'uses the access write %s when the reopened form read finishes last',
+            async (outcome) => {
+                const element = mount();
+                await route('a0F1');
+                const first = await settings(element, 'access');
+                const access = deferred();
+                setGuestAccess.mockReturnValueOnce(access.promise);
+                first.dispatchEvent(
+                    new CustomEvent('publicchange', {
+                        detail: { checked: true }
+                    })
+                );
+                await route('a0F2');
+                const reread = deferred();
+                const snapshot = loadStudio.mock.results[0].value;
+                loadStudio.mockReturnValueOnce(reread.promise);
+                await route('a0F1');
+                if (outcome === 'success') access.resolve(true);
+                else access.reject({ body: { message: 'Access refused' } });
+                await flush();
+                reread.resolve({ ...(await snapshot), isPublic: false });
+                await flush();
+                const panel = await settings(element, 'access');
+                expect(panel.isPublic).toBe(outcome === 'success');
+                expect(panel.publicBusy).toBe(false);
+                expect(panel.publicSaveText).toContain(
+                    outcome === 'failure' ? 'Access refused' : 'Access saved'
+                );
+            }
+        );
+
+        async function openAutofill(element) {
+            element.shadowRoot.querySelector('.st-mode').click();
+            await flush();
+            const palette = element.shadowRoot.querySelector(
+                'c-final-field-palette'
+            );
+            palette.shadowRoot
+                .querySelector('c-final-studio-rail')
+                .shadowRoot.querySelector('[data-tab="autofill"]')
+                .click();
+            await flush();
+            return palette.shadowRoot.querySelector('c-final-autofill-panel');
+        }
+
+        it.each(['access', 'autofill'])(
+            'holds a stop from %s across reopening and both mint surfaces',
+            async (origin) => {
+                const loadForm = loadStudio.getMockImplementation();
+                loadStudio.mockImplementation(async (input) => {
+                    const form = await loadForm(input);
+                    const spec = JSON.parse(form.specJson);
+                    spec.settings = {
+                        prefill: {
+                            autofillRules: [
+                                {
+                                    id: 'a1',
+                                    enabled: true,
+                                    source: { type: 'link' }
+                                }
+                            ]
+                        }
+                    };
+                    return { ...form, specJson: JSON.stringify(spec) };
+                });
+                const element = mount();
+                await route('a0F1');
+                const stop = deferred();
+                invalidateLinks.mockReturnValueOnce(stop.promise);
+                if (origin === 'access') {
+                    const panel = await settings(element, 'access');
+                    panel.dispatchEvent(new CustomEvent('invalidatelinks'));
+                } else {
+                    const panel = await openAutofill(element);
+                    panel.shadowRoot.querySelector('.ap-stop-trigger').click();
+                    await flush();
+                    panel.shadowRoot.querySelector('.ap-stop-confirm').click();
+                }
+                await route('a0F2');
+                await route('a0F1');
+                const autofill = await openAutofill(element);
+                const record = autofill.shadowRoot.querySelector(
+                    '.ap-mint-form lightning-input'
+                );
+                record.value = '003000000000123AAA';
+                record.dispatchEvent(new Event('change'));
+                await flush();
+                const create = autofill.shadowRoot.querySelector(
+                    '.ap-mint-actions .ap-btn-primary'
+                );
+                expect(create.disabled).toBe(true);
+                create.dispatchEvent(new Event('click'));
+                const access = await settings(element, 'access');
+                expect(access.linkAction).toBe('stop');
+                mint(access);
+                expect(mintRecordLink).not.toHaveBeenCalled();
+                expect(invalidateLinks).toHaveBeenCalledTimes(1);
+                if (origin === 'access') stop.resolve();
+                else stop.reject({ body: { message: 'Stop refused' } });
+                await flush();
+                expect(access.linkBusy).toBe(false);
+                expect(create.disabled).toBe(false);
+                expect(access.linkError).toBe(
+                    origin === 'autofill' ? 'Stop refused' : ''
+                );
+                expect(
+                    access.linkNotice.includes('Earlier links are stopped')
+                ).toBe(origin === 'access');
+                mintRecordLink.mockResolvedValueOnce({
+                    url: 'https://example.test/new'
+                });
+                mint(access);
+                await flush();
+                expect(invitation(access).value).toBe(
+                    'https://example.test/new'
+                );
+            }
+        );
 
         it('keeps Draft selected and editable when the previous Published read returns', async () => {
             const element = mount();
@@ -3793,7 +3919,12 @@ describe('c-final-form-studio', () => {
             chooseVersion(element, 'a0V1');
             await flush();
             expect(getSpec).toHaveBeenCalledWith({ versionId: 'a0V1' });
-            const picker = chooseVersion(element, 'a0V2');
+            const picker = element.shadowRoot.querySelector('.st-verselect');
+            expect(picker.value).toBe('a0V2');
+            const cancel =
+                element.shadowRoot.querySelector('.st-bar .st-rolink');
+            expect(cancel.textContent.trim()).toBe('Cancel');
+            cancel.click();
             history.resolve(JSON.stringify(SPEC));
             await flush();
             expect(picker.value).toBe('a0V2');
@@ -4522,6 +4653,99 @@ describe('c-final-form-studio', () => {
                 expect(status(element)).toBe('✓ All changes saved');
             }
         );
+
+        it('saves edits made during a history read before showing the version', async () => {
+            const element = await ready();
+            const pending = deferred();
+            const write = deferred();
+            getSpec.mockReturnValueOnce(pending.promise);
+            saveDraft.mockReturnValueOnce(write.promise);
+            const picker = element.shadowRoot.querySelector('.st-verselect');
+            picker.value = 'a0V1';
+            picker.dispatchEvent(new Event('change'));
+            edit(element, 'Edited during load');
+            await micro(12);
+            expect(picker.value).toBe('a0V2');
+            expect(status(element)).toBe('Unsaved changes');
+            pending.resolve(JSON.stringify(SPEC));
+            await micro(12);
+            expect(picker.value).toBe('a0V2');
+            expect(
+                JSON.parse(saveDraft.mock.calls[0][0].specJson).submit.label
+            ).toBe('Edited during load');
+            write.resolve(savedDraft('a0V2'));
+            await micro(12);
+            expect(picker.value).toBe('a0V1');
+            expect(
+                element.shadowRoot.querySelector('c-final-design-panel')
+            ).toBeNull();
+        });
+
+        it('disables both Retry save controls during an object write', async () => {
+            const spec = { ...SPEC, form: { ...SPEC.form, type: 'survey' } };
+            loadStudio.mockResolvedValueOnce({
+                name: 'Survey',
+                specJson: JSON.stringify(spec),
+                draftVersionId: 'a0V2',
+                versionNumber: 2
+            });
+            const element = await ready();
+            saveDraft.mockRejectedValueOnce(
+                new Error('temporary save failure')
+            );
+            const edited = { ...spec, submit: { label: 'Retry me' } };
+            element.shadowRoot
+                .querySelector('c-final-design-panel')
+                .dispatchEvent(
+                    new CustomEvent('specchange', { detail: { spec: edited } })
+                );
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            const retry = element.shadowRoot.querySelector(
+                '.st-save-status .st-retry'
+            );
+            expect(retry.disabled).toBe(false);
+            element.shadowRoot
+                .querySelector('[data-id="settings-trigger"]')
+                .click();
+            await micro(4);
+            element.shadowRoot
+                .querySelector('[data-section="connection"]')
+                .click();
+            await micro(4);
+            const panel = element.shadowRoot.querySelector(
+                'c-final-studio-settings-panel'
+            );
+            describeFieldsForRules.mockResolvedValueOnce([]);
+            const write = deferred();
+            setContextObject.mockReturnValueOnce(write.promise);
+            panel.dispatchEvent(
+                new CustomEvent('objectpick', {
+                    detail: { objectApi: 'Contact' }
+                })
+            );
+            await micro(12);
+            expect(setContextObject).toHaveBeenCalledTimes(1);
+            expect(
+                element.shadowRoot.querySelector(
+                    '[data-id="drawer-retry-save"]'
+                ).disabled
+            ).toBe(true);
+            element.shadowRoot
+                .querySelector('[data-id="settings-close"]')
+                .click();
+            await micro(4);
+            expect(retry.disabled).toBe(true);
+            retry.click();
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+            write.resolve();
+            await micro(12);
+            expect(retry.disabled).toBe(false);
+            retry.click();
+            await micro(12);
+            expect(saveDraft).toHaveBeenCalledTimes(2);
+            expect(status(element)).toContain('All changes saved');
+        });
 
         it('keeps the editable draft visible when saving before a history switch fails', async () => {
             saveDraft.mockRejectedValueOnce(new Error('offline'));

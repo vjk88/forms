@@ -195,13 +195,17 @@
                         onpick={handleObjectPick}
                     ></c-final-object-picker>
                     <div lwc:if={objectsFailed} class="d-error">
-                        <span role="alert">Salesforce objects could not be loaded.</span>
-                        <lightning-button
-                            class="object-retry"
-                            label={retryObjectsLabel}
-                            disabled={objectsLoading}
+                        <span role="alert"
+                            >Salesforce objects could not be loaded.</span
+                        >
+                        <button
+                            type="button"
+                            class="object-retry slds-button slds-button_neutral"
+                            aria-disabled={objectsLoading}
                             onclick={handleRetryObjects}
-                        ></lightning-button>
+                        >
+                            {retryObjectsLabel}
+                        </button>
                     </div>
                     <p lwc:elseif={objectsLoading} class="d-help" role="status">
                         Loading Salesforce objects…
@@ -325,17 +329,20 @@
                         placeholder="Connect an object, or skip this"
                         objects={surveyObjects}
                         value={chosenObject}
-                        disabled={objectPickerDisabled}
                         onpick={handleObjectPick}
                     ></c-final-object-picker>
                     <div lwc:if={objectsFailed} class="d-error">
-                        <span role="alert">Salesforce objects could not be loaded.</span>
-                        <lightning-button
-                            class="object-retry"
-                            label={retryObjectsLabel}
-                            disabled={objectsLoading}
+                        <span role="alert"
+                            >Salesforce objects could not be loaded.</span
+                        >
+                        <button
+                            type="button"
+                            class="object-retry slds-button slds-button_neutral"
+                            aria-disabled={objectsLoading}
                             onclick={handleRetryObjects}
-                        ></lightning-button>
+                        >
+                            {retryObjectsLabel}
+                        </button>
                     </div>
                     <p lwc:elseif={objectsLoading} class="d-help" role="status">
                         Loading Salesforce objects…
