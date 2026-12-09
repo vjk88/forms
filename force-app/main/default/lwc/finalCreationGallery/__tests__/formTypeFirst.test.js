@@ -1,5 +1,4 @@
 import { createElement } from 'lwc';
-import { refreshApex } from '@salesforce/apex';
 import FinalCreationGallery from 'c/finalCreationGallery';
 import getUpdatableObjects from '@salesforce/apex/FinalFormCreateController.getUpdatableObjects';
 import createForm from '@salesforce/apex/FinalFormCreateController.createForm';
@@ -8,9 +7,6 @@ import createSurveyFromTemplate from '@salesforce/apex/FinalFormCreateController
 // type-first creation flow (owner 2026-07-31): ask form type FIRST;
 // surveys are templates + themes only (no layout step) with an OPTIONAL
 // object picked on the details screen.
-jest.mock('@salesforce/apex', () => ({ refreshApex: jest.fn() }), {
-    virtual: true
-});
 jest.mock(
     '@salesforce/apex/FinalFormCreateController.getUpdatableObjects',
     () => {
@@ -169,7 +165,7 @@ describe('type-first creation flow', () => {
         expect(root.querySelector('.cg-create').disabled).toBe(true);
         const retry = root.querySelector('.object-retry');
         let rejectRefresh;
-        refreshApex.mockImplementationOnce(
+        getUpdatableObjects.mockImplementationOnce(
             () =>
                 new Promise((resolve, reject) => {
                     rejectRefresh = reject;
@@ -179,19 +175,16 @@ describe('type-first creation flow', () => {
         retry.click();
         await flush();
         expect(retry.disabled).toBe(true);
-        expect(refreshApex).toHaveBeenCalledTimes(1);
-        expect(refreshApex).toHaveBeenCalledWith(
-            expect.objectContaining({ error: expect.any(Object) })
-        );
+        expect(getUpdatableObjects).toHaveBeenCalledTimes(1);
         rejectRefresh(new Error('Still unavailable'));
         await flush();
         expect(retry.disabled).toBe(false);
-        refreshApex.mockImplementationOnce(async () => {
-            getUpdatableObjects.emit([{ label: 'Account', value: 'Account' }]);
-        });
+        getUpdatableObjects.mockResolvedValueOnce([
+            { label: 'Account', value: 'Account' }
+        ]);
         retry.click();
         await flush();
-        expect(refreshApex).toHaveBeenCalledTimes(2);
+        expect(getUpdatableObjects).toHaveBeenCalledTimes(2);
         expect(root.querySelector('.object-retry')).toBeNull();
         expect(picker.disabled).toBe(false);
         expect(picker.objects).toEqual([

@@ -1,5 +1,4 @@
 import { LightningElement, api, track, wire } from 'lwc';
-import { refreshApex } from '@salesforce/apex';
 import getUpdatableObjects from '@salesforce/apex/FinalFormCreateController.getUpdatableObjects';
 import createForm from '@salesforce/apex/FinalFormCreateController.createForm';
 import createSurveyFromTemplate from '@salesforce/apex/FinalFormCreateController.createSurveyFromTemplate';
@@ -146,15 +145,12 @@ export default class FinalCreationGallery extends LightningElement {
     _specCache = null;
     _specCacheKey = '';
 
-    _objectWire;
     objectsFailed = false;
     objectsLoading = true;
     _lastStep;
 
     @wire(getUpdatableObjects)
-    wiredObjects(result) {
-        this._objectWire = result;
-        const { data, error } = result;
+    wiredObjects({ data, error }) {
         if (data || error) {
             this._objects = data || [];
             if (
@@ -173,7 +169,8 @@ export default class FinalCreationGallery extends LightningElement {
         if (this.objectsLoading) return;
         this.objectsLoading = true;
         try {
-            await refreshApex(this._objectWire);
+            const data = await getUpdatableObjects();
+            this.wiredObjects({ data });
         } catch {
             this.objectsFailed = true;
         } finally {
