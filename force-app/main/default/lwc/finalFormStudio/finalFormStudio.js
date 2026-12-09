@@ -1128,6 +1128,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         } else if (this.previewExpanded) {
             cls += ' st-body--expanded';
         }
+        if (this.objectSaving) {
+            // inert while the object saves (controlsLocked); the fade shows it
+            cls += ' st-body--busy';
+        }
         return cls;
     }
 

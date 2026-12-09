@@ -3670,6 +3670,34 @@ describe('c-final-form-studio', () => {
             );
         });
 
+        it('fades the locked editing area only while the connection saves', async () => {
+            const element = mount();
+            await route('a0F1');
+            const panel = await settings(element, 'connection');
+            const body = () => element.shadowRoot.querySelector('.st-body');
+            const write = deferred();
+            setContextObject.mockReturnValueOnce(write.promise);
+            expect(body().classList.contains('st-body--busy')).toBe(false);
+            panel.dispatchEvent(
+                new CustomEvent('objectpick', {
+                    detail: { objectApi: 'Contact' }
+                })
+            );
+            await flush();
+            expect(setContextObject).toHaveBeenCalledTimes(1);
+            expect(body().classList.contains('st-body--busy')).toBe(true);
+            expect(body().hasAttribute('inert')).toBe(true);
+            write.resolve();
+            await flush();
+            expect(body().classList.contains('st-body--busy')).toBe(false);
+            expect(body().hasAttribute('inert')).toBe(false);
+            const css = require('fs').readFileSync(
+                require('path').join(__dirname, '..', 'finalFormStudio.css'),
+                'utf8'
+            );
+            expect(css).toMatch(/\.st-body--busy \{\s*opacity: 0\.6;/);
+        });
+
         it('writes only the latest object picked when two field lists arrive out of order', async () => {
             const element = mount();
             await route('a0F1');

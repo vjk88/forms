@@ -381,6 +381,14 @@
     align-items: stretch;
     height: calc(100vh - 118px);
     min-height: 480px;
+    transition: opacity var(--c-studio-duration) var(--c-studio-ease);
+}
+
+/* While the connected object saves, the editing area is inert (it ignores
+   every click). Fade it to the Studio's disabled look so it also looks
+   locked (DESIGN_SYSTEM §6 Busy). */
+.st-body--busy {
+    opacity: 0.6;
 }
 
 .st-left {
