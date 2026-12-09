@@ -61,7 +61,7 @@ The **skill** (`skills/salesforce-forms/SKILL.md`, spec §5.1) is the agent's ma
 - [ ] With the first-draft skill installed in **Codex**, have the agent: list actions with `GET /services/data/v66.0/actions/custom/apex` and find the probe; call it with `sf api request rest … --method POST --body "@<file>" --target-org revclouddev`; read success, `ok:false` and the exception; save the large result to a file and read it back whole. Record the exact request and response shapes (`inputs` / `outputValues` / `isSuccess` / `errors`), the CLI version, and how each failure looks to the agent. Never print or store tokens.
 - [ ] Run the same calls from Windows PowerShell and a POSIX shell using a request file whose path contains spaces. Pass the entire `@path` as one quoted argument. Run once as a user **without** access to the class and record the refusal.
 - [ ] Record that `sf api request rest` is a Beta command (Salesforce Beta Services Terms) and the minimum CLI version tested. Leave a namespaced-package discovery check (`<ns>__FinalAi…`) on the pre-release checklist.
-- [ ] List the exact cleanup targets (`ApexClass:FinalAiRestProbe`, `ApexClass:FinalAiRestProbeTest`) and remove them after the evidence is recorded, following the deletion-approval rule. Keep only the evidence, spec, plan and draft skill in the PR.
+- [x] List the exact cleanup targets (`ApexClass:FinalAiRestProbe`, `ApexClass:FinalAiRestProbeTest`) and remove them after the evidence is recorded, following the deletion-approval rule. Keep only the evidence, spec, plan and draft skill in the PR.
 
 ## PR 2 · Read actions, Create, structure and checked Publish
 
