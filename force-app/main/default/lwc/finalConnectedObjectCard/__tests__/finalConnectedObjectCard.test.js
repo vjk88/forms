@@ -72,6 +72,19 @@ describe('connected object editor', () => {
         const rows = element.shadowRoot.querySelectorAll('.oc-object');
         expect(rows).toHaveLength(2);
         rows[1].click();
+        element.saving = true;
+        await flush();
+        expect(element.shadowRoot.activeElement).toBe(
+            element.shadowRoot.querySelector('.oc-heading')
+        );
+        expect(buttonByLabel(element, 'Connect object').disabled).toBe(true);
+        element.objectApi = 'Job_Application__c';
+        element.saving = false;
+        await flush();
+        expect(element.shadowRoot.activeElement).toBe(
+            element.shadowRoot.querySelector('.oc-heading')
+        );
+        expect(buttonByLabel(element, 'Change object').disabled).toBe(false);
 
         expect(listener.mock.calls[0][0].detail).toEqual({
             objectApi: 'Job_Application__c'

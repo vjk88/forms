@@ -187,7 +187,8 @@
                         title="Form settings"
                         aria-haspopup="menu"
                         aria-expanded={settingsMenuOpen}
-                        disabled={controlsLocked}
+                        aria-disabled={controlsLocked}
+                        disabled={settingsDisabled}
                         onclick={handleSettingsToggle}
                     ></lightning-button-icon>
                     <template lwc:if={settingsMenuOpen}>
@@ -682,6 +683,7 @@
                             object-uses-text={objectUsesText}
                             pending-object-change={objectPending}
                             object-error={objectError}
+                            object-saving={objectSaving}
                             object-save-text={objectSaveText}
                             uploads={uploads}
                             availability={availability}

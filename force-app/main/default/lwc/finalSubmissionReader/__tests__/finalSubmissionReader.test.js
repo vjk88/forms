@@ -343,6 +343,34 @@ describe('c/finalSubmissionReader', () => {
         ]);
     });
 
+    it('reads an implicit scale in the submission language, falling back to the saved score', async () => {
+        const el = await mount({
+            ...base,
+            language: 'fr',
+            matrixLabels: { Final_Run_Agree: 'D’accord' },
+            specJson: specWith([
+                {
+                    id: 'm',
+                    type: 'matrix',
+                    config: {
+                        rows: [
+                            { value: 'a', label: 'Service' },
+                            { value: 'b', label: 'Contact' }
+                        ]
+                    }
+                }
+            ]),
+            answers: [
+                answer({ elementKey: 'm:a', answerType: 'Number', number: 3 }),
+                answer({ elementKey: 'm:b', answerType: 'Number', number: 4 })
+            ]
+        });
+        expect(matrixLines(el).map((line) => line.value)).toEqual([
+            'D’accord (3)',
+            '4'
+        ]);
+    });
+
     it('uses the submitted language for matrix statements and point labels', async () => {
         const spec = JSON.parse(
             specWith([

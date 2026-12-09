@@ -280,7 +280,7 @@ segmented: intensities (Subtle / Medium / Strong), glass blur, max content width
 | Selected | Leading bar or inset ring + accent surface. Looks different from focus. |
 | Disabled | Can't be used; label stays readable; say why when it isn't obvious. |
 | Invalid | Error edge + error surface + message under the control that says how to fix it. Typed value kept. |
-| Busy | Say what's happening; disable only that action, never the whole screen. |
+| Busy | Disable the pending action and show its status. Keep unrelated controls available. During respondent submission, lock the answers and navigation until the submitted answers are accepted or returned for correction. During a Studio publish or connected-object write, also lock editor actions that could change the same draft or its field mappings. Keep keyboard focus inside the active surface. |
 | Loading / empty / failed | Three different messages and actions (5.20). |
 
 ## 7. Words

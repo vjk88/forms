@@ -107,6 +107,31 @@ describe('c-final-guest-host (guest site host, A2)', () => {
         );
     });
 
+    it('shows placement instructions on the Experience Builder preview origin', async () => {
+        const original = window.location;
+        Object.defineProperty(window, 'location', {
+            configurable: true,
+            value: {
+                ...original,
+                hostname: 'demo.sandbox.preview.salesforce-experience.com'
+            }
+        });
+        try {
+            const el = mount();
+            CurrentPageReference.emit({ state: {} });
+            await flush();
+            expect(
+                el.shadowRoot.querySelector('[role="alert"]').textContent
+            ).toContain('Set Form Id');
+            expect(getGuestRuntimeSpec).not.toHaveBeenCalled();
+        } finally {
+            Object.defineProperty(window, 'location', {
+                configurable: true,
+                value: original
+            });
+        }
+    });
+
     it('discards an in-flight load when its ID disappears and accepts a late Builder default', async () => {
         let finish;
         getGuestRuntimeSpec.mockImplementationOnce(

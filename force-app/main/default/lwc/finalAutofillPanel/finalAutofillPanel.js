@@ -347,17 +347,22 @@ export default class FinalAutofillPanel extends LightningElement {
         }
 
         const watch = this._unwatchLinks;
-        this.mintedLink = null;
-        this.copiedLink = false;
         try {
-            const res = await createLink(this.formId, {
-                recordId,
-                tracked: this.linkTracked,
-                recipient: this.linkRecipient,
-                singleUse: this.linkSingleUse
-            });
-            if (watch === this._unwatchLinks) {
-                this.mintedLink = res?.url || res?.query || null;
+            const res = await createLink(
+                this.formId,
+                {
+                    recordId,
+                    tracked: this.linkTracked,
+                    recipient: this.linkRecipient,
+                    singleUse: this.linkSingleUse
+                },
+                () => {
+                    this.mintedLink = null;
+                    this.copiedLink = false;
+                }
+            );
+            if (watch === this._unwatchLinks && res) {
+                this.mintedLink = res.url || res.query || null;
             }
         } catch (error) {
             if (watch === this._unwatchLinks) {

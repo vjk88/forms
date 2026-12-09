@@ -101,6 +101,21 @@ public with sharing class FinalSubmissionController {
             'files' => fileLinks(submissionId)
         };
         addSubmissionContext(submissionId, data);
+        String language = (String) data.get('language');
+        if (String.isNotBlank(language)) {
+            data.put(
+                'matrixLabels',
+                FinalGuestController.translatedLabels(
+                    language,
+                    new List<String>{
+                        'Final_Run_Disagree',
+                        'Final_Run_Neutral',
+                        'Final_Run_Agree',
+                        'Final_Run_StronglyAgree'
+                    }
+                )
+            );
+        }
         return data;
     }
 

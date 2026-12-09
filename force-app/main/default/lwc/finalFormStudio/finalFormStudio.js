@@ -522,9 +522,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.template
             .querySelector('.st-body')
             ?.toggleAttribute('inert', this.controlsLocked || this.mappingOpen);
-        this.template
-            .querySelector('.st-drawer-body')
-            ?.toggleAttribute('inert', this.objectSaving);
         // The Mapping dialog is modal for screen readers too, not only for
         // the mouse and Tab.
         this.template
@@ -613,8 +610,12 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  while it saves. Deliberately NOT part of editorLocked, which also guards
      *  _mutate and handleSpecChange: an edit that lands mid-exit must still be
      *  recorded so the exit's revision check can see it, not be dropped. */
+    get settingsDisabled() {
+        return this.editorLocked || this.exiting;
+    }
+
     get controlsLocked() {
-        return this.editorLocked || this.exiting || this.objectSaving;
+        return this.settingsDisabled || this.objectSaving;
     }
 
     get modeDisabled() {
@@ -1429,6 +1430,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleSettingsToggle() {
+        if (this.controlsLocked) return;
         this.closeActionDialog(false);
         this.settingsMenuOpen = !this.settingsMenuOpen;
         if (this.settingsMenuOpen) {
@@ -2546,11 +2548,12 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             return;
         }
         const session = this._saveSession;
-        this.mintedLink = null;
         try {
-            const res = await createLink(session.formId, detail);
-            if (session !== this._saveSession) return;
-            this.mintedLink = res?.url || res?.query || null;
+            const res = await createLink(session.formId, detail, () => {
+                this.mintedLink = null;
+            });
+            if (session !== this._saveSession || !res) return;
+            this.mintedLink = res.url || res.query || null;
         } catch (e) {
             if (session !== this._saveSession) return;
             this.linkError =

@@ -9,6 +9,21 @@ import getUpdatableObjects from '@salesforce/apex/FinalFormCreateController.getU
  */
 export default class FinalConnectedObjectCard extends LightningElement {
     @api objectApi;
+    @api saving;
+
+    // This heading survives the picker, confirmation and save. Tab continues
+    // to the first available action even if the original button was removed.
+    focusHeading() {
+        this.template.querySelector('.oc-heading').focus();
+    }
+
+    _focusSearch = false;
+    renderedCallback() {
+        if (this._focusSearch) {
+            this._focusSearch = false;
+            this.template.querySelector('lightning-input')?.focus();
+        }
+    }
     /** What uses the survey's record (Autofill rules, mapping steps). */
     @api objectUsesText;
     @api pending;
@@ -79,6 +94,7 @@ export default class FinalConnectedObjectCard extends LightningElement {
     }
 
     handleOpenPicker() {
+        this._focusSearch = true;
         this.picking = true;
         this.search = '';
         this.loadFailed = false;
@@ -98,10 +114,12 @@ export default class FinalConnectedObjectCard extends LightningElement {
     }
 
     handleCancelPick() {
+        this.focusHeading();
         this.picking = false;
     }
 
     handlePick(event) {
+        this.focusHeading();
         this.picking = false;
         this.dispatchEvent(
             new CustomEvent('objectpick', {
@@ -111,14 +129,17 @@ export default class FinalConnectedObjectCard extends LightningElement {
     }
 
     handleClear() {
+        this.focusHeading();
         this.dispatchEvent(new CustomEvent('objectclear'));
     }
 
     handleConfirm() {
+        this.focusHeading();
         this.dispatchEvent(new CustomEvent('objectconfirm'));
     }
 
     handleCancel() {
+        this.focusHeading();
         this.dispatchEvent(new CustomEvent('objectcancel'));
     }
 }

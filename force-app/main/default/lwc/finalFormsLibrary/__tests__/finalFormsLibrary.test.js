@@ -132,13 +132,11 @@ describe('c-final-forms-library', () => {
             getUpdatableObjects.emit([{ label: 'Account', value: 'Account' }]);
             first.click();
             await flush();
-            gallery
-                .querySelector('c-final-theme-gallery')
-                .dispatchEvent(
-                    new CustomEvent('themeselect', {
-                        detail: { themeKey: 'nordic' }
-                    })
-                );
+            gallery.querySelector('c-final-theme-gallery').dispatchEvent(
+                new CustomEvent('themeselect', {
+                    detail: { themeKey: 'nordic' }
+                })
+            );
             await flush();
             const input = gallery
                 .querySelector('c-final-object-picker')
@@ -164,6 +162,14 @@ describe('c-final-forms-library', () => {
                 .querySelector('dialog')
                 .dispatchEvent(new Event('cancel', { cancelable: true }));
             await flush();
+            expect(el.shadowRoot.querySelector('dialog')).toBeNull();
+            expect(returned).toHaveBeenCalledTimes(2);
+            trigger.click();
+            await flush();
+            const cachedDialog = el.shadowRoot.querySelector('dialog');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            await flush();
+            expect(cachedDialog.open).toBe(false);
             expect(el.shadowRoot.querySelector('dialog')).toBeNull();
             expect(returned).toHaveBeenCalledTimes(2);
         } finally {

@@ -7,6 +7,7 @@ const DEFAULT_CLOSED_MESSAGE = 'This form is no longer accepting responses.';
 const TRACKING_NONE = '__dont_save__';
 
 export default class FinalStudioSettingsPanel extends LightningElement {
+    @api objectSaving;
     @api section = 'availability';
     @api uploads;
     get nativeUploads() {

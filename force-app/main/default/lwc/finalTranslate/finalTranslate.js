@@ -340,6 +340,8 @@ const IMPORTED = {
     Final_Run_AddressSearching
 };
 
+export { EN };
+
 const LANG_PATTERN = /^[a-z]{2,3}([_-][A-Za-z]{2})?$/;
 
 let overrides = {};

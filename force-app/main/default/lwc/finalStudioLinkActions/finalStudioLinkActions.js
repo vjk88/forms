@@ -34,10 +34,11 @@ function finish(formId, state) {
     notify(formId, { linkAction: '', ...state });
 }
 
-export async function createLink(formId, detail) {
+export async function createLink(formId, detail, onStart) {
     if (!begin(formId, 'mint')) return null;
     const { recordId, tracked, recipient, singleUse } = detail;
     try {
+        onStart();
         return tracked
             ? await mintTrackedLink({
                   formId,

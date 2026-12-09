@@ -1,7 +1,7 @@
 import { LightningElement, api, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
 import { matrixPoints } from 'c/finalChoiceLook';
-import { localizeSpec } from 'c/finalTranslate';
+import { EN, localizeSpec } from 'c/finalTranslate';
 import getSubmission from '@salesforce/apex/FinalSubmissionController.getSubmission';
 
 /**
@@ -108,6 +108,20 @@ export default class FinalSubmissionReader extends NavigationMixin(
         }
     }
 
+    // Older matrix versions relied on built-in labels and stored only the score.
+    // Resolve their wording independently of the reader's UI language.
+    _withSubmittedScale(el, defaultLanguage) {
+        if (el.type !== 'matrix' || el.config?.points?.length) return el;
+        const language = this.data.language || defaultLanguage || 'en';
+        const english = /^en(?:[-_]|$)/i.test(language);
+        const label = (name) =>
+            this.data.matrixLabels?.[name] || (english ? EN[name] : '');
+        return {
+            ...el,
+            config: { ...el.config, points: matrixPoints(el.config, label) }
+        };
+    }
+
     get _visibility() {
         try {
             const snapshot = JSON.parse(this.data?.questionVisibilityJson);
@@ -131,12 +145,16 @@ export default class FinalSubmissionReader extends NavigationMixin(
         const visibility = this._visibility;
         const seen = new Set();
         const out = [];
-        for (const page of this._spec.pages || []) {
+        const spec = this._spec;
+        for (const page of spec.pages || []) {
             for (const section of page.sections || []) {
                 const questions = (section.elements || [])
                     .filter((el) => el?.id && isQuestion(el))
                     .map((el) => ({
-                        el,
+                        el: this._withSubmittedScale(
+                            el,
+                            spec.languages?.default
+                        ),
                         mine: collectFor(el.id, answers, seen)
                     }));
                 const rows = section.repeat

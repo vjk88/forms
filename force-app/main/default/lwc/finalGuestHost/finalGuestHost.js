@@ -301,7 +301,13 @@ export default class FinalGuestHost extends LightningElement {
         this.error = undefined;
 
         if (!formId) {
-            this.error = t('Final_Run_IncompleteFormLink');
+            const preview =
+                /\.(?:live-)?preview\.salesforce-experience\.com$/i.test(
+                    window.location.hostname
+                );
+            this.error = preview
+                ? 'Set Form Id in the component properties, or open the published page with a formId URL parameter.'
+                : t('Final_Run_IncompleteFormLink');
             return;
         }
 
