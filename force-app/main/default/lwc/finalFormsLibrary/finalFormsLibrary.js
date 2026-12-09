@@ -32,8 +32,25 @@ export default class FinalFormsLibrary extends NavigationMixin(
         this.showGallery = true;
     }
 
+    renderedCallback() {
+        const dialog = this.template.querySelector('dialog');
+        if (dialog && !dialog.open) {
+            dialog.showModal();
+            this.template
+                .querySelector('c-final-creation-gallery')
+                .focusStart();
+        }
+    }
+
+    handleGalleryCancel(event) {
+        event.preventDefault();
+        this.handleGalleryClose();
+    }
+
     handleGalleryClose() {
+        this.template.querySelector('dialog').close();
         this.showGallery = false;
+        this.template.querySelector('.lib-new').focus();
         refreshApex(this._wired);
     }
 

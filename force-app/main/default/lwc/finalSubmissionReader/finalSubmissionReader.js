@@ -1,5 +1,6 @@
 import { LightningElement, api, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
+import { matrixPoints } from 'c/finalChoiceLook';
 import getSubmission from '@salesforce/apex/FinalSubmissionController.getSubmission';
 
 /**
@@ -364,6 +365,24 @@ function unparsedNote(a) {
 function displayValue(a, el) {
     if (a.unparsed) {
         return plain(a.text);
+    }
+    if (el?.type === 'matrix' && ['Number', 'Choice'].includes(a.answerType)) {
+        const points = matrixPoints(el.config);
+        if (a.answerType === 'Choice')
+            return plain(optionLabel(a.text, points));
+        if (a.number == null) return plain('');
+        // Apex also stores numeric strings such as "01" as decimal scores.
+        const point = points.find(
+            (p) =>
+                p?.value != null &&
+                String(p.value).trim() !== '' &&
+                Number(p.value) === Number(a.number)
+        );
+        const score = String(a.number);
+        const wording = point?.label?.trim();
+        return plain(
+            wording && wording !== score ? `${wording} (${score})` : score
+        );
     }
     switch (a.answerType) {
         case 'Boolean':

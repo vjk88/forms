@@ -1,4 +1,5 @@
 import { createElement } from 'lwc';
+import { refreshApex } from '@salesforce/apex';
 import FinalCreationGallery from 'c/finalCreationGallery';
 import getUpdatableObjects from '@salesforce/apex/FinalFormCreateController.getUpdatableObjects';
 import createForm from '@salesforce/apex/FinalFormCreateController.createForm';
@@ -7,6 +8,9 @@ import createSurveyFromTemplate from '@salesforce/apex/FinalFormCreateController
 // type-first creation flow (owner 2026-07-31): ask form type FIRST;
 // surveys are templates + themes only (no layout step) with an OPTIONAL
 // object picked on the details screen.
+jest.mock('@salesforce/apex', () => ({ refreshApex: jest.fn() }), {
+    virtual: true
+});
 jest.mock(
     '@salesforce/apex/FinalFormCreateController.getUpdatableObjects',
     () => {
@@ -132,6 +136,104 @@ describe('type-first creation flow', () => {
             expect.objectContaining({
                 formName: 'Keyboard form',
                 objectApiName: 'Account'
+            })
+        );
+    });
+
+    it('retries a failed object load without losing the form details', async () => {
+        const el = await mount();
+        const root = el.shadowRoot;
+        byText(root, '.type-card', 'Form').click();
+        await flush();
+        root.querySelector('c-final-picture-choice').dispatchEvent(
+            new CustomEvent('change', { detail: { value: 'rail' } })
+        );
+        root.querySelector('c-final-theme-gallery').dispatchEvent(
+            new CustomEvent('themeselect', { detail: { themeKey: 'nordic' } })
+        );
+        await flush();
+        const name = root.querySelector('.d-input');
+        name.value = 'Account intake';
+        name.dispatchEvent(new CustomEvent('change'));
+        expect(root.querySelector('[role="status"]').textContent).toMatch(
+            /Loading Salesforce objects/
+        );
+        getUpdatableObjects.error();
+        await flush();
+
+        const picker = root.querySelector('c-final-object-picker');
+        expect(picker.disabled).toBe(true);
+        expect(root.querySelector('[role="alert"]').textContent).toMatch(
+            /objects could not be loaded/
+        );
+        expect(root.querySelector('.cg-create').disabled).toBe(true);
+        const retry = root.querySelector('.object-retry');
+        let rejectRefresh;
+        refreshApex.mockImplementationOnce(
+            () =>
+                new Promise((resolve, reject) => {
+                    rejectRefresh = reject;
+                })
+        );
+        retry.click();
+        retry.click();
+        await flush();
+        expect(retry.disabled).toBe(true);
+        expect(refreshApex).toHaveBeenCalledTimes(1);
+        expect(refreshApex).toHaveBeenCalledWith(
+            expect.objectContaining({ error: expect.any(Object) })
+        );
+        rejectRefresh(new Error('Still unavailable'));
+        await flush();
+        expect(retry.disabled).toBe(false);
+        refreshApex.mockImplementationOnce(async () => {
+            getUpdatableObjects.emit([{ label: 'Account', value: 'Account' }]);
+        });
+        retry.click();
+        await flush();
+        expect(refreshApex).toHaveBeenCalledTimes(2);
+        expect(root.querySelector('.object-retry')).toBeNull();
+        expect(picker.disabled).toBe(false);
+        expect(picker.objects).toEqual([
+            { label: 'Account', value: 'Account' }
+        ]);
+        picker.dispatchEvent(
+            new CustomEvent('pick', { detail: { value: 'Account' } })
+        );
+        await flush();
+        expect(root.querySelector('.cg-create').disabled).toBe(false);
+        createForm.mockResolvedValue({ formId: 'f', versionId: 'v' });
+        root.querySelector('.cg-create').click();
+        await flush();
+        expect(createForm).toHaveBeenCalledWith(
+            expect.objectContaining({
+                formName: 'Account intake',
+                objectApiName: 'Account',
+                layoutType: 'rail',
+                themeName: 'nordic'
+            })
+        );
+    });
+
+    it('allows creating a survey without an object while its roster is unavailable', async () => {
+        const root = (await mount()).shadowRoot;
+        getUpdatableObjects.error();
+        byText(root, '.type-card', 'Survey').click();
+        await flush();
+        root.querySelector('.tpl-card[data-key="nps"]').click();
+        await flush();
+        root.querySelector('c-final-theme-gallery').dispatchEvent(
+            new CustomEvent('themeselect', { detail: { themeKey: 'nordic' } })
+        );
+        await flush();
+        expect(root.querySelector('.object-retry').label).toBe('Retry');
+        expect(root.querySelector('.cg-create').disabled).toBe(false);
+        root.querySelector('.cg-create').click();
+        await flush();
+        expect(createSurveyFromTemplate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                templateKey: 'nps',
+                objectApiName: null
             })
         );
     });

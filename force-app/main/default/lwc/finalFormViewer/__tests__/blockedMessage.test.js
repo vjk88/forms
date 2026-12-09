@@ -25,8 +25,8 @@ jest.mock(
  * Next just sat there. Now a blocked click lists the questions ("Please fix these to continue:")
  * by the button, counts down as answers are fixed, and names ONE question
  * for the cursor (a fixed target per click). A refused Submit puts its
- * sentence on the same line. The two step-flow layouts are left as they
- * were (owner 2026-10-31); only an error-link click selects their screen.
+ * sentence on the same line. The two step-flow layouts keep a visible
+ * failure inline and move to a failed section when it is offscreen.
  */
 const req = (id, label = id) => ({
     id,
@@ -376,13 +376,83 @@ describe('a refused Submit speaks on the same line', () => {
     });
 });
 
-describe('the step-flow layouts are left as they were (owner 2026-10-31)', () => {
+describe('step-flow validation and submission feedback', () => {
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
         }
+        jest.restoreAllMocks();
         jest.clearAllMocks();
     });
+
+    it.each([
+        ['oneAtATime', {}, 'advance'],
+        ['oneAtATime', {}, 'submit'],
+        ['splitHero', { paneFlow: 'oneAtATime' }, 'advance'],
+        ['splitHero', { paneFlow: 'oneAtATime' }, 'submit']
+    ])(
+        '%s %j %s opens and focuses the earlier invalid question',
+        async (type, options, intent) => {
+            const first = page('pg_1', [
+                {
+                    id: 'el_email',
+                    type: 'field',
+                    label: 'Email',
+                    config: { inputType: 'email' }
+                }
+            ]);
+            first.sections.push(
+                page('checkpoint', [
+                    {
+                        id: 'el_note',
+                        type: 'field',
+                        label: 'QA checkpoint',
+                        render: { inputType: 'text' }
+                    }
+                ]).sections[0]
+            );
+            const pages =
+                intent === 'advance'
+                    ? [first, page('pg_2', [req('el_last')])]
+                    : [first];
+            const el = await mount(SPEC(type, pages, options));
+            const renderer = () =>
+                deepQuery(el.shadowRoot, 'c-final-element-renderer');
+            const primary = () =>
+                deepQuery(el.shadowRoot, '.primary-btn, .advance-btn');
+            const input = deepQuery(el.shadowRoot, 'lightning-input');
+            input.value = 'abc';
+            input.dispatchEvent(new CustomEvent('change'));
+            let focusCheckpoint;
+            jest.spyOn(window, 'requestAnimationFrame').mockImplementationOnce(
+                (callback) => {
+                    focusCheckpoint = callback;
+                    return 1;
+                }
+            );
+            primary().click();
+            await flush();
+            expect(renderer().element.id).toBe('el_note');
+            const focus = jest.spyOn(HTMLElement.prototype, 'focus');
+            if (intent === 'submit' && type === 'splitHero') {
+                deepQuery(bar(el).shadowRoot, 'button.primary').click();
+            } else {
+                primary().click();
+            }
+            await flush();
+            expect(renderer().element.id).toBe('el_email');
+            expect(renderer().element.errors).toEqual([
+                'Enter a valid email address.'
+            ]);
+            expect(stamped(el).map((e) => e.id)).toEqual(['el_email']);
+            const invalidInput = deepQuery(el.shadowRoot, 'lightning-input');
+            expect(invalidInput.value).toBe('abc');
+            expect(focus.mock.instances).toContain(invalidInput);
+            focusCheckpoint();
+            expect(focus.mock.instances.at(-1)).toBe(invalidInput);
+            expect(line(el)).toBe('');
+        }
+    );
 
     it.each([
         ['oneAtATime', {}],

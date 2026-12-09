@@ -222,6 +222,101 @@ describe('c-final-form-viewer submit engine (P3 gate)', () => {
         expect('files' in payload).toBe(false);
     });
 
+    it.each([false, true])(
+        'keeps the sent answers and screen fixed until a recoverable failure (delegated %s)',
+        async (delegated) => {
+            const spec = JSON.parse(JSON.stringify(SPEC));
+            spec.layout.type = 'oneAtATime';
+            const first = spec.pages[0].sections[0];
+            spec.pages[0].sections = [
+                first,
+                {
+                    ...first,
+                    id: 'sec_last',
+                    elements: [{ ...first.elements[0], id: 'el_last' }]
+                }
+            ];
+            const el = createElement('c-final-form-viewer', {
+                is: FinalFormViewer
+            });
+            const attempts = [];
+            let rejectAttempt;
+            if (delegated) {
+                el.spec = spec;
+                el.delegateSubmit = true;
+                el.addEventListener('submitrequest', (e) =>
+                    attempts.push(e.detail.payload)
+                );
+                rejectAttempt = () => el.failSubmit('Please retry.');
+            } else {
+                getSpecEnvelope.mockResolvedValue({
+                    versionId: 'a0Vserved',
+                    spec: JSON.stringify(spec)
+                });
+                el.versionId = 'a0Vx';
+                submitForm.mockImplementation(({ payloadJson }) => {
+                    attempts.push(JSON.parse(payloadJson));
+                    return new Promise((resolve, reject) => {
+                        rejectAttempt = () =>
+                            reject({ body: { message: 'Please retry.' } });
+                    });
+                });
+            }
+            document.body.appendChild(el);
+            await flush();
+            await flush();
+            const get = (selector) => deepQuery(el.shadowRoot, selector);
+            const primary = () => get('.primary-btn');
+            primary().click();
+            await flush();
+            const input = get('lightning-input');
+            input.value = 'Sent answer';
+            input.dispatchEvent(new CustomEvent('change'));
+            primary().click();
+            const nav = el.shadowRoot.querySelector('x-test');
+            const change = (value) =>
+                nav.dispatchEvent(
+                    new CustomEvent('valuechange', {
+                        detail: { elementId: 'el_last', value }
+                    })
+                );
+            // An event already queued by a control cannot alter the accepted snapshot.
+            change('Late change');
+            await flush();
+            const surface = get('.viewer-surface');
+            expect(surface.hasAttribute('inert')).toBe(true);
+            expect(surface.getAttribute('aria-busy')).toBe('true');
+            expect(
+                get('.viewer-busy[role="status"]').textContent.trim()
+            ).toBeTruthy();
+            expect(primary().disabled).toBe(true);
+            get('.back-link').click();
+            nav.dispatchEvent(new CustomEvent('submit'));
+            await flush();
+            expect(get('c-final-element-renderer').element.id).toBe('el_last');
+            expect(el.answers.el_last).toBe('Sent answer');
+            expect(attempts).toHaveLength(1);
+            expect(attempts[0].answers.el_last).toBe('Sent answer');
+
+            rejectAttempt();
+            await flush();
+            expect(surface.hasAttribute('inert')).toBe(false);
+            expect(surface.getAttribute('aria-busy')).toBe('false');
+            expect(get('.viewer-busy')).toBeNull();
+            expect(get('.viewer-submit-error').textContent).toContain(
+                'Please retry.'
+            );
+            input.value = 'Corrected answer';
+            input.dispatchEvent(new CustomEvent('change'));
+            primary().click();
+            await flush();
+            expect(attempts.map((attempt) => attempt.answers.el_last)).toEqual([
+                'Sent answer',
+                'Corrected answer'
+            ]);
+        }
+    );
+
     it('a failed submit shows the banner, keeps the form, and allows retry', async () => {
         getSpecEnvelope.mockResolvedValue({
             versionId: 'a0Vserved',

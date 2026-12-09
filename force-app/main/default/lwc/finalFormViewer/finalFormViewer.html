@@ -106,86 +106,90 @@
                         </div>
                     </template>
                     <div
-                        class="viewer-surface"
+                        class="viewer-busy-container"
                         hidden={isEditBlocked}
-                        aria-busy={autofillBusyAttr}
                         data-edit-surface
                     >
-                        <template lwc:if={isAutofillPending}>
-                            <!-- Owner 2026-09-27: nothing on the form can be
-                                 touched until Autofill has filled it. -->
-                            <div class="viewer-busy">
+                        <template lwc:if={surfaceBusy}>
+                            <div class={busyCoverClass} role="status">
                                 <div class="viewer-busy-box">
-                                    <div class="viewer-busy-spinner">
+                                    <div
+                                        class="viewer-busy-spinner"
+                                        aria-hidden="true"
+                                    >
                                         <lightning-spinner
-                                            alternative-text={labels.fillingDetails}
+                                            alternative-text={busyMessage}
                                             size="small"
                                         ></lightning-spinner>
                                     </div>
-                                    <p
-                                        class="viewer-busy-text"
-                                        aria-hidden="true"
-                                    >
-                                        {labels.fillingDetails}
+                                    <p class="viewer-busy-text">
+                                        {busyMessage}
                                     </p>
                                 </div>
                             </div>
                         </template>
-                        <template lwc:if={showNoQuestions}>
-                            <p class="viewer-empty" role="status">
-                                {labels.noQuestionsApply}
-                            </p>
-                        </template>
-                        <lwc:component
-                            lwc:is={navCtor}
-                            pages={visiblePages}
-                            current-page-index={pageIndex}
-                            page-validity={pageValidity}
-                            options={model.layoutOptions}
-                            lockup={model.paneLockup}
-                            locked={isAutofillPending}
-                            arrangement={model.buttonArrangement}
-                            bleed={model.bleed}
-                            header-band={model.headerBand}
-                            submit-label={effectiveSubmitLabel}
-                            submit-disabled={isSubmitBlocked}
-                            back-label={model.submit.backLabel}
-                            onpagechange={handlePageChange}
-                            onsubmit={handleSubmit}
-                            onvaluechange={handleValueChange}
-                            onadvanceblocked={handleAdvanceBlocked}
+                        <div
+                            class="viewer-surface"
+                            lwc:ref="surface"
+                            aria-busy={surfaceBusyAttr}
                         >
-                            <template lwc:if={showSplitMenu}>
-                                <!-- Split hero: the form side's corner. -->
-                                <div slot="corner" class="viewer-corner">
-                                    <c-final-language-menu
-                                        languages={menuLanguages}
-                                        value={menuValue}
-                                        onlanguagechange={handleLanguageChange}
-                                    ></c-final-language-menu>
-                                </div>
+                            <template lwc:if={showNoQuestions}>
+                                <p class="viewer-empty" role="status">
+                                    {labels.noQuestionsApply}
+                                </p>
                             </template>
-                            <!-- Slotted from the engine's template: button intents
-                             never cross the primitive's shadow boundary. -->
-                            <c-final-submit-bar
-                                slot="actions"
-                                config={effectiveSubmitConfig}
-                                show-back={showBack}
-                                show-next={showNext}
-                                show-submit={showSubmit}
-                                submitting={_submitting}
-                                slow={_stillSending}
-                                disabled={isSubmitBlocked}
-                                blocked-message={blockedView.message}
-                                blocked-items={blockedView.items}
-                                blocked-more={blockedView.more}
+                            <lwc:component
+                                lwc:is={navCtor}
+                                lwc:ref="navigation"
+                                pages={visiblePages}
+                                current-page-index={pageIndex}
+                                page-validity={pageValidity}
+                                options={model.layoutOptions}
+                                lockup={model.paneLockup}
+                                locked={surfaceBusy}
                                 arrangement={model.buttonArrangement}
-                                onback={handleBack}
-                                onnext={handleNext}
+                                bleed={model.bleed}
+                                header-band={model.headerBand}
+                                submit-label={effectiveSubmitLabel}
+                                submit-disabled={isSubmitBlocked}
+                                back-label={model.submit.backLabel}
+                                onpagechange={handlePageChange}
                                 onsubmit={handleSubmit}
-                                onblockedjump={handleBlockedJump}
-                            ></c-final-submit-bar>
-                        </lwc:component>
+                                onvaluechange={handleValueChange}
+                                onadvanceblocked={handleAdvanceBlocked}
+                            >
+                                <template lwc:if={showSplitMenu}>
+                                    <!-- Split hero: the form side's corner. -->
+                                    <div slot="corner" class="viewer-corner">
+                                        <c-final-language-menu
+                                            languages={menuLanguages}
+                                            value={menuValue}
+                                            onlanguagechange={handleLanguageChange}
+                                        ></c-final-language-menu>
+                                    </div>
+                                </template>
+                                <!-- Slotted from the engine's template: button intents
+                                 never cross the primitive's shadow boundary. -->
+                                <c-final-submit-bar
+                                    slot="actions"
+                                    config={effectiveSubmitConfig}
+                                    show-back={showBack}
+                                    show-next={showNext}
+                                    show-submit={showSubmit}
+                                    submitting={_submitting}
+                                    slow={_stillSending}
+                                    disabled={isSubmitBlocked}
+                                    blocked-message={blockedView.message}
+                                    blocked-items={blockedView.items}
+                                    blocked-more={blockedView.more}
+                                    arrangement={model.buttonArrangement}
+                                    onback={handleBack}
+                                    onnext={handleNext}
+                                    onsubmit={handleSubmit}
+                                    onblockedjump={handleBlockedJump}
+                                ></c-final-submit-bar>
+                            </lwc:component>
+                        </div>
                     </div>
                     <template for:each={_editReaders} for:item="reader">
                         <!-- Edit mode: read the record this form saves to, so

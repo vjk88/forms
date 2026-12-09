@@ -370,7 +370,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _uploadSpecIdentity;
     _fileUploadSession;
     _fileUploadKey;
-    _uploadPreparing = false;
     get stagedUploads() {
         return this._editSpec?.settings?.uploads?.transport === 'stagedV1';
     }
@@ -420,7 +419,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const { operation, resolve, reject } = event.detail;
         const identity = this._uploadIdentity();
         try {
-            if (!this.stagedUploads || this.uploadPreview)
+            if (this._submitting || !this.stagedUploads || this.uploadPreview)
                 throw new Error(t('Final_Run_UploadUnavailable'));
             const result = await this._uploads().run(operation);
             if (identity !== this._uploadIdentity())
@@ -623,6 +622,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             return;
         }
         this._submittingFlag = on;
+        // LWC cannot bind inert declaratively. Apply it immediately, including
+        // removing it before a server-rejected field renders and takes focus.
+        this._lockSubmissionSurface(on);
         clearTimeout(this._stillSendingTimer);
         this._stillSendingTimer = null;
         this._stillSending = false;
@@ -1218,7 +1220,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this._fileUploadKey = undefined;
             this._uploadSpecIdentity = uploadIdentity;
             this._uploadEpoch += 1;
-            this._uploadPreparing = false;
         }
 
         this._editGeneration += 1;
@@ -2563,6 +2564,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      *  `relatedrowdelete`). Only marks it: the one Save deletes. */
     handleRelatedRowDelete(event) {
         event.stopPropagation();
+        if (this._submitting) return;
         const { sectionId, key, deleted } = event.detail || {};
         if (!sectionId || !key) {
             return;
@@ -2647,6 +2649,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     /** A list's Retry (finalSectionRenderer `relatedlistretry`). */
     handleRelatedListRetry(event) {
         event.stopPropagation();
+        if (this._submitting) return;
         if (this._relatedLists) {
             this._loadRelatedLists();
         }
@@ -2691,7 +2694,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         return {
             loadingRecord: t('Final_Run_LoadingRecord'),
             retry: t('Final_Run_Retry'),
-            fillingDetails: t('Final_Run_FillingDetails'),
             loadingForm: t('Final_Run_LoadingForm'),
             noQuestionsApply: t('Final_Run_NoQuestionsApply')
         };
@@ -3901,6 +3903,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     handleValueChange(event) {
+        if (this._submitting) return;
         const { elementId, value } = event.detail;
         // A server rejection describes the value that was SENT. The moment the
         // respondent changes that field the message is about something that no
@@ -4083,6 +4086,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     handlePageChange(event) {
+        if (this._submitting) return;
         const index = event.detail ? event.detail.index : undefined;
         if (
             typeof index === 'number' &&
@@ -4130,14 +4134,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     /**
      * Fix the jump target for THIS blocked click: the first red question in
      * view, plus every section holding one (a folded section unfolds so each
-     * counted question can be seen). The step-flow layouts
-     * are left exactly as they were (owner 2026-10-31); only an error-link
-     * click (handleBlockedJump) selects their screen.
+     * counted question can be seen). Step flows keep their inline treatment
+     * when a failure is already on the current screen.
      */
     _requestFocus() {
-        if (!this.model || this.model.ownsAdvance) {
-            return;
-        }
+        if (!this.model) return;
         let target = null;
         const sectionIds = [];
         this._pagesInView(this.visiblePages).forEach((page) => {
@@ -4167,6 +4168,12 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 }
             });
         });
+        if (
+            this.model.ownsAdvance &&
+            sectionIds.includes(this.refs.navigation?.currentSectionId)
+        ) {
+            return;
+        }
         focusSeq += 1;
         this._focusTarget = target
             ? { n: focusSeq, ...target, sectionIds }
@@ -4374,6 +4381,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     /** A bullet was clicked: go to its question (the page first, where the
      *  layout shows one at a time) and put the cursor there. */
     handleBlockedJump(event) {
+        if (this._submitting) return;
         const key =
             (event.detail && event.detail.key) ||
             (event.currentTarget && event.currentTarget.dataset.key);
@@ -4424,6 +4432,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     handleNext() {
+        if (this._submitting) return;
         // F8 advance-denial: an invalid page refuses Next and shows why.
         if (this.pageValidity[this.pageIndex] === false) {
             this._reveal(this.pageIndex);
@@ -4436,6 +4445,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     handleBack() {
+        if (this._submitting) return;
         if (this.pageIndex > 0) {
             this.pageIndex -= 1;
         }
@@ -4444,8 +4454,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     /** ownsAdvance primitives deny their own forward moves (same F8 rule)
      *  and announce the blocked page — the viewer reveals its failures. */
     handleAdvanceBlocked(event) {
+        if (this._submitting) return;
         const index = event.detail ? event.detail.pageIndex : undefined;
         this._reveal(typeof index === 'number' ? index : this.pageIndex);
+        this._requestFocus();
     }
 
     /**
@@ -4729,6 +4741,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      * The server still has the final say at submit.
      */
     handleLookupInvalid(event) {
+        if (this._submitting) return;
         const { elementId, invalid, message } = (event && event.detail) || {};
         if (!elementId) {
             return;
@@ -4743,6 +4756,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     handleLookupSelection(event) {
+        if (this._submitting) return;
         const { elementId, value, filterKey } = (event && event.detail) || {};
         if (!elementId) {
             return;
@@ -4804,11 +4818,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // never leaves the browser (_payload drops hidden answers, #269), so
         // it is no reason to refuse — refusing here was a Submit that did
         // nothing at all, with no line and no jump.
-        if (this._submitting || this.isAutofillPending) {
-            return; // one click, one record / wait for autofill to finish
-        }
+        const submitGeneration = ++this._submitGeneration;
         if (this.stagedUploads && !this.uploadPreview) {
-            if (this._uploadPreparing) return;
             const pending = Object.entries(this.answers).some(
                 ([id, rows]) =>
                     !this._hiddenAnswerKeys?.has(id) &&
@@ -4823,19 +4834,16 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 this._submitError = t('Final_Run_UploadPending');
                 return;
             }
-            this._uploadPreparing = true;
-            const uploadEpoch = this._uploadEpoch;
+            this._submitting = true;
             try {
                 await this._uploads().ensure();
-                if (uploadEpoch !== this._uploadEpoch) return;
+                if (submitGeneration !== this._submitGeneration) return;
             } catch (error) {
-                if (uploadEpoch !== this._uploadEpoch) return;
+                if (submitGeneration !== this._submitGeneration) return;
+                this._submitting = false;
                 this._submitError =
                     error.body?.message || t('Final_Run_UploadUnavailable');
                 return;
-            } finally {
-                if (uploadEpoch === this._uploadEpoch)
-                    this._uploadPreparing = false;
             }
         }
         // Delegated submit (guest host): validation passed — hand the payload
@@ -4871,7 +4879,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._serverFieldErrors = {};
         this._serverEntryErrors = {};
         this._serverItems = [];
-        const submitGeneration = ++this._submitGeneration;
         try {
             const payload = this._payload();
             this._submitEntryKeys = this._entryKeySnapshot();
@@ -5283,9 +5290,39 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     // ----- Autofill Runtime (IMPL_PLAN_AUTOFILL_RULES §6) -----
 
-    /** aria-busy on the form while Autofill fills it. */
-    get autofillBusyAttr() {
-        return this.isAutofillPending ? 'true' : 'false';
+    renderedCallback() {
+        // A language change may render a fresh surface while the save continues.
+        if (this._submitting) this._lockSubmissionSurface(true);
+    }
+
+    _lockSubmissionSurface(on) {
+        const refs = this.refs;
+        if (!refs?.surface) return;
+        // Split Hero keeps its language chip inside the navigation component.
+        // Leave the chip available while locking both panes around it.
+        refs.surface.toggleAttribute('inert', on && !this.showSplitMenu);
+        if (this.showSplitMenu) refs.navigation?.setPanesInert(on);
+    }
+
+    get busyCoverClass() {
+        return this._submitting && this.showSplitMenu
+            ? 'viewer-busy viewer-busy--split'
+            : 'viewer-busy';
+    }
+
+    get surfaceBusy() {
+        return this._submitting || this.isAutofillPending;
+    }
+
+    get surfaceBusyAttr() {
+        return this.surfaceBusy ? 'true' : 'false';
+    }
+
+    get busyMessage() {
+        if (!this._submitting) return t('Final_Run_FillingDetails');
+        return this._stillSending
+            ? t('Final_Run_StillSending')
+            : t('Final_Run_Submitting');
     }
 
     get isAutofillPending() {

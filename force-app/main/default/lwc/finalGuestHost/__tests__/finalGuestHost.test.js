@@ -89,6 +89,48 @@ describe('c-final-guest-host (guest site host, A2)', () => {
         delete global.ResizeObserver;
     });
 
+    it('resolves an incomplete route without a request and recovers on a valid URL', async () => {
+        const el = mount();
+        await flush();
+        expect(el.shadowRoot.querySelector('.guest-loading')).not.toBeNull();
+        CurrentPageReference.emit({ state: {} });
+        await flush();
+        expect(
+            el.shadowRoot.querySelector('[role="alert"]').textContent
+        ).toContain('link is incomplete');
+        expect(getGuestRuntimeSpec).not.toHaveBeenCalled();
+        getGuestRuntimeSpec.mockResolvedValue({ versionId: 'v1', spec: SPEC });
+        CurrentPageReference.emit({ state: { formId: 'a0Xguest' } });
+        await flush();
+        expect(el.shadowRoot.querySelector('c-final-form-viewer').formId).toBe(
+            'a0Xguest'
+        );
+    });
+
+    it('discards an in-flight load when its ID disappears and accepts a late Builder default', async () => {
+        let finish;
+        getGuestRuntimeSpec.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+        );
+        const el = mount();
+        CurrentPageReference.emit({ state: { formId: 'a0Xold' } });
+        await flush();
+        CurrentPageReference.emit({ state: {} });
+        finish({ versionId: 'old', spec: SPEC });
+        await flush();
+        expect(el.shadowRoot.querySelector('c-final-form-viewer')).toBeNull();
+        expect(el.shadowRoot.querySelector('[role="alert"]')).not.toBeNull();
+        getGuestRuntimeSpec.mockResolvedValue({ versionId: 'v2', spec: SPEC });
+        el.formId = 'a0Xdefault';
+        await flush();
+        expect(el.shadowRoot.querySelector('c-final-form-viewer').formId).toBe(
+            'a0Xdefault'
+        );
+    });
+
     it('gate pass: fetches the projected spec and feeds it to the viewer', async () => {
         getGuestRuntimeSpec.mockResolvedValue({ versionId: 'v1', spec: SPEC });
         const el = mount('a0Xguest');

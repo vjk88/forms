@@ -1,5 +1,5 @@
 <template>
-    <div class="gallery-root">
+    <div class="gallery-root" onkeydown={handleDialogKeys}>
         <!-- ============== FORM TYPE (Screen 0): Form, Survey or Freeform ============== -->
         <template lwc:if={isTypeStep}>
             <header class="g-head">
@@ -9,15 +9,6 @@
                         Pick one. You can always create the other later.
                     </p>
                 </div>
-                <lightning-button-icon
-                    class="g-close"
-                    icon-name="utility:close"
-                    variant="bare"
-                    size="large"
-                    alternative-text="Close"
-                    title="Close"
-                    onclick={handleClose}
-                ></lightning-button-icon>
             </header>
             <div class="type-grid">
                 <button
@@ -89,15 +80,6 @@
                     label="Back"
                     onclick={handleBackToType}
                 ></lightning-button>
-                <lightning-button-icon
-                    class="g-close"
-                    icon-name="utility:close"
-                    variant="bare"
-                    size="large"
-                    alternative-text="Close"
-                    title="Close"
-                    onclick={handleClose}
-                ></lightning-button-icon>
             </header>
 
             <div class="thm-head">
@@ -140,15 +122,6 @@
                     label={lookBackLabel}
                     onclick={handleBackFromTheme}
                 ></lightning-button>
-                <lightning-button-icon
-                    class="g-close"
-                    icon-name="utility:close"
-                    variant="bare"
-                    size="large"
-                    alternative-text="Close"
-                    title="Close"
-                    onclick={handleClose}
-                ></lightning-button-icon>
             </header>
 
             <div class="thm-head">
@@ -200,15 +173,6 @@
                     label="Back"
                     onclick={handleBackToTheme}
                 ></lightning-button>
-                <lightning-button-icon
-                    class="g-close"
-                    icon-name="utility:close"
-                    variant="bare"
-                    size="large"
-                    alternative-text="Close"
-                    title="Close"
-                    onclick={handleClose}
-                ></lightning-button-icon>
             </header>
 
             <div class="d-body">
@@ -227,8 +191,21 @@
                         placeholder="Choose an object…"
                         objects={_objects}
                         value={chosenObject}
+                        disabled={objectPickerDisabled}
                         onpick={handleObjectPick}
                     ></c-final-object-picker>
+                    <div lwc:if={objectsFailed} class="d-error">
+                        <span role="alert">Salesforce objects could not be loaded.</span>
+                        <lightning-button
+                            class="object-retry"
+                            label={retryObjectsLabel}
+                            disabled={objectsLoading}
+                            onclick={handleRetryObjects}
+                        ></lightning-button>
+                    </div>
+                    <p lwc:elseif={objectsLoading} class="d-help" role="status">
+                        Loading Salesforce objects…
+                    </p>
 
                     <div class="d-section-label">Appearance</div>
 
@@ -330,15 +307,6 @@
                     label="Back"
                     onclick={handleBackToTheme}
                 ></lightning-button>
-                <lightning-button-icon
-                    class="g-close"
-                    icon-name="utility:close"
-                    variant="bare"
-                    size="large"
-                    alternative-text="Close"
-                    title="Close"
-                    onclick={handleClose}
-                ></lightning-button-icon>
             </header>
 
             <div class="d-body">
@@ -357,8 +325,21 @@
                         placeholder="Connect an object, or skip this"
                         objects={surveyObjects}
                         value={chosenObject}
+                        disabled={objectPickerDisabled}
                         onpick={handleObjectPick}
                     ></c-final-object-picker>
+                    <div lwc:if={objectsFailed} class="d-error">
+                        <span role="alert">Salesforce objects could not be loaded.</span>
+                        <lightning-button
+                            class="object-retry"
+                            label={retryObjectsLabel}
+                            disabled={objectsLoading}
+                            onclick={handleRetryObjects}
+                        ></lightning-button>
+                    </div>
+                    <p lwc:elseif={objectsLoading} class="d-help" role="status">
+                        Loading Salesforce objects…
+                    </p>
                     <p class="d-help">
                         Connecting an object lets questions map to its fields
                         and prefill answers from a record. You can add or change
@@ -465,15 +446,6 @@
                     label="Back"
                     onclick={handleBackToTheme}
                 ></lightning-button>
-                <lightning-button-icon
-                    class="g-close"
-                    icon-name="utility:close"
-                    variant="bare"
-                    size="large"
-                    alternative-text="Close"
-                    title="Close"
-                    onclick={handleClose}
-                ></lightning-button-icon>
             </header>
 
             <div class="d-body">
@@ -618,5 +590,15 @@
                 </div>
             </div>
         </template>
+        <lightning-button-icon
+            lwc:if={showClose}
+            class="g-close"
+            icon-name="utility:close"
+            variant="bare"
+            size="large"
+            alternative-text="Close"
+            title="Close"
+            onclick={handleClose}
+        ></lightning-button-icon>
     </div>
 </template>

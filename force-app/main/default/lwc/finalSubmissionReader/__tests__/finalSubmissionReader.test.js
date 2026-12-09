@@ -300,8 +300,45 @@ describe('c/finalSubmissionReader', () => {
         });
         expect(rows(el).map((r) => r.label)).toEqual(['How much do you agree']);
         expect(matrixLines(el)).toEqual([
-            { statement: 'It was clear', value: '4' },
-            { statement: 'It was quick', value: '2' }
+            { statement: 'It was clear', value: 'Strongly agree (4)' },
+            { statement: 'It was quick', value: 'Neutral (2)' }
+        ]);
+    });
+
+    it('reads a matrix from the submitted scale and retains an unknown score', async () => {
+        const el = await mount({
+            ...base,
+            specJson: specWith([
+                {
+                    id: 'm',
+                    type: 'matrix',
+                    label: 'Feedback',
+                    config: {
+                        rows: ['a', 'b', 'c'].map((value) => ({
+                            value,
+                            label: value
+                        })),
+                        points: [
+                            { value: '01', label: 'Excellent' },
+                            { value: 'next', label: 'Follow up' }
+                        ]
+                    }
+                }
+            ]),
+            answers: [
+                answer({ elementKey: 'm:a', answerType: 'Number', number: 1 }),
+                answer({
+                    elementKey: 'm:b',
+                    answerType: 'Choice',
+                    text: 'next'
+                }),
+                answer({ elementKey: 'm:c', answerType: 'Number', number: 17 })
+            ]
+        });
+        expect(matrixLines(el).map((line) => line.value)).toEqual([
+            'Excellent (1)',
+            'Follow up',
+            '17'
         ]);
     });
 

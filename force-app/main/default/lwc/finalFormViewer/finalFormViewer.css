@@ -22,19 +22,25 @@
     font-size: var(--c-fs-desc, 1rem);
 }
 
-/* Anchors the Autofill cover over the form. */
-.viewer-surface {
+/* Anchors the Autofill and submission cover over the form. */
+.viewer-busy-container {
     position: relative;
 }
 
-/* While Autofill fills the form, a cover takes every click (the key guard in
-   the JS takes the keyboard). The label stays in view on a long form. */
+/* Keep the busy label in view even when the form spans several screens. */
 .viewer-busy {
     position: absolute;
     inset: 0;
     z-index: 10;
     cursor: progress;
     background: color-mix(in srgb, var(--c-page-bg, #fff) 60%, transparent);
+}
+
+/* In a multilingual Split Hero the panes dim individually, leaving the
+   language chip above the questions available throughout the send. */
+.viewer-busy--split {
+    background: transparent;
+    pointer-events: none;
 }
 
 .viewer-busy-box {

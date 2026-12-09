@@ -44,6 +44,32 @@ afterEach(() => {
 });
 
 describe('matrix roving tabindex', () => {
+    it('keeps authored string keys on click and keyboard selection', async () => {
+        const el = mount(
+            matrix({
+                config: {
+                    rows: [{ value: 'r1', label: 'Service' }],
+                    points: [
+                        { value: '01', label: 'Fair' },
+                        { value: 'very "good"', label: 'Excellent' }
+                    ]
+                }
+            })
+        );
+        const heard = jest.fn();
+        el.addEventListener('valuechange', heard);
+        rowCells(el, 'r1')[0].click();
+        await Promise.resolve();
+        expect(heard.mock.calls[0][0].detail.value).toEqual({ r1: '01' });
+        expect(rowCells(el, 'r1')[0].getAttribute('aria-checked')).toBe('true');
+        key(el, 'r1', 'End');
+        await Promise.resolve();
+        expect(heard.mock.calls[1][0].detail.value).toEqual({
+            r1: 'very "good"'
+        });
+        expect(el.shadowRoot.activeElement).toBe(rowCells(el, 'r1')[1]);
+    });
+
     it('unanswered rows: one tab stop per row, on the first cell', () => {
         const el = mount(matrix());
         ['r1', 'r2'].forEach((row) => {

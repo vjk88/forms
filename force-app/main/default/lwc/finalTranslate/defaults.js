@@ -31,6 +31,8 @@ export const EN = {
     Final_Run_FillingDetails: 'Filling in details…',
     Final_Run_FormCouldNotLoad: 'This form could not be loaded.',
     Final_Run_FormUnavailable: 'This form is not available.',
+    Final_Run_IncompleteFormLink:
+        'This form link is incomplete. Ask the sender for the full link.',
     Final_Run_FormClosed: 'This form is no longer accepting responses.',
     Final_Run_UnsupportedSpec:
         'This form uses an unsupported specification version.',

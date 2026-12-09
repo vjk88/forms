@@ -5,7 +5,7 @@ import {
     resolveAdvanceOrigin
 } from 'c/finalStepFlow';
 import { applyScaleRowLayout } from 'c/finalScaleLayout';
-import { lookOf, optionsFor } from 'c/finalChoiceLook';
+import { lookOf, optionsFor, matrixPoints } from 'c/finalChoiceLook';
 import { t } from 'c/finalTranslate';
 
 function sameChoiceValue(left, right) {
@@ -1698,16 +1698,7 @@ export default class FinalElementRenderer extends LightningElement {
 
     /** Matrix scale points: authored config.points, else agree-4. */
     get matrixPoints() {
-        const authored = this.cfg.points;
-        if (Array.isArray(authored) && authored.length) {
-            return authored;
-        }
-        return [
-            { value: 1, label: t('Final_Run_Disagree') },
-            { value: 2, label: t('Final_Run_Neutral') },
-            { value: 3, label: t('Final_Run_Agree') },
-            { value: 4, label: t('Final_Run_StronglyAgree') }
-        ];
+        return matrixPoints(this.cfg);
     }
 
     get matrixPicksMap() {
@@ -1752,9 +1743,9 @@ export default class FinalElementRenderer extends LightningElement {
     }
 
     handleMatrixPick(event) {
-        const row = event.currentTarget.dataset.row;
-        const value = Number(event.currentTarget.dataset.value);
-        this.commitMatrixPick(row, value);
+        const { row, value } = event.currentTarget.dataset;
+        const point = this.matrixPoints.find((p) => String(p.value) === value);
+        if (point) this.commitMatrixPick(row, point.value);
     }
 
     /** One save path for a row's answer (click and arrow keys both use it). */
@@ -1799,7 +1790,7 @@ export default class FinalElementRenderer extends LightningElement {
         this.commitMatrixPick(row, next);
         // move focus with the selection, inside this row only
         Promise.resolve().then(() => {
-            const btn = rowEl.querySelector(`button[data-value="${next}"]`);
+            const btn = rowEl.querySelectorAll('button[data-value]')[idx];
             if (btn) {
                 btn.focus();
             }

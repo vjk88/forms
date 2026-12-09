@@ -1,7 +1,7 @@
 <template>
     <div class="split">
         <div class={layoutClass}>
-            <aside class={paneClass} style={paneStyle}>
+            <aside lwc:ref="pane" class={paneClass} style={paneStyle}>
                 <template lwc:if={paneBannerStyle}>
                     <div
                         class="banner-layer"
@@ -94,7 +94,7 @@
                 onadvancefocus={handleAdvanceFocus}
             >
                 <slot name="corner"></slot>
-                <div class={formCardClass}>
+                <div lwc:ref="formCard" class={formCardClass}>
                     <template lwc:if={showLockup}>
                         <header class="lockup">
                             <template lwc:if={lockup.title}>

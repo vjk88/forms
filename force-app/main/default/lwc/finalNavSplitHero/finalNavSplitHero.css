@@ -256,6 +256,10 @@
 }
 
 /* — Form pane — */
+.split [inert] {
+    opacity: 0.55;
+}
+
 .form {
     min-width: 0;
     display: flex;

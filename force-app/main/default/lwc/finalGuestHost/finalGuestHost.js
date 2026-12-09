@@ -55,7 +55,14 @@ function botCode(error) {
  */
 export default class FinalGuestHost extends LightningElement {
     /** Experience Builder property (fallback when no URL param is present). */
-    @api formId;
+    _configuredFormId;
+    @api get formId() {
+        return this._configuredFormId;
+    }
+    set formId(value) {
+        this._configuredFormId = value;
+        if (this.isConnected) this._load();
+    }
 
     spec;
     error;
@@ -71,7 +78,7 @@ export default class FinalGuestHost extends LightningElement {
     linkPlanPending = false;
     _urlFormId;
     /** The page state as the wire gave it (link parameters included). */
-    _pageState = {};
+    _pageState;
     _token;
     _langParam;
     _loadedKey;
@@ -96,13 +103,12 @@ export default class FinalGuestHost extends LightningElement {
 
     @wire(CurrentPageReference)
     wiredPageRef(ref) {
-        this._pageState = (ref && ref.state) || {};
-        if (ref && ref.state) {
-            this._urlFormId = ref.state.formId || ref.state.c__formId;
-            // SO-4 record link token (opaque, encrypted; server resolves it).
-            this._token = ref.state.c__rt || ref.state.rt || null;
-            this._langParam = ref.state.c__lang || ref.state.lang || null;
-        }
+        if (!ref) return;
+        this._pageState = ref.state || {};
+        this._urlFormId = this._pageState.formId || this._pageState.c__formId;
+        this._token = this._pageState.c__rt || this._pageState.rt || null;
+        this._langParam =
+            this._pageState.c__lang || this._pageState.lang || null;
         this._load();
     }
 
@@ -267,7 +273,7 @@ export default class FinalGuestHost extends LightningElement {
         // the link language is part of the key: the page reference can land
         // after the first load, and the closed message depends on it
         const loadKey = `${formId}:${token || ''}:${this._langParam || ''}`;
-        if (!formId || loadKey === this._loadedKey) {
+        if ((!formId && !this._pageState) || loadKey === this._loadedKey) {
             return;
         }
         this._loadedKey = loadKey;
@@ -293,6 +299,11 @@ export default class FinalGuestHost extends LightningElement {
         this.linkPlan = undefined;
         this.linkPlanPending = false;
         this.error = undefined;
+
+        if (!formId) {
+            this.error = t('Final_Run_IncompleteFormLink');
+            return;
+        }
 
         try {
             const runtimeRes = await getGuestRuntimeSpec({

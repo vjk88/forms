@@ -232,42 +232,63 @@ describe('c-final-form-viewer language menu', () => {
         expect(el.answers.el_name).toBe('Ada');
     });
 
-    it('keeps a signed-in save pending across a language change and honors its reply', async () => {
-        let confirmSave;
-        submitForm.mockReturnValueOnce(
-            new Promise((resolve) => {
-                confirmSave = resolve;
-            })
-        );
-        const published = spec();
-        published.pages = [published.pages[0]];
-        getSpecEnvelope.mockResolvedValueOnce({
-            versionId: 'a0Vpublished',
-            spec: JSON.stringify(published)
-        });
-        const el = createElement('c-final-form-viewer', {
-            is: FinalFormViewer
-        });
-        el.versionId = 'a0Vpublished';
-        document.body.appendChild(el);
-        await settle();
-        const submit = () =>
-            deepQuery(el.shadowRoot, 'c-final-submit-bar').dispatchEvent(
-                new CustomEvent('submit')
+    it.each(['stepper', 'splitHero'])(
+        '%s keeps a signed-in save pending across a language change and honors its reply',
+        async (type) => {
+            let confirmSave;
+            submitForm.mockReturnValueOnce(
+                new Promise((resolve) => {
+                    confirmSave = resolve;
+                })
             );
-        submit();
-        expect(submitForm).toHaveBeenCalledTimes(1);
+            const published = spec({ layout: { type, options: {} } });
+            published.pages = [published.pages[0]];
+            getSpecEnvelope.mockResolvedValueOnce({
+                versionId: 'a0Vpublished',
+                spec: JSON.stringify(published)
+            });
+            const el = createElement('c-final-form-viewer', {
+                is: FinalFormViewer
+            });
+            el.versionId = 'a0Vpublished';
+            document.body.appendChild(el);
+            await settle();
+            const submit = () =>
+                deepQuery(el.shadowRoot, 'c-final-submit-bar').dispatchEvent(
+                    new CustomEvent('submit')
+                );
+            submit();
+            expect(submitForm).toHaveBeenCalledTimes(1);
 
-        await choose(el, 'fr');
-        expect(deepText(el.shadowRoot)).toContain('Votre nom');
-        submit();
-        expect(submitForm).toHaveBeenCalledTimes(1);
+            await choose(el, 'fr');
+            expect(deepText(el.shadowRoot)).toContain('Votre nom');
+            const nav = findNav(el.shadowRoot);
+            const surface = el.shadowRoot.querySelector('.viewer-surface');
+            expect(surface.getAttribute('aria-busy')).toBe('true');
+            const split = type === 'splitHero';
+            expect(surface.hasAttribute('inert')).toBe(!split);
+            const lockedPanes = nav.shadowRoot.querySelectorAll(
+                'aside[inert], .form > div[inert]'
+            );
+            expect(lockedPanes).toHaveLength(split ? 2 : 0);
+            expect(menuOf(el).closest('[inert]')).toBeNull();
+            nav.dispatchEvent(
+                new CustomEvent('valuechange', {
+                    detail: { elementId: 'el_name', value: 'Late' }
+                })
+            );
+            expect(el.answers.el_name).toBeUndefined();
+            submit();
+            expect(submitForm).toHaveBeenCalledTimes(1);
 
-        confirmSave({ recordId: '003000000000001AAA', childCount: 0 });
-        await settle();
-        expect(deepQuery(el.shadowRoot, 'c-final-after-submit')).not.toBeNull();
-        expect(menuOf(el)).toBeNull();
-    });
+            confirmSave({ recordId: '003000000000001AAA', childCount: 0 });
+            await settle();
+            expect(
+                deepQuery(el.shadowRoot, 'c-final-after-submit')
+            ).not.toBeNull();
+            expect(menuOf(el)).toBeNull();
+        }
+    );
 
     it('meta.lang follows the chosen language on submit', async () => {
         const el = mount(spec());

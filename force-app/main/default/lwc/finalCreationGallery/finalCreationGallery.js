@@ -1,4 +1,5 @@
-import { LightningElement, track, wire } from 'lwc';
+import { LightningElement, api, track, wire } from 'lwc';
+import { refreshApex } from '@salesforce/apex';
 import getUpdatableObjects from '@salesforce/apex/FinalFormCreateController.getUpdatableObjects';
 import createForm from '@salesforce/apex/FinalFormCreateController.createForm';
 import createSurveyFromTemplate from '@salesforce/apex/FinalFormCreateController.createSurveyFromTemplate';
@@ -145,10 +146,80 @@ export default class FinalCreationGallery extends LightningElement {
     _specCache = null;
     _specCacheKey = '';
 
+    _objectWire;
+    objectsFailed = false;
+    objectsLoading = true;
+    _lastStep;
+
     @wire(getUpdatableObjects)
-    wiredObjects({ data }) {
-        if (data) {
-            this._objects = data;
+    wiredObjects(result) {
+        this._objectWire = result;
+        const { data, error } = result;
+        if (data || error) {
+            this._objects = data || [];
+            if (
+                data &&
+                this.chosenObject &&
+                !data.some((o) => o.value === this.chosenObject)
+            ) {
+                this.chosenObject = '';
+            }
+            this.objectsFailed = Boolean(error);
+            this.objectsLoading = false;
+        }
+    }
+
+    async handleRetryObjects() {
+        if (this.objectsLoading) return;
+        this.objectsLoading = true;
+        try {
+            await refreshApex(this._objectWire);
+        } catch {
+            this.objectsFailed = true;
+        } finally {
+            this.objectsLoading = false;
+        }
+    }
+
+    get objectPickerDisabled() {
+        return this.objectsFailed || this.objectsLoading;
+    }
+
+    get retryObjectsLabel() {
+        return this.objectsLoading ? 'Retrying…' : 'Retry';
+    }
+
+    get showClose() {
+        return !this.isDone;
+    }
+
+    get firstAction() {
+        return this.template.querySelector(
+            '.type-card, .d-back, .cg-secondary'
+        );
+    }
+
+    @api
+    focusStart() {
+        this.firstAction?.focus();
+    }
+
+    handleDialogKeys(event) {
+        if (event.defaultPrevented) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            this.handleClose();
+        } else if (event.key === 'Tab') {
+            // Only wrap at the two edges. Inside, Salesforce and the nested
+            // pickers keep their own tab order and arrow-key handling.
+            const first = this.firstAction;
+            const last = this.template.querySelector('.g-close, .cg-open-link');
+            const edge = event.shiftKey ? first : last;
+            if (edge && event.target === edge) {
+                event.preventDefault();
+                (event.shiftKey ? last : first)?.focus();
+            }
         }
     }
 
@@ -434,6 +505,12 @@ export default class FinalCreationGallery extends LightningElement {
     }
 
     renderedCallback() {
+        if (this._lastStep && this._lastStep !== this.step) {
+            const entry =
+                this.template.querySelector('.d-input') || this.firstAction;
+            entry?.focus();
+        }
+        this._lastStep = this.step;
         this._watchPreview();
     }
 
@@ -519,7 +596,12 @@ export default class FinalCreationGallery extends LightningElement {
     }
 
     get createDisabled() {
-        return this.isCreating || !this.formName.trim() || !this.chosenObject;
+        return (
+            this.isCreating ||
+            this.objectPickerDisabled ||
+            !this.formName.trim() ||
+            !this.chosenObject
+        );
     }
 
     // ---- navigation ----

@@ -127,6 +127,11 @@ export default class FinalNavOneAtATime extends LightningElement {
         return this.options || {};
     }
 
+    @api
+    get currentSectionId() {
+        return this._screens[this.screenIndex]?.section.id;
+    }
+
     get currentScreenList() {
         const screen = this._screens[this.screenIndex];
         return screen ? [screen] : [];
@@ -306,6 +311,7 @@ export default class FinalNavOneAtATime extends LightningElement {
     }
 
     _go(rawIndex) {
+        if (this.locked) return;
         const index = clampIndex(rawIndex, this._screens);
         if (index === this.screenIndex) {
             return;
@@ -334,8 +340,15 @@ export default class FinalNavOneAtATime extends LightningElement {
             );
         }
         // Focus lands on the new screen (contract: focus moves on advance).
+        const screenKey = this._screens[index].key;
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         requestAnimationFrame(() => {
+            // Validation may already have moved focus into a different screen.
+            if (
+                this.locked ||
+                this._screens[this.screenIndex]?.key !== screenKey
+            )
+                return;
             const panel = this.template.querySelector('.screen-panel');
             if (panel) {
                 panel.focus();
