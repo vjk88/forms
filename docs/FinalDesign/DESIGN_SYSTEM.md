@@ -280,7 +280,7 @@ segmented: intensities (Subtle / Medium / Strong), glass blur, max content width
 | Selected | Leading bar or inset ring + accent surface. Looks different from focus. |
 | Disabled | Can't be used; label stays readable; say why when it isn't obvious. |
 | Invalid | Error edge + error surface + message under the control that says how to fix it. Typed value kept. |
-| Busy | Say what's happening; disable only that action, never the whole screen. |
+| Busy | Disable the pending action and show its status. Keep unrelated controls available. During respondent submission, lock the answers and navigation until the submitted answers are accepted or returned for correction. During a Studio publish or connected-object write, also lock editor actions that could change the same draft or its field mappings. A locked area that stays on screen fades (Studio: the editing area at the disabled look, opacity 0.6, during a connected-object write) so it doesn't look clickable. Keep keyboard focus inside the active surface. |
 | Loading / empty / failed | Three different messages and actions (5.20). |
 
 ## 7. Words
@@ -364,6 +364,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-08 v2.25.** Busy (§6) covers whole-area locks: a respondent submission locks the answers and navigation until the server answers; a Studio publish or connected-object write locks editor actions on the same draft, and while a connected object saves the Studio editing area fades to the disabled look (opacity 0.6) because it ignores clicks. The Settings drawer stays usable.
 - **2026-12-04 v2.24.** New pattern 5.34 (Record status panel): the "Record updates" card on Freeform submission and survey response pages, with the mapping status, why a run failed, Retry mapping and the records the steps touched (DEFERRED 50, PR B).
 - **2026-12-02 v2.23.** Respondent side (DEFERRED 25): ranking grip drag with a drop line and a spoken move, chosen chips keep their width when they go bold, sticky matrix headings. Studio: an optional "Describe the picture" box under each picture option's label.
 - **2026-11-20 v2.22.** Respondent side: the language chip (`c/finalLanguageMenu`, translations PR 4). A native `<select>` dressed as a pill: globe, the language's own name ("Français"), a caret; 32px tall, `--c-field-bg` / `--c-field-border` / `--c-text`, focus ring `--c-focus-ring`, role size `--c-fs-button`. Right-aligned in its own row above the form header (in flow, so it never covers a title, progress bar or stepper); on Split it sits at the top of the FORM column, never over the picture. Shown only with 2+ languages and the author's "Show a language menu on the form" on.

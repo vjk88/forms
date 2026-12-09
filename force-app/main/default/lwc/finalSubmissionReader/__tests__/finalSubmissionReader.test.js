@@ -300,9 +300,132 @@ describe('c/finalSubmissionReader', () => {
         });
         expect(rows(el).map((r) => r.label)).toEqual(['How much do you agree']);
         expect(matrixLines(el)).toEqual([
-            { statement: 'It was clear', value: '4' },
-            { statement: 'It was quick', value: '2' }
+            { statement: 'It was clear', value: 'Strongly agree (4)' },
+            { statement: 'It was quick', value: 'Neutral (2)' }
         ]);
+    });
+
+    it('reads a matrix from the submitted scale and retains an unknown score', async () => {
+        const el = await mount({
+            ...base,
+            specJson: specWith([
+                {
+                    id: 'm',
+                    type: 'matrix',
+                    label: 'Feedback',
+                    config: {
+                        rows: ['a', 'b', 'c'].map((value) => ({
+                            value,
+                            label: value
+                        })),
+                        points: [
+                            { value: '0x1', label: 'No opinion' },
+                            { value: '01', label: 'Excellent' },
+                            { value: 'next', label: 'Follow up' }
+                        ]
+                    }
+                }
+            ]),
+            answers: [
+                answer({ elementKey: 'm:a', answerType: 'Number', number: 1 }),
+                answer({
+                    elementKey: 'm:b',
+                    answerType: 'Choice',
+                    text: 'next'
+                }),
+                answer({ elementKey: 'm:c', answerType: 'Number', number: 17 })
+            ]
+        });
+        expect(matrixLines(el).map((line) => line.value)).toEqual([
+            'Excellent (1)',
+            'Follow up',
+            '17'
+        ]);
+    });
+
+    it('reads an implicit scale in the submission language, falling back to the saved score', async () => {
+        const el = await mount({
+            ...base,
+            language: 'fr',
+            matrixLabels: { Final_Run_Agree: 'D’accord' },
+            specJson: specWith([
+                {
+                    id: 'm',
+                    type: 'matrix',
+                    config: {
+                        rows: [
+                            { value: 'a', label: 'Service' },
+                            { value: 'b', label: 'Contact' }
+                        ]
+                    }
+                }
+            ]),
+            answers: [
+                answer({ elementKey: 'm:a', answerType: 'Number', number: 3 }),
+                answer({ elementKey: 'm:b', answerType: 'Number', number: 4 })
+            ]
+        });
+        expect(matrixLines(el).map((line) => line.value)).toEqual([
+            'D’accord (3)',
+            '4'
+        ]);
+    });
+
+    it('uses the submitted language for matrix statements and point labels', async () => {
+        const spec = JSON.parse(
+            specWith([
+                {
+                    id: 'm',
+                    type: 'matrix',
+                    label: 'Rating',
+                    config: {
+                        rows: [{ value: 'r', label: 'Service' }],
+                        points: [{ value: 1, label: 'Very satisfied' }]
+                    }
+                }
+            ])
+        );
+        spec.languages = { default: 'en', available: ['en', 'fr'] };
+        spec.translations = {
+            fr: {
+                'el:m.point:1': 'Très satisfait',
+                'el:m.row:r': 'Accueil'
+            }
+        };
+        const el = await mount({
+            ...base,
+            language: 'fr',
+            specJson: JSON.stringify(spec),
+            answers: [
+                answer({ elementKey: 'm:r', answerType: 'Number', number: 1 })
+            ]
+        });
+        expect(matrixLines(el)).toEqual([
+            { statement: 'Accueil', value: 'Très satisfait (1)' }
+        ]);
+    });
+
+    it('shows the saved score when distinct choices have the same decimal value', async () => {
+        const el = await mount({
+            ...base,
+            specJson: specWith([
+                {
+                    id: 'm',
+                    type: 'matrix',
+                    config: {
+                        rows: [{ value: 'r', label: 'Service' }],
+                        points: [
+                            { value: '01', label: 'First' },
+                            { value: 1, label: 'Second' }
+                        ]
+                    }
+                }
+            ]),
+            answers: [
+                answer({ elementKey: 'm:r', answerType: 'Number', number: 1 })
+            ]
+        });
+        expect(matrixLines(el)[0].value).toBe('1');
     });
 
     // The reader used to walk the stored ANSWERS, so a matrix came out in

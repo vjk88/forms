@@ -143,10 +143,10 @@ export default class FinalFileUpload extends LightningElement {
     }
     /** Retry re-checks pending files, or asks for the tag again after a failure. */
     get showRetry() {
+        if (this.preview || this._rows.some((row) => row.state === 'removing'))
+            return false;
         return (
-            !this.preview &&
-            (this.hasPending ||
-                (this.canAddMore && !this.grant && !!this.error))
+            this.hasPending || (this.canAddMore && !this.grant && !!this.error)
         );
     }
     get guidance() {
@@ -251,20 +251,40 @@ export default class FinalFileUpload extends LightningElement {
     async handleRemove(event) {
         const key = event.currentTarget.dataset.key;
         const row = this._rows.find((file) => file.key === key);
-        if (!row) return;
+        if (!row || this.busy || row.state !== 'ready') return;
         const generation = this._generation;
         this.busy = true;
         this.error = undefined;
         try {
-            if (!this.preview)
+            if (!this.preview) {
+                // Keep this key in the answer until the server confirms
+                // removal. A pending row holds Submit across renders.
+                this._emit(
+                    this._rows.map((file) => {
+                        return file.key === key
+                            ? { ...file, state: 'removing' }
+                            : file;
+                    })
+                );
                 await this._request({ action: 'remove', fileKey: row.key });
+            }
             if (generation !== this._generation) return;
             this._emit(this._rows.filter((file) => file.key !== key));
             this._refocus = true;
         } catch (error) {
-            if (generation === this._generation)
+            // The reply can be lost after deletion. Retry checks the server
+            // before either sending this key or omitting it.
+            if (generation === this._generation) {
+                this._emit(
+                    this._rows.map((file) => {
+                        return file.key === key
+                            ? { ...file, state: 'pending' }
+                            : file;
+                    })
+                );
                 this.error =
                     error?.body?.message || t('Final_Run_UploadUnavailable');
+            }
         } finally {
             if (generation === this._generation) this.busy = false;
         }

@@ -82,7 +82,7 @@ public with sharing class FinalSubmissionController {
             );
         }
 
-        return new Map<String, Object>{
+        Map<String, Object> data = new Map<String, Object>{
             'submissionNumber' => sub.Name,
             'formName' => sub.Form__r == null ? null : sub.Form__r.Name,
             'versionNumber' => sub.Form_Version__r == null
@@ -93,7 +93,6 @@ public with sharing class FinalSubmissionController {
                 ? null
                 : sub.Submitted_By__r.Name,
             'completionSeconds' => sub.Completion_Time_Seconds__c,
-            'questionVisibilityJson' => questionVisibility(submissionId),
             // The spec AS PUBLISHED when this submission was filled in.
             'specJson' => sub.Form_Version__r == null
                 ? null
@@ -101,23 +100,56 @@ public with sharing class FinalSubmissionController {
             'answers' => answers,
             'files' => fileLinks(submissionId)
         };
+        addSubmissionContext(submissionId, data);
+        String language = (String) data.get('language');
+        if (String.isNotBlank(language)) {
+            data.put(
+                'matrixLabels',
+                FinalGuestController.translatedLabels(
+                    language,
+                    new List<String>{
+                        'Final_Run_Disagree',
+                        'Final_Run_Neutral',
+                        'Final_Run_Agree',
+                        'Final_Run_StronglyAgree'
+                    }
+                )
+            );
+        }
+        return data;
     }
 
-    /** Older permission sets can still read answers when they lack the snapshot field. */
-    private static String questionVisibility(Id submissionId) {
-        if (
-            !Form_Submission__c.Question_Visibility_JSON__c.getDescribe()
-                .isAccessible()
-        ) {
-            return null;
+    /** Older reader permissions can omit either optional field. */
+    private static void addSubmissionContext(
+        Id submissionId,
+        Map<String, Object> data
+    ) {
+        Map<String, Schema.SObjectField> fields = new Map<String, Schema.SObjectField>{
+            'language' => Form_Submission__c.Language__c,
+            'questionVisibilityJson' => Form_Submission__c.Question_Visibility_JSON__c
+        };
+        List<String> readable = new List<String>();
+        for (Schema.SObjectField field : fields.values()) {
+            if (field.getDescribe().isAccessible()) {
+                readable.add(field.getDescribe().getName());
+            }
         }
-        List<Form_Submission__c> rows = [
-            SELECT Question_Visibility_JSON__c
-            FROM Form_Submission__c
-            WHERE Id = :submissionId
-            WITH USER_MODE
-        ];
-        return rows.isEmpty() ? null : rows[0].Question_Visibility_JSON__c;
+        if (readable.isEmpty())
+            return;
+        List<SObject> rows = Database.queryWithBinds(
+            'SELECT ' +
+                String.join(readable, ',') +
+                ' FROM Form_Submission__c WHERE Id = :submissionId',
+            new Map<String, Object>{ 'submissionId' => submissionId },
+            AccessLevel.USER_MODE
+        );
+        if (rows.isEmpty())
+            return;
+        for (String key : fields.keySet()) {
+            String name = fields.get(key).getDescribe().getName();
+            if (readable.contains(name))
+                data.put(key, rows[0].get(name));
+        }
     }
 
     /** Files attached to the submission itself, newest first. */

@@ -18,6 +18,11 @@ export default class FinalObjectPicker extends LightningElement {
     @api disabled = false;
     @api value = '';
 
+    @api
+    focus() {
+        this.template.querySelector('c-final-typeahead')?.focus();
+    }
+
     get items() {
         return (this.objects || []).map((o) => ({
             value: o.value,

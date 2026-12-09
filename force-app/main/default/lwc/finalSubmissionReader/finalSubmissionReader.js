@@ -1,5 +1,7 @@
 import { LightningElement, api, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
+import { matrixPoints } from 'c/finalChoiceLook';
+import { EN, localizeSpec } from 'c/finalTranslate';
 import getSubmission from '@salesforce/apex/FinalSubmissionController.getSubmission';
 
 /**
@@ -99,10 +101,25 @@ export default class FinalSubmissionReader extends NavigationMixin(
 
     get _spec() {
         try {
-            return JSON.parse((this.data && this.data.specJson) || '{}');
+            const spec = JSON.parse(this.data?.specJson || '{}');
+            return localizeSpec(spec, this.data?.language);
         } catch {
             return {};
         }
+    }
+
+    // Older matrix versions relied on built-in labels and stored only the score.
+    // Resolve their wording independently of the reader's UI language.
+    _withSubmittedScale(el, defaultLanguage) {
+        if (el.type !== 'matrix' || el.config?.points?.length) return el;
+        const language = this.data.language || defaultLanguage || 'en';
+        const english = /^en(?:[-_]|$)/i.test(language);
+        const label = (name) =>
+            this.data.matrixLabels?.[name] || (english ? EN[name] : '');
+        return {
+            ...el,
+            config: { ...el.config, points: matrixPoints(el.config, label) }
+        };
     }
 
     get _visibility() {
@@ -128,12 +145,16 @@ export default class FinalSubmissionReader extends NavigationMixin(
         const visibility = this._visibility;
         const seen = new Set();
         const out = [];
-        for (const page of this._spec.pages || []) {
+        const spec = this._spec;
+        for (const page of spec.pages || []) {
             for (const section of page.sections || []) {
                 const questions = (section.elements || [])
                     .filter((el) => el?.id && isQuestion(el))
                     .map((el) => ({
-                        el,
+                        el: this._withSubmittedScale(
+                            el,
+                            spec.languages?.default
+                        ),
                         mine: collectFor(el.id, answers, seen)
                     }));
                 const rows = section.repeat
@@ -365,6 +386,23 @@ function displayValue(a, el) {
     if (a.unparsed) {
         return plain(a.text);
     }
+    if (el?.type === 'matrix' && ['Number', 'Choice'].includes(a.answerType)) {
+        const points = matrixPoints(el.config);
+        if (a.answerType === 'Choice')
+            return plain(optionLabel(a.text, points));
+        if (a.number == null) return plain('');
+        // Apex also stores numeric strings such as "01" as decimal scores.
+        const key = decimalKey(a.number);
+        const matches = points.filter(
+            (p) => key && decimalKey(p?.value) === key
+        );
+        const score = String(a.number);
+        // The stored decimal cannot distinguish two choices with the same score.
+        const wording = matches.length === 1 && matches[0].label?.trim();
+        return plain(
+            wording && wording !== score ? `${wording} (${score})` : score
+        );
+    }
     switch (a.answerType) {
         case 'Boolean':
             return plain(a.checked ? 'Yes' : 'No');
@@ -400,6 +438,26 @@ function displayValue(a, el) {
         default:
             return plain(a.text || '');
     }
+}
+
+// Match decimal spellings without interpreting text keys such as "0x1" as
+// numbers or losing precision when Apex serializes a large Decimal as text.
+function decimalKey(value) {
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(
+        String(value).trim()
+    );
+    if (!match || (!match[2] && !match[3])) return null;
+    const fraction = match[3] || '';
+    const digits = (match[2] + fraction).replace(/^0+/, '');
+    if (!digits) return '0';
+    const significant = digits.replace(/0+$/, '');
+    const exponent =
+        Number(match[4] || 0) -
+        fraction.length +
+        digits.length -
+        significant.length;
+    return `${match[1] === '-' ? '-' : ''}${significant}e${exponent}`;
 }
 
 function plain(value) {

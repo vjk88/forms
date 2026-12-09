@@ -14,6 +14,8 @@ import publishWarnings from '@salesforce/apex/FinalPublishWarnings.forPublish';
 import listVersions from '@salesforce/apex/FinalStudioController.listVersions';
 import getSpec from '@salesforce/apex/FinalSpecController.getSpec';
 import setGuestAccess from '@salesforce/apex/FinalStudioController.setGuestAccess';
+import setContextObject from '@salesforce/apex/FinalStudioController.setContextObject';
+import describeFieldsForRules from '@salesforce/apex/FinalStudioController.describeFields';
 import cloneForm from '@salesforce/apex/FinalFormActionsController.cloneForm';
 import exportForm from '@salesforce/apex/FinalFormActionsController.exportForm';
 import inspectImport from '@salesforce/apex/FinalFormActionsController.inspectImport';
@@ -113,6 +115,11 @@ jest.mock(
 );
 jest.mock(
     '@salesforce/apex/FinalSpecController.getSpec',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/FinalStudioController.setContextObject',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -221,6 +228,16 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 const micro = (n) => {
     return n ? Promise.resolve().then(() => micro(n - 1)) : Promise.resolve();
 };
+
+function deferred() {
+    let resolve;
+    let reject;
+    const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+    });
+    return { promise, resolve, reject };
+}
 
 // The preview's device and zoom rows are c-final-button-group (DESIGN_SYSTEM 5.7).
 function stageButton(stageEl, group, value) {
@@ -3530,17 +3547,444 @@ describe('c-final-form-studio', () => {
         });
     });
 
-    describe('draft and publish recovery', () => {
-        function deferred() {
-            let resolve;
-            let reject;
-            const promise = new Promise((res, rej) => {
-                resolve = res;
-                reject = rej;
-            });
-            return { promise, resolve, reject };
+    describe('delayed Studio actions', () => {
+        const route = async (id) => {
+            CurrentPageReference.emit({ state: { c__formId: id } });
+            await flush();
+        };
+
+        async function settings(element, section) {
+            element.shadowRoot
+                .querySelector('[data-id="settings-trigger"]')
+                .click();
+            await flush();
+            element.shadowRoot
+                .querySelector(`[data-section="${section}"]`)
+                .click();
+            await flush();
+            return element.shadowRoot.querySelector(
+                'c-final-studio-settings-panel'
+            );
         }
 
+        function chooseVersion(element, id) {
+            const picker = element.shadowRoot.querySelector('.st-verselect');
+            picker.value = id;
+            picker.dispatchEvent(new Event('change'));
+            return picker;
+        }
+
+        function mint(panel) {
+            panel.dispatchEvent(
+                new CustomEvent('mintlink', {
+                    detail: { recordId: '003000000000123AAA' }
+                })
+            );
+        }
+
+        const invitation = (panel) =>
+            panel.shadowRoot
+                .querySelector('c-final-record-link-panel')
+                .shadowRoot.querySelector('[aria-label="Invitation link"]');
+
+        beforeEach(() => {
+            loadStudio.mockImplementation(async ({ formId }) => ({
+                name: formId,
+                specJson: JSON.stringify({
+                    ...SPEC,
+                    form: {
+                        name: formId,
+                        type: 'survey',
+                        targetObject: 'Account'
+                    }
+                }),
+                draftVersionId: 'a0V2',
+                versionNumber: 2,
+                activeVersionNumber: 1
+            }));
+            listVersions.mockResolvedValue(VERSIONS);
+            describeFieldsForRules.mockReset().mockResolvedValue([]);
+        });
+
+        it('discards a connected-object choice when its field list arrives on another survey', async () => {
+            const element = mount();
+            await route('a0F1');
+            const panel = await settings(element, 'connection');
+            const fields = deferred();
+            describeFieldsForRules.mockReturnValueOnce(fields.promise);
+            panel.dispatchEvent(
+                new CustomEvent('objectpick', {
+                    detail: { objectApi: 'Contact' }
+                })
+            );
+            expect(describeFieldsForRules).toHaveBeenCalledWith({
+                objectApi: 'Contact'
+            });
+            await route('a0F2');
+            fields.resolve([]);
+            await flush();
+            expect(setContextObject).not.toHaveBeenCalled();
+            expect(previewViewer(element).spec.form.targetObject).toBe(
+                'Account'
+            );
+        });
+
+        it('saves the outgoing connection and draft before loading the latest requested survey', async () => {
+            const element = mount();
+            await route('a0F1');
+            const panel = await settings(element, 'connection');
+            const write = deferred();
+            const draft = deferred();
+            saveDraft.mockReturnValueOnce(draft.promise);
+            setContextObject.mockReturnValueOnce(write.promise);
+            panel.dispatchEvent(
+                new CustomEvent('objectpick', {
+                    detail: { objectApi: 'Contact' }
+                })
+            );
+            await flush();
+            expect(setContextObject).toHaveBeenCalledWith({
+                formId: 'a0F1',
+                objectApi: 'Contact'
+            });
+            await route('a0F2');
+            await route('a0F3');
+            expect(loadStudio).toHaveBeenCalledTimes(1);
+            expect(saveDraft).not.toHaveBeenCalled();
+            write.resolve();
+            await flush();
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+            const saved = saveDraft.mock.calls[0][0];
+            expect(saved.formId).toBe('a0F1');
+            expect(JSON.parse(saved.specJson).form.targetObject).toBe(
+                'Contact'
+            );
+            expect(loadStudio).toHaveBeenCalledTimes(1);
+            draft.resolve(savedDraft('a0V2'));
+            await flush();
+            expect(
+                loadStudio.mock.calls.map(([input]) => input.formId)
+            ).toEqual(['a0F1', 'a0F3']);
+            expect(previewViewer(element).spec.form.targetObject).toBe(
+                'Account'
+            );
+        });
+
+        it('fades the locked editing area only while the connection saves', async () => {
+            const element = mount();
+            await route('a0F1');
+            const panel = await settings(element, 'connection');
+            const body = () => element.shadowRoot.querySelector('.st-body');
+            const write = deferred();
+            setContextObject.mockReturnValueOnce(write.promise);
+            expect(body().classList.contains('st-body--busy')).toBe(false);
+            panel.dispatchEvent(
+                new CustomEvent('objectpick', {
+                    detail: { objectApi: 'Contact' }
+                })
+            );
+            await flush();
+            expect(setContextObject).toHaveBeenCalledTimes(1);
+            expect(body().classList.contains('st-body--busy')).toBe(true);
+            expect(body().hasAttribute('inert')).toBe(true);
+            write.resolve();
+            await flush();
+            expect(body().classList.contains('st-body--busy')).toBe(false);
+            expect(body().hasAttribute('inert')).toBe(false);
+            const css = require('fs').readFileSync(
+                require('path').join(__dirname, '..', 'finalFormStudio.css'),
+                'utf8'
+            );
+            expect(css).toMatch(/\.st-body--busy \{\s*opacity: 0\.6;/);
+        });
+
+        it('writes only the latest object picked when two field lists arrive out of order', async () => {
+            const element = mount();
+            await route('a0F1');
+            const panel = await settings(element, 'connection');
+            const fields = deferred();
+            describeFieldsForRules.mockReturnValueOnce(fields.promise);
+            setContextObject.mockResolvedValueOnce();
+            saveDraft.mockResolvedValueOnce(savedDraft('a0V2'));
+            for (const objectApi of ['Contact', 'Lead']) {
+                panel.dispatchEvent(
+                    new CustomEvent('objectpick', { detail: { objectApi } })
+                );
+            }
+            await flush();
+            fields.resolve([]);
+            await flush();
+            expect(setContextObject.mock.calls).toEqual([
+                [{ formId: 'a0F1', objectApi: 'Lead' }]
+            ]);
+            await route('a0F2');
+            expect(
+                JSON.parse(saveDraft.mock.calls[0][0].specJson).form
+                    .targetObject
+            ).toBe('Lead');
+        });
+
+        it('clears the displayed invitation on navigation and ignores a late stop response', async () => {
+            const element = mount();
+            await route('a0F1');
+            const first = await settings(element, 'access');
+            mintRecordLink.mockResolvedValueOnce({
+                url: 'https://example.test/first'
+            });
+            mint(first);
+            await flush();
+            expect(invitation(first).value).toBe('https://example.test/first');
+            const stop = deferred();
+            invalidateLinks.mockReturnValueOnce(stop.promise);
+            first.dispatchEvent(new CustomEvent('invalidatelinks'));
+            expect(invalidateLinks).toHaveBeenCalledWith({ formId: 'a0F1' });
+            await route('a0F2');
+            const second = await settings(element, 'access');
+            expect(invitation(second)).toBeNull();
+            mintRecordLink.mockResolvedValueOnce({
+                url: 'https://example.test/second'
+            });
+            mint(second);
+            await flush();
+            stop.resolve();
+            await flush();
+            expect(invitation(second).value).toBe(
+                'https://example.test/second'
+            );
+            expect(second.linkNotice).toBe('');
+        });
+
+        it.each(['resolve', 'reject'])(
+            'ignores a late mint %s while the next survey makes its invitation',
+            async (outcome) => {
+                const element = mount();
+                await route('a0F1');
+                const oldMint = deferred();
+                const nextMint = deferred();
+                mintRecordLink
+                    .mockReturnValueOnce(oldMint.promise)
+                    .mockReturnValueOnce(nextMint.promise);
+                mint(await settings(element, 'access'));
+                await route('a0F2');
+                const second = await settings(element, 'access');
+                mint(second);
+                expect(mintRecordLink).toHaveBeenCalledTimes(2);
+                if (outcome === 'resolve')
+                    oldMint.resolve({ url: 'https://example.test/first' });
+                else oldMint.reject(new Error('old request failed'));
+                await flush();
+                expect(invitation(second)).toBeNull();
+                expect(second.linkError).toBe('');
+                expect(second.linkBusy).toBe(true);
+                nextMint.resolve({ url: 'https://example.test/second' });
+                await flush();
+                expect(invitation(second).value).toBe(
+                    'https://example.test/second'
+                );
+            }
+        );
+
+        it('reconciles reopened public access without clearing the new invitation', async () => {
+            const element = mount();
+            await route('a0F1');
+            const previous = await settings(element, 'access');
+            const access = deferred();
+            setGuestAccess.mockReturnValueOnce(access.promise);
+            previous.dispatchEvent(
+                new CustomEvent('publicchange', { detail: { checked: true } })
+            );
+            expect(setGuestAccess).toHaveBeenCalledWith({
+                formId: 'a0F1',
+                enabled: true
+            });
+            await route('a0F2');
+            await route('a0F1');
+            const current = await settings(element, 'access');
+            expect(current.publicBusy).toBe(true);
+            current.dispatchEvent(
+                new CustomEvent('publicchange', { detail: { checked: false } })
+            );
+            expect(setGuestAccess).toHaveBeenCalledTimes(1);
+            mintRecordLink.mockResolvedValueOnce({
+                url: 'https://example.test/current'
+            });
+            mint(current);
+            await flush();
+            access.resolve(true);
+            await flush();
+            expect(invitation(current).value).toBe(
+                'https://example.test/current'
+            );
+            expect(current.isPublic).toBe(true);
+            expect(current.publicBusy).toBe(false);
+        });
+
+        it.each(['success', 'failure'])(
+            'uses the access write %s when the reopened form read finishes last',
+            async (outcome) => {
+                const element = mount();
+                await route('a0F1');
+                const first = await settings(element, 'access');
+                const access = deferred();
+                setGuestAccess.mockReturnValueOnce(access.promise);
+                first.dispatchEvent(
+                    new CustomEvent('publicchange', {
+                        detail: { checked: true }
+                    })
+                );
+                await route('a0F2');
+                const reread = deferred();
+                const snapshot = loadStudio.mock.results[0].value;
+                loadStudio.mockReturnValueOnce(reread.promise);
+                await route('a0F1');
+                if (outcome === 'success') access.resolve(true);
+                else access.reject({ body: { message: 'Access refused' } });
+                await flush();
+                reread.resolve({ ...(await snapshot), isPublic: false });
+                await flush();
+                const panel = await settings(element, 'access');
+                expect(panel.isPublic).toBe(outcome === 'success');
+                expect(panel.publicBusy).toBe(false);
+                expect(panel.publicSaveText).toContain(
+                    outcome === 'failure' ? 'Access refused' : 'Access saved'
+                );
+            }
+        );
+
+        async function openAutofill(element) {
+            element.shadowRoot.querySelector('.st-mode').click();
+            await flush();
+            const palette = element.shadowRoot.querySelector(
+                'c-final-field-palette'
+            );
+            palette.shadowRoot
+                .querySelector('c-final-studio-rail')
+                .shadowRoot.querySelector('[data-tab="autofill"]')
+                .click();
+            await flush();
+            return palette.shadowRoot.querySelector('c-final-autofill-panel');
+        }
+
+        it.each(['access', 'autofill'])(
+            'holds a stop from %s across reopening and both mint surfaces',
+            async (origin) => {
+                const loadForm = loadStudio.getMockImplementation();
+                loadStudio.mockImplementation(async (input) => {
+                    const form = await loadForm(input);
+                    const spec = JSON.parse(form.specJson);
+                    spec.settings = {
+                        prefill: {
+                            autofillRules: [
+                                {
+                                    id: 'a1',
+                                    enabled: true,
+                                    source: { type: 'link' }
+                                }
+                            ]
+                        }
+                    };
+                    return { ...form, specJson: JSON.stringify(spec) };
+                });
+                const element = mount();
+                await route('a0F1');
+                const stop = deferred();
+                invalidateLinks.mockReturnValueOnce(stop.promise);
+                if (origin === 'access') {
+                    const panel = await settings(element, 'access');
+                    panel.dispatchEvent(new CustomEvent('invalidatelinks'));
+                } else {
+                    const panel = await openAutofill(element);
+                    panel.shadowRoot.querySelector('.ap-stop-trigger').click();
+                    await flush();
+                    panel.shadowRoot.querySelector('.ap-stop-confirm').click();
+                }
+                await route('a0F2');
+                await route('a0F1');
+                const autofill = await openAutofill(element);
+                const record = autofill.shadowRoot.querySelector(
+                    '.ap-mint-form lightning-input'
+                );
+                record.value = '003000000000123AAA';
+                record.dispatchEvent(new Event('change'));
+                await flush();
+                const create = autofill.shadowRoot.querySelector(
+                    '.ap-mint-actions .ap-btn-primary'
+                );
+                expect(create.disabled).toBe(true);
+                create.dispatchEvent(new Event('click'));
+                const access = await settings(element, 'access');
+                expect(access.linkAction).toBe('stop');
+                mint(access);
+                expect(mintRecordLink).not.toHaveBeenCalled();
+                expect(invalidateLinks).toHaveBeenCalledTimes(1);
+                if (origin === 'access') stop.resolve();
+                else stop.reject({ body: { message: 'Stop refused' } });
+                await flush();
+                expect(access.linkBusy).toBe(false);
+                expect(create.disabled).toBe(false);
+                expect(access.linkError).toBe(
+                    origin === 'autofill' ? 'Stop refused' : ''
+                );
+                expect(
+                    access.linkNotice.includes('Earlier links are stopped')
+                ).toBe(origin === 'access');
+                mintRecordLink.mockResolvedValueOnce({
+                    url: 'https://example.test/new'
+                });
+                mint(access);
+                await flush();
+                expect(invitation(access).value).toBe(
+                    'https://example.test/new'
+                );
+            }
+        );
+
+        it('keeps Draft selected and editable when the previous Published read returns', async () => {
+            const element = mount();
+            await route('a0F1');
+            const history = deferred();
+            getSpec.mockReturnValueOnce(history.promise);
+            chooseVersion(element, 'a0V1');
+            await flush();
+            expect(getSpec).toHaveBeenCalledWith({ versionId: 'a0V1' });
+            const picker = element.shadowRoot.querySelector('.st-verselect');
+            expect(picker.value).toBe('a0V2');
+            const cancel =
+                element.shadowRoot.querySelector('.st-bar .st-rolink');
+            expect(cancel.textContent.trim()).toBe('Cancel');
+            cancel.click();
+            history.resolve(JSON.stringify(SPEC));
+            await flush();
+            expect(picker.value).toBe('a0V2');
+            expect(
+                element.shadowRoot.querySelector('c-final-design-panel')
+            ).not.toBeNull();
+        });
+
+        it('keeps the newest history choice when the previous version fails to load', async () => {
+            listVersions.mockResolvedValue([
+                ...VERSIONS,
+                { id: 'archived', versionNumber: 0 }
+            ]);
+            const element = mount();
+            await route('a0F1');
+            const older = deferred();
+            getSpec
+                .mockReturnValueOnce(older.promise)
+                .mockResolvedValueOnce(JSON.stringify(SPEC));
+            chooseVersion(element, 'archived');
+            const picker = chooseVersion(element, 'a0V1');
+            await flush();
+            older.reject(new Error('archived read failed'));
+            await flush();
+            expect(picker.value).toBe('a0V1');
+            expect(
+                element.shadowRoot.querySelector('c-final-design-panel')
+            ).toBeNull();
+        });
+    });
+
+    describe('draft and publish recovery', () => {
         async function ready() {
             const element = mount();
             CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
@@ -4237,6 +4681,99 @@ describe('c-final-form-studio', () => {
                 expect(status(element)).toBe('✓ All changes saved');
             }
         );
+
+        it('saves edits made during a history read before showing the version', async () => {
+            const element = await ready();
+            const pending = deferred();
+            const write = deferred();
+            getSpec.mockReturnValueOnce(pending.promise);
+            saveDraft.mockReturnValueOnce(write.promise);
+            const picker = element.shadowRoot.querySelector('.st-verselect');
+            picker.value = 'a0V1';
+            picker.dispatchEvent(new Event('change'));
+            edit(element, 'Edited during load');
+            await micro(12);
+            expect(picker.value).toBe('a0V2');
+            expect(status(element)).toBe('Unsaved changes');
+            pending.resolve(JSON.stringify(SPEC));
+            await micro(12);
+            expect(picker.value).toBe('a0V2');
+            expect(
+                JSON.parse(saveDraft.mock.calls[0][0].specJson).submit.label
+            ).toBe('Edited during load');
+            write.resolve(savedDraft('a0V2'));
+            await micro(12);
+            expect(picker.value).toBe('a0V1');
+            expect(
+                element.shadowRoot.querySelector('c-final-design-panel')
+            ).toBeNull();
+        });
+
+        it('disables both Retry save controls during an object write', async () => {
+            const spec = { ...SPEC, form: { ...SPEC.form, type: 'survey' } };
+            loadStudio.mockResolvedValueOnce({
+                name: 'Survey',
+                specJson: JSON.stringify(spec),
+                draftVersionId: 'a0V2',
+                versionNumber: 2
+            });
+            const element = await ready();
+            saveDraft.mockRejectedValueOnce(
+                new Error('temporary save failure')
+            );
+            const edited = { ...spec, submit: { label: 'Retry me' } };
+            element.shadowRoot
+                .querySelector('c-final-design-panel')
+                .dispatchEvent(
+                    new CustomEvent('specchange', { detail: { spec: edited } })
+                );
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            const retry = element.shadowRoot.querySelector(
+                '.st-save-status .st-retry'
+            );
+            expect(retry.disabled).toBe(false);
+            element.shadowRoot
+                .querySelector('[data-id="settings-trigger"]')
+                .click();
+            await micro(4);
+            element.shadowRoot
+                .querySelector('[data-section="connection"]')
+                .click();
+            await micro(4);
+            const panel = element.shadowRoot.querySelector(
+                'c-final-studio-settings-panel'
+            );
+            describeFieldsForRules.mockResolvedValueOnce([]);
+            const write = deferred();
+            setContextObject.mockReturnValueOnce(write.promise);
+            panel.dispatchEvent(
+                new CustomEvent('objectpick', {
+                    detail: { objectApi: 'Contact' }
+                })
+            );
+            await micro(12);
+            expect(setContextObject).toHaveBeenCalledTimes(1);
+            expect(
+                element.shadowRoot.querySelector(
+                    '[data-id="drawer-retry-save"]'
+                ).disabled
+            ).toBe(true);
+            element.shadowRoot
+                .querySelector('[data-id="settings-close"]')
+                .click();
+            await micro(4);
+            expect(retry.disabled).toBe(true);
+            retry.click();
+            expect(saveDraft).toHaveBeenCalledTimes(1);
+            write.resolve();
+            await micro(12);
+            expect(retry.disabled).toBe(false);
+            retry.click();
+            await micro(12);
+            expect(saveDraft).toHaveBeenCalledTimes(2);
+            expect(status(element)).toContain('All changes saved');
+        });
 
         it('keeps the editable draft visible when saving before a history switch fails', async () => {
             saveDraft.mockRejectedValueOnce(new Error('offline'));
@@ -4944,7 +5481,6 @@ describe('c-final-form-studio Translate mode', () => {
 });
 
 // ---- DEFERRED 29: choice lists reach the rule editor, and gone values warn ----
-import describeFieldsForRules from '@salesforce/apex/FinalStudioController.describeFields';
 
 // Imperative AND wired: the palette wires it, the Studio calls it.
 jest.mock(

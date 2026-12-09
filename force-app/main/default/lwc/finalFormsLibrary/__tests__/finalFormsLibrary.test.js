@@ -1,8 +1,20 @@
 import { createElement } from 'lwc';
 import FinalFormsLibrary, { studioUrl } from 'c/finalFormsLibrary';
+import getUpdatableObjects from '@salesforce/apex/FinalFormCreateController.getUpdatableObjects';
 import listForms from '@salesforce/apex/FinalStudioController.listForms';
 import restoreForm from '@salesforce/apex/FinalFormActionsController.restoreForm';
 import listResults from '@salesforce/apex/FinalFormActionsController.listResults';
+
+jest.mock(
+    '@salesforce/apex/FinalFormCreateController.getUpdatableObjects',
+    () => {
+        const {
+            createApexTestWireAdapter
+        } = require('@salesforce/sfdx-lwc-jest');
+        return { default: createApexTestWireAdapter(jest.fn()) };
+    },
+    { virtual: true }
+);
 
 jest.mock(
     '@salesforce/apex/FinalStudioController.listForms',
@@ -63,6 +75,107 @@ describe('c-final-forms-library', () => {
             '/apex/FinalStudio?c__formId=a0F1',
             '_blank'
         );
+    });
+
+    it('focuses the New form dialog, wraps both Tab edges and returns to New form on close', async () => {
+        // jsdom has no native modal implementation. Exercise the real
+        // gallery and key events, stubbing only the platform dialog methods.
+        const proto = HTMLDialogElement.prototype;
+        Object.defineProperties(proto, {
+            showModal: {
+                configurable: true,
+                value() {
+                    this.open = true;
+                }
+            },
+            close: {
+                configurable: true,
+                value() {
+                    this.open = false;
+                }
+            }
+        });
+        try {
+            const el = createElement('c-final-forms-library', {
+                is: FinalFormsLibrary
+            });
+            document.body.appendChild(el);
+            const trigger = el.shadowRoot.querySelector('.lib-new');
+            const returned = jest.spyOn(trigger, 'focus');
+            trigger.click();
+            await flush();
+            const dialog = el.shadowRoot.querySelector('dialog');
+            expect(dialog.open).toBe(true);
+            const gallery = dialog.querySelector(
+                'c-final-creation-gallery'
+            ).shadowRoot;
+            const first = gallery.querySelector('.type-card');
+            const last = gallery.querySelector('.g-close');
+            expect(gallery.activeElement).toBe(first);
+            const wrappedBack = jest.spyOn(last, 'focus');
+            const press = (target, key, shiftKey = false) =>
+                target.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key,
+                        shiftKey,
+                        bubbles: true,
+                        composed: true,
+                        cancelable: true
+                    })
+                );
+            expect(press(first, 'Tab', true)).toBe(false);
+            expect(wrappedBack).toHaveBeenCalledTimes(1);
+            expect(press(last, 'Tab')).toBe(false);
+            expect(gallery.activeElement).toBe(first);
+            expect(press(first, 'Tab')).toBe(true);
+
+            getUpdatableObjects.emit([{ label: 'Account', value: 'Account' }]);
+            first.click();
+            await flush();
+            gallery.querySelector('c-final-theme-gallery').dispatchEvent(
+                new CustomEvent('themeselect', {
+                    detail: { themeKey: 'nordic' }
+                })
+            );
+            await flush();
+            const input = gallery
+                .querySelector('c-final-object-picker')
+                .shadowRoot.querySelector('c-final-typeahead')
+                .shadowRoot.querySelector('input');
+            expect(input.disabled).toBe(false);
+            // Opening the list consumes the first Escape inside the picker.
+            input.dispatchEvent(new Event('input'));
+            await flush();
+            expect(input.getAttribute('aria-expanded')).toBe('true');
+            press(input, 'Escape');
+            await flush();
+            expect(input.getAttribute('aria-expanded')).toBe('false');
+            expect(dialog.open).toBe(true);
+            press(input, 'Escape');
+            await flush();
+            expect(el.shadowRoot.querySelector('dialog')).toBeNull();
+            expect(returned).toHaveBeenCalled();
+
+            trigger.click();
+            await flush();
+            el.shadowRoot
+                .querySelector('dialog')
+                .dispatchEvent(new Event('cancel', { cancelable: true }));
+            await flush();
+            expect(el.shadowRoot.querySelector('dialog')).toBeNull();
+            expect(returned).toHaveBeenCalledTimes(2);
+            trigger.click();
+            await flush();
+            const cachedDialog = el.shadowRoot.querySelector('dialog');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            await flush();
+            expect(cachedDialog.open).toBe(false);
+            expect(el.shadowRoot.querySelector('dialog')).toBeNull();
+            expect(returned).toHaveBeenCalledTimes(2);
+        } finally {
+            delete proto.showModal;
+            delete proto.close;
+        }
     });
 
     it('studioUrl targets the RAW VF host — lightning.force.com wraps /apex in LEX chrome', () => {

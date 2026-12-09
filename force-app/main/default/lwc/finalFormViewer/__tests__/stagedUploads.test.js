@@ -1,5 +1,23 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
+import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
+import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
+import uploadRequest from '@salesforce/apex/FinalUploadController.uploadRequest';
+jest.mock(
+    '@salesforce/apex/FinalRuntimeController.getSpecEnvelope',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/FinalSubmitController.submitForm',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/FinalUploadController.uploadRequest',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
 }));
@@ -216,4 +234,284 @@ it('drops a submit awaiting an attempt after the respondent context changes', as
     release({ sessionToken: 'retired.secret' });
     await flush();
     expect(sent).not.toHaveBeenCalled();
+});
+
+// Drive both published hosts through the same actual picker and Submit bar.
+async function mountRuntime(host, staged, request, paginated = false) {
+    const viewer = createElement('c-final-form-viewer', {
+        is: FinalFormViewer
+    });
+    const published = JSON.parse(JSON.stringify(spec));
+    if (!staged) delete published.settings.uploads;
+    if (paginated) {
+        published.layout.type = 'stepper';
+        published.pages.push({
+            id: 'last',
+            sections: [
+                {
+                    id: 'lastSection',
+                    elements: [
+                        {
+                            id: 'note',
+                            type: 'field',
+                            label: 'Note',
+                            render: { inputType: 'text' }
+                        }
+                    ]
+                }
+            ]
+        });
+    }
+    viewer.versionId = 'version-a';
+    const payloads = [];
+    if (host === 'guest') {
+        viewer.delegateSubmit = true;
+        viewer.spec = published;
+        viewer.addEventListener('uploadrequest', ({ detail }) => {
+            Promise.resolve(request(detail.operation)).then(
+                detail.resolve,
+                detail.reject
+            );
+        });
+        viewer.addEventListener('submitrequest', ({ detail }) => {
+            payloads.push(detail.payload);
+            if (payloads.length === 1) viewer.failSubmit('Please retry.');
+            else viewer.completeSubmit();
+        });
+    } else {
+        getSpecEnvelope.mockResolvedValue({ spec: JSON.stringify(published) });
+        uploadRequest.mockImplementation(({ requestJson }) =>
+            Promise.resolve(request(JSON.parse(requestJson)))
+        );
+        submitForm.mockImplementation(({ payloadJson }) => {
+            payloads.push(JSON.parse(payloadJson));
+            return payloads.length === 1
+                ? Promise.reject({ body: { message: 'Please retry.' } })
+                : Promise.resolve({ recordId: '003A' });
+        });
+    }
+    document.body.appendChild(viewer);
+    await flush();
+    await flush();
+    const bar = find(viewer.shadowRoot, 'c-final-submit-bar');
+    const submit = () => bar.dispatchEvent(new CustomEvent('submit'));
+    return { viewer, payloads, submit, bar };
+}
+
+describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
+    it.each([false, true])(
+        'holds the save through a removal, including after navigating away: %s',
+        async (nextPage) => {
+            let finishRemove;
+            const { viewer, payloads, submit } = await mountRuntime(
+                host,
+                true,
+                ({ action }) => {
+                    if (action === 'create') return { sessionToken: 'attempt' };
+                    if (action === 'reserve') return slot;
+                    if (action === 'status')
+                        return {
+                            files: [
+                                {
+                                    key: 'file-a',
+                                    elementId: 'docs',
+                                    state: 'READY',
+                                    name: 'one.pdf'
+                                }
+                            ]
+                        };
+                    if (action === 'remove')
+                        return new Promise((resolve) => {
+                            finishRemove = resolve;
+                        });
+                    return {};
+                },
+                nextPage
+            );
+            find(viewer.shadowRoot, 'lightning-file-upload').dispatchEvent(
+                new CustomEvent('uploadfinished')
+            );
+            await flush();
+            find(
+                viewer.shadowRoot,
+                'lightning-button-icon[data-key="file-a"]'
+            ).click();
+            if (nextPage) {
+                find(viewer.shadowRoot, 'button.next').click();
+                await flush();
+                find(viewer.shadowRoot, 'button.back-link').click();
+                await flush();
+            }
+            const pendingControl = find(
+                viewer.shadowRoot,
+                'c-final-file-upload'
+            );
+            expect(
+                pendingControl.shadowRoot.querySelector('lightning-button')
+            ).toBeNull();
+            if (nextPage) {
+                find(viewer.shadowRoot, 'button.next').click();
+                await flush();
+            }
+            expect(!!find(viewer.shadowRoot, 'c-final-file-upload')).toBe(
+                !nextPage
+            );
+            submit();
+            await flush();
+            expect(payloads).toHaveLength(0);
+            finishRemove({});
+            await flush();
+            expect(viewer.answers.docs).toEqual([]);
+            submit();
+            await flush();
+            expect(viewer.submitError).toBe('Please retry.');
+            submit();
+            await flush();
+            expect(payloads.map((payload) => payload.fileRefs)).toEqual([
+                [],
+                []
+            ]);
+            expect(
+                find(viewer.shadowRoot, 'c-final-after-submit')
+            ).not.toBeNull();
+        }
+    );
+
+    it.each([false, true])(
+        'holds overlapping reads through retry, including after navigating away: %s',
+        async (nextPage) => {
+            const { viewer, payloads, submit, bar } = await mountRuntime(
+                host,
+                false,
+                undefined,
+                nextPage
+            );
+            const input = find(viewer.shadowRoot, '.block-file-input');
+            const readers = [];
+            const spy = jest
+                .spyOn(FileReader.prototype, 'readAsDataURL')
+                .mockImplementation(function () {
+                    readers.push(this);
+                });
+            const files = ['one.txt', 'two.txt'];
+            try {
+                for (const name of files) {
+                    Object.defineProperty(input, 'files', {
+                        configurable: true,
+                        value: [new File(['f'], name)]
+                    });
+                    input.dispatchEvent(new CustomEvent('change'));
+                }
+                if (nextPage) {
+                    find(viewer.shadowRoot, 'button.next').click();
+                    await flush();
+                }
+                expect(input.isConnected).toBe(!nextPage);
+                submit();
+                await flush();
+                expect(bar.disabled).toBe(true);
+                expect(payloads).toHaveLength(0);
+                const completeRead = (reader) => {
+                    Object.defineProperty(reader, 'result', {
+                        value: 'data:text/plain;base64,Zg=='
+                    });
+                    reader.onload();
+                };
+                completeRead(readers[0]);
+                await flush();
+                submit();
+                expect(payloads).toHaveLength(0);
+                completeRead(readers[1]);
+                await flush();
+                expect(bar.disabled).toBe(false);
+                expect(viewer.answers.docs.map((f) => f.name)).toEqual(files);
+                submit();
+                await flush();
+                expect(viewer.submitError).toBe('Please retry.');
+                submit();
+                await flush();
+                const attached = files.map((name) => ({
+                    elementId: 'docs',
+                    name,
+                    base64: 'Zg=='
+                }));
+                expect(payloads.map((payload) => payload.files)).toEqual([
+                    attached,
+                    attached
+                ]);
+                expect(
+                    find(viewer.shadowRoot, 'c-final-after-submit')
+                ).not.toBeNull();
+            } finally {
+                spy.mockRestore();
+            }
+        }
+    );
+});
+
+it('releases Submit after a failed optional file read and shows the picker error', async () => {
+    const { viewer, payloads, submit, bar } = await mountRuntime(
+        'guest',
+        false
+    );
+    const input = find(viewer.shadowRoot, '.block-file-input');
+    let abort;
+    const spy = jest
+        .spyOn(FileReader.prototype, 'readAsDataURL')
+        .mockImplementation(function () {
+            abort = this.onabort;
+        });
+    try {
+        Object.defineProperty(input, 'files', {
+            value: [new File(['f'], 'one.txt')]
+        });
+        input.dispatchEvent(new CustomEvent('change'));
+        submit();
+        expect(payloads).toHaveLength(0);
+        abort();
+        await flush();
+        expect(bar.disabled).toBe(false);
+        expect(
+            find(viewer.shadowRoot, '.block-file.has-errors')
+        ).not.toBeNull();
+        submit();
+        expect(payloads).toHaveLength(1);
+        expect(payloads[0].files).toBeUndefined();
+    } finally {
+        spy.mockRestore();
+    }
+});
+
+it('retires an off-page legacy read when the viewer starts another form', async () => {
+    const { viewer } = await mountRuntime('guest', false, undefined, true);
+    const picker = find(viewer.shadowRoot, '.block-file-input');
+    const spy = jest
+        .spyOn(FileReader.prototype, 'readAsDataURL')
+        .mockImplementation(function () {});
+    try {
+        Object.defineProperty(picker, 'files', {
+            value: [new File(['f'], 'old.txt')]
+        });
+        picker.dispatchEvent(new CustomEvent('change'));
+        find(viewer.shadowRoot, 'button.next').click();
+        await flush();
+        expect(picker.isConnected).toBe(false);
+        const fresh = JSON.parse(JSON.stringify(spec));
+        delete fresh.settings.uploads;
+        viewer.versionId = 'version-b';
+        viewer.spec = fresh;
+        await flush();
+        const reader = spy.mock.instances[0];
+        Object.defineProperty(reader, 'result', {
+            value: 'data:text/plain;base64,Zg=='
+        });
+        reader.onload();
+        await flush();
+        expect(viewer.answers.docs).toBeUndefined();
+        expect(find(viewer.shadowRoot, 'c-final-submit-bar').disabled).toBe(
+            false
+        );
+    } finally {
+        spy.mockRestore();
+    }
 });

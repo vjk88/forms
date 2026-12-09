@@ -62,6 +62,7 @@ public without sharing class FinalGuestController {
         'Final_Run_FillingDetails',
         'Final_Run_FormCouldNotLoad',
         'Final_Run_FormUnavailable',
+        'Final_Run_IncompleteFormLink',
         'Final_Run_FormClosed',
         'Final_Run_UnsupportedSpec',
         'Final_Run_WrongPageCreate',
@@ -209,6 +210,13 @@ public without sharing class FinalGuestController {
      */
     @AuraEnabled(cacheable=true)
     public static Map<String, String> runtimeLabels(String lang) {
+        return translatedLabels(lang, RUNTIME_LABEL_NAMES);
+    }
+
+    public static Map<String, String> translatedLabels(
+        String lang,
+        List<String> names
+    ) {
         Map<String, String> out = new Map<String, String>();
         String code = normalizeLang(lang);
         if (code == null) {
@@ -216,7 +224,7 @@ public without sharing class FinalGuestController {
         }
         String ns = labelNamespace();
         try {
-            for (String name : RUNTIME_LABEL_NAMES) {
+            for (String name : names) {
                 if (System.Label.translationExists(ns, name, code)) {
                     out.put(name, System.Label.get(ns, name, code));
                 }

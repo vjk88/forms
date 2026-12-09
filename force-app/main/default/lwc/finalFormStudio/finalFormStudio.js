@@ -8,9 +8,11 @@ import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
 import setContextObject from '@salesforce/apex/FinalStudioController.setContextObject';
 import listVersions from '@salesforce/apex/FinalStudioController.listVersions';
 import setGuestAccess from '@salesforce/apex/FinalStudioController.setGuestAccess';
-import mintRecordLink from '@salesforce/apex/FinalStudioController.mintRecordLink';
-import mintTrackedLink from '@salesforce/apex/FinalStudioController.mintTrackedLink';
-import invalidateLinks from '@salesforce/apex/FinalStudioController.invalidateLinks';
+import {
+    createLink,
+    stopLinks,
+    watchLinkActions
+} from 'c/finalStudioLinkActions';
 import publishSpec from '@salesforce/apex/FinalSpecController.publishSpecChecked';
 import publishWarnings from '@salesforce/apex/FinalPublishWarnings.forPublish';
 import FinalPublishDialog from 'c/finalPublishDialog';
@@ -117,6 +119,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     viewVersionId = null;
     viewSpec = null;
     viewEntry = null;
+    _versionRequest = null;
 
     mode = 'design';
     /** Translate mode (translations 3B): the language the screen shows
@@ -213,6 +216,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.template.querySelector('.st-copy-address')?.select();
         }
     }
+    // Only pending writes are retained. A reopened form may have read its
+    // previous access setting before its write committed.
+    _publicWrites = new Map();
     togglingPublic = false;
     publicError = '';
     publicSaved = false;
@@ -271,6 +277,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     connectedCallback() {
         window.addEventListener('pageshow', this._onPageShow);
         window.addEventListener('focus', this._refreshPublicPage);
+        if (this.formId) this._watchLinks();
         if (this.hostFormId && !this.formId) {
             this.formId = this.hostFormId;
             this._load();
@@ -282,6 +289,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  edit; a post-unmount timer would fire on a dead component). _save's
      *  own catch owns failures. */
     disconnectedCallback() {
+        this._unwatchLinks?.();
+        this._unwatchLinks = null;
         window.removeEventListener('pageshow', this._onPageShow);
         window.removeEventListener('focus', this._refreshPublicPage);
         this._unobserveWorkspace();
@@ -337,6 +346,12 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     async _switchForm(id) {
         this._routeTarget = id;
         const leaving = this._saveSession;
+        if (leaving?.objectWrite) {
+            // A server write already started. Its spec edit belongs in the
+            // outgoing draft before the route can replace this session.
+            await leaving.objectWrite;
+            if (this._routeTarget !== id) return;
+        }
         if (
             leaving &&
             leaving.formId &&
@@ -386,6 +401,19 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             stamp: null
         };
         this._saveSession = session;
+        this._versionRequest = null;
+        this.handleObjectCancel();
+        this.objectSaving = false;
+        this.objectError = '';
+        this.mappingFields = null;
+        this.mintedLink = null;
+        this._watchLinks();
+        this.linkError = '';
+        this.linkNotice = '';
+        const pendingAccess = this._publicWrites.get(session.formId);
+        this.togglingPublic = Boolean(pendingAccess);
+        this.publicError = '';
+        this.publicSaved = false;
         this.activeVersionId = null;
         this.publishError = '';
         this._publishBlockedBySave = false;
@@ -426,7 +454,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.spec = spec;
             this._history.reset(JSON.stringify(spec));
             this._syncHistoryFlags();
-            this.isPublic = Boolean(out.isPublic);
+            this.isPublic = pendingAccess?.committed ?? Boolean(out.isPublic);
             this.isPublished = Boolean(out.isPublished);
             this.publicPage = out.publicPage;
             this.settingsUrl = out.settingsUrl;
@@ -500,7 +528,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             .querySelector('.st-bar')
             ?.toggleAttribute('inert', this.mappingOpen);
         const sel = this.template.querySelector('.st-verselect');
-        const current = this.viewVersionId || this.editableVersionId;
+        const current = this.selectedVersionId;
         if (sel && current && sel.value !== current) {
             sel.value = current;
         }
@@ -527,8 +555,18 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return this.draftVersionId || this.activeVersionId;
     }
 
+    get selectedVersionId() {
+        return this.viewVersionId || this.editableVersionId;
+    }
+
+    get loadingVersionText() {
+        return this._versionRequest
+            ? `Opening v${this._versionRequest.versionNumber}…`
+            : '';
+    }
+
     get versionOptions() {
-        const current = this.viewVersionId || this.editableVersionId;
+        const current = this.selectedVersionId;
         return this.versions.map((v) => {
             let label = `v${v.versionNumber}`;
             if (v.isDraft) {
@@ -572,8 +610,12 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  while it saves. Deliberately NOT part of editorLocked, which also guards
      *  _mutate and handleSpecChange: an edit that lands mid-exit must still be
      *  recorded so the exit's revision check can see it, not be dropped. */
-    get controlsLocked() {
+    get settingsDisabled() {
         return this.editorLocked || this.exiting;
+    }
+
+    get controlsLocked() {
+        return this.settingsDisabled || this.objectSaving;
     }
 
     get modeDisabled() {
@@ -585,7 +627,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     get exitDisabled() {
-        return this.exiting || this.publishing || this.actionBusy;
+        return this.controlsLocked || this.actionBusy;
     }
 
     get publishLabel() {
@@ -616,6 +658,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (this.controlsLocked) {
             return;
         }
+        this.handleObjectCancel();
         this.closeSettings();
         const picker = event.target;
         const id = picker.value;
@@ -627,17 +670,33 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (!entry) {
             return;
         }
+        // Native selects change immediately. Keep the visible option paired
+        // with the spec on screen until the requested version can be shown.
+        picker.value = this.selectedVersionId;
+        const request = { versionNumber: entry.versionNumber };
+        this._versionRequest = request;
         // flush a pending edit BEFORE the read-only guards arm — switching
         // to view history must never eat the draft's last keystrokes
         if (this.saveState !== 'saved') {
             const saved = await this._save();
+            if (request !== this._versionRequest) return;
             if (!saved) {
-                picker.value = this.editableVersionId;
+                this._versionRequest = null;
                 return;
             }
         }
         try {
             const json = await getSpec({ versionId: id });
+            if (request !== this._versionRequest) return;
+            // The author can still edit while the history read is pending.
+            if (this.isEditable && this.saveState !== 'saved') {
+                const saved = await this._save();
+                if (request !== this._versionRequest) return;
+                if (!saved) {
+                    this._versionRequest = null;
+                    return;
+                }
+            }
             this.capturePreviewSession();
             // read-only viewing KEEPS `resolved` — the frozen tokens ARE the
             // published render; stripping is only for specs re-entering the
@@ -646,6 +705,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.viewSpec = JSON.parse(json);
             this.viewEntry = entry;
             this.viewVersionId = id;
+            this._versionRequest = null;
             this.selection = null;
             this.propsOpen = false;
             // Arriving from the draft shows the read-only notice, not a hidden
@@ -654,14 +714,18 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 this.previewExpanded = false;
             }
         } catch {
-            // stay editable; renderedCallback snaps the select back
-            this.handleBackToEditable();
+            if (request !== this._versionRequest) return;
+            this._versionRequest = null;
         }
     }
 
+    cancelVersionRequest() {
+        this._versionRequest = null;
+    }
+
     handleBackToEditable() {
-        // Only LEAVING history collapses. A failed version load lands here
-        // too, and must leave the current (possibly expanded) preview alone.
+        this._versionRequest = null;
+        // Only leaving a displayed history version collapses the preview.
         if (this.viewVersionId) {
             this.previewExpanded = false;
         }
@@ -706,7 +770,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleRetrySave() {
-        if (this.editorLocked) {
+        if (this.controlsLocked) {
             return;
         }
         if (this.isStale) {
@@ -1064,6 +1128,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         } else if (this.previewExpanded) {
             cls += ' st-body--expanded';
         }
+        if (this.objectSaving) {
+            // inert while the object saves (controlsLocked); the fade shows it
+            cls += ' st-body--busy';
+        }
         return cls;
     }
 
@@ -1366,6 +1434,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleSettingsToggle() {
+        if (this.controlsLocked) return;
         this.closeActionDialog(false);
         this.settingsMenuOpen = !this.settingsMenuOpen;
         if (this.settingsMenuOpen) {
@@ -2482,54 +2551,32 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (!this.activeVersionId || !recordId || this.linkBusy) {
             return;
         }
-        this.linkBusy = true;
-        this.linkAction = 'mint';
-        this.linkError = '';
-        this.linkNotice = '';
-        this.mintedLink = null;
+        const session = this._saveSession;
         try {
-            const res = detail.tracked
-                ? await mintTrackedLink({
-                      formId: this.formId,
-                      recordId,
-                      recipient: detail.recipient || null,
-                      singleUse: Boolean(detail.singleUse)
-                  })
-                : await mintRecordLink({ formId: this.formId, recordId });
-            this.mintedLink = res?.url || res?.query || null;
+            const res = await createLink(session.formId, detail, () => {
+                this.mintedLink = null;
+            });
+            if (session !== this._saveSession || !res) return;
+            this.mintedLink = res.url || res.query || null;
         } catch (e) {
+            if (session !== this._saveSession) return;
             this.linkError =
                 (e && e.body && e.body.message) || "Couldn't create that link.";
-        } finally {
-            this.linkBusy = false;
-            this.linkAction = '';
         }
     }
 
     // c/finalRecordLinkPanel has already asked "Stop every link made so
     // far?" inline (lightning/confirm never settles after Cancel in the
     // VF-hosted Studio), so this only does the stopping.
-    async handleInvalidateLinks() {
-        if (this.linkBusy) {
-            return;
-        }
-        this.linkBusy = true;
-        this.linkAction = 'stop';
-        this.linkError = '';
-        this.linkNotice = '';
-        try {
-            await invalidateLinks({ formId: this.formId });
-            this.mintedLink = null;
-            this.linkNotice =
-                'Earlier links are stopped. Links you make from now on will work.';
-        } catch (e) {
-            this.linkError =
-                (e && e.body && e.body.message) ||
-                "Couldn't stop earlier links.";
-        } finally {
-            this.linkBusy = false;
-            this.linkAction = '';
-        }
+    handleInvalidateLinks() {
+        return stopLinks(this.formId);
+    }
+
+    _watchLinks() {
+        this._unwatchLinks?.();
+        this._unwatchLinks = watchLinkActions(this.formId, (state) =>
+            Object.assign(this, state)
+        );
     }
 
     handleRepeatChange(event) {
@@ -2748,11 +2795,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     objectPending = null;
     objectError = '';
     _pendingCommit = null;
+    _objectChoice = null;
 
     /** SO-4: last minted record-link query string (shown on the card). */
     mintedLink = null;
     /** SO-4: a mint / invalidate call is in flight. */
-    linkBusy = false;
+    get linkBusy() {
+        return Boolean(this.linkAction);
+    }
     /** What the busy link call is: 'mint', 'stop' or ''. */
     linkAction = '';
     /** SO-4: a mint failure, shown IN the record-links block (not the card top). */
@@ -2806,37 +2856,44 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  straight away; otherwise preview the record-rule rows that die and
      *  name the Autofill rules and mapping steps still pointing at the old
      *  object, and ask. */
-    handleObjectPick(event) {
+    async handleObjectPick(event) {
         const objectApi = event.detail.objectApi;
+        const session = this._saveSession;
+        if (this.controlsLocked || this._versionRequest) return;
+        this.handleObjectCancel();
         this.objectError = '';
         if (!objectApi || objectApi === this.objectApi) {
             return;
         }
-        describeFields({ objectApi })
-            .then((fields) => {
-                const liveFields = new Set(
-                    (fields || []).map((f) => f.apiName)
-                );
-                this._askOrCommit(objectApi, liveFields);
-            })
-            .catch(() => {
+        const choice = { objectApi };
+        this._objectChoice = choice;
+        try {
+            const fields = await describeFields({ objectApi });
+            if (choice !== this._objectChoice || this._routeTarget) return;
+            const liveFields = new Set((fields || []).map((f) => f.apiName));
+            this._askOrCommit(session, objectApi, liveFields);
+        } catch {
+            if (choice === this._objectChoice && !this._routeTarget) {
                 this.objectError = "Couldn't inspect that object — try again.";
-            });
+            }
+        }
     }
 
     handleObjectClear() {
+        if (this.controlsLocked || this._versionRequest) return;
+        this.handleObjectCancel();
         this.objectError = '';
-        this._askOrCommit(null, null);
+        this._askOrCommit(this._saveSession, null, null);
     }
 
-    _askOrCommit(objectApi, liveFields) {
+    _askOrCommit(session, objectApi, liveFields) {
         const casualties = this._previewRuleCasualties(liveFields);
         const affected = this._objectUses(this.spec);
         if (!casualties.length && !affected.length) {
-            this._commitObject(objectApi, liveFields);
+            this._commitObject(session, objectApi, liveFields);
             return;
         }
-        this._pendingCommit = { objectApi, liveFields };
+        this._pendingCommit = { session, objectApi, liveFields };
         this.objectPending = {
             objectApi,
             casualties,
@@ -2850,11 +2907,12 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.objectPending = null;
         this._pendingCommit = null;
         if (p) {
-            this._commitObject(p.objectApi, p.liveFields || null);
+            this._commitObject(p.session, p.objectApi, p.liveFields);
         }
     }
 
     handleObjectCancel() {
+        this._objectChoice = null;
         this.objectPending = null;
         this._pendingCommit = null;
     }
@@ -2863,18 +2921,38 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  then the spec: prune record rules that no longer resolve (SO-3 × SO-1).
      *  Autofill rules and mapping steps stay as they are: Publish names the
      *  ones that no longer fit. */
-    async _commitObject(objectApi, liveFields) {
+    _commitObject(session, objectApi, liveFields) {
+        if (
+            session !== this._saveSession ||
+            this._routeTarget ||
+            this.controlsLocked
+        ) {
+            return;
+        }
+        this._objectChoice = null;
         this.objectSaving = true;
+        session.objectWrite = this._persistObject(
+            session,
+            objectApi,
+            liveFields
+        ).finally(() => {
+            session.objectWrite = null;
+            if (session === this._saveSession) this.objectSaving = false;
+        });
+    }
+
+    async _persistObject(session, objectApi, liveFields) {
         this.objectError = '';
         try {
-            await setContextObject({ formId: this.formId, objectApi });
+            await setContextObject({ formId: session.formId, objectApi });
         } catch (e) {
+            if (session !== this._saveSession) return;
             this.objectError =
                 (e && e.body && e.body.message) ||
                 'The org refused that object — nothing was changed.';
-            this.objectSaving = false;
             return;
         }
+        if (session !== this._saveSession) return;
         this._mutate((spec) => {
             if (objectApi) {
                 spec.form.targetObject = objectApi;
@@ -2885,21 +2963,21 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         });
         this.objectApi = objectApi || null;
         this._loadMappingFields();
-        this.objectSaving = false;
     }
 
-    _loadMappingFields() {
-        if (!this.isSurvey || !this.objectApi) {
-            this.mappingFields = null;
-            return;
+    async _loadMappingFields() {
+        const session = this._saveSession;
+        const objectApi = this.objectApi;
+        this.mappingFields = null;
+        if (!this.isSurvey || !objectApi) return;
+        try {
+            const fields = await describeFields({ objectApi });
+            if (session === this._saveSession && objectApi === this.objectApi) {
+                this.mappingFields = fields;
+            }
+        } catch {
+            // A failed describe leaves the field list unavailable.
         }
-        describeFields({ objectApi: this.objectApi })
-            .then((data) => {
-                this.mappingFields = data;
-            })
-            .catch(() => {
-                this.mappingFields = null;
-            });
     }
 
     /** Survey mode: the palette's first tab serves questions, not describe
@@ -3803,29 +3881,37 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     async handleTogglePublic(event) {
+        if (this.togglingPublic) return;
         const next = event.detail?.checked ?? event.target.checked;
+        const session = this._saveSession;
         this.publicError = '';
         this.publicSaved = false;
         // Turning it ON was already asked inline by the settings panel
         // (lightning/confirm never settles after Cancel in the VF Studio).
+        const write = {};
+        this._publicWrites.set(session.formId, write);
         this.togglingPublic = true;
         try {
             const result = await setGuestAccess({
-                formId: this.formId,
+                formId: session.formId,
                 enabled: next
             });
-            this.isPublic = Boolean(result);
+            write.committed = Boolean(result);
+            if (session.formId !== this.formId) return;
+            this.isPublic = write.committed;
+            this.publicSaved = true;
+            if (session !== this._saveSession) return;
             this.justPublishedPrivate = false;
             this.mintedLink = null;
             this.copyStatus = '';
             this.showCopyAddress = false;
-            this.publicSaved = true;
         } catch (error) {
-            this.isPublic = !next; // revert on failure
+            if (session.formId !== this.formId) return;
             this.publicError =
                 error?.body?.message || "Couldn't save public access.";
         } finally {
-            this.togglingPublic = false;
+            this._publicWrites.delete(session.formId);
+            if (session.formId === this.formId) this.togglingPublic = false;
         }
     }
 

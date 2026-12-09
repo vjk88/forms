@@ -84,6 +84,16 @@
                         </option>
                     </template>
                 </select>
+                <template lwc:if={loadingVersionText}>
+                    <span role="status">{loadingVersionText}</span>
+                    <button
+                        type="button"
+                        class="st-rolink"
+                        onclick={cancelVersionRequest}
+                    >
+                        Cancel
+                    </button>
+                </template>
             </template>
             <template lwc:else>
                 <span class="st-chip">{versionChip}</span>
@@ -132,7 +142,7 @@
                             type="button"
                             class="st-retry"
                             onclick={handleRetrySave}
-                            disabled={editorLocked}
+                            disabled={controlsLocked}
                         >
                             {retrySaveLabel}
                         </button>
@@ -177,7 +187,8 @@
                         title="Form settings"
                         aria-haspopup="menu"
                         aria-expanded={settingsMenuOpen}
-                        disabled={controlsLocked}
+                        aria-disabled={controlsLocked}
+                        disabled={settingsDisabled}
                         onclick={handleSettingsToggle}
                     ></lightning-button-icon>
                     <template lwc:if={settingsMenuOpen}>
@@ -672,6 +683,7 @@
                             object-uses-text={objectUsesText}
                             pending-object-change={objectPending}
                             object-error={objectError}
+                            object-saving={objectSaving}
                             object-save-text={objectSaveText}
                             uploads={uploads}
                             availability={availability}
@@ -704,6 +716,7 @@
                                 variant="destructive-text"
                                 label={retrySaveLabel}
                                 data-id="drawer-retry-save"
+                                disabled={controlsLocked}
                                 onclick={handleRetrySave}
                             ></lightning-button>
                         </template>

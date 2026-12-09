@@ -1,4 +1,4 @@
-import { LightningElement, track, wire } from 'lwc';
+import { LightningElement, api, track, wire } from 'lwc';
 import getUpdatableObjects from '@salesforce/apex/FinalFormCreateController.getUpdatableObjects';
 import createForm from '@salesforce/apex/FinalFormCreateController.createForm';
 import createSurveyFromTemplate from '@salesforce/apex/FinalFormCreateController.createSurveyFromTemplate';
@@ -118,6 +118,8 @@ const FREEFORM_TEMPLATES = [
 ];
 
 export default class FinalCreationGallery extends LightningElement {
+    /** The library opts in when it hosts the gallery in its modal dialog. */
+    @api modal = false;
     // type → (form) look → details → done
     // type → (survey | freeform) templates → look → details → done
     // "look" = the one page for layout and theme (step key 'theme').
@@ -145,10 +147,89 @@ export default class FinalCreationGallery extends LightningElement {
     _specCache = null;
     _specCacheKey = '';
 
+    objectsFailed = false;
+    objectsLoading = true;
+    _lastStep;
+    _retryPicker;
+
     @wire(getUpdatableObjects)
-    wiredObjects({ data }) {
-        if (data) {
-            this._objects = data;
+    wiredObjects({ data, error }) {
+        if (data || error) {
+            // Retry stays focusable during the request. Hand focus to its
+            // picker only when this update removes the currently focused Retry.
+            if (
+                data &&
+                this.template.activeElement?.classList.contains('object-retry')
+            ) {
+                this._retryPicker = this.template.querySelector(
+                    'c-final-object-picker'
+                );
+            }
+            this._objects = data || [];
+            if (
+                data &&
+                this.chosenObject &&
+                !data.some((o) => o.value === this.chosenObject)
+            ) {
+                this.chosenObject = '';
+            }
+            this.objectsFailed = Boolean(error);
+            this.objectsLoading = false;
+        }
+    }
+
+    async handleRetryObjects() {
+        if (this.objectsLoading) return;
+        this.objectsLoading = true;
+        try {
+            const data = await getUpdatableObjects();
+            this.wiredObjects({ data });
+        } catch {
+            this.objectsFailed = true;
+        } finally {
+            this.objectsLoading = false;
+        }
+    }
+
+    get objectPickerDisabled() {
+        return this.objectsFailed || this.objectsLoading;
+    }
+
+    get retryObjectsLabel() {
+        return this.objectsLoading ? 'Retrying…' : 'Retry';
+    }
+
+    get showClose() {
+        return !this.isDone;
+    }
+
+    get firstAction() {
+        return this.template.querySelector(
+            '.type-card, .d-back, .cg-secondary'
+        );
+    }
+
+    @api
+    focusStart() {
+        this.firstAction?.focus();
+    }
+
+    handleDialogKeys(event) {
+        if (!this.modal || event.defaultPrevented) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            this.handleClose();
+        } else if (event.key === 'Tab') {
+            // Only wrap at the two edges. Inside, Salesforce and the nested
+            // pickers keep their own tab order and arrow-key handling.
+            const first = this.firstAction;
+            const last = this.template.querySelector('.g-close, .cg-open-link');
+            const edge = event.shiftKey ? first : last;
+            if (edge && event.target === edge) {
+                event.preventDefault();
+                (event.shiftKey ? last : first)?.focus();
+            }
         }
     }
 
@@ -434,6 +515,18 @@ export default class FinalCreationGallery extends LightningElement {
     }
 
     renderedCallback() {
+        if (this.modal && this._lastStep && this._lastStep !== this.step) {
+            const entry =
+                this.template.querySelector('.d-input') || this.firstAction;
+            entry?.focus();
+        }
+        this._lastStep = this.step;
+        if (this._retryPicker) {
+            if (this._retryPicker.isConnected && !this.template.activeElement) {
+                this._retryPicker.focus();
+            }
+            this._retryPicker = null;
+        }
         this._watchPreview();
     }
 
@@ -519,7 +612,12 @@ export default class FinalCreationGallery extends LightningElement {
     }
 
     get createDisabled() {
-        return this.isCreating || !this.formName.trim() || !this.chosenObject;
+        return (
+            this.isCreating ||
+            this.objectPickerDisabled ||
+            !this.formName.trim() ||
+            !this.chosenObject
+        );
     }
 
     // ---- navigation ----

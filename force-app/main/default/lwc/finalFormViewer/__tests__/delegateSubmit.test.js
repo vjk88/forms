@@ -295,6 +295,15 @@ describe('c-final-form-viewer delegated submit (guest host, A2)', () => {
             jest.advanceTimersByTime(100);
             await settle();
             expect(bar(el).slow).toBe(true);
+            const status = el.shadowRoot.querySelector(
+                '.viewer-busy[role="status"]'
+            );
+            expect(status.textContent.trim()).toBe('Still sending…');
+            expect(
+                el.shadowRoot
+                    .querySelector('.viewer-surface')
+                    .hasAttribute('inert')
+            ).toBe(true);
 
             el.failSubmit('Server said no.');
             await settle();

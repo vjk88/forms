@@ -14,8 +14,10 @@
 /* No width cap: the gallery fills its window, which fills the screen
    (owner 2026-10-31) */
 .gallery-root {
+    position: relative;
+    --gallery-inline-padding: var(--c-studio-space-7);
     margin: 0 auto;
-    padding: var(--c-studio-space-6) var(--c-studio-space-7)
+    padding: var(--c-studio-space-6) var(--gallery-inline-padding)
         var(--c-studio-space-8);
 }
 
@@ -27,6 +29,14 @@
     justify-content: space-between;
     gap: var(--c-studio-space-5);
     margin-bottom: var(--c-studio-space-5);
+}
+.g-close {
+    position: absolute;
+    inset-block-start: var(--c-studio-space-6);
+    inset-inline-end: var(--gallery-inline-padding);
+}
+.g-head {
+    padding-inline-end: var(--c-studio-space-8);
 }
 .g-head .d-back {
     display: block;
@@ -299,7 +309,7 @@
 /* A phone: the window's margin would eat a quarter of the screen */
 @media (max-width: 600px) {
     .gallery-root {
-        padding-inline: var(--c-studio-space-5);
+        --gallery-inline-padding: var(--c-studio-space-5);
     }
 }
 

@@ -1,7 +1,9 @@
 import { LightningElement, api } from 'lwc';
-import mintRecordLink from '@salesforce/apex/FinalStudioController.mintRecordLink';
-import mintTrackedLink from '@salesforce/apex/FinalStudioController.mintTrackedLink';
-import invalidateLinks from '@salesforce/apex/FinalStudioController.invalidateLinks';
+import {
+    createLink,
+    stopLinks,
+    watchLinkActions
+} from 'c/finalStudioLinkActions';
 import { answerTypeOf } from 'c/finalAutofillFit';
 
 /**
@@ -12,7 +14,32 @@ import { answerTypeOf } from 'c/finalAutofillFit';
  */
 export default class FinalAutofillPanel extends LightningElement {
     @api spec;
-    @api formId;
+    _formId;
+    _unwatchLinks;
+    @api
+    get formId() {
+        return this._formId;
+    }
+    set formId(value) {
+        if (this._formId === value) return;
+        this._formId = value;
+        this.mintedLink = null;
+        this.linkNotice = '';
+        this.linkError = '';
+        this.confirmingStop = false;
+        if (this.isConnected) this._watchLinks();
+    }
+
+    connectedCallback() {
+        this._watchLinks();
+    }
+
+    _watchLinks() {
+        this._unwatchLinks?.();
+        this._unwatchLinks = watchLinkActions(this.formId, (state) =>
+            Object.assign(this, state)
+        );
+    }
     @api isPublic = false;
     /** 'form' | 'survey' | 'freeform'. */
     @api formType;
@@ -23,14 +50,19 @@ export default class FinalAutofillPanel extends LightningElement {
     linkTracked = false;
     linkRecipient = '';
     linkSingleUse = false;
-    linkBusy = false;
+    linkAction = '';
+    get linkBusy() {
+        return Boolean(this.linkAction);
+    }
     linkError = '';
     linkNotice = '';
     mintedLink = null;
     copiedLink = false;
     /** The "Stop every link made so far?" question is showing. */
     confirmingStop = false;
-    stoppingLinks = false;
+    get stoppingLinks() {
+        return this.linkAction === 'stop';
+    }
     _focusNext = null;
 
     get rules() {
@@ -314,28 +346,30 @@ export default class FinalAutofillPanel extends LightningElement {
             return;
         }
 
-        this.linkBusy = true;
-        this.linkError = '';
-        this.linkNotice = '';
-        this.mintedLink = null;
-        this.copiedLink = false;
-
+        const watch = this._unwatchLinks;
         try {
-            const res = this.linkTracked
-                ? await mintTrackedLink({
-                      formId: this.formId,
-                      recordId,
-                      recipient: this.linkRecipient || null,
-                      singleUse: Boolean(this.linkSingleUse)
-                  })
-                : await mintRecordLink({ formId: this.formId, recordId });
-
-            this.mintedLink = res?.url || res?.query || null;
-        } catch (e) {
-            this.linkError =
-                e?.body?.message || "Couldn't create personalized link.";
-        } finally {
-            this.linkBusy = false;
+            const res = await createLink(
+                this.formId,
+                {
+                    recordId,
+                    tracked: this.linkTracked,
+                    recipient: this.linkRecipient,
+                    singleUse: this.linkSingleUse
+                },
+                () => {
+                    this.mintedLink = null;
+                    this.copiedLink = false;
+                }
+            );
+            if (watch === this._unwatchLinks && res) {
+                this.mintedLink = res.url || res.query || null;
+            }
+        } catch (error) {
+            if (watch === this._unwatchLinks) {
+                this.linkError =
+                    error?.body?.message ||
+                    "Couldn't create personalized link.";
+            }
         }
     }
 
@@ -367,20 +401,11 @@ export default class FinalAutofillPanel extends LightningElement {
 
     async handleStopConfirm() {
         this.confirmingStop = false;
-        this.linkBusy = true;
-        this.stoppingLinks = true;
-        this.linkError = '';
-        try {
-            await invalidateLinks({ formId: this.formId });
-            this.mintedLink = null;
-            this.linkNotice =
-                'Earlier links are stopped. Links you make from now on will work.';
-        } catch (e) {
-            this.linkError = e?.body?.message || "Couldn't stop earlier links.";
-        } finally {
-            this.linkBusy = false;
-            this.stoppingLinks = false;
-            this._focusNext = '.ap-stop-trigger';
+        if (this.linkBusy) return;
+        const watch = this._unwatchLinks;
+        await stopLinks(this.formId);
+        if (watch === this._unwatchLinks) {
+            this.template.querySelector('.ap-stop-trigger')?.focus();
         }
     }
 
@@ -421,6 +446,8 @@ export default class FinalAutofillPanel extends LightningElement {
     }
 
     disconnectedCallback() {
+        this._unwatchLinks?.();
+        this._unwatchLinks = null;
         clearTimeout(this._copyTimer);
     }
 }

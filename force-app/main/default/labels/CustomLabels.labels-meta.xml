@@ -232,6 +232,14 @@
         <value>This form could not be loaded.</value>
     </labels>
     <labels>
+        <fullName>Final_Run_IncompleteFormLink</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Public form page opened without a form ID</shortDescription>
+        <value>This form link is incomplete. Ask the sender for the full link.</value>
+    </labels>
+    <labels>
         <fullName>Final_Run_FormUnavailable</fullName>
         <categories>FinalRuntime</categories>
         <language>en_US</language>

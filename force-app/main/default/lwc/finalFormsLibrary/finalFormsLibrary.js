@@ -3,7 +3,7 @@ import { refreshApex } from '@salesforce/apex';
 import listForms from '@salesforce/apex/FinalStudioController.listForms';
 import restoreForm from '@salesforce/apex/FinalFormActionsController.restoreForm';
 import listResults from '@salesforce/apex/FinalFormActionsController.listResults';
-import { NavigationMixin } from 'lightning/navigation';
+import { CurrentPageReference, NavigationMixin } from 'lightning/navigation';
 import { studioUrl } from 'c/finalStudioLink';
 
 /** Forms and Surveys library with current/archived lifecycle filtering. */
@@ -28,12 +28,60 @@ export default class FinalFormsLibrary extends NavigationMixin(
     /** Creation overlay (gallery-first flow). */
     showGallery = false;
 
+    _galleryUrl;
+    @wire(CurrentPageReference)
+    handlePageReference(ref) {
+        if (
+            ref &&
+            this.showGallery &&
+            window.location.href !== this._galleryUrl
+        ) {
+            this.dismissGallery();
+        }
+    }
+
+    // Lightning can cache the library and its native top-layer dialog.
+    handleHistoryChange = () => this.dismissGallery();
+
+    connectedCallback() {
+        window.addEventListener('popstate', this.handleHistoryChange);
+    }
+
+    disconnectedCallback() {
+        window.removeEventListener('popstate', this.handleHistoryChange);
+        this.dismissGallery();
+    }
+
+    dismissGallery() {
+        if (!this.showGallery) return;
+        const dialog = this.template.querySelector('dialog');
+        if (dialog?.open) dialog.close();
+        this.showGallery = false;
+    }
+
     handleNew() {
+        this._galleryUrl = window.location.href;
         this.showGallery = true;
     }
 
+    renderedCallback() {
+        const dialog = this.template.querySelector('dialog');
+        if (dialog && !dialog.open) {
+            dialog.showModal();
+            this.template
+                .querySelector('c-final-creation-gallery')
+                .focusStart();
+        }
+    }
+
+    handleGalleryCancel(event) {
+        event.preventDefault();
+        this.handleGalleryClose();
+    }
+
     handleGalleryClose() {
-        this.showGallery = false;
+        this.dismissGallery();
+        this.template.querySelector('.lib-new').focus();
         refreshApex(this._wired);
     }
 

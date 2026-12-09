@@ -186,14 +186,20 @@
         </template>
 
         <template lwc:if={showGallery}>
-            <div class="lib-overlay" role="dialog" aria-label="Create a form">
+            <dialog
+                class="lib-overlay"
+                aria-label="Create a form"
+                aria-modal="true"
+                oncancel={handleGalleryCancel}
+            >
                 <div class="lib-overlay-panel">
                     <c-final-creation-gallery
+                        modal
                         onformcreated={handleFormCreated}
                         onclose={handleGalleryClose}
                     ></c-final-creation-gallery>
                 </div>
-            </div>
+            </dialog>
         </template>
     </div>
 </template>

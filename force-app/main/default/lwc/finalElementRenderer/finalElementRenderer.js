@@ -5,7 +5,7 @@ import {
     resolveAdvanceOrigin
 } from 'c/finalStepFlow';
 import { applyScaleRowLayout } from 'c/finalScaleLayout';
-import { lookOf, optionsFor } from 'c/finalChoiceLook';
+import { lookOf, optionsFor, matrixPoints } from 'c/finalChoiceLook';
 import { t } from 'c/finalTranslate';
 
 function sameChoiceValue(left, right) {
@@ -133,7 +133,7 @@ function formatBytes(bytes) {
 function readAsBase64(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onerror = () => reject(reader.error);
+        reader.onerror = reader.onabort = () => reject(reader.error);
         reader.onload = () => {
             const result = String(reader.result || '');
             const comma = result.indexOf(',');
@@ -212,7 +212,11 @@ export default class FinalElementRenderer extends LightningElement {
     }
     set element(value) {
         const previous = this._element;
-        if (value?.upload?.context !== previous?.upload?.context) {
+        if (
+            value?.id !== previous?.id ||
+            value?.upload?.context !== previous?.upload?.context
+        ) {
+            this._fileReadGeneration += 1;
             this._localFiles = undefined;
             this.fileError = undefined;
         }
@@ -223,6 +227,7 @@ export default class FinalElementRenderer extends LightningElement {
             (value.previewRevision !== previous?.previewRevision ||
                 value.id !== previous?.id);
         if (previewChanged) {
+            this._fileReadGeneration += 1;
             this._scaleValue = undefined;
             this._rankOrder = undefined;
             this._matrixPicks = undefined;
@@ -329,6 +334,7 @@ export default class FinalElementRenderer extends LightningElement {
     /** File upload: local picks (win over the hydrated answer), the drag-over
      *  flag, and the client-side rejection message. */
     _localFiles;
+    _fileReadGeneration = 0;
     _fileDragging = false;
     fileError;
 
@@ -1027,10 +1033,29 @@ export default class FinalElementRenderer extends LightningElement {
 
     /** Read each pick to base64, rejecting oversize before it reaches the
      *  answer store so a doomed payload is never assembled. */
-    async _ingestFiles(picked) {
+    _ingestFiles(picked) {
         if (!picked.length) {
             return;
         }
+        // The viewer holds Submit through the valuechange (or read error).
+        // Each selection has its own promise, including overlapping drops.
+        const settled = this._readFiles(picked);
+        this.dispatchEvent(
+            new CustomEvent('filereadstart', {
+                bubbles: true,
+                composed: true,
+                detail: {
+                    settled,
+                    cancel: () => {
+                        this._fileReadGeneration += 1;
+                    }
+                }
+            })
+        );
+    }
+
+    async _readFiles(picked) {
+        const generation = this._fileReadGeneration;
         const oversize = picked.filter((f) => f.size > MAX_FILE_BYTES);
         const usable = picked.filter((f) => f.size <= MAX_FILE_BYTES);
         const chosen = this.fileMultiple ? usable : usable.slice(0, 1);
@@ -1046,10 +1071,12 @@ export default class FinalElementRenderer extends LightningElement {
                 )
             );
         } catch {
-            this.fileError = t('Final_Run_FileReadFailed');
+            if (generation === this._fileReadGeneration)
+                this.fileError = t('Final_Run_FileReadFailed');
             return;
         }
 
+        if (generation !== this._fileReadGeneration) return;
         this.fileError = oversize.length
             ? t(
                   'Final_Run_FileTooLarge',
@@ -1698,16 +1725,7 @@ export default class FinalElementRenderer extends LightningElement {
 
     /** Matrix scale points: authored config.points, else agree-4. */
     get matrixPoints() {
-        const authored = this.cfg.points;
-        if (Array.isArray(authored) && authored.length) {
-            return authored;
-        }
-        return [
-            { value: 1, label: t('Final_Run_Disagree') },
-            { value: 2, label: t('Final_Run_Neutral') },
-            { value: 3, label: t('Final_Run_Agree') },
-            { value: 4, label: t('Final_Run_StronglyAgree') }
-        ];
+        return matrixPoints(this.cfg);
     }
 
     get matrixPicksMap() {
@@ -1752,9 +1770,9 @@ export default class FinalElementRenderer extends LightningElement {
     }
 
     handleMatrixPick(event) {
-        const row = event.currentTarget.dataset.row;
-        const value = Number(event.currentTarget.dataset.value);
-        this.commitMatrixPick(row, value);
+        const { row, value } = event.currentTarget.dataset;
+        const point = this.matrixPoints.find((p) => String(p.value) === value);
+        if (point) this.commitMatrixPick(row, point.value);
     }
 
     /** One save path for a row's answer (click and arrow keys both use it). */
@@ -1799,7 +1817,7 @@ export default class FinalElementRenderer extends LightningElement {
         this.commitMatrixPick(row, next);
         // move focus with the selection, inside this row only
         Promise.resolve().then(() => {
-            const btn = rowEl.querySelector(`button[data-value="${next}"]`);
+            const btn = rowEl.querySelectorAll('button[data-value]')[idx];
             if (btn) {
                 btn.focus();
             }

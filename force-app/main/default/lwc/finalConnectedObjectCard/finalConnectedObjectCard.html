@@ -1,6 +1,8 @@
 <template>
     <section class="oc-editor" aria-labelledby="connection-heading">
-        <h3 id="connection-heading" class="oc-heading">Salesforce object</h3>
+        <h3 tabindex="-1" id="connection-heading" class="oc-heading">
+            Salesforce object
+        </h3>
 
         <template lwc:if={errorText}>
             <p class="oc-message oc-message--error" role="alert">{errorText}</p>
@@ -92,11 +94,13 @@
             </div>
             <div class="oc-actions">
                 <lightning-button
+                    disabled={saving}
                     label="Change object"
                     onclick={handleOpenPicker}
                 ></lightning-button>
                 <lightning-button
                     variant="base"
+                    disabled={saving}
                     label="Disconnect"
                     onclick={handleClear}
                 ></lightning-button>
@@ -112,6 +116,7 @@
                 </p>
                 <lightning-button
                     variant="brand"
+                    disabled={saving}
                     label="Connect object"
                     onclick={handleOpenPicker}
                 ></lightning-button>
