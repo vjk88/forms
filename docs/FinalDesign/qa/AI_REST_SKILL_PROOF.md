@@ -23,8 +23,13 @@ POST requests supplied a top-level inputs array. Each action response was an arr
 
 Codex is the required live test client for this plan.
 
+## Probe cleanup
+
+Removed `ApexClass:FinalAiRestProbe` and `ApexClass:FinalAiRestProbeTest` from `revclouddev`. The check-only deployment and the deletion each passed 13 focused Apex tests. Salesforce no longer lists the probe or either class. A direct request for the former probe returned `NOT_FOUND`. All ten permanent authoring actions were still listed, and Describe Form read the existing Survey draft.
+
+The check-only deployment was `0Afhk000002gS2sCAE`. The deletion deployment was `0Afhk000002gUWnCAM`.
+
 ## Remaining checks
 
 - Class-access denial remains pending. The available CLI logins include only one identity for revclouddev.
-- Cleanup remains pending. The exact targets are ApexClass:FinalAiRestProbe and ApexClass:FinalAiRestProbeTest. Remove the probe after the available checks are complete.
 - Verify discovery and invocation of the namespaced actions in a subscriber org before the first managed package release.
