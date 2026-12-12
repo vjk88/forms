@@ -1,6 +1,7 @@
 import { LightningElement, wire } from 'lwc';
 import { getRecord } from 'lightning/uiRecordApi';
 import { CurrentPageReference } from 'lightning/navigation';
+import { loadStyle } from 'lightning/platformResourceLoader';
 import {
     MessageContext,
     subscribe,
@@ -8,6 +9,7 @@ import {
     publish
 } from 'lightning/messageService';
 import FORMS_HOME from '@salesforce/messageChannel/FormsHome__c';
+import FORMS_HOME_STYLES from '@salesforce/resourceUrl/FormsHomeStyles';
 import USER_ID from '@salesforce/user/Id';
 import LOCALE from '@salesforce/i18n/locale';
 import FIRST_NAME from '@salesforce/schema/User.FirstName';
@@ -65,6 +67,9 @@ export default class FinalHomeHeader extends LightningElement {
     };
 
     connectedCallback() {
+        // Hides the duplicate title bar Lightning puts above this page (see
+        // the stylesheet). If it can't load, the bar simply stays.
+        loadStyle(this, FORMS_HOME_STYLES).catch(() => {});
         window.addEventListener('popstate', this.handleHistoryChange);
         document.addEventListener('visibilitychange', this.handleVisibility);
         this._subscription = subscribe(

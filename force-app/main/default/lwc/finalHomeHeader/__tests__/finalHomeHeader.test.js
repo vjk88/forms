@@ -3,6 +3,7 @@ import FinalHomeHeader from 'c/finalHomeHeader';
 import { getRecord } from 'lightning/uiRecordApi';
 import { CurrentPageReference } from 'lightning/navigation';
 import { subscribe, unsubscribe, publish } from 'lightning/messageService';
+import { loadStyle } from 'lightning/platformResourceLoader';
 
 jest.mock(
     'lightning/messageService',
@@ -17,6 +18,18 @@ jest.mock(
             publish: jest.fn()
         };
     },
+    { virtual: true }
+);
+
+jest.mock(
+    'lightning/platformResourceLoader',
+    () => ({ loadStyle: jest.fn(() => Promise.resolve()) }),
+    { virtual: true }
+);
+
+jest.mock(
+    '@salesforce/resourceUrl/FormsHomeStyles',
+    () => ({ default: '/resource/FormsHomeStyles' }),
     { virtual: true }
 );
 
@@ -84,6 +97,18 @@ describe('c-final-home-header', () => {
         }
         jest.restoreAllMocks();
         jest.useRealTimers();
+    });
+
+    it('loads the stylesheet that hides the duplicate title bar, and still works if it cannot', async () => {
+        loadStyle.mockClear();
+        mount();
+        expect(loadStyle).toHaveBeenCalledTimes(1);
+        expect(loadStyle.mock.calls[0][1]).toBe('/resource/FormsHomeStyles');
+
+        loadStyle.mockRejectedValueOnce(new Error('blocked'));
+        const el = mount();
+        await flush();
+        expect(el.shadowRoot.querySelector('h1')).not.toBeNull();
     });
 
     it('greets by the hour and by first name', async () => {
