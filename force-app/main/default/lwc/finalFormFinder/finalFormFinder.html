@@ -1,0 +1,70 @@
+<template>
+    <div class="ff">
+        <span class="ff-icon" aria-hidden="true">
+            <lightning-icon
+                icon-name="utility:search"
+                size="x-small"
+                alternative-text=""
+            ></lightning-icon>
+        </span>
+        <input
+            id="input"
+            class="ff-input"
+            type="text"
+            role="combobox"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Find a form"
+            aria-autocomplete="list"
+            aria-expanded={ariaExpanded}
+            aria-controls="listbox"
+            aria-describedby="status"
+            placeholder="Find a form"
+            value={term}
+            oninput={handleInput}
+            onkeydown={handleKeydown}
+            onfocus={handleFocus}
+            onblur={handleBlur}
+        />
+        <template lwc:if={open}>
+            <div class="ff-pop">
+                <template lwc:if={hasRows}>
+                    <div
+                        id="listbox"
+                        class="ff-list"
+                        role="listbox"
+                        aria-label="Matching forms"
+                    >
+                        <template for:each={rows} for:item="r">
+                            <div
+                                key={r.id}
+                                id={r.id}
+                                class={r.cls}
+                                role="option"
+                                aria-selected={r.selected}
+                                data-id={r.id}
+                                onmousedown={handleOptionMouseDown}
+                                onmouseenter={handleOptionHover}
+                            >
+                                <lightning-icon
+                                    class="ff-opt-icon"
+                                    icon-name={r.icon}
+                                    size="x-small"
+                                    alternative-text=""
+                                ></lightning-icon>
+                                <span class="ff-opt-name">{r.name}</span>
+                                <span class="ff-opt-meta">{r.meta}</span>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <div class={noteClass}>{note}</div>
+                </template>
+            </div>
+        </template>
+        <div id="status" class="ff-sr" role="status" aria-live="polite">
+            {statusText}
+        </div>
+    </div>
+</template>

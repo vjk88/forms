@@ -1,0 +1,159 @@
+<template>
+    <section class="hf" aria-labelledby="hf-title">
+        <header class="hf-head">
+            <h2 id="hf-title" class="hf-title">Your forms</h2>
+            <div class="hf-tabs" role="tablist" aria-label="Your forms">
+                <template for:each={tabs} for:item="t">
+                    <button
+                        key={t.id}
+                        class={t.cls}
+                        type="button"
+                        role="tab"
+                        aria-selected={t.selected}
+                        aria-label={t.ariaLabel}
+                        tabindex={t.tabindex}
+                        data-tab={t.id}
+                        onclick={handleTabClick}
+                        onkeydown={handleTabKeydown}
+                    >
+                        {t.label}<template lwc:if={t.hasCount}
+                            ><span class="hf-tab-count"
+                                >{t.count}</span
+                            ></template
+                        >
+                    </button>
+                </template>
+            </div>
+            <span class="hf-grow"></span>
+            <lightning-button
+                class="hf-all"
+                variant="base"
+                label="View all forms"
+                icon-name="utility:chevronright"
+                icon-position="right"
+                onclick={handleViewAll}
+            ></lightning-button>
+        </header>
+
+        <div role="tabpanel" aria-label={panelLabel} tabindex={panelTabindex}>
+            <template lwc:if={failed}>
+                <div class="hf-state" role="alert">
+                    <p class="hf-state-text">
+                        Your forms couldn’t load. Nothing was changed.
+                    </p>
+                    <lightning-button
+                        label="Retry"
+                        onclick={handleRetry}
+                    ></lightning-button>
+                </div>
+            </template>
+            <template lwc:elseif={loading}>
+                <div class="hf-state" role="status">
+                    <p class="hf-state-text">Loading your forms…</p>
+                    <div class="hf-skeleton" aria-hidden="true"></div>
+                    <div
+                        class="hf-skeleton hf-skeleton-short"
+                        aria-hidden="true"
+                    ></div>
+                </div>
+            </template>
+            <template lwc:elseif={isEmpty}>
+                <div class="hf-empty">
+                    <p class="hf-empty-title">{emptyTitle}</p>
+                    <p class="hf-empty-text">{emptyText}</p>
+                </div>
+            </template>
+            <template lwc:else>
+                <div class="hf-wrap">
+                    <table class="hf-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Object</th>
+                                <th scope="col">Owner</th>
+                                <th scope="col">Edited</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={rows} for:item="row">
+                                <tr
+                                    key={row.id}
+                                    class="hf-row"
+                                    data-id={row.id}
+                                    onclick={handleRowClick}
+                                >
+                                    <td>
+                                        <span class="hf-name">
+                                            <span
+                                                class="hf-type-ico"
+                                                aria-hidden="true"
+                                            >
+                                                <lightning-icon
+                                                    icon-name={row.typeIcon}
+                                                    size="x-small"
+                                                    alternative-text=""
+                                                ></lightning-icon>
+                                            </span>
+                                            <a
+                                                class="hf-link"
+                                                href={row.href}
+                                                aria-label={row.nameLabel}
+                                                onclick={handleOpen}
+                                                >{row.name}</a
+                                            >
+                                        </span>
+                                    </td>
+                                    <td>{row.type}</td>
+                                    <td>
+                                        <span class={row.statusClass}
+                                            >{row.statusLabel}</span
+                                        >
+                                    </td>
+                                    <td>
+                                        <template lwc:if={row.hasObject}>
+                                            <span
+                                                class="hf-object"
+                                                title={row.objectApi}
+                                            >
+                                                <c-final-object-icon
+                                                    object-api={row.objectApi}
+                                                    size="small"
+                                                ></c-final-object-icon>
+                                                {row.objectLabel}
+                                            </span>
+                                        </template>
+                                        <template lwc:else>
+                                            <span class="hf-weak">None</span>
+                                        </template>
+                                    </td>
+                                    <td>
+                                        <span class="hf-owner">
+                                            <template
+                                                lwc:if={row.ownerInitials}
+                                            >
+                                                <span
+                                                    class="hf-initials"
+                                                    aria-hidden="true"
+                                                    >{row.ownerInitials}</span
+                                                >
+                                            </template>
+                                            {row.ownerName}
+                                        </span>
+                                    </td>
+                                    <td class="hf-weak" title={row.editedFull}>
+                                        {row.edited}
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+                <template lwc:if={moreText}>
+                    <p class="hf-more">{moreText}</p>
+                </template>
+            </template>
+        </div>
+    </section>
+</template>

@@ -1,0 +1,40 @@
+<template>
+    <header class="hh">
+        <div class="hh-greet">
+            <h1 class="hh-title">{greeting}</h1>
+            <p class="hh-sub">
+                {dateText}<template lwc:if={needsText}>
+                    <span aria-hidden="true"> · </span
+                    ><span class="hh-needs">{needsText}</span>
+                </template>
+            </p>
+        </div>
+        <div class="hh-actions">
+            <c-final-form-finder onpick={handlePick}></c-final-form-finder>
+            <lightning-button
+                class="hh-new"
+                variant="brand"
+                icon-name="utility:add"
+                label="New form"
+                onclick={handleNew}
+            ></lightning-button>
+        </div>
+    </header>
+
+    <template lwc:if={showGallery}>
+        <dialog
+            class="hh-overlay"
+            aria-label="Create a form"
+            aria-modal="true"
+            oncancel={handleGalleryCancel}
+        >
+            <div class="hh-overlay-panel">
+                <c-final-creation-gallery
+                    modal
+                    onformcreated={handleFormCreated}
+                    onclose={handleGalleryClose}
+                ></c-final-creation-gallery>
+            </div>
+        </dialog>
+    </template>
+</template>

@@ -1095,8 +1095,13 @@ public with sharing class FinalStudioController {
                           Status__c,
                           Primary_Context_Object__c,
                           LastModifiedDate,
+                          OwnerId,
+                          Owner.Name,
                           (
-                              SELECT Version_Number__c, Status__c
+                              SELECT
+                                  Version_Number__c,
+                                  Status__c,
+                                  LastModifiedDate
                               FROM Form_Versions__r
                               ORDER BY Version_Number__c DESC
                           )
@@ -1114,8 +1119,13 @@ public with sharing class FinalStudioController {
                           Status__c,
                           Primary_Context_Object__c,
                           LastModifiedDate,
+                          OwnerId,
+                          Owner.Name,
                           (
-                              SELECT Version_Number__c, Status__c
+                              SELECT
+                                  Version_Number__c,
+                                  Status__c,
+                                  LastModifiedDate
                               FROM Form_Versions__r
                               ORDER BY Version_Number__c DESC
                           )
@@ -1139,24 +1149,7 @@ public with sharing class FinalStudioController {
                             : null
                     );
                 }
-                Decimal activeNumber;
-                Boolean hasDraft = false;
-                Decimal maxNumber = 0;
-                for (Form_Version__c v : f.Form_Versions__r) {
-                    if (v.Version_Number__c > maxNumber) {
-                        maxNumber = v.Version_Number__c;
-                    }
-                    if (
-                        v.Status__c == FormVersionTriggerHandler.PUBLISHED &&
-                        activeNumber == null
-                    ) {
-                        activeNumber = v.Version_Number__c;
-                    }
-                }
-                hasDraft =
-                    maxNumber > 0 &&
-                    (activeNumber == null ||
-                    maxNumber > activeNumber);
+                VersionSummary state = summarize(f.Form_Versions__r);
                 out.add(
                     new Map<String, Object>{
                         'id' => f.Id,
@@ -1165,15 +1158,78 @@ public with sharing class FinalStudioController {
                         'status' => f.Status__c,
                         'objectApi' => f.Primary_Context_Object__c,
                         'objectDisplayLabel' => pluralLabels.get(api),
-                        'modified' => f.LastModifiedDate,
-                        'activeVersion' => activeNumber,
-                        'hasDraft' => hasDraft
+                        // A draft save writes only Form_Version__c, so the
+                        // form's own date lags behind real edits. Say the
+                        // later of the two.
+                        'modified' => laterOf(
+                            f.LastModifiedDate,
+                            state.latestEdit
+                        ),
+                        'activeVersion' => state.activeNumber,
+                        'hasDraft' => state.hasDraft,
+                        'ownerId' => f.OwnerId,
+                        'ownerName' => f.Owner?.Name
                     }
                 );
             }
+            out.sort(new NewestEditFirst());
             return out;
         } catch (Exception e) {
             throw new AuraHandledException('Forms could not be listed.');
+        }
+    }
+
+    /** What a form's versions say: the live number, an open draft, the last edit. */
+    public class VersionSummary {
+        public Decimal activeNumber;
+        public Boolean hasDraft = false;
+        public Datetime latestEdit;
+    }
+
+    /** One pass over a form's versions (any order). Shared by the library, Home and Find a form. */
+    public static VersionSummary summarize(List<Form_Version__c> versions) {
+        VersionSummary out = new VersionSummary();
+        Decimal maxNumber = 0;
+        for (Form_Version__c v : versions) {
+            if (v.Version_Number__c > maxNumber) {
+                maxNumber = v.Version_Number__c;
+            }
+            if (
+                v.Status__c == FormVersionTriggerHandler.PUBLISHED &&
+                (out.activeNumber == null ||
+                v.Version_Number__c > out.activeNumber)
+            ) {
+                out.activeNumber = v.Version_Number__c;
+            }
+            out.latestEdit = laterOf(out.latestEdit, v.LastModifiedDate);
+        }
+        out.hasDraft =
+            maxNumber > 0 &&
+            (out.activeNumber == null ||
+            maxNumber > out.activeNumber);
+        return out;
+    }
+
+    /** The later of two dates; either may be null. */
+    @TestVisible
+    private static Datetime laterOf(Datetime a, Datetime b) {
+        return a == null ? b : (b == null || a >= b ? a : b);
+    }
+
+    /** Newest edit first; ties by name, then Id, so the order never wobbles. */
+    private class NewestEditFirst implements System.Comparator<Map<String, Object>> {
+        public Integer compare(Map<String, Object> a, Map<String, Object> b) {
+            Datetime x = (Datetime) a.get('modified');
+            Datetime y = (Datetime) b.get('modified');
+            if (x != y) {
+                return x == null ? 1 : (y == null || x > y ? -1 : 1);
+            }
+            Integer byName = String.valueOf(a.get('name'))
+                .compareTo(String.valueOf(b.get('name')));
+            return byName != 0
+                ? byName
+                : String.valueOf(a.get('id'))
+                      .compareTo(String.valueOf(b.get('id')));
         }
     }
 

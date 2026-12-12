@@ -1,0 +1,285 @@
+@import 'c/finalStudioStyles';
+
+/* Your forms: a card with underline tabs (5.6) over a data table (5.21).
+   Neutral grey and white; teal only marks the chosen tab and focus.
+   The one colour that isn't ours is the object icon, which wears
+   Salesforce's own (DESIGN_SYSTEM 8). hf- prefixed because LEX leaks
+   generic class names into LWCs. */
+.hf {
+    min-width: 0;
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-lg);
+    background: var(--c-studio-surface);
+    font-family: var(--c-studio-font);
+    font-size: var(--c-studio-fs-body);
+    line-height: var(--c-studio-lh-body);
+    color: var(--c-studio-text);
+}
+
+.hf-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--c-studio-space-3);
+    min-height: var(--c-studio-bar-h);
+    padding: 0 var(--c-studio-space-5);
+    border-bottom: 1px solid var(--c-studio-border);
+}
+
+.hf-title {
+    margin: 0;
+    font-size: var(--c-studio-fs-subhead);
+    font-weight: var(--c-studio-fw-strong);
+    line-height: var(--c-studio-lh-tight);
+}
+
+.hf-grow {
+    flex: 1;
+}
+
+/* ---- tabs (5.6): 2px accent underline, strong weight always ---- */
+.hf-tabs {
+    display: flex;
+    align-self: stretch;
+    gap: var(--c-studio-space-5);
+    margin-left: var(--c-studio-space-5);
+}
+
+.hf-tab {
+    position: relative;
+    margin: 0;
+    padding: 0 var(--c-studio-space-1);
+    border: 0;
+    background: none;
+    color: var(--c-studio-text-weak);
+    font: inherit;
+    font-weight: var(--c-studio-fw-strong);
+    cursor: pointer;
+}
+
+.hf-tab::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    border-radius: var(--c-studio-radius-sm) var(--c-studio-radius-sm) 0 0;
+    background: transparent;
+}
+
+.hf-tab-on {
+    color: var(--c-studio-accent-text);
+}
+
+.hf-tab-on::after {
+    background: var(--c-studio-accent);
+}
+
+.hf-tab:hover:not(.hf-tab-on) {
+    color: var(--c-studio-text);
+}
+
+.hf-tab:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: -2px;
+}
+
+.hf-tab-count {
+    margin-left: var(--c-studio-space-2);
+    color: var(--c-studio-text-weak);
+    font-weight: var(--c-studio-fw-regular);
+}
+
+/* ---- table (5.21) ---- */
+.hf-wrap {
+    overflow-x: auto;
+}
+
+.hf-table {
+    width: 100%;
+    /* narrow cards scroll sideways rather than squeeze the Name column */
+    min-width: 940px;
+    border-collapse: collapse;
+    /* fixed columns: the two tabs line up, so switching doesn't jump */
+    table-layout: fixed;
+}
+
+.hf-table th:nth-child(2) {
+    width: 88px;
+}
+
+.hf-table th:nth-child(3) {
+    width: 120px;
+}
+
+.hf-table th:nth-child(4),
+.hf-table th:nth-child(5) {
+    width: 150px;
+}
+
+.hf-table th:nth-child(6) {
+    width: 96px;
+}
+
+.hf-table th {
+    padding: var(--c-studio-space-3) var(--c-studio-space-4);
+    border-bottom: 1px solid var(--c-studio-border);
+    background: var(--c-studio-surface-subtle);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+    font-weight: var(--c-studio-fw-strong);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.hf-table td {
+    padding: var(--c-studio-space-3) var(--c-studio-space-4);
+    border-bottom: 1px solid var(--c-studio-border-subtle);
+    vertical-align: middle;
+}
+
+.hf-table th:first-child,
+.hf-table td:first-child {
+    padding-left: var(--c-studio-space-5);
+}
+
+.hf-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.hf-row {
+    cursor: pointer;
+}
+
+.hf-row:hover {
+    background: var(--c-studio-surface-subtle);
+}
+
+.hf-name {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-4);
+    min-width: 0;
+}
+
+.hf-type-ico {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-workspace);
+    --slds-c-icon-color-foreground-default: var(--c-studio-text-weak);
+}
+
+.hf-link {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--c-studio-text);
+    font-weight: var(--c-studio-fw-strong);
+    text-decoration: none;
+}
+
+.hf-link:hover {
+    text-decoration: underline;
+}
+
+.hf-link:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: 2px;
+}
+
+/* badges (5.22): the kind of status is its words; Live wears success */
+.hf-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 0 var(--c-studio-space-2);
+    border-radius: var(--c-studio-radius-sm);
+    background: var(--c-studio-workspace);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-caption);
+    white-space: nowrap;
+}
+
+.hf-badge-live {
+    background: var(--c-studio-success-surface);
+    color: var(--c-studio-success-text);
+}
+
+.hf-object {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+}
+
+.hf-owner {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    white-space: nowrap;
+}
+
+.hf-initials {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--c-studio-radius-pill);
+    background: var(--c-studio-workspace);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-caption);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.hf-more {
+    margin: 0;
+    padding: var(--c-studio-space-3) var(--c-studio-space-5);
+    border-top: 1px solid var(--c-studio-border-subtle);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}
+
+.hf-weak {
+    color: var(--c-studio-text-weak);
+    white-space: nowrap;
+}
+
+/* loading / failed / empty are three different looks (5.20) */
+.hf-state {
+    padding: var(--c-studio-space-5);
+}
+
+.hf-state-text {
+    margin: 0 0 var(--c-studio-space-3);
+    color: var(--c-studio-text-weak);
+}
+
+.hf-skeleton {
+    height: 12px;
+    margin-top: var(--c-studio-space-3);
+    border-radius: var(--c-studio-radius-sm);
+    background: var(--c-studio-workspace);
+}
+
+.hf-skeleton-short {
+    width: 60%;
+}
+
+.hf-empty {
+    padding: var(--c-studio-space-7) var(--c-studio-space-5);
+    text-align: center;
+}
+
+.hf-empty-title {
+    margin: 0 0 var(--c-studio-space-2);
+    font-size: var(--c-studio-fs-subhead);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.hf-empty-text {
+    margin: 0;
+    color: var(--c-studio-text-weak);
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Failed_Mapping</fullName>
+    <columns>NAME</columns>
+    <columns>Form_Version__c</columns>
+    <columns>Mapping_Status__c</columns>
+    <columns>Mapping_Message__c</columns>
+    <columns>Mapping_Attempts__c</columns>
+    <columns>Mapping_Run_At__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Mapping_Status__c</field>
+        <operation>equals</operation>
+        <value>Failed</value>
+    </filters>
+    <label>Failed mapping</label>
+</ListView>

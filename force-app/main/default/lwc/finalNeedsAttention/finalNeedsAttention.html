@@ -1,0 +1,100 @@
+<template>
+    <section class="na" aria-labelledby="na-title">
+        <header class="na-head">
+            <h2 id="na-title" class="na-title">Needs attention</h2>
+            <template lwc:if={hasRows}>
+                <span class="na-count"
+                    >{total}<span class="na-sr"> to review</span></span
+                >
+            </template>
+        </header>
+
+        <template lwc:if={showLoading}>
+            <div class="na-state" role="status">
+                <p class="na-state-text">Checking your live forms…</p>
+                <div class="na-skeleton" aria-hidden="true"></div>
+                <div
+                    class="na-skeleton na-skeleton-short"
+                    aria-hidden="true"
+                ></div>
+            </div>
+        </template>
+        <template lwc:elseif={showFailed}>
+            <div class="na-state" role="alert">
+                <p class="na-state-text">
+                    Needs attention couldn’t load. Your forms are not affected.
+                </p>
+                <lightning-button
+                    class="na-retry"
+                    label="Retry"
+                    onclick={handleRetry}
+                ></lightning-button>
+            </div>
+        </template>
+        <template lwc:elseif={isEmpty}>
+            <div class="na-empty" role="status">
+                <lightning-icon
+                    class="na-empty-icon"
+                    icon-name="utility:success"
+                    size="small"
+                    alternative-text=""
+                ></lightning-icon>
+                <div>
+                    <p class="na-empty-title">Nothing needs you</p>
+                    <p class="na-empty-text">Your live forms look healthy.</p>
+                </div>
+            </div>
+        </template>
+        <template lwc:else>
+            <ul class="na-list">
+                <template for:each={rows} for:item="row">
+                    <li key={row.key} class="na-row">
+                        <span class={row.sevClass}>
+                            <lightning-icon
+                                icon-name={row.icon}
+                                size="x-small"
+                                alternative-text=""
+                            ></lightning-icon>
+                        </span>
+                        <div class="na-body">
+                            <p class="na-name">
+                                <span class="na-sr">{row.sevWord}: </span>
+                                <span class="na-form">{row.formName}</span>
+                                <span class="na-live">Live</span>
+                            </p>
+                            <p class="na-reason">{row.reason}</p>
+                        </div>
+                        <lightning-button
+                            class="na-action"
+                            label={row.actionLabel}
+                            aria-label={row.actionAria}
+                            data-key={row.key}
+                            onclick={handleAction}
+                        ></lightning-button>
+                    </li>
+                </template>
+            </ul>
+            <template lwc:if={hasMore}>
+                <p class="na-more">
+                    <template lwc:if={moreText}>{moreText} </template>
+                    <lightning-button
+                        class="na-toggle"
+                        variant="base"
+                        label={toggleLabel}
+                        onclick={handleToggleAll}
+                    ></lightning-button>
+                </p>
+            </template>
+        </template>
+
+        <footer class="na-foot">
+            <template lwc:if={footNote}>
+                <p class="na-foot-line">{footNote}</p>
+            </template>
+            <p class="na-foot-line">
+                Only live forms land here. A draft’s problems show up when you
+                publish it.
+            </p>
+        </footer>
+    </section>
+</template>

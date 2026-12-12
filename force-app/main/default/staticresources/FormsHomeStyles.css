@@ -1,0 +1,12 @@
+/*
+ * Forms Home. Lightning puts a title bar (the tab's name and icon) above every
+ * app page, and the greeting is this page's title, so the bar says the same
+ * thing twice. Hide it here, and only here: the rule needs a page wrapper that
+ * contains the Forms Home header, so other tabs (Final Forms, Settings, ...)
+ * keep their bar. Lightning has no setting for this, so this leans on its
+ * markup; if a release renames it the bar just comes back, which is harmless.
+ */
+app_flexipage-lwc-app-flexipage-decorator:has(c-final-home-header)
+    .flexipageHeader {
+    display: none;
+}
