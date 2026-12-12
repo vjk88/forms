@@ -1,0 +1,73 @@
+@import 'c/finalStudioStyles';
+
+/* The Forms Home header: greeting on the left, find + new on the right.
+   It sits straight on the app page (no card). Studio tokens only; hh- prefixed
+   because LEX leaks generic class names into LWCs. */
+.hh {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--c-studio-space-5);
+    padding: var(--c-studio-space-5) 0;
+    font-family: var(--c-studio-font);
+    font-size: var(--c-studio-fs-body);
+    color: var(--c-studio-text);
+}
+
+.hh-title {
+    margin: 0;
+    font-size: var(--c-studio-fs-display);
+    font-weight: var(--c-studio-fw-strong);
+    line-height: var(--c-studio-lh-tight);
+}
+
+.hh-sub {
+    margin: var(--c-studio-space-2) 0 0;
+    color: var(--c-studio-text-weak);
+}
+
+.hh-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    flex-wrap: wrap;
+}
+
+/* ---- creation overlay (the gallery's host), same look as the Forms tab ---- */
+.hh-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    box-sizing: border-box;
+    margin: 0;
+    border: 0;
+    background: var(--c-studio-overlay);
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    padding: var(--c-studio-space-6);
+}
+
+.hh-overlay[open] {
+    display: grid;
+}
+
+.hh-overlay::backdrop {
+    background: transparent;
+}
+
+.hh-overlay-panel {
+    background: var(--c-studio-surface);
+    border-radius: var(--c-studio-radius-lg);
+    overflow: auto;
+    box-shadow: var(--c-studio-shadow-3);
+    padding: var(--c-studio-space-3) var(--c-studio-space-2);
+}
+
+@media (max-width: 600px) {
+    .hh-overlay {
+        padding: var(--c-studio-space-3);
+    }
+}

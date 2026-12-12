@@ -1,0 +1,122 @@
+@import 'c/finalStudioStyles';
+
+/* "Find a form": a search box with a drop-down of matches. Control 5.3
+   (32px, strong grey edge, radius-md) with the menu look 5.18 for the list.
+   ff- prefixed because LEX leaks generic class names into LWCs. */
+.ff {
+    position: relative;
+    width: 18rem;
+    max-width: 100%;
+    font-family: var(--c-studio-font);
+    font-size: var(--c-studio-fs-body);
+    color: var(--c-studio-text);
+}
+
+.ff-icon {
+    position: absolute;
+    top: 0;
+    left: var(--c-studio-space-3);
+    height: var(--c-studio-control-h);
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+    --slds-c-icon-color-foreground-default: var(--c-studio-text-weak);
+}
+
+.ff-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--c-studio-control-h);
+    padding: 0 var(--c-studio-space-4) 0 var(--c-studio-space-7);
+    border: 1px solid var(--c-studio-border-strong);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-surface);
+    color: var(--c-studio-text);
+    font: inherit;
+    line-height: var(--c-studio-lh-tight);
+}
+
+.ff-input:focus {
+    outline: none;
+    border-color: var(--c-studio-focus);
+    box-shadow: var(--c-studio-ring-focus);
+}
+
+.ff-input:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: 2px;
+}
+
+.ff-pop {
+    position: absolute;
+    top: calc(var(--c-studio-control-h) + var(--c-studio-space-2));
+    /* wider than the box, so long names read in full; grows leftwards */
+    right: 0;
+    left: auto;
+    width: max(100%, min(28rem, 90vw));
+    z-index: var(--c-studio-z-dropdown);
+    overflow: hidden;
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-surface);
+    box-shadow: var(--c-studio-shadow-2);
+}
+
+.ff-list {
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+.ff-opt {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--c-studio-space-3);
+    align-items: center;
+    min-height: var(--c-studio-control-h);
+    padding: var(--c-studio-space-2) var(--c-studio-space-4);
+    cursor: pointer;
+    --slds-c-icon-color-foreground-default: var(--c-studio-text-weak);
+}
+
+.ff-opt-icon {
+    grid-row: 1 / span 2;
+}
+
+.ff-opt-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.ff-opt-meta {
+    grid-column: 2;
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}
+
+/* the option the arrow keys are on: accent surface + leading bar (5.10) */
+.ff-opt-active {
+    background: var(--c-studio-accent-surface);
+    box-shadow: var(--c-studio-selected-bar);
+}
+
+.ff-note {
+    padding: var(--c-studio-space-3) var(--c-studio-space-4);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}
+
+.ff-note-error {
+    color: var(--c-studio-error-text);
+}
+
+.ff-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

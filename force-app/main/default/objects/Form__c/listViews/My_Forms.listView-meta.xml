@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>My_Forms</fullName>
+    <columns>NAME</columns>
+    <columns>Form_Type__c</columns>
+    <columns>Status__c</columns>
+    <columns>Primary_Context_Object__c</columns>
+    <columns>Is_Public__c</columns>
+    <columns>LAST_UPDATE</columns>
+    <filterScope>Mine</filterScope>
+    <label>My forms</label>
+</ListView>

@@ -1,0 +1,218 @@
+@import 'c/finalStudioStyles';
+
+/* Needs attention: a card of rows (severity icon, form, reason, one button).
+   Neutral grey and white; the only colour is the severity icon's own, which
+   never rides alone (the icon shape and a hidden word say it too).
+   na- prefixed because LEX leaks generic class names into LWCs. */
+.na {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-lg);
+    background: var(--c-studio-surface);
+    font-family: var(--c-studio-font);
+    font-size: var(--c-studio-fs-body);
+    line-height: var(--c-studio-lh-body);
+    color: var(--c-studio-text);
+}
+
+.na-head {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    min-height: var(--c-studio-bar-h);
+    padding: 0 var(--c-studio-space-5);
+    border-bottom: 1px solid var(--c-studio-border);
+}
+
+.na-title {
+    margin: 0;
+    font-size: var(--c-studio-fs-subhead);
+    font-weight: var(--c-studio-fw-strong);
+    line-height: var(--c-studio-lh-tight);
+}
+
+/* a neutral count badge (5.22) */
+.na-count {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 0 var(--c-studio-space-2);
+    border-radius: var(--c-studio-radius-sm);
+    background: var(--c-studio-workspace);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-caption);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.na-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.na-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--c-studio-space-4);
+    padding: var(--c-studio-space-4) var(--c-studio-space-5);
+    border-bottom: 1px solid var(--c-studio-border-subtle);
+}
+
+.na-row:last-child {
+    border-bottom: 0;
+}
+
+.na-sev {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid;
+    border-radius: var(--c-studio-radius-md);
+}
+
+.na-sev-error {
+    background: var(--c-studio-error-surface);
+    border-color: var(--c-studio-error-border);
+    --slds-c-icon-color-foreground-default: var(--c-studio-error);
+}
+
+.na-sev-warning {
+    background: var(--c-studio-warning-surface);
+    border-color: var(--c-studio-warning-border);
+    --slds-c-icon-color-foreground-default: var(--c-studio-warning-text);
+}
+
+.na-body {
+    min-width: 0;
+}
+
+.na-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--c-studio-space-3);
+    margin: 0;
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.na-form {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* status badge (5.22): Live is a status, so it wears the success tokens */
+.na-live {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 0 var(--c-studio-space-2);
+    border-radius: var(--c-studio-radius-sm);
+    background: var(--c-studio-success-surface);
+    color: var(--c-studio-success-text);
+    font-size: var(--c-studio-fs-caption);
+    font-weight: var(--c-studio-fw-regular);
+    white-space: nowrap;
+}
+
+.na-reason {
+    margin: var(--c-studio-space-1) 0 0;
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}
+
+.na-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.na-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    margin: 0;
+    padding: var(--c-studio-space-3) var(--c-studio-space-5);
+    border-top: 1px solid var(--c-studio-border-subtle);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}
+
+/* loading / failed / empty are three different looks (5.20) */
+.na-state {
+    padding: var(--c-studio-space-5);
+}
+
+.na-state-text {
+    margin: 0 0 var(--c-studio-space-3);
+    color: var(--c-studio-text-weak);
+}
+
+.na-skeleton {
+    height: 12px;
+    margin-top: var(--c-studio-space-3);
+    border-radius: var(--c-studio-radius-sm);
+    background: var(--c-studio-workspace);
+}
+
+.na-skeleton-short {
+    width: 60%;
+}
+
+.na-empty {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-4);
+    padding: var(--c-studio-space-6) var(--c-studio-space-5);
+}
+
+.na-empty-icon {
+    --slds-c-icon-color-foreground-default: var(--c-studio-success-text);
+}
+
+.na-empty-title {
+    margin: 0;
+    font-size: var(--c-studio-fs-subhead);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.na-empty-text {
+    margin: var(--c-studio-space-2) 0 0;
+    color: var(--c-studio-text-weak);
+}
+
+.na-foot {
+    margin-top: auto;
+    padding: var(--c-studio-space-4) var(--c-studio-space-5);
+    border-top: 1px solid var(--c-studio-border-subtle);
+    border-radius: 0 0 var(--c-studio-radius-lg) var(--c-studio-radius-lg);
+    background: var(--c-studio-surface-subtle);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}
+
+.na-foot-line {
+    margin: 0;
+}
+
+.na-foot-line + .na-foot-line {
+    margin-top: var(--c-studio-space-2);
+}
+
+@media (max-width: 600px) {
+    .na-row {
+        grid-template-columns: 28px minmax(0, 1fr);
+    }
+
+    .na-action {
+        grid-column: 2;
+        justify-self: start;
+    }
+}

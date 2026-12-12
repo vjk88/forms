@@ -73,6 +73,7 @@ Open items first in each table; a **Waiting on owner** item cannot start until t
 
 | # | Status | Item | What it is | Spec lives at | Notes |
 | --- | --- | --- | --- | --- | --- |
+| 76 | Open | **Forms Home follow-ups (2026-12-11)** | (1) The header and `finalFormsLibrary` each carry their own copy of the New form overlay (dialog + creation gallery + focus and history rules): extract one shared overlay component. (2) No "/" shortcut for Find a form. (3) `listForms` reads at most 200 forms ordered by the FORM's last edit, so in an org with more than 200 forms a form whose only recent edit is a draft save can be missed by Recently edited. (4) The deleted-field check reads at most 100 published specs (and stops early near 60% of heap or CPU, saying so on the card). (5) The "Review N" button opens the org-wide Failed mapping list view, not one filtered to that form. (6) "Latest responses" on the home page is still the Dashboard in DEFERRED 26. | PR for Forms Home | Nothing is blocked; each is a polish or scale item. |
 
 ### Medium
 
