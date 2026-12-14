@@ -1,0 +1,1615 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Formula editor mock (DEFERRED 78)</title>
+        <style>
+            /* Quick desktop sketch for DEFERRED 78: formula questions with
+               Salesforce formula syntax. Studio tokens copied from
+               studio-formwork-system-mock.html. Standalone, sample data,
+               no Salesforce calls. The engine below is a small stand-in for
+               formulon (browser) + FormulaEval (server). */
+            :root {
+                --c-studio-surface: #ffffff;
+                --c-studio-surface-subtle: #f8fafc;
+                --c-studio-workspace: #f1f5f9;
+                --c-studio-hover: #eef2f6;
+                --c-studio-text: #1f2937;
+                --c-studio-text-weak: #526071;
+                --c-studio-border-strong: #7c8999;
+                --c-studio-border: #dce2e9;
+                --c-studio-border-subtle: #e8edf2;
+                --c-studio-accent: #0f766e;
+                --c-studio-accent-hover: #115e59;
+                --c-studio-accent-text: #115e59;
+                --c-studio-accent-surface: #e8f5f2;
+                --c-studio-on-accent: #ffffff;
+                --c-studio-focus: #0f766e;
+                --c-studio-error-text: #8e2018;
+                --c-studio-error-surface: #fef1ee;
+                --c-studio-error-border: #e6b3ac;
+                --c-studio-warning-text: #73510d;
+                --c-studio-warning-surface: #fff5df;
+                --c-studio-warning-border: #caa24c;
+                --c-studio-success-text: #21613f;
+                --c-studio-success-surface: #eaf6ee;
+                --c-studio-overlay: rgb(8 15 26 / 52%);
+                --c-studio-fs-caption: 11px;
+                --c-studio-fs-small: 12px;
+                --c-studio-fs-body: 13px;
+                --c-studio-fs-subhead: 14px;
+                --c-studio-fs-title: 16px;
+                --c-studio-fs-display: 20px;
+                --c-studio-fw-regular: 400;
+                --c-studio-fw-strong: 600;
+                --c-studio-lh-tight: 1.25;
+                --c-studio-lh-body: 1.45;
+                --c-studio-font: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                    Roboto, 'Helvetica Neue', Arial, sans-serif;
+                --c-studio-font-mono: ui-monospace, SFMono-Regular, Consolas,
+                    'Liberation Mono', monospace;
+                --c-studio-space-1: 2px;
+                --c-studio-space-2: 4px;
+                --c-studio-space-3: 8px;
+                --c-studio-space-4: 12px;
+                --c-studio-space-5: 16px;
+                --c-studio-space-6: 24px;
+                --c-studio-space-7: 32px;
+                --c-studio-control-h: 32px;
+                --c-studio-bar-h: 56px;
+                --c-studio-radius-sm: 4px;
+                --c-studio-radius-md: 8px;
+                --c-studio-radius-lg: 12px;
+                --c-studio-radius-pill: 999px;
+                --c-studio-shadow-2: 0 10px 24px rgb(15 23 42 / 12%);
+                --c-studio-shadow-3: 0 20px 48px rgb(0 0 0 / 28%);
+                --c-studio-selected-bar: inset 3px 0 0 var(--c-studio-accent);
+                --c-studio-duration: 150ms;
+
+                /* Respondent side (a plain light theme for the preview only) */
+                --c-page: #ffffff;
+                --c-text: #1d2433;
+                --c-muted: #5b6475;
+                --c-field-border: #8a94a6;
+                --c-readonly-bg: #f3f5f8;
+                --c-brand: #3a4fd8;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text);
+                font: var(--c-studio-fs-body) / var(--c-studio-lh-body)
+                    var(--c-studio-font);
+            }
+            h1,
+            h2,
+            h3,
+            p {
+                margin: 0;
+            }
+            button,
+            input,
+            select,
+            textarea {
+                font: inherit;
+                color: inherit;
+            }
+            button {
+                cursor: pointer;
+            }
+            :focus-visible {
+                outline: 2px solid var(--c-studio-focus);
+                outline-offset: 2px;
+            }
+            code,
+            .mono {
+                font-family: var(--c-studio-font-mono);
+            }
+
+            /* Owner notes strip (not part of the design) */
+            .notes {
+                display: flex;
+                gap: var(--c-studio-space-5);
+                align-items: center;
+                flex-wrap: wrap;
+                padding: var(--c-studio-space-3) var(--c-studio-space-5);
+                background: var(--c-studio-warning-surface);
+                border-bottom: 1px solid var(--c-studio-warning-border);
+                color: var(--c-studio-warning-text);
+                font-size: var(--c-studio-fs-small);
+            }
+            .notes strong {
+                font-weight: var(--c-studio-fw-strong);
+            }
+
+            /* App frame */
+            .app {
+                height: calc(100vh - 37px);
+                min-height: 760px;
+                display: grid;
+                grid-template-rows: var(--c-studio-bar-h) 1fr;
+            }
+            .topbar {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                padding: 0 var(--c-studio-space-5);
+                background: var(--c-studio-surface);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .topbar .name {
+                font-size: var(--c-studio-fs-subhead);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .badge {
+                font-size: var(--c-studio-fs-caption);
+                padding: 1px var(--c-studio-space-3);
+                border-radius: var(--c-studio-radius-sm);
+                background: var(--c-studio-hover);
+                color: var(--c-studio-text-weak);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .badge.proposal {
+                background: var(--c-studio-warning-surface);
+                color: var(--c-studio-warning-text);
+            }
+            .spacer {
+                flex: 1;
+            }
+            .pair {
+                display: inline-flex;
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                overflow: hidden;
+            }
+            .pair button {
+                border: 0;
+                background: var(--c-studio-surface);
+                height: 30px;
+                padding: 0 var(--c-studio-space-4);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .pair button[aria-pressed='true'] {
+                background: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .status {
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-small);
+            }
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                min-height: var(--c-studio-control-h);
+                padding: 0 var(--c-studio-space-4);
+                border-radius: var(--c-studio-radius-md);
+                border: 1px solid var(--c-studio-border-strong);
+                background: var(--c-studio-surface);
+                font-weight: var(--c-studio-fw-strong);
+                white-space: nowrap;
+            }
+            .btn:hover {
+                background: var(--c-studio-hover);
+            }
+            .btn.primary {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .btn.primary:hover {
+                background: var(--c-studio-accent-hover);
+            }
+            .btn.quiet {
+                border-color: transparent;
+                background: transparent;
+                color: var(--c-studio-accent-text);
+                padding: 0 var(--c-studio-space-3);
+            }
+            .btn.quiet:hover {
+                background: var(--c-studio-hover);
+            }
+
+            .body {
+                display: grid;
+                grid-template-columns: 72px 400px 1fr;
+                min-height: 0;
+            }
+            .rail {
+                background: var(--c-studio-surface-subtle);
+                border-right: 1px solid var(--c-studio-border);
+                display: flex;
+                flex-direction: column;
+                padding-top: var(--c-studio-space-3);
+            }
+            .rail button {
+                border: 0;
+                background: transparent;
+                height: 60px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: var(--c-studio-space-2);
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .rail button[aria-current='true'] {
+                box-shadow: var(--c-studio-selected-bar);
+                background: var(--c-studio-accent-surface);
+                color: var(--c-studio-accent-text);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            svg.i {
+                width: 16px;
+                height: 16px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.7;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+            }
+
+            /* Inspector */
+            .pane {
+                background: var(--c-studio-surface);
+                border-right: 1px solid var(--c-studio-border);
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+            }
+            .pane-back {
+                padding: var(--c-studio-space-3) var(--c-studio-space-4) 0;
+            }
+            .pane-head {
+                min-height: var(--c-studio-bar-h);
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-4);
+                padding: 0 var(--c-studio-space-5);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .type-mark {
+                width: 32px;
+                height: 32px;
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-hover);
+                display: grid;
+                place-items: center;
+                font: italic var(--c-studio-fw-strong) var(--c-studio-fs-body)
+                    Georgia, serif;
+            }
+            .pane-head h2 {
+                font-size: var(--c-studio-fs-subhead);
+                font-weight: var(--c-studio-fw-strong);
+                line-height: var(--c-studio-lh-tight);
+            }
+            .meta,
+            .help {
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .pane-body {
+                overflow: auto;
+                padding: var(--c-studio-space-5);
+            }
+            .group + .group {
+                margin-top: var(--c-studio-space-6);
+            }
+            .group-title {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                font-weight: var(--c-studio-fw-strong);
+                margin-bottom: var(--c-studio-space-4);
+            }
+            .group-title::after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: var(--c-studio-border);
+            }
+            .row + .row {
+                margin-top: var(--c-studio-space-5);
+            }
+            .label {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                margin-bottom: var(--c-studio-space-2);
+            }
+            .row > .help {
+                margin-top: var(--c-studio-space-2);
+            }
+            .inline {
+                display: flex;
+                gap: var(--c-studio-space-4);
+            }
+            .inline > div {
+                flex: 1;
+            }
+            select.ctl,
+            input.ctl {
+                width: 100%;
+                height: var(--c-studio-control-h);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                padding: 0 var(--c-studio-space-3);
+            }
+            .name-chip {
+                display: inline-block;
+                font-family: var(--c-studio-font-mono);
+                padding: var(--c-studio-space-1) var(--c-studio-space-3);
+                border-radius: var(--c-studio-radius-sm);
+                background: var(--c-studio-hover);
+                border: 1px solid var(--c-studio-border);
+            }
+            .formula-view {
+                margin: 0;
+                padding: var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle);
+                font: var(--c-studio-fs-small) / 1.6 var(--c-studio-font-mono);
+                white-space: pre-wrap;
+                word-break: break-word;
+                max-height: 132px;
+                overflow: auto;
+            }
+            .formula-actions {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                margin-top: var(--c-studio-space-3);
+            }
+            .msg {
+                display: flex;
+                gap: var(--c-studio-space-3);
+                align-items: flex-start;
+                padding: var(--c-studio-space-3) var(--c-studio-space-4);
+                border-radius: var(--c-studio-radius-md);
+                font-size: var(--c-studio-fs-small);
+            }
+            .msg.ok {
+                background: var(--c-studio-success-surface);
+                color: var(--c-studio-success-text);
+            }
+            .msg.bad {
+                background: var(--c-studio-error-surface);
+                color: var(--c-studio-error-text);
+            }
+            .msg.idle {
+                background: var(--c-studio-surface-subtle);
+                color: var(--c-studio-text-weak);
+            }
+            .result {
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle);
+                padding: var(--c-studio-space-4);
+            }
+            .result .value {
+                font-size: var(--c-studio-fs-display);
+                font-weight: var(--c-studio-fw-strong);
+                line-height: var(--c-studio-lh-tight);
+                margin-top: var(--c-studio-space-2);
+                font-variant-numeric: tabular-nums;
+                word-break: break-word;
+            }
+            .result .value.err {
+                color: var(--c-studio-error-text);
+            }
+            .seg {
+                display: inline-flex;
+                padding: 2px;
+                gap: 2px;
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+            }
+            .seg button {
+                border: 0;
+                background: transparent;
+                height: 26px;
+                padding: 0 var(--c-studio-space-4);
+                border-radius: calc(var(--c-studio-radius-md) - 2px);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .seg button[aria-pressed='true'] {
+                background: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .switch {
+                display: inline-flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                border: 0;
+                background: transparent;
+                padding: 0;
+            }
+            .switch .track {
+                width: 34px;
+                height: 20px;
+                border-radius: var(--c-studio-radius-pill);
+                background: var(--c-studio-border-strong);
+                position: relative;
+                transition: background var(--c-studio-duration);
+            }
+            .switch .track::after {
+                content: '';
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: 16px;
+                height: 16px;
+                border-radius: var(--c-studio-radius-pill);
+                background: #fff;
+                transition: transform var(--c-studio-duration);
+            }
+            .switch[aria-checked='true'] .track {
+                background: var(--c-studio-accent);
+            }
+            .switch[aria-checked='true'] .track::after {
+                transform: translateX(14px);
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .switch .track,
+                .switch .track::after {
+                    transition: none;
+                }
+            }
+
+            /* Preview */
+            .preview {
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+            }
+            .preview .pane-head {
+                background: var(--c-studio-surface);
+            }
+            .preview-scroll {
+                overflow: auto;
+                padding: var(--c-studio-space-6);
+            }
+            .form {
+                max-width: 560px;
+                margin: 0 auto;
+                background: var(--c-page);
+                color: var(--c-text);
+                border-radius: 12px;
+                box-shadow: 0 1px 3px rgb(15 23 42 / 10%);
+                padding: 32px;
+                font-size: 15px;
+            }
+            .form h1 {
+                font-size: 24px;
+                margin-bottom: 4px;
+            }
+            .form .lede {
+                color: var(--c-muted);
+                margin-bottom: 24px;
+            }
+            .f + .f,
+            .f + #calcFields,
+            #calcFields .f + .f {
+                margin-top: 20px;
+            }
+            .f > label,
+            .f > .q {
+                display: block;
+                font-weight: 600;
+                margin-bottom: 6px;
+            }
+            .f input[type='text'],
+            .f input[type='number'],
+            .f input[type='date'] {
+                width: 100%;
+                height: 40px;
+                border: 1px solid var(--c-field-border);
+                border-radius: 6px;
+                padding: 0 12px;
+                font-size: 15px;
+            }
+            .opts {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .opts label {
+                display: flex;
+                gap: 10px;
+                align-items: center;
+            }
+            .opts input,
+            .ro-check input {
+                accent-color: var(--c-brand);
+                width: 18px;
+                height: 18px;
+            }
+            .readonly {
+                min-height: 44px;
+                display: flex;
+                align-items: center;
+                padding: 8px 12px;
+                border-radius: 6px;
+                background: var(--c-readonly-bg);
+                border: 1px solid #d5dae3;
+                font-size: 17px;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+            }
+            .ro-check {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .f .sub {
+                margin-top: 6px;
+                color: var(--c-muted);
+                font-size: 13px;
+            }
+            .f.calc {
+                cursor: pointer;
+                border-radius: 6px;
+                outline: 1px dashed transparent;
+                outline-offset: 8px;
+            }
+            .f.calc:hover {
+                outline-color: var(--c-studio-border-strong);
+            }
+            .f.calc.sel {
+                outline: 2px solid var(--c-studio-accent);
+            }
+            .helper {
+                padding: 12px;
+                border: 1px dashed var(--c-studio-border-strong);
+                border-radius: 6px;
+                color: var(--c-studio-text-weak);
+                font: var(--c-studio-fs-small) / var(--c-studio-lh-body)
+                    var(--c-studio-font);
+                background: var(--c-studio-surface-subtle);
+            }
+            .submit {
+                margin-top: 28px;
+                height: 44px;
+                padding: 0 24px;
+                border: 0;
+                border-radius: 6px;
+                background: var(--c-brand);
+                color: #fff;
+                font-weight: 600;
+            }
+            .preview-foot {
+                text-align: center;
+                margin-top: var(--c-studio-space-5);
+            }
+
+            /* Formula editor dialog */
+            .scrim {
+                position: fixed;
+                inset: 0;
+                background: var(--c-studio-overlay);
+                display: grid;
+                place-items: center;
+                z-index: 9000;
+            }
+            .scrim[hidden] {
+                display: none;
+            }
+            .dialog {
+                width: min(1060px, calc(100vw - 64px));
+                max-height: calc(100vh - 64px);
+                display: flex;
+                flex-direction: column;
+                background: var(--c-studio-surface);
+                border-radius: var(--c-studio-radius-lg);
+                box-shadow: var(--c-studio-shadow-3);
+                overflow: hidden;
+            }
+            .dlg-head {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-4);
+                padding: var(--c-studio-space-5) var(--c-studio-space-6);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .dlg-head h2 {
+                font-size: var(--c-studio-fs-title);
+                font-weight: var(--c-studio-fw-strong);
+                line-height: var(--c-studio-lh-tight);
+            }
+            .icon-btn {
+                width: 32px;
+                height: 32px;
+                border: 0;
+                border-radius: var(--c-studio-radius-md);
+                background: transparent;
+                font-size: 18px;
+                line-height: 1;
+            }
+            .icon-btn:hover {
+                background: var(--c-studio-hover);
+            }
+            .dlg-body {
+                display: grid;
+                grid-template-columns: 1fr 300px;
+                gap: var(--c-studio-space-6);
+                padding: var(--c-studio-space-6);
+                overflow: auto;
+            }
+            .toolbar {
+                display: flex;
+                gap: var(--c-studio-space-3);
+                margin-bottom: var(--c-studio-space-3);
+                position: relative;
+            }
+            textarea.formula {
+                width: 100%;
+                min-height: 168px;
+                resize: vertical;
+                padding: var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                font: var(--c-studio-fs-body) / 1.6 var(--c-studio-font-mono);
+                tab-size: 2;
+            }
+            textarea.formula.bad {
+                border-color: var(--c-studio-error-text);
+                box-shadow: 0 0 0 1px var(--c-studio-error-text);
+            }
+            .under {
+                display: flex;
+                align-items: flex-start;
+                gap: var(--c-studio-space-4);
+                margin-top: var(--c-studio-space-3);
+            }
+            .under .msg {
+                flex: 1;
+            }
+            .try {
+                margin-top: var(--c-studio-space-6);
+            }
+            .try-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: var(--c-studio-space-4) var(--c-studio-space-5);
+                margin-bottom: var(--c-studio-space-4);
+            }
+            .try-grid .label {
+                font-family: var(--c-studio-font-mono);
+                font-size: var(--c-studio-fs-small);
+            }
+            .try-grid .checks {
+                display: flex;
+                gap: var(--c-studio-space-5);
+                min-height: var(--c-studio-control-h);
+                align-items: center;
+            }
+            .try-grid .checks label {
+                display: flex;
+                gap: var(--c-studio-space-2);
+                align-items: center;
+            }
+            .calc-ref {
+                min-height: var(--c-studio-control-h);
+                display: flex;
+                align-items: center;
+                padding: 0 var(--c-studio-space-3);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle);
+            }
+            .fn-panel {
+                border-left: 1px solid var(--c-studio-border);
+                padding-left: var(--c-studio-space-6);
+                display: flex;
+                flex-direction: column;
+                gap: var(--c-studio-space-3);
+            }
+            .fn-list {
+                width: 100%;
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                padding: var(--c-studio-space-2);
+                font-family: var(--c-studio-font-mono);
+                font-size: var(--c-studio-fs-body);
+            }
+            .fn-list option {
+                padding: var(--c-studio-space-1) var(--c-studio-space-3);
+                border-radius: var(--c-studio-radius-sm);
+            }
+            .fn-doc {
+                padding: var(--c-studio-space-4);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle);
+                border: 1px solid var(--c-studio-border);
+                min-height: 112px;
+            }
+            .fn-doc code {
+                display: block;
+                font-size: var(--c-studio-fs-small);
+                font-weight: var(--c-studio-fw-strong);
+                margin-bottom: var(--c-studio-space-2);
+                word-break: break-word;
+            }
+            .dlg-foot {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                padding: var(--c-studio-space-4) var(--c-studio-space-6);
+                border-top: 1px solid var(--c-studio-border);
+                background: var(--c-studio-surface-subtle);
+            }
+            .pop {
+                position: absolute;
+                top: 36px;
+                z-index: 30;
+                width: 340px;
+                max-height: 340px;
+                overflow: auto;
+                background: var(--c-studio-surface);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-md);
+                box-shadow: var(--c-studio-shadow-2);
+                padding: var(--c-studio-space-2);
+            }
+            .pop[hidden] {
+                display: none;
+            }
+            .pop-item {
+                display: flex;
+                gap: var(--c-studio-space-4);
+                align-items: baseline;
+                width: 100%;
+                border: 0;
+                background: transparent;
+                text-align: left;
+                padding: var(--c-studio-space-3);
+                border-radius: calc(var(--c-studio-radius-md) - 2px);
+            }
+            .pop-item:hover {
+                background: var(--c-studio-hover);
+            }
+            .pop-item code {
+                font-weight: var(--c-studio-fw-strong);
+                min-width: 120px;
+            }
+            .pop-item.ops code {
+                min-width: 32px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="notes" role="note">
+            <strong>Formula editor mock · DEFERRED 78 · Salesforce formula syntax</strong>
+            <span>Click a calculated question in the preview (Total, Your tickets, Group discount, Days until you arrive), then Edit formula.</span>
+            <span>Results come from a small stand-in engine; the real build uses formulon in the browser and Salesforce's FormulaEval on the server.</span>
+        </div>
+
+        <div class="app">
+            <header class="topbar">
+                <button class="btn quiet" aria-label="Back to forms">‹</button>
+                <span class="name">Event registration</span>
+                <span class="badge">Freeform</span>
+                <span class="badge">Draft v1</span>
+                <div class="spacer"></div>
+                <div class="pair" role="group" aria-label="Mode">
+                    <button aria-pressed="true">Build</button>
+                    <button aria-pressed="false">Design</button>
+                </div>
+                <div class="spacer"></div>
+                <span class="status">Saved</span>
+                <button class="btn">Actions ▾</button>
+                <button class="btn primary">Publish</button>
+            </header>
+
+            <div class="body">
+                <nav class="rail" aria-label="Tools">
+                    <button aria-current="true">
+                        <svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" /></svg>Fields
+                    </button>
+                    <button>
+                        <svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z" /></svg>Pages
+                    </button>
+                    <button>
+                        <svg class="i" viewBox="0 0 24 24"><path d="M6 4v6a4 4 0 0 0 4 4h8M14 10l4 4-4 4" /></svg>Rules
+                    </button>
+                    <button>
+                        <svg class="i" viewBox="0 0 24 24"><path d="M4 7h12M12 3l4 4-4 4M20 17H8M12 13l-4 4 4 4" /></svg>Mapping
+                    </button>
+                </nav>
+
+                <section class="pane" aria-label="Question settings" id="inspector"></section>
+
+                <section class="preview" aria-label="Preview">
+                    <header class="pane-head">
+                        <div>
+                            <h2>Preview</h2>
+                            <p class="meta">Change the answers; every formula updates as you type</p>
+                        </div>
+                    </header>
+                    <div class="preview-scroll">
+                        <form class="form" id="form" onsubmit="return false">
+                            <h1>Event registration</h1>
+                            <p class="lede">Summer partner summit · 14 June 2027</p>
+                            <div class="f">
+                                <label for="pName">Full name</label>
+                                <input id="pName" type="text" value="Sam Lee" />
+                            </div>
+                            <div class="f">
+                                <label for="pQty">How many tickets?</label>
+                                <input id="pQty" type="number" min="0" value="2" />
+                            </div>
+                            <div class="f">
+                                <span class="q">Ticket type</span>
+                                <div class="opts">
+                                    <label><input type="radio" name="tt" value="Standard" />Standard</label>
+                                    <label><input type="radio" name="tt" value="VIP" checked />VIP</label>
+                                </div>
+                            </div>
+                            <div class="f">
+                                <span class="q">Add-ons</span>
+                                <div class="opts">
+                                    <label><input type="checkbox" name="ao" value="Parking" />Parking</label>
+                                    <label><input type="checkbox" name="ao" value="Lunch" checked />Lunch</label>
+                                </div>
+                            </div>
+                            <div class="f">
+                                <label for="pArrive">Arrival date</label>
+                                <input id="pArrive" type="date" value="2027-06-13" />
+                            </div>
+                            <div id="calcFields"></div>
+                            <button class="submit" type="submit">Submit</button>
+                        </form>
+                        <p class="preview-foot help">The teal outline marks the question you're editing (Studio only).</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Formula editor: modelled on Salesforce's Advanced Formula editor -->
+        <div class="scrim" id="scrim" hidden>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+                <header class="dlg-head">
+                    <div>
+                        <h2 id="dlgTitle">Edit formula</h2>
+                        <p class="meta" id="dlgMeta"></p>
+                    </div>
+                    <div class="spacer"></div>
+                    <button class="icon-btn" id="dlgClose" aria-label="Close">×</button>
+                </header>
+                <div class="dlg-body">
+                    <div>
+                        <div class="toolbar">
+                            <button class="btn" id="insQ" aria-expanded="false" aria-controls="popQ">Insert question ▾</button>
+                            <button class="btn" id="insO" aria-expanded="false" aria-controls="popO">Insert operator ▾</button>
+                            <div class="pop" id="popQ" hidden role="menu" style="left: 0"></div>
+                            <div class="pop" id="popO" hidden role="menu" style="left: 150px"></div>
+                        </div>
+                        <label class="help" for="formula" style="display:block;margin-bottom:4px">Formula (same syntax as Salesforce formula fields)</label>
+                        <textarea class="formula" id="formula" spellcheck="false"></textarea>
+                        <div class="under">
+                            <button class="btn" id="check">Check syntax</button>
+                            <div class="msg idle" id="checkMsg" role="status">Not checked yet.</div>
+                        </div>
+
+                        <div class="try">
+                            <div class="group-title">Try it</div>
+                            <p class="help" style="margin: -4px 0 12px">Test values start from your preview answers. Changing them here doesn't change the preview.</p>
+                            <div class="try-grid" id="tryInputs"></div>
+                            <div class="result">
+                                <div class="help" id="tryType"></div>
+                                <div class="value" id="tryValue">—</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <aside class="fn-panel" aria-label="Functions">
+                        <div class="group-title" style="margin-bottom:0">Functions</div>
+                        <select class="ctl" id="fnCat" aria-label="Function category">
+                            <option value="">All function categories</option>
+                            <option>Date and time</option>
+                            <option>Logical</option>
+                            <option>Math</option>
+                            <option>Text</option>
+                        </select>
+                        <select class="fn-list" id="fnList" size="12" aria-label="Functions"></select>
+                        <button class="btn" id="fnInsert">Insert selected function</button>
+                        <div class="fn-doc" id="fnDoc"></div>
+                    </aside>
+                </div>
+                <footer class="dlg-foot">
+                    <span class="help">Salesforce checks this formula again when the form is submitted.</span>
+                    <div class="spacer"></div>
+                    <button class="btn" id="dlgCancel">Cancel</button>
+                    <button class="btn primary" id="dlgApply">Apply</button>
+                </footer>
+            </div>
+        </div>
+
+        <script>
+            /* ------------------------------------------------------------
+               Sample form
+               ------------------------------------------------------------ */
+            const QUESTIONS = {
+                Full_Name: { label: 'Full name', type: 'Text', kind: 'text', note: 'Text' },
+                Quantity: { label: 'How many tickets?', type: 'Number', kind: 'number', note: 'Number' },
+                Ticket_Type: { label: 'Ticket type', type: 'Text', kind: 'choice', options: ['Standard', 'VIP'], note: 'Text (the chosen value)' },
+                Add_ons: { label: 'Add-ons', type: 'Text', kind: 'multi', options: ['Parking', 'Lunch'], note: 'Text (values joined with ;)' },
+                Arrival_Date: { label: 'Arrival date', type: 'Date', kind: 'date', note: 'Date' }
+            };
+            const CALCS = [
+                {
+                    name: 'Total', label: 'Total', rtype: 'Currency', dec: 2, blank: 'zero', show: true,
+                    formula: 'Quantity * CASE(Ticket_Type, "VIP", 250, "Standard", 120, 0)\n  + IF(CONTAINS(Add_ons, "Lunch"), 25, 0)\n  + IF(CONTAINS(Add_ons, "Parking"), 15, 0)'
+                },
+                {
+                    name: 'Ticket_Summary', label: 'Your tickets', rtype: 'Text', dec: 0, blank: 'blank', show: true,
+                    formula: 'TEXT(Quantity) & " × " & Ticket_Type & IF(Quantity = 1, " ticket", " tickets")'
+                },
+                {
+                    name: 'Group_Discount', label: 'Group discount', rtype: 'Checkbox', dec: 0, blank: 'zero', show: false,
+                    formula: 'AND(Quantity >= 10, Total > 1000)'
+                },
+                {
+                    name: 'Days_To_Arrival', label: 'Days until you arrive', rtype: 'Number', dec: 0, blank: 'blank', show: true,
+                    formula: 'Arrival_Date - TODAY()'
+                }
+            ];
+            const RTYPES = ['Checkbox', 'Currency', 'Date', 'Date/Time', 'Number', 'Percent', 'Text', 'Time'];
+            const BASE = { Checkbox: 'Checkbox', Currency: 'Number', Number: 'Number', Percent: 'Number', Date: 'Date', Text: 'Text' };
+
+            /* ------------------------------------------------------------
+               Stand-in engine: Salesforce formula syntax, typed values.
+               (The real build uses formulon + FormulaEval.)
+               ------------------------------------------------------------ */
+            class FErr extends Error {}
+            const err = (m) => new FErr('Error: ' + m);
+            const V = (t, v, rt) => ({ t, v: v === undefined ? null : v, rt });
+            const DAY = 86400000;
+            const todayDays = (() => {
+                const n = new Date();
+                return Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / DAY);
+            })();
+            const parseDate = (s) => {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+                return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY : null;
+            };
+            const isoDate = (d) => new Date(d * DAY).toISOString().slice(0, 10);
+
+            function tokenize(src) {
+                const toks = [];
+                let i = 0;
+                while (i < src.length) {
+                    const c = src[i];
+                    if (/\s/.test(c)) { i++; continue; }
+                    if (c === '/' && src[i + 1] === '*') {
+                        const e = src.indexOf('*/', i + 2);
+                        if (e < 0) throw err('Syntax error. Missing */ to close the comment');
+                        i = e + 2;
+                        continue;
+                    }
+                    if (/[0-9.]/.test(c)) {
+                        let j = i;
+                        while (j < src.length && /[0-9.]/.test(src[j])) j++;
+                        const s = src.slice(i, j);
+                        if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) throw err(`Syntax error. Found '${s}'`);
+                        toks.push({ k: 'num', v: Number(s) });
+                        i = j;
+                        continue;
+                    }
+                    if (c === '"' || c === "'") {
+                        let j = i + 1, out = '';
+                        while (j < src.length && src[j] !== c) {
+                            if (src[j] === '\\' && j + 1 < src.length) { out += src[j + 1]; j += 2; } else out += src[j++];
+                        }
+                        if (j >= src.length) throw err('Syntax error. Missing closing quote');
+                        toks.push({ k: 'str', v: out });
+                        i = j + 1;
+                        continue;
+                    }
+                    if (/[A-Za-z_]/.test(c)) {
+                        let j = i;
+                        while (j < src.length && /[A-Za-z0-9_]/.test(src[j])) j++;
+                        toks.push({ k: 'id', v: src.slice(i, j) });
+                        i = j;
+                        continue;
+                    }
+                    const two = src.slice(i, i + 2);
+                    if (['==', '!=', '<>', '<=', '>=', '&&', '||'].includes(two)) { toks.push({ k: 'op', v: two }); i += 2; continue; }
+                    if ('(),'.includes(c)) { toks.push({ k: c, v: c }); i++; continue; }
+                    if ('+-*/^&=<>'.includes(c)) { toks.push({ k: 'op', v: c }); i++; continue; }
+                    throw err(`Syntax error. Found '${c}'`);
+                }
+                return toks;
+            }
+
+            function parse(src) {
+                const toks = tokenize(src);
+                if (!toks.length) throw err('Enter a formula.');
+                let p = 0;
+                const peek = () => toks[p];
+                const isOp = (ops) => peek() && peek().k === 'op' && ops.includes(peek().v);
+                const level = (sub, ops) => () => {
+                    let a = sub();
+                    while (isOp(ops)) { const op = toks[p++].v; a = { n: 'bin', op, a, b: sub() }; }
+                    return a;
+                };
+                let expr;
+                const primary = () => {
+                    const t = toks[p++];
+                    if (!t) throw err('Syntax error. The formula ends too early.');
+                    if (t.k === 'num') return { n: 'lit', v: V('Number', t.v) };
+                    if (t.k === 'str') return { n: 'lit', v: V('Text', t.v) };
+                    if (t.k === '(') {
+                        const e = expr();
+                        if (!peek() || peek().k !== ')') throw err("Syntax error. Missing ')'");
+                        p++;
+                        return e;
+                    }
+                    if (t.k === 'id') {
+                        if (peek() && peek().k === '(') {
+                            p++;
+                            const args = [];
+                            if (peek() && peek().k === ')') { p++; return { n: 'call', name: t.v, args }; }
+                            for (;;) {
+                                args.push(expr());
+                                const s = toks[p++];
+                                if (!s) throw err("Syntax error. Missing ')'");
+                                if (s.k === ')') break;
+                                if (s.k !== ',') throw err(`Syntax error. Found '${s.v}'`);
+                            }
+                            return { n: 'call', name: t.v, args };
+                        }
+                        const up = t.v.toUpperCase();
+                        if (up === 'TRUE' || up === 'FALSE') return { n: 'lit', v: V('Checkbox', up === 'TRUE') };
+                        return { n: 'ref', name: t.v };
+                    }
+                    throw err(`Syntax error. Found '${t.v}'`);
+                };
+                const unary = () => {
+                    if (isOp(['-', '+'])) { const op = toks[p++].v; return { n: 'neg', op, a: unary() }; }
+                    return primary();
+                };
+                const pow = level(unary, ['^']);
+                const mul = level(pow, ['*', '/']);
+                const add = level(mul, ['+', '-', '&']);
+                const cmp = level(add, ['=', '==', '!=', '<>', '<', '<=', '>', '>=']);
+                const and = level(cmp, ['&&']);
+                expr = level(and, ['||']);
+                const ast = expr();
+                if (p < toks.length) throw err(`Syntax error. Found '${toks[p].v}'`);
+                return ast;
+            }
+
+            function refsOf(ast, out = new Set()) {
+                if (!ast) return out;
+                if (ast.n === 'ref') out.add(ast.name);
+                if (ast.n === 'bin') { refsOf(ast.a, out); refsOf(ast.b, out); }
+                if (ast.n === 'neg') refsOf(ast.a, out);
+                if (ast.n === 'call') ast.args.forEach((a) => refsOf(a, out));
+                return out;
+            }
+
+            const findQ = (name) => Object.keys(QUESTIONS).find((k) => k.toLowerCase() === name.toLowerCase());
+            const findCalc = (name) => CALCS.find((c) => c.name.toLowerCase() === name.toLowerCase());
+
+            function need(v, type, fn) {
+                if (v.t !== type) throw err(`Incorrect parameter type for function '${fn}()'. Expected ${type}, received ${v.t}`);
+            }
+            function same(a, b, fn) {
+                if (a.t !== b.t) throw err(`Incorrect parameter type for function '${fn}()'. Expected ${a.t}, received ${b.t}`);
+            }
+            const firstRt = (args) => (args.find((a) => a.rt) || {}).rt;
+            const blankish = (v) => v.v === null || v.v === '';
+            const numFn = (fn, f) => (a) => {
+                a.forEach((x) => need(x, 'Number', fn));
+                const rt = firstRt(a);
+                if (rt) return V('Number', null, rt);
+                if (a.some((x) => x.v === null)) return V('Number', null);
+                return f(...a.map((x) => x.v));
+            };
+            const roundSf = (n, d) => { const k = Math.pow(10, d); return (Math.sign(n) * Math.round(Math.abs(n) * k)) / k; };
+
+            const FN = {
+                IF: { cat: 'Logical', syn: 'IF(logical_test, value_if_true, value_if_false)', desc: 'One value if the test is true, another if it is false.', n: [3, 3],
+                    f: (a) => { need(a[0], 'Checkbox', 'IF'); same(a[1], a[2], 'IF'); if (a[0].rt) return V(a[1].t, null, a[0].rt); return a[0].v ? a[1] : a[2]; } },
+                CASE: { cat: 'Logical', syn: 'CASE(expression, value1, result1, value2, result2, ..., else_result)', desc: 'Compares an expression with each value and returns the matching result, or the else result.', n: [4, 99],
+                    f: (a) => {
+                        if (a.length % 2) throw err(`Incorrect number of parameters for function 'CASE()'. Expected an even number, received ${a.length}`);
+                        for (let i = 1; i < a.length - 1; i += 2) { same(a[0], a[i], 'CASE'); same(a[2], a[i + 1], 'CASE'); }
+                        same(a[2], a[a.length - 1], 'CASE');
+                        if (a[0].rt) return V(a[2].t, null, a[0].rt);
+                        for (let i = 1; i < a.length - 1; i += 2) if ((a[0].v ?? '') === (a[i].v ?? '')) return a[i + 1];
+                        return a[a.length - 1];
+                    } },
+                AND: { cat: 'Logical', syn: 'AND(logical1, logical2, ...)', desc: 'True when every value is true.', n: [1, 99],
+                    f: (a) => { a.forEach((x) => need(x, 'Checkbox', 'AND')); return V('Checkbox', a.every((x) => x.v === true), firstRt(a)); } },
+                OR: { cat: 'Logical', syn: 'OR(logical1, logical2, ...)', desc: 'True when any value is true.', n: [1, 99],
+                    f: (a) => { a.forEach((x) => need(x, 'Checkbox', 'OR')); return V('Checkbox', a.some((x) => x.v === true), firstRt(a)); } },
+                NOT: { cat: 'Logical', syn: 'NOT(logical)', desc: 'Turns true into false and false into true.', n: [1, 1],
+                    f: (a) => { need(a[0], 'Checkbox', 'NOT'); return V('Checkbox', !a[0].v, a[0].rt); } },
+                ISBLANK: { cat: 'Logical', syn: 'ISBLANK(expression)', desc: 'True when the answer is blank.', n: [1, 1],
+                    f: (a) => V('Checkbox', blankish(a[0]), a[0].rt) },
+                BLANKVALUE: { cat: 'Logical', syn: 'BLANKVALUE(expression, substitute_expression)', desc: 'The substitute when the expression is blank; otherwise the expression.', n: [2, 2],
+                    f: (a) => { same(a[0], a[1], 'BLANKVALUE'); return blankish(a[0]) ? a[1] : a[0]; } },
+                ROUND: { cat: 'Math', syn: 'ROUND(number, num_digits)', desc: 'Rounds to the given number of decimal places.', n: [2, 2],
+                    f: numFn('ROUND', (n, d) => V('Number', roundSf(n, d))) },
+                MIN: { cat: 'Math', syn: 'MIN(number, number, ...)', desc: 'The lowest number.', n: [1, 99], f: numFn('MIN', (...n) => V('Number', Math.min(...n))) },
+                MAX: { cat: 'Math', syn: 'MAX(number, number, ...)', desc: 'The highest number.', n: [1, 99], f: numFn('MAX', (...n) => V('Number', Math.max(...n))) },
+                ABS: { cat: 'Math', syn: 'ABS(number)', desc: 'The number without its sign.', n: [1, 1], f: numFn('ABS', (n) => V('Number', Math.abs(n))) },
+                CEILING: { cat: 'Math', syn: 'CEILING(number)', desc: 'Rounds away from zero to the next whole number.', n: [1, 1], f: numFn('CEILING', (n) => V('Number', Math.sign(n) * Math.ceil(Math.abs(n)))) },
+                FLOOR: { cat: 'Math', syn: 'FLOOR(number)', desc: 'Rounds toward zero to the whole number.', n: [1, 1], f: numFn('FLOOR', (n) => V('Number', Math.sign(n) * Math.floor(Math.abs(n)))) },
+                MOD: { cat: 'Math', syn: 'MOD(number, divisor)', desc: 'The remainder after dividing.', n: [2, 2],
+                    f: numFn('MOD', (n, d) => (d === 0 ? V('Number', null, 'Division by zero') : V('Number', n % d))) },
+                TEXT: { cat: 'Text', syn: 'TEXT(value)', desc: 'Turns a number or date into text.', n: [1, 1],
+                    f: (a) => {
+                        const x = a[0];
+                        if (x.t === 'Checkbox') throw err("Incorrect parameter type for function 'TEXT()'. Expected Number, Date, Text, received Checkbox");
+                        if (x.v === null) return V('Text', null, x.rt);
+                        return V('Text', x.t === 'Date' ? isoDate(x.v) : String(x.v), x.rt);
+                    } },
+                VALUE: { cat: 'Text', syn: 'VALUE(text)', desc: 'Turns text that holds a number into a number.', n: [1, 1],
+                    f: (a) => { need(a[0], 'Text', 'VALUE'); if (a[0].v === null) return V('Number', null, a[0].rt); const n = Number(a[0].v); return Number.isFinite(n) && a[0].v.trim() !== '' ? V('Number', n) : V('Number', null, `VALUE() got "${a[0].v}", which isn't a number`); } },
+                LEN: { cat: 'Text', syn: 'LEN(text)', desc: 'How many characters the text has.', n: [1, 1],
+                    f: (a) => { need(a[0], 'Text', 'LEN'); return V('Number', (a[0].v || '').length, a[0].rt); } },
+                UPPER: { cat: 'Text', syn: 'UPPER(text)', desc: 'All capitals.', n: [1, 1], f: (a) => { need(a[0], 'Text', 'UPPER'); return V('Text', a[0].v === null ? null : a[0].v.toUpperCase(), a[0].rt); } },
+                LOWER: { cat: 'Text', syn: 'LOWER(text)', desc: 'All lower case.', n: [1, 1], f: (a) => { need(a[0], 'Text', 'LOWER'); return V('Text', a[0].v === null ? null : a[0].v.toLowerCase(), a[0].rt); } },
+                TRIM: { cat: 'Text', syn: 'TRIM(text)', desc: 'Removes spaces at the start and end.', n: [1, 1], f: (a) => { need(a[0], 'Text', 'TRIM'); return V('Text', a[0].v === null ? null : a[0].v.trim(), a[0].rt); } },
+                CONTAINS: { cat: 'Text', syn: 'CONTAINS(text, compare_text)', desc: 'True when the text contains the compare text (case-sensitive).', n: [2, 2],
+                    f: (a) => { need(a[0], 'Text', 'CONTAINS'); need(a[1], 'Text', 'CONTAINS'); return V('Checkbox', (a[0].v || '').includes(a[1].v || ''), firstRt(a)); } },
+                BEGINS: { cat: 'Text', syn: 'BEGINS(text, compare_text)', desc: 'True when the text starts with the compare text.', n: [2, 2],
+                    f: (a) => { need(a[0], 'Text', 'BEGINS'); need(a[1], 'Text', 'BEGINS'); return V('Checkbox', (a[0].v || '').startsWith(a[1].v || ''), firstRt(a)); } },
+                LEFT: { cat: 'Text', syn: 'LEFT(text, num_chars)', desc: 'The first characters of the text.', n: [2, 2],
+                    f: (a) => { need(a[0], 'Text', 'LEFT'); need(a[1], 'Number', 'LEFT'); return V('Text', a[0].v === null ? null : a[0].v.slice(0, Math.max(0, a[1].v || 0)), firstRt(a)); } },
+                RIGHT: { cat: 'Text', syn: 'RIGHT(text, num_chars)', desc: 'The last characters of the text.', n: [2, 2],
+                    f: (a) => { need(a[0], 'Text', 'RIGHT'); need(a[1], 'Number', 'RIGHT'); const k = Math.max(0, a[1].v || 0); return V('Text', a[0].v === null ? null : k ? a[0].v.slice(-k) : '', firstRt(a)); } },
+                SUBSTITUTE: { cat: 'Text', syn: 'SUBSTITUTE(text, old_text, new_text)', desc: 'Replaces every old text with the new text.', n: [3, 3],
+                    f: (a) => { a.forEach((x) => need(x, 'Text', 'SUBSTITUTE')); return V('Text', a[0].v === null ? null : a[0].v.split(a[1].v || '').join(a[2].v || ''), firstRt(a)); } },
+                TODAY: { cat: 'Date and time', syn: 'TODAY()', desc: "Today's date.", n: [0, 0], f: () => V('Date', todayDays) },
+                DATE: { cat: 'Date and time', syn: 'DATE(year, month, day)', desc: 'Builds a date from a year, month and day.', n: [3, 3],
+                    f: numFn('DATE', (y, m, d) => {
+                        const t = Date.UTC(y, m - 1, d), dt = new Date(t);
+                        return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? V('Date', t / DAY) : V('Date', null, `DATE(${y}, ${m}, ${d}) isn't a real date`);
+                    }) },
+                YEAR: { cat: 'Date and time', syn: 'YEAR(date)', desc: 'The year of a date.', n: [1, 1], f: (a) => { need(a[0], 'Date', 'YEAR'); return V('Number', a[0].v === null ? null : new Date(a[0].v * DAY).getUTCFullYear(), a[0].rt); } },
+                MONTH: { cat: 'Date and time', syn: 'MONTH(date)', desc: 'The month of a date, 1 to 12.', n: [1, 1], f: (a) => { need(a[0], 'Date', 'MONTH'); return V('Number', a[0].v === null ? null : new Date(a[0].v * DAY).getUTCMonth() + 1, a[0].rt); } },
+                DAY: { cat: 'Date and time', syn: 'DAY(date)', desc: 'The day of the month of a date.', n: [1, 1], f: (a) => { need(a[0], 'Date', 'DAY'); return V('Number', a[0].v === null ? null : new Date(a[0].v * DAY).getUTCDate(), a[0].rt); } },
+                ADDMONTHS: { cat: 'Date and time', syn: 'ADDMONTHS(date, num)', desc: 'The date a number of months later (end of month stays end of month).', n: [2, 2],
+                    f: (a) => {
+                        need(a[0], 'Date', 'ADDMONTHS'); need(a[1], 'Number', 'ADDMONTHS');
+                        const rt = firstRt(a);
+                        if (rt || a[0].v === null || a[1].v === null) return V('Date', null, rt);
+                        const d = new Date(a[0].v * DAY), y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
+                        const dim = (yy, mm) => new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+                        const tm = m + Math.trunc(a[1].v), ty = y + Math.floor(tm / 12), tmm = ((tm % 12) + 12) % 12;
+                        const td = day === dim(y, m) ? dim(ty, tmm) : Math.min(day, dim(ty, tmm));
+                        return V('Date', Date.UTC(ty, tmm, td) / DAY);
+                    } }
+            };
+
+            function bin(op, a, b) {
+                const tErr = (exp, got) => err(`Incorrect parameter type for operator '${op}'. Expected ${exp}, received ${got}`);
+                const rt = a.rt || b.rt;
+                const nums = (f, t = 'Number') => (rt ? V(t, null, rt) : a.v === null || b.v === null ? V(t, null) : f(a.v, b.v));
+                switch (op) {
+                    case '+':
+                        if (a.t === 'Number' && b.t === 'Number') return nums((x, y) => V('Number', x + y));
+                        if (a.t === 'Date' && b.t === 'Number') return nums((x, y) => V('Date', x + Math.trunc(y)), 'Date');
+                        if (a.t === 'Text' && b.t === 'Text') return V('Text', (a.v ?? '') + (b.v ?? ''), rt);
+                        throw tErr(a.t === 'Text' ? 'Text' : a.t === 'Checkbox' ? 'Number, Date, Text' : 'Number', a.t === 'Checkbox' ? a.t : b.t);
+                    case '-':
+                        if (a.t === 'Number' && b.t === 'Number') return nums((x, y) => V('Number', x - y));
+                        if (a.t === 'Date' && b.t === 'Date') return nums((x, y) => V('Number', x - y));
+                        if (a.t === 'Date' && b.t === 'Number') return nums((x, y) => V('Date', x - Math.trunc(y)), 'Date');
+                        throw tErr(a.t === 'Date' ? 'Date, Number' : 'Number, Date', a.t === 'Number' || a.t === 'Date' ? b.t : a.t);
+                    case '*':
+                    case '/':
+                    case '^':
+                        if (a.t !== 'Number') throw tErr('Number', a.t);
+                        if (b.t !== 'Number') throw tErr('Number', b.t);
+                        if (op === '/' && b.v === 0 && !rt && a.v !== null) return V('Number', null, 'Division by zero');
+                        return nums((x, y) => V('Number', op === '*' ? x * y : op === '/' ? x / y : Math.pow(x, y)));
+                    case '&':
+                        if (a.t !== 'Text') throw tErr('Text', a.t);
+                        if (b.t !== 'Text') throw tErr('Text', b.t);
+                        return V('Text', (a.v ?? '') + (b.v ?? ''), rt);
+                    case '&&':
+                    case '||':
+                        if (a.t !== 'Checkbox') throw tErr('Checkbox', a.t);
+                        if (b.t !== 'Checkbox') throw tErr('Checkbox', b.t);
+                        return V('Checkbox', op === '&&' ? a.v === true && b.v === true : a.v === true || b.v === true, rt);
+                    default: {
+                        if (a.t !== b.t) throw tErr(a.t, b.t);
+                        if (rt) return V('Checkbox', null, rt);
+                        const x = a.t === 'Text' ? a.v ?? '' : a.v, y = b.t === 'Text' ? b.v ?? '' : b.v;
+                        if (op === '=' || op === '==') return V('Checkbox', x === y);
+                        if (op === '!=' || op === '<>') return V('Checkbox', x !== y);
+                        if (a.t === 'Checkbox') throw tErr('Number, Date, Text', 'Checkbox');
+                        if (x === null || y === null) return V('Checkbox', false);
+                        return V('Checkbox', op === '<' ? x < y : op === '<=' ? x <= y : op === '>' ? x > y : x >= y);
+                    }
+                }
+            }
+
+            function ev(node, ctx) {
+                if (node.n === 'lit') return node.v;
+                if (node.n === 'neg') {
+                    const a = ev(node.a, ctx);
+                    if (a.t !== 'Number') throw err(`Incorrect parameter type for operator '${node.op}'. Expected Number, received ${a.t}`);
+                    return V('Number', a.v === null ? null : node.op === '-' ? -a.v : a.v, a.rt);
+                }
+                if (node.n === 'bin') return bin(node.op, ev(node.a, ctx), ev(node.b, ctx));
+                if (node.n === 'call') {
+                    const key = Object.keys(FN).find((k) => k === node.name.toUpperCase());
+                    if (!key) throw err(`Unknown function ${node.name.toUpperCase()}. Check spelling.`);
+                    const [min, max] = FN[key].n, n = node.args.length;
+                    if (n < min || n > max) {
+                        const exp = min === max ? String(min) : `at least ${min}`;
+                        throw err(`Incorrect number of parameters for function '${key}()'. Expected ${exp}, received ${n}`);
+                    }
+                    return FN[key].f(node.args.map((x) => ev(x, ctx)));
+                }
+                // ref
+                const q = findQ(node.name);
+                if (q) {
+                    const def = QUESTIONS[q], raw = ctx.answers[q];
+                    let v = null;
+                    if (def.type === 'Number') v = raw === null || raw === '' || raw === undefined ? null : Number(raw);
+                    else if (def.type === 'Date') v = parseDate(raw);
+                    else v = raw === '' || raw === undefined ? null : raw;
+                    if (v === null && def.type === 'Number' && ctx.blank === 'zero') v = 0;
+                    return V(def.type, v);
+                }
+                const c = findCalc(node.name);
+                if (c) {
+                    if (ctx.visiting.has(c.name)) throw err(`${c.name} refers back to itself. Formulas can't go in a loop.`);
+                    const r = run(c, ctx.answers, ctx.visiting);
+                    if (r.error && r.error.includes("can't go in a loop")) throw new FErr(r.error);
+                    if (r.error) throw err(`${c.name} has an error of its own. Fix that formula first.`);
+                    return r.value;
+                }
+                throw err(`Field ${node.name} does not exist. Check spelling.`);
+            }
+
+            /** Compile + evaluate one formula. Errors that stop the formula
+             *  come back as `error`; divide-by-zero style failures come back
+             *  as a value with `rt` (shown as #Error!, like Salesforce). */
+            function run(calc, answers, visiting = new Set(), formula = calc.formula) {
+                try {
+                    if (formula.length > 3900) throw err(`The formula is ${formula.length} characters; the limit is 3,900.`);
+                    const ast = parse(formula);
+                    const value = ev(ast, { answers, blank: calc.blank, visiting: new Set([...visiting, calc.name]) });
+                    const want = BASE[calc.rtype];
+                    if (!want) throw err(`${calc.rtype} results aren't wired into this mock.`);
+                    if (value.t !== want) throw err(`Formula result is data type (${value.t}), incompatible with expected data type (${calc.rtype}).`);
+                    return { value, ast };
+                } catch (e) {
+                    if (e instanceof FErr) return { error: e.message };
+                    throw e;
+                }
+            }
+
+            function display(calc, value) {
+                if (value.rt) return '#Error!';
+                if (value.v === null || value.v === '') return '—';
+                const d = calc.dec;
+                const o = { minimumFractionDigits: d, maximumFractionDigits: d };
+                switch (calc.rtype) {
+                    case 'Currency': return new Intl.NumberFormat('en-US', { ...o, style: 'currency', currency: 'USD' }).format(value.v);
+                    case 'Percent': return new Intl.NumberFormat('en-US', { ...o, style: 'percent' }).format(value.v / 100);
+                    case 'Number': return new Intl.NumberFormat('en-US', o).format(value.v);
+                    case 'Date': return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value.v * DAY));
+                    case 'Checkbox': return value.v ? 'True' : 'False';
+                    default: return String(value.v);
+                }
+            }
+            const typeLine = (c) => `${c.rtype}${BASE[c.rtype] === 'Number' ? ` · ${c.dec} decimal place${c.dec === 1 ? '' : 's'}` : ''} · blank answers ${c.blank === 'zero' ? 'count as zero' : 'stay blank'}`;
+
+            /* ------------------------------------------------------------
+               Studio state
+               ------------------------------------------------------------ */
+            let selected = 'Total';
+            let draft = null; // the dialog's working copy
+            let test = {}; // the dialog's test values
+            const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+            const $ = (id) => document.getElementById(id);
+
+            function previewAnswers() {
+                const tt = document.querySelector('input[name=tt]:checked');
+                const ao = [...document.querySelectorAll('input[name=ao]:checked')].map((c) => c.value);
+                return {
+                    Full_Name: $('pName').value,
+                    Quantity: $('pQty').value,
+                    Ticket_Type: tt ? tt.value : '',
+                    Add_ons: ao.join(';'),
+                    Arrival_Date: $('pArrive').value
+                };
+            }
+
+            function renderPreviewCalcs() {
+                const ans = previewAnswers();
+                $('calcFields').innerHTML = CALCS.map((c) => {
+                    const r = run(c, ans);
+                    const shown = r.error ? '#Error!' : display(c, r.value);
+                    const sel = c.name === selected ? ' sel' : '';
+                    if (!c.show) {
+                        return `<div class="f calc${sel}" data-calc="${c.name}" tabindex="0">
+                            <div class="helper"><b>${esc(c.label)}</b> · hidden from respondents (Studio only) · now: ${esc(shown)}</div></div>`;
+                    }
+                    const box = c.rtype === 'Checkbox'
+                        ? `<div class="ro-check"><input type="checkbox" disabled ${!r.error && r.value.v ? 'checked' : ''} aria-label="${esc(c.label)}" />${esc(shown)}</div>`
+                        : `<div class="readonly">${esc(shown)}</div>`;
+                    return `<div class="f calc${sel}" data-calc="${c.name}" tabindex="0">
+                        <span class="q">${esc(c.label)}</span>${box}<p class="sub">Worked out from your answers</p></div>`;
+                }).join('');
+            }
+
+            function renderInspector() {
+                const c = findCalc(selected);
+                const r = run(c, previewAnswers());
+                const numeric = BASE[c.rtype] === 'Number';
+                const decOpts = [0, 1, 2, 3, 4].map((d) => `<option ${d === c.dec ? 'selected' : ''}>${d}</option>`).join('');
+                const typeOpts = RTYPES.map((t) => `<option ${t === c.rtype ? 'selected' : ''} ${BASE[t] ? '' : 'disabled'}>${t}${BASE[t] ? '' : ' (not in this mock)'}</option>`).join('');
+                const status = r.error
+                    ? `<div class="msg bad" role="status">${esc(r.error)}</div>`
+                    : `<div class="msg ok" role="status">✓ No syntax errors</div>`;
+                const value = r.error ? '#Error!' : display(c, r.value);
+                const saveNote = 'Freeform: saved in each response as the plain value (here in <code>' +
+                    ({ Number: 'Numeric_Value__c', Text: 'Text_Value__c', Checkbox: 'Boolean_Value__c', Date: 'Date_Value__c' })[BASE[c.rtype]] +
+                    '</code>), never the formatted text. Salesforce recalculates it on submit. To put it on a record, add a mapping step. On a Form this question is display-only.';
+                $('inspector').innerHTML = `
+                    <div class="pane-back"><button class="btn quiet" type="button">‹ Fields</button></div>
+                    <header class="pane-head">
+                        <span class="type-mark" aria-hidden="true">fx</span>
+                        <div><h2>${esc(c.label)}</h2><p class="meta">Formula question in Tickets</p></div>
+                    </header>
+                    <div class="pane-body">
+                        <div class="group">
+                            <div class="group-title">Formula</div>
+                            <div class="row">
+                                <div class="label">Formula name</div>
+                                <span class="name-chip">${c.name}</span>
+                                <p class="help">Other formulas use this name. Renaming it updates them.</p>
+                            </div>
+                            <div class="row inline">
+                                <div><div class="label"><label for="rtype">Result type</label></div><select class="ctl" id="rtype">${typeOpts}</select></div>
+                                <div style="visibility:${numeric ? 'visible' : 'hidden'}"><div class="label"><label for="dec">Decimal places</label></div><select class="ctl" id="dec">${decOpts}</select></div>
+                            </div>
+                            <div class="row">
+                                <div class="label">Formula</div>
+                                <pre class="formula-view">${esc(c.formula)}</pre>
+                                <div class="formula-actions"><button class="btn" id="edit">Edit formula</button></div>
+                                <div style="margin-top:8px">${status}</div>
+                            </div>
+                            <div class="row">
+                                <div class="result">
+                                    <div class="help">With the answers in your preview</div>
+                                    <div class="value ${r.error || r.value.rt ? 'err' : ''}">${esc(value)}</div>
+                                    ${!r.error && r.value.rt ? `<div class="help">${esc(r.value.rt)}</div>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="group">
+                            <div class="group-title">Blank answers</div>
+                            <div class="seg" role="group" aria-label="Blank answers" id="blank">
+                                <button data-b="zero" aria-pressed="${c.blank === 'zero'}">Count as zero</button>
+                                <button data-b="blank" aria-pressed="${c.blank === 'blank'}">Leave blank</button>
+                            </div>
+                            <p class="help" style="margin-top:4px">Salesforce's "Treat blank fields as zeroes / as blanks".</p>
+                        </div>
+                        <div class="group">
+                            <div class="group-title">Respondents <span class="badge proposal">Proposal</span></div>
+                            <button class="switch" role="switch" aria-checked="${c.show}" id="show"><span class="track"></span>Show on the form</button>
+                            <p class="help" style="margin-top:4px">Off: a behind-the-scenes helper. Still saved, and rules and thank-you outcomes can read it.</p>
+                        </div>
+                        <div class="group">
+                            <div class="group-title">Saving</div>
+                            <p class="help">${saveNote}</p>
+                        </div>
+                    </div>`;
+                $('rtype').onchange = (e) => { c.rtype = e.target.value; renderAll(); };
+                $('dec').onchange = (e) => { c.dec = Number(e.target.value); renderAll(); };
+                $('blank').onclick = (e) => { const b = e.target.closest('[data-b]'); if (b) { c.blank = b.dataset.b; renderAll(); } };
+                $('show').onclick = () => { c.show = !c.show; renderAll(); };
+                $('edit').onclick = () => openEditor(c);
+            }
+
+            function renderAll() {
+                renderInspector();
+                renderPreviewCalcs();
+            }
+
+            /* ------------------------------------------------------------
+               Formula editor dialog
+               ------------------------------------------------------------ */
+            function openEditor(c) {
+                draft = { ...c };
+                test = previewAnswers();
+                $('dlgTitle').textContent = `Edit formula: ${c.label}`;
+                $('dlgMeta').textContent = `Result type: ${typeLine(c)}`;
+                $('formula').value = c.formula;
+                $('checkMsg').className = 'msg idle';
+                $('checkMsg').textContent = 'Not checked yet.';
+                renderMenus();
+                renderFnList();
+                renderTry();
+                $('scrim').hidden = false;
+                $('formula').focus();
+                $('formula').setSelectionRange(c.formula.length, c.formula.length);
+            }
+            function closeEditor() {
+                closePops();
+                $('scrim').hidden = true;
+                draft = null;
+            }
+
+            function renderMenus() {
+                const qs = Object.entries(QUESTIONS).map(([n, d]) => `<button class="pop-item" role="menuitem" data-ins="${n}"><code>${n}</code><span class="help">${esc(d.label)} · ${d.note}</span></button>`);
+                const cs = CALCS.filter((c) => c.name !== draft.name).map((c) => `<button class="pop-item" role="menuitem" data-ins="${c.name}"><code>${c.name}</code><span class="help">${esc(c.label)} · ${c.rtype} formula</span></button>`);
+                $('popQ').innerHTML = qs.join('') + cs.join('');
+                const ops = [
+                    ['+', 'Add'], ['-', 'Subtract'], ['*', 'Multiply'], ['/', 'Divide'], ['^', 'Exponent'], ['( )', 'Brackets'], ['&', 'Join text'],
+                    ['=', 'Equal'], ['<>', 'Not equal'], ['<', 'Less than'], ['>', 'Greater than'], ['<=', 'Less or equal'], ['>=', 'Greater or equal'], ['&&', 'And'], ['||', 'Or']
+                ];
+                $('popO').innerHTML = ops.map(([o, n]) => `<button class="pop-item ops" role="menuitem" data-ins="${o === '( )' ? '()' : ` ${o} `}"><code>${esc(o)}</code><span>${n}</span></button>`).join('');
+            }
+
+            function renderFnList() {
+                const cat = $('fnCat').value;
+                const names = Object.keys(FN).filter((k) => !cat || FN[k].cat === cat).sort();
+                const keep = $('fnList').value;
+                $('fnList').innerHTML = names.map((n) => `<option ${n === keep ? 'selected' : ''}>${n}</option>`).join('');
+                if (!$('fnList').value) $('fnList').selectedIndex = 0;
+                renderFnDoc();
+            }
+            function renderFnDoc() {
+                const f = FN[$('fnList').value];
+                $('fnDoc').innerHTML = f ? `<code>${esc(f.syn)}</code><span class="help">${esc(f.desc)}</span>` : '';
+            }
+
+            function insertAtCursor(text) {
+                const ta = $('formula');
+                const s = ta.selectionStart, e = ta.selectionEnd;
+                ta.setRangeText(text, s, e, 'end');
+                if (text === '()') ta.setSelectionRange(s + 1, s + 1);
+                ta.focus();
+                onFormulaInput();
+            }
+
+            /** Every question the draft reads, following formula questions. */
+            function inputsOf(formula, seen = new Set()) {
+                let names;
+                try { names = [...refsOf(parse(formula))]; } catch (e) { return { qs: [], cs: [] }; }
+                const qs = new Set(), cs = [];
+                for (const n of names) {
+                    const q = findQ(n);
+                    if (q) { qs.add(q); continue; }
+                    const c = findCalc(n);
+                    if (c && c.name !== draft.name && !seen.has(c.name)) {
+                        seen.add(c.name);
+                        cs.push(c);
+                        const sub = inputsOf(c.formula, seen);
+                        sub.qs.forEach((x) => qs.add(x));
+                        cs.push(...sub.cs);
+                    }
+                }
+                return { qs: [...qs], cs };
+            }
+
+            function renderTry() {
+                const { qs, cs } = inputsOf(draft.formula);
+                const rows = qs.map((n) => {
+                    const d = QUESTIONS[n], v = test[n] ?? '';
+                    let input;
+                    if (d.kind === 'choice') input = `<select class="ctl" data-t="${n}"><option value="">(blank)</option>${d.options.map((o) => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+                    else if (d.kind === 'multi') input = `<div class="checks">${d.options.map((o) => `<label><input type="checkbox" data-m="${n}" value="${o}" ${v.split(';').includes(o) ? 'checked' : ''} />${o}</label>`).join('')}</div>`;
+                    else input = `<input class="ctl" data-t="${n}" type="${d.kind === 'number' ? 'number' : d.kind === 'date' ? 'date' : 'text'}" value="${esc(v)}" />`;
+                    return `<div><div class="label">${n}</div>${input}</div>`;
+                });
+                const calcRows = cs.map((c) => `<div><div class="label">${c.name}</div><div class="calc-ref" data-calcref="${c.name}"></div></div>`);
+                $('tryInputs').innerHTML = rows.concat(calcRows).join('') || '<p class="help">This formula reads no questions yet.</p>';
+                $('tryInputs').querySelectorAll('[data-t]').forEach((el) => (el.oninput = () => { test[el.dataset.t] = el.value; renderTryResult(); }));
+                $('tryInputs').querySelectorAll('[data-m]').forEach((el) => (el.onchange = () => {
+                    const n = el.dataset.m;
+                    test[n] = [...$('tryInputs').querySelectorAll(`[data-m="${n}"]:checked`)].map((x) => x.value).join(';');
+                    renderTryResult();
+                }));
+                renderTryResult();
+            }
+
+            function renderTryResult() {
+                const r = run(draft, test);
+                $('formula').classList.toggle('bad', Boolean(r.error));
+                $('tryType').textContent = `Result (${typeLine(draft)})`;
+                const v = $('tryValue');
+                if (r.error) { v.textContent = r.error; v.className = 'value err'; v.style.fontSize = '13px'; }
+                else {
+                    v.style.fontSize = '';
+                    v.className = 'value' + (r.value.rt ? ' err' : '');
+                    v.textContent = display(draft, r.value) + (r.value.rt ? `  (${r.value.rt})` : '');
+                }
+                $('tryInputs').querySelectorAll('[data-calcref]').forEach((el) => {
+                    const c = findCalc(el.dataset.calcref);
+                    const cr = run(c, test);
+                    el.textContent = cr.error ? '#Error!' : display(c, cr.value);
+                });
+            }
+
+            let tryTimer;
+            function onFormulaInput() {
+                draft.formula = $('formula').value;
+                $('checkMsg').className = 'msg idle';
+                $('checkMsg').textContent = 'Not checked yet.';
+                clearTimeout(tryTimer);
+                tryTimer = setTimeout(renderTry, 120);
+            }
+
+            function closePops() {
+                ['popQ', 'popO'].forEach((id) => ($(id).hidden = true));
+                ['insQ', 'insO'].forEach((id) => $(id).setAttribute('aria-expanded', 'false'));
+            }
+            function togglePop(btn, pop) {
+                const open = $(pop).hidden;
+                closePops();
+                $(pop).hidden = !open;
+                $(btn).setAttribute('aria-expanded', String(open));
+            }
+
+            /* ------------------------------------------------------------
+               Wiring
+               ------------------------------------------------------------ */
+            $('formula').addEventListener('input', onFormulaInput);
+            $('insQ').addEventListener('click', (e) => { e.stopPropagation(); togglePop('insQ', 'popQ'); });
+            $('insO').addEventListener('click', (e) => { e.stopPropagation(); togglePop('insO', 'popO'); });
+            ['popQ', 'popO'].forEach((id) => $(id).addEventListener('click', (e) => {
+                e.stopPropagation();
+                const b = e.target.closest('[data-ins]');
+                if (!b) return;
+                closePops();
+                insertAtCursor(b.dataset.ins);
+            }));
+            document.addEventListener('click', closePops);
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                if (!$('popQ').hidden || !$('popO').hidden) closePops();
+                else if (!$('scrim').hidden) closeEditor();
+            });
+            $('fnCat').addEventListener('change', renderFnList);
+            $('fnList').addEventListener('change', renderFnDoc);
+            $('fnList').addEventListener('dblclick', () => insertAtCursor(FN[$('fnList').value].syn));
+            $('fnInsert').addEventListener('click', () => { const f = FN[$('fnList').value]; if (f) insertAtCursor(f.syn); });
+            $('check').addEventListener('click', () => {
+                const r = run(draft, test);
+                const m = $('checkMsg');
+                if (r.error) { m.className = 'msg bad'; m.textContent = r.error; }
+                else { m.className = 'msg ok'; m.textContent = `✓ No syntax errors. ${draft.formula.length.toLocaleString('en-US')} of 3,900 characters.`; }
+            });
+            $('dlgClose').addEventListener('click', closeEditor);
+            $('dlgCancel').addEventListener('click', closeEditor);
+            $('dlgApply').addEventListener('click', () => {
+                findCalc(draft.name).formula = draft.formula;
+                closeEditor();
+                renderAll();
+            });
+            $('form').addEventListener('input', renderAll);
+            $('form').addEventListener('change', renderAll);
+            $('calcFields').addEventListener('click', (e) => {
+                const f = e.target.closest('[data-calc]');
+                if (f) { selected = f.dataset.calc; renderAll(); }
+            });
+            $('calcFields').addEventListener('keydown', (e) => {
+                const f = e.target.closest('[data-calc]');
+                if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selected = f.dataset.calc; renderAll(); }
+            });
+
+            renderAll();
+            openEditor(findCalc('Total'));
+        </script>
+    </body>
+</html>

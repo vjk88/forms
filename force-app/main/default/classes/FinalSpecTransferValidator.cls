@@ -41,7 +41,8 @@ public with sharing class FinalSpecTransferValidator {
         'yesNo',
         'imageChoice',
         'ranking',
-        'matrix'
+        'matrix',
+        'formula'
     };
     private static final Set<String> RULE_OPERATORS = new Set<String>{
         'equals',
@@ -295,6 +296,12 @@ public with sharing class FinalSpecTransferValidator {
                     if (!ELEMENT_TYPES.contains(elementType)) {
                         throw new ValidationException(
                             'Unsupported element type: ' + elementType + '.'
+                        );
+                    }
+                    // #78 C12: which entry would a formula in a repeating group read?
+                    if (elementType == 'formula' && repeat != null) {
+                        throw new ValidationException(
+                            'Calculated answers can\'t be inside a repeating group.'
                         );
                     }
                     validateBinding(

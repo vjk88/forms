@@ -206,6 +206,9 @@ public with sharing class FinalSpecTransferService {
                             );
                         }
                     }
+                    if (element.get('type') == 'formula') {
+                        rewriteFormula(element, validation.freshIdByOld);
+                    }
                     element.put(
                         'id',
                         validation.freshIdByOld.get(
@@ -217,6 +220,33 @@ public with sharing class FinalSpecTransferService {
         }
         rewriteAutofill(spec, validation);
         rewriteTranslationKeys(spec, validation.freshIdByOld);
+    }
+
+    /**
+     * #78 (spec §6): a calculated answer reads questions by id, so the copy's
+     * formula must read the copy's fresh ids. render and compiled are dropped;
+     * publish rebuilds both from config.formula.
+     */
+    private static void rewriteFormula(
+        Map<String, Object> element,
+        Map<String, String> freshIdByOld
+    ) {
+        element.remove('render');
+        element.remove('compiled');
+        Object configValue = element.get('config');
+        if (!(configValue instanceof Map<String, Object>)) {
+            return;
+        }
+        Map<String, Object> config = (Map<String, Object>) configValue;
+        if (config.get('formula') instanceof String) {
+            config.put(
+                'formula',
+                FinalFormulaService.renameReads(
+                    (String) config.get('formula'),
+                    freshIdByOld
+                )
+            );
+        }
     }
 
     /** The structural parts a translation key can name (finalTranslate). */

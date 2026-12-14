@@ -6,6 +6,15 @@ const lwcConfig = require('@salesforce/eslint-config-lwc/recommended');
 const globals = require('globals');
 
 module.exports = defineConfig([
+    // Vendored libraries, kept byte-for-byte (#78 calculated answers):
+    // decimal.js unchanged, formulon with the marked FORMS PATCH changes.
+    {
+        ignores: [
+            '**/lwc/finalDecimal/finalDecimal.js',
+            '**/lwc/finalFormulon/finalFormulon.js'
+        ]
+    },
+
     // Aura configuration
     {
         files: ['**/aura/**/*.js'],
