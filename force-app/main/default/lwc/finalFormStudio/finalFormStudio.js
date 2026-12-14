@@ -39,6 +39,14 @@ import {
     layoutNamesPages
 } from 'c/finalLayoutRegistry';
 import { repeatsPageName } from 'c/finalPageName';
+import {
+    FORMULA_TYPE,
+    idsRead,
+    kindOf,
+    makeName,
+    readableQuestions,
+    takenNames
+} from 'c/finalFormulaAuthoring';
 import { toSchemaOptions, ruleChoicesFor } from 'c/finalChoiceLook';
 import { goneValues, goneValueEffect } from 'c/finalExpressionEngine';
 import { ensureRuleIds, mintRuleId, pruneTranslations } from 'c/finalTranslate';
@@ -148,6 +156,13 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     _mappingOriginal = null;
     /** The Autofill rule dialog (Freeform, IMPL_PLAN_F2_AUTOFILL 6.1). */
     autofillOpen = false;
+    /** The calculated answer open in the Edit formula dialog (#78). */
+    formulaEditId = null;
+    formulaDirty = false;
+    /** After a delete that breaks calculated answers: { text } (#78, §6). */
+    removedNotice = null;
+    /** The Build preview's answers and worked-out results (#78). */
+    previewValues = { answers: {}, calculated: {} };
     autofillDraft = null;
     autofillDirty = false;
     _autofillOriginal = null;
@@ -1349,6 +1364,104 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this._autofillOriginal = null;
     }
 
+    // ----- calculated answers (#78, CALCULATED_ANSWERS_SPEC §11) -----
+
+    /** What the inspector needs to show a formula and check names. */
+    get formulaContext() {
+        const selfId = this.selectedNode && this.selectedNode.id;
+        return {
+            questions: readableQuestions(this.spec),
+            taken: [...takenNames(this.spec, selfId)],
+            calculated: this.previewValues.calculated || {}
+        };
+    }
+
+    /** The Build preview worked something out (Studio only). */
+    handlePreviewValues(event) {
+        this.previewValues = event.detail || { answers: {}, calculated: {} };
+    }
+
+    get previewAnswers() {
+        return this.previewValues.answers || {};
+    }
+
+    get previewCalculated() {
+        return this.previewValues.calculated || {};
+    }
+
+    handleEditFormula(event) {
+        this.formulaEditId = event.detail && event.detail.id;
+        this.formulaDirty = false;
+    }
+
+    get formulaEditElement() {
+        if (!this.formulaEditId || !this.spec) return null;
+        const found = this._findElement(this.spec, this.formulaEditId);
+        return found ? found.element : null;
+    }
+
+    get formulaDialogLabel() {
+        const el = this.formulaEditElement;
+        return `Edit formula: ${(el && el.label) || 'Calculated answer'}`;
+    }
+
+    get formulaDialogDescription() {
+        const config = (this.formulaEditElement || {}).config || {};
+        const words = {
+            checkbox: 'Checkbox',
+            currency: 'Currency',
+            date: 'Date',
+            number: 'Number',
+            percent: 'Percent',
+            text: 'Text'
+        };
+        const parts = [`Result type: ${words[config.resultType] || 'Number'}`];
+        if (['number', 'currency', 'percent'].includes(config.resultType)) {
+            const places = Number.isInteger(config.decimals)
+                ? config.decimals
+                : 2;
+            parts.push(`${places} decimal place${places === 1 ? '' : 's'}`);
+            parts.push(
+                config.blanks === 'blank'
+                    ? 'blank answers stay blank'
+                    : 'blank answers count as zero'
+            );
+        }
+        return parts.join(' · ');
+    }
+
+    handleFormulaDraft(event) {
+        event.stopPropagation();
+        this.formulaDirty = true;
+    }
+
+    /** Apply: a formula that can't be read (an unclosed quote) stays open. */
+    handleFormulaApply() {
+        const editor = this.template.querySelector('c-final-formula-editor');
+        const result = editor ? editor.storedFormula() : null;
+        if (!result || !result.ok) {
+            return;
+        }
+        const id = this.formulaEditId;
+        this._mutate((spec) => {
+            const found = this._findElement(spec, id);
+            const el = found && found.element;
+            if (!el) return false;
+            el.config = { ...(el.config || {}), formula: result.value };
+            return true;
+        });
+        this._closeFormulaEditor();
+    }
+
+    handleFormulaDismiss() {
+        this._closeFormulaEditor();
+    }
+
+    _closeFormulaEditor() {
+        this.formulaEditId = null;
+        this.formulaDirty = false;
+    }
+
     // ----- the Mapping dialog (IMPL_PLAN_F2_AUTOFILL 5.2, D64) -----
 
     /** From the rail's "Open mapping", or Go there with a step to show. */
@@ -2120,7 +2233,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 }
                 for (const el of section.elements || []) {
                     // a rule never reads the question it sits on
-                    if (el.type === 'field' && el.id !== selfId) {
+                    // calculated answers are readable too (shown or not)
+                    if (
+                        (el.type === 'field' || el.type === FORMULA_TYPE) &&
+                        el.id !== selfId
+                    ) {
                         out.push({ id: el.id, label: el.label || el.id });
                     }
                 }
@@ -2171,6 +2288,23 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         for (const page of (this.spec && this.spec.pages) || []) {
             for (const section of page.sections || []) {
                 for (const el of section.elements || []) {
+                    if (el.type === FORMULA_TYPE) {
+                        // a calculated answer reads as its result type
+                        const result = el.config && el.config.resultType;
+                        const kind = ['number', 'currency', 'percent'].includes(
+                            result
+                        )
+                            ? 'number'
+                            : ['date', 'checkbox'].includes(result)
+                              ? result
+                              : 'text';
+                        map.set(el.id, {
+                            type: kind,
+                            inputType: kind,
+                            repeatSectionId: section.repeat ? section.id : null
+                        });
+                        continue;
+                    }
                     const input = el.config && el.config.inputType;
                     // DEFERRED 29: a question with a fixed list of values
                     // tells the rule editor what they are. Also additive and
@@ -2738,7 +2872,39 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  different mint — questions are unbound (SURVEY_PLAN §2). */
     handleAddQuestion(event) {
         const questionType = event.detail.questionType;
-        this._addElementToCanvas(() => this._mintQuestion(questionType));
+        this._addElementToCanvas((spec) => {
+            const element = this._mintQuestion(questionType, spec);
+            if (element && element.type === FORMULA_TYPE) {
+                // one undo step: the add and the names it hands out
+                this._nameReadableQuestions(spec, element);
+            }
+            return element;
+        });
+    }
+
+    /** Spec §6: a Calculated answer needs every readable question named, so
+     *  older questions that predate names get one now, in form order, each
+     *  unique against the names in use (the new answer's included). Repeating
+     *  groups are never readable, so they stay unnamed. */
+    _nameReadableQuestions(spec, minted) {
+        if (!usesQuestions(spec && spec.form && spec.form.type)) {
+            return;
+        }
+        const taken = takenNames(spec);
+        if (minted && minted.formulaName) {
+            taken.add(minted.formulaName.toLowerCase());
+        }
+        for (const page of spec.pages || []) {
+            for (const section of page.sections || []) {
+                if (section.repeat) continue;
+                for (const el of section.elements || []) {
+                    if (el && el.id && !el.formulaName && kindOf(el)) {
+                        el.formulaName = makeName(el.label || el.id, taken);
+                        taken.add(el.formulaName.toLowerCase());
+                    }
+                }
+            }
+        }
     }
 
     /** Shared click-add placement: current page (minted if none), the
@@ -2746,6 +2912,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  last section (minted if none). */
     _addElementToCanvas(mint) {
         this._mutate((spec) => {
+            const element = mint(spec);
+            if (!element) {
+                return false;
+            }
             let page = this._currentBuildPage(spec);
             if (!page) {
                 page = { id: mintId('pg'), name: 'Page 1', sections: [] };
@@ -2773,9 +2943,17 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 page.sections = page.sections || [];
                 page.sections.push(section);
             }
-            const element = mint(spec);
-            if (!element) {
-                return false;
+            if (element.type === FORMULA_TYPE && section.repeat) {
+                // like a file, a calculated answer never sits in a repeating
+                // group: it goes to the page's last ordinary section instead
+                const ordinary = (page.sections || []).filter(
+                    (s) => !s.repeat && !s.block
+                );
+                section = ordinary[ordinary.length - 1];
+                if (!section) {
+                    section = this._mintSection('Section');
+                    page.sections.push(section);
+                }
             }
             section.elements = section.elements || [];
             section.elements.push(element);
@@ -3005,7 +3183,24 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** Question defaults (SURVEY_PLAN §2.2): analytics scale bounds ship
      *  locked to the widget's own bounds so Normalized_Score__c is never a
      *  backfill; topics start empty (picker = S2c). */
-    _mintQuestion(questionType) {
+    _mintQuestion(questionType, spec = this.spec) {
+        const element = this._questionDefaults(questionType);
+        if (!element) {
+            return null;
+        }
+        // spec §6: every question of a Survey or Freeform gets a name to be
+        // read by in formulas; a calculated answer always has one
+        if (
+            element.type === FORMULA_TYPE ||
+            (usesQuestions(spec && spec.form && spec.form.type) &&
+                kindOf(element))
+        ) {
+            element.formulaName = makeName(element.label, takenNames(spec));
+        }
+        return element;
+    }
+
+    _questionDefaults(questionType) {
         const base = {
             id: mintId('el'),
             binding: null,
@@ -3228,6 +3423,25 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                     type: 'field',
                     label: 'A number',
                     config: { inputType: 'number' }
+                };
+            // read-only by nature: none of required, validation, placeholder,
+            // defaultValue, readOnly or inputStyle (CALCULATED_ANSWERS §4)
+            case 'calculated':
+                return {
+                    id: base.id,
+                    type: FORMULA_TYPE,
+                    binding: null,
+                    label: 'Calculated answer',
+                    help: null,
+                    formulaName: null,
+                    visibility: null,
+                    config: {
+                        resultType: 'number',
+                        decimals: 2,
+                        blanks: 'zero',
+                        formula: '',
+                        showOnForm: true
+                    }
                 };
             default:
                 return null;
@@ -3656,6 +3870,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     handleRemoveElement(event) {
         const id = event.detail.id;
+        const found = this._findElement(this.spec || {}, id);
+        const before = this.spec;
         this._mutate((spec) => {
             for (const page of spec.pages || []) {
                 for (const section of page.sections || []) {
@@ -3676,10 +3892,25 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             }
             return false;
         });
+        if (this.spec !== before && found) {
+            this._noteBrokenFormulas(
+                [id],
+                `“${found.element.label || 'that question'}”`
+            );
+        }
     }
 
     handleRemoveSection(event) {
         const id = event.detail.id;
+        const before = this.spec;
+        const ids = [];
+        for (const page of (before && before.pages) || []) {
+            for (const section of page.sections || []) {
+                if (section.id === id) {
+                    (section.elements || []).forEach((el) => ids.push(el.id));
+                }
+            }
+        }
         this._mutate((spec) => {
             for (const page of spec.pages || []) {
                 const i = (page.sections || []).findIndex((s) => s.id === id);
@@ -3695,10 +3926,22 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             }
             return false;
         });
+        if (this.spec !== before) {
+            this._noteBrokenFormulas(ids, 'a question in that section');
+        }
     }
 
     handleRemovePage(event) {
         const id = event.detail.id;
+        const before = this.spec;
+        const ids = [];
+        for (const page of (before && before.pages) || []) {
+            if (page.id === id) {
+                for (const section of page.sections || []) {
+                    (section.elements || []).forEach((el) => ids.push(el.id));
+                }
+            }
+        }
         this._mutate((spec) => {
             const i = (spec.pages || []).findIndex((p) => p.id === id);
             if (i < 0 || spec.pages.length < 2) {
@@ -3712,6 +3955,63 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             };
             return undefined;
         });
+        if (this.spec !== before) {
+            this._noteBrokenFormulas(ids, 'a question on that page');
+        }
+    }
+
+    /**
+     * Remove stays one click with Undo (DESIGN_SYSTEM §5.0). When the
+     * deleted questions fed calculated answers that are still on the form,
+     * a warning notice (5.19) names them, with Undo (spec §6). They also
+     * fail Check syntax and hold Publish until fixed.
+     */
+    _noteBrokenFormulas(removedIds, what) {
+        const removed = new Set(removedIds);
+        const names = [];
+        for (const page of (this.spec && this.spec.pages) || []) {
+            for (const section of page.sections || []) {
+                for (const el of section.elements || []) {
+                    if (
+                        el &&
+                        el.type === FORMULA_TYPE &&
+                        !removed.has(el.id) &&
+                        idsRead((el.config && el.config.formula) || '').some(
+                            (read) => removed.has(read)
+                        )
+                    ) {
+                        names.push(
+                            `“${el.label || el.formulaName || 'Calculated answer'}”`
+                        );
+                    }
+                }
+            }
+        }
+        if (!names.length) {
+            this.removedNotice = null;
+            return;
+        }
+        const list =
+            names.length === 1
+                ? names[0]
+                : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+        const one = names.length === 1;
+        this.removedNotice = {
+            text: `${list} ${one ? 'reads' : 'read'} ${what}. ${
+                one ? 'It shows' : 'They show'
+            } #Error! and Publish waits until you fix ${
+                one ? 'it' : 'them'
+            } or undo.`
+        };
+    }
+
+    handleRemovedUndo() {
+        this.removedNotice = null;
+        this.handleUndo();
+    }
+
+    handleRemovedDismiss() {
+        this.removedNotice = null;
     }
 
     handleSelect(event) {
@@ -3734,6 +4034,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             return; // viewing history is inert — autosave must never arm
         }
         this.spec = event.detail.spec;
+        this.removedNotice = null;
         this._history.record(JSON.stringify(this.spec));
         this._syncHistoryFlags();
         this._queueSave();
@@ -3752,6 +4053,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     handleUndo() {
         if (this.undoDisabled) return;
+        this.removedNotice = null;
         this._applyHistory(this._history.undo());
     }
 

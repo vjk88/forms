@@ -486,6 +486,7 @@
                                 expanded={previewExpanded}
                                 onpreviewexpand={handlePreviewExpand}
                                 onsessionconsumed={handlePreviewSessionConsumed}
+                                onpreviewvalues={handlePreviewValues}
                             ></c-final-preview-stage>
                         </div>
                     </main>
@@ -551,6 +552,8 @@
                                         onblockstylechange={handleBlockStyleChange}
                                         onaddchildfield={handleAddChildField}
                                         onvalidationchange={handleValidationChange}
+                                        formula-context={formulaContext}
+                                        oneditformula={handleEditFormula}
                                     ></c-final-property-panel>
                                 </div>
                             </template>
@@ -605,6 +608,26 @@
                         </div>
                     </aside>
                     <main class="st-blueprint">
+                        <template lwc:if={removedNotice}>
+                            <div class="st-removed" role="status">
+                                <p class="st-removed-text">
+                                    {removedNotice.text}
+                                </p>
+                                <div class="st-removed-actions">
+                                    <lightning-button
+                                        variant="base"
+                                        label="Undo"
+                                        onclick={handleRemovedUndo}
+                                    ></lightning-button>
+                                    <lightning-button-icon
+                                        icon-name="utility:close"
+                                        variant="bare"
+                                        alternative-text="Dismiss"
+                                        onclick={handleRemovedDismiss}
+                                    ></lightning-button-icon>
+                                </div>
+                            </div>
+                        </template>
                         <c-final-builder-canvas
                             spec={spec}
                             selection={selection}
@@ -634,6 +657,7 @@
                                 expanded={previewExpanded}
                                 onpreviewexpand={handlePreviewExpand}
                                 onsessionconsumed={handlePreviewSessionConsumed}
+                                onpreviewvalues={handlePreviewValues}
                                 authoring
                                 onelementselect={handlePreviewSelect}
                             ></c-final-preview-stage>
@@ -767,6 +791,32 @@
             ></c-final-theme-editor>
         </template>
 
+        <template lwc:if={formulaEditElement}>
+            <c-final-studio-dialog
+                size="large"
+                label={formulaDialogLabel}
+                description={formulaDialogDescription}
+                confirm-label="Apply"
+                discard-text="Your changes to this formula haven’t been applied to the form yet."
+                dirty={formulaDirty}
+                onconfirm={handleFormulaApply}
+                ondismiss={handleFormulaDismiss}
+            >
+                <c-final-formula-editor
+                    slot="body"
+                    element={formulaEditElement}
+                    spec={spec}
+                    form-id={formId}
+                    preview-answers={previewAnswers}
+                    preview-calculated={previewCalculated}
+                    onformulachange={handleFormulaDraft}
+                ></c-final-formula-editor>
+                <span slot="footer-start" class="st-map-status"
+                    >Salesforce checks this formula again when the form is
+                    submitted.</span
+                >
+            </c-final-studio-dialog>
+        </template>
         <template lwc:if={autofillOpen}>
             <c-final-studio-dialog
                 size="large"

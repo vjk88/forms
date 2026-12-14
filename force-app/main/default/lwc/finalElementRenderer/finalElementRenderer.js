@@ -350,6 +350,29 @@ export default class FinalElementRenderer extends LightningElement {
         return this.el.type === 'field';
     }
 
+    /** A calculated answer the viewer worked out (`el.calculated`, #78). */
+    get isCalculated() {
+        return this.el.type === 'formula';
+    }
+
+    get calc() {
+        return this.el.calculated || { text: '', blank: true };
+    }
+
+    get calcIsCheckbox() {
+        return (this.cfg.resultType || '') === 'checkbox';
+    }
+
+    get showCalcLabel() {
+        return this.el.labelPosition !== 'hidden' && Boolean(this.el.label);
+    }
+
+    get calcValueClass() {
+        return this.calc.error
+            ? 'field-calc-value field-calc-value--error'
+            : 'field-calc-value';
+    }
+
     /** Validation failures annotated by the viewer after a blocked advance
      *  or submit (`el.errors`) — rendered inline, themeable, live-updating. */
     get errors() {

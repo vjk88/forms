@@ -63,7 +63,8 @@ const BLOCK_LABELS = {
     yesNo: 'Yes / No',
     imageChoice: 'Image choice',
     ranking: 'Ranking',
-    matrix: 'Matrix'
+    matrix: 'Matrix',
+    formula: 'Calculated'
 };
 
 /** Survey question registry keys — field-like on the blueprint: their chip
@@ -440,6 +441,7 @@ export default class FinalBuilderCanvas extends LightningElement {
                           // (S4 gate finding #5)
                           const isField =
                               el.type === 'field' ||
+                              el.type === 'formula' ||
                               SURVEY_QUESTION_TYPES.has(el.type);
                           const span = FULL_WIDTH_TYPES.has(el.type)
                               ? cols
@@ -455,6 +457,19 @@ export default class FinalBuilderCanvas extends LightningElement {
                               ),
                               removeLabel: `Remove ${this._label('element', el)}`,
                               isField,
+                              // a calculated answer wears a tag, and a
+                              // second one when respondents never see it
+                              isCalculated: el.type === 'formula',
+                              // tags wrap under a long label instead of
+                              // being cut to "…" in the narrow outline
+                              labelCls:
+                                  el.type === 'formula'
+                                      ? 'bc-select bc-row-label bc-row-label--tags'
+                                      : 'bc-select bc-row-label',
+                              hiddenFromRespondents:
+                                  el.type === 'formula' &&
+                                  !!el.config &&
+                                  el.config.showOnForm === false,
                               label: el.label || el.type,
                               typeLabel: BLOCK_LABELS[el.type] || el.type,
                               required: Boolean(el.required),

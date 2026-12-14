@@ -74,6 +74,15 @@ export default class FinalPreviewStage extends LightningElement {
         };
     }
 
+    /** Calculated answers (#78): the Studio's inspector and formula editor
+     *  show what the preview worked out. */
+    handlePreviewValues(event) {
+        event.stopPropagation();
+        this.dispatchEvent(
+            new CustomEvent('previewvalues', { detail: event.detail })
+        );
+    }
+
     handlePreviewReady() {
         // Drop the hand-off snapshot after the viewer adopts it. Deleted
         // files must not linger in an obsolete seed held by either host.

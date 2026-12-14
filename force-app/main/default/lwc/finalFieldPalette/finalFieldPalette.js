@@ -90,6 +90,12 @@ const QUESTIONS = [
         label: 'Address',
         icon: 'utility:location',
         title: 'A postal address, with optional address search'
+    },
+    {
+        type: 'calculated',
+        label: 'Calculated',
+        icon: 'utility:formula',
+        title: 'An answer worked out from other answers with a formula, like a Salesforce formula field'
     }
 ];
 
@@ -213,7 +219,8 @@ const PLAIN_TYPES = new Set([
     'surveyShortText',
     'surveyLongText',
     'surveyNumber',
-    'questionAddress'
+    'questionAddress',
+    'calculated'
 ]);
 
 export default class FinalFieldPalette extends LightningElement {

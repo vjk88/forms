@@ -257,6 +257,24 @@
     color: var(--c-studio-text-weak);
 }
 
+/* a calculated answer's row: its tags wrap, each one whole */
+.bc-row-label--tags {
+    white-space: normal;
+}
+
+/* badge, DESIGN_SYSTEM 5.22 neutral: a calculated answer's tags */
+.bc-badge {
+    display: inline-block;
+    white-space: nowrap;
+    margin-left: var(--c-studio-space-2);
+    padding: 1px 6px;
+    border-radius: var(--c-studio-radius-sm);
+    font-size: var(--c-studio-fs-caption);
+    font-weight: var(--c-studio-fw-regular);
+    background: var(--c-studio-workspace);
+    color: var(--c-studio-text-weak);
+}
+
 .bc-req {
     color: var(--c-studio-error);
     text-decoration: none;

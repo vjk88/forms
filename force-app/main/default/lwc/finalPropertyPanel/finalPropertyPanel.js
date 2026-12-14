@@ -8,7 +8,22 @@ import createSurveyTopic from '@salesforce/apex/FinalStudioController.createSurv
 import canCreateSurveyTopics from '@salesforce/apex/FinalStudioController.canCreateSurveyTopics';
 import uploadImage from '@salesforce/apex/FinalAssetController.uploadImage';
 import deleteImage from '@salesforce/apex/FinalAssetController.deleteImage';
-import { usesAnalytics } from 'c/finalFormTypes';
+import { usesAnalytics, usesQuestions } from 'c/finalFormTypes';
+import LOCALE from '@salesforce/i18n/locale';
+import CURRENCY from '@salesforce/i18n/currency';
+import TIME_ZONE from '@salesforce/i18n/timeZone';
+import {
+    compileForBrowser,
+    evaluate,
+    formatResult
+} from 'c/finalFormulaEngine';
+import {
+    FORMULA_TYPE,
+    idsRead,
+    kindOf,
+    nameProblem,
+    toDisplay
+} from 'c/finalFormulaAuthoring';
 import {
     lookOf,
     configFor,
@@ -230,6 +245,12 @@ export default class FinalPropertyPanel extends LightningElement {
     /** DEFERRED 56: the link tags OTHER questions use (lower-cased), so a
      *  tag typed here can be refused as a duplicate on the spot. */
     @api linkTags = [];
+    /**
+     * Calculated answers (#78): { questions: readableQuestions(spec),
+     * taken: lower-cased names other elements use, calculated: the preview's
+     * worked-out results { id: { status, value } } }.
+     */
+    @api formulaContext;
 
     /** A question inside a repeating group takes no starting value. */
     get inRepeatSection() {
@@ -424,6 +445,7 @@ export default class FinalPropertyPanel extends LightningElement {
     get isOtherElement() {
         return (
             this.isElement &&
+            !this.isFormula &&
             !this.isField &&
             !this.hasContentLabel &&
             !this.isDivider &&
@@ -431,6 +453,238 @@ export default class FinalPropertyPanel extends LightningElement {
             !this.isEmptySpace &&
             !this.isSurveyQuestion
         );
+    }
+
+    // ---- calculated answer (#78, CALCULATED_ANSWERS_SPEC §11) ----
+
+    get isFormula() {
+        return this.isElement && this.n.type === FORMULA_TYPE;
+    }
+
+    /** Freeform and Survey questions a formula can read carry a name (§6). */
+    get showFormulaName() {
+        return (
+            this.isElement &&
+            !this.isFormula &&
+            usesQuestions(this.formType) &&
+            Boolean(kindOf(this.n))
+        );
+    }
+
+    get formulaNameValue() {
+        return this.n.formulaName || '';
+    }
+
+    handleFormulaName(event) {
+        const input = event.target;
+        const name = String(input.value || '').trim();
+        const taken = new Set(this.formulaContext?.taken || []);
+        const problem = nameProblem(name, taken);
+        input.setCustomValidity(problem || '');
+        input.reportValidity();
+        if (!problem) this._prop({ formulaName: name });
+    }
+
+    get resultTypeOptions() {
+        return [
+            { label: 'Checkbox', value: 'checkbox' },
+            { label: 'Currency', value: 'currency' },
+            { label: 'Date', value: 'date' },
+            { label: 'Number', value: 'number' },
+            { label: 'Percent', value: 'percent' },
+            { label: 'Text', value: 'text' }
+        ];
+    }
+
+    get formulaIsNumeric() {
+        return ['number', 'currency', 'percent'].includes(this.cfg.resultType);
+    }
+
+    handleResultType(event) {
+        const resultType = event.detail.value;
+        this._config({ resultType });
+        // only a number result can be a score (§10.4)
+        if (
+            !['number', 'currency', 'percent'].includes(resultType) &&
+            this.n.analytics
+        ) {
+            this._prop({ analytics: null });
+        }
+    }
+
+    get decimalSeg() {
+        const value = Number.isInteger(this.cfg.decimals)
+            ? this.cfg.decimals
+            : 2;
+        return {
+            options: [0, 1, 2, 3, 4].map((d) => ({
+                label: String(d),
+                value: String(d)
+            })),
+            value: String(value)
+        };
+    }
+
+    handleDecimals(event) {
+        this._config({ decimals: Number(event.detail.value) });
+    }
+
+    get blanksSeg() {
+        return {
+            options: [
+                { label: 'Count as zero', value: 'zero' },
+                { label: 'Leave blank', value: 'blank' }
+            ],
+            value: this.cfg.blanks === 'blank' ? 'blank' : 'zero'
+        };
+    }
+
+    handleBlanks(event) {
+        this._config({ blanks: event.detail.value });
+    }
+
+    get formulaShown() {
+        return this.cfg.showOnForm !== false;
+    }
+
+    /** A helper is never hidden (§9.3), so it has no show/hide rule. */
+    handleShowOnForm(event) {
+        const shown = event.target.checked;
+        this._config({ showOnForm: shown });
+        if (!shown && this.n.visibility) this._prop({ visibility: null });
+    }
+
+    get showVisibility() {
+        return !(this.isFormula && !this.formulaShown);
+    }
+
+    get _formulaNames() {
+        const out = {};
+        for (const q of this.formulaContext?.questions || []) {
+            if (q.name) out[q.id] = q.name;
+        }
+        return out;
+    }
+
+    get formulaText() {
+        return toDisplay(this.cfg.formula || '', this._formulaNames);
+    }
+
+    get hasFormulaText() {
+        return Boolean(String(this.cfg.formula || '').trim());
+    }
+
+    handleEditFormula() {
+        this._emit('editformula', { id: this.n.id });
+    }
+
+    /**
+     * The quick check the inspector can make on its own: formulon in the
+     * browser, every answer blank. Check syntax in the editor also asks
+     * Salesforce.
+     */
+    get formulaStatus() {
+        if (!this.hasFormulaText) {
+            return { text: 'No formula yet.', cls: 'pp-hint' };
+        }
+        const kinds = {};
+        for (const q of this.formulaContext?.questions || []) {
+            kinds[q.id] = q.kind;
+        }
+        const stored = this.cfg.formula;
+        const missing = idsRead(stored).filter((id) => !kinds[id]);
+        if (missing.length) {
+            return {
+                text: 'It reads a question that is no longer on the form, or that a formula can’t read.',
+                cls: 'pp-formula-status pp-formula-status--bad'
+            };
+        }
+        const reads = {};
+        for (const id of idsRead(stored)) reads[id] = kinds[id];
+        const result = evaluate(compileForBrowser(stored), {
+            reads,
+            values: {},
+            resultType: this.cfg.resultType,
+            decimals: this.cfg.decimals,
+            blanks: this.cfg.blanks,
+            timeZone: TIME_ZONE
+        });
+        if (result.status === 'error' && result.reason === 'FAILED') {
+            return {
+                text: result.message,
+                cls: 'pp-formula-status pp-formula-status--bad'
+            };
+        }
+        return {
+            text: '✓ No syntax errors',
+            cls: 'pp-formula-status pp-formula-status--ok'
+        };
+    }
+
+    get previewResult() {
+        const result = (this.formulaContext?.calculated || {})[this.n.id];
+        if (!result) return { text: '—', error: false };
+        if (result.status === 'error') return { text: '#Error!', error: true };
+        if (result.status === 'blank') return { text: 'Blank', error: false };
+        if (this.cfg.resultType === 'checkbox') {
+            return {
+                text: result.value ? 'Checked' : 'Not checked',
+                error: false
+            };
+        }
+        return {
+            text: formatResult(result, {
+                resultType: this.cfg.resultType,
+                decimals: this.cfg.decimals,
+                currencyCode: CURRENCY,
+                locale: LOCALE
+            }),
+            error: false
+        };
+    }
+
+    get previewResultClass() {
+        return this.previewResult.error
+            ? 'pp-result-value pp-result-value--error'
+            : 'pp-result-value';
+    }
+
+    /** Surveys: a number result can join the score reports (§10.4, R4). */
+    get showFormulaScore() {
+        return this.formulaIsNumeric && usesAnalytics(this.formType);
+    }
+
+    get isScore() {
+        return this.n.analytics?.role === 'score';
+    }
+
+    get scoreLowest() {
+        return this.n.analytics?.scaleMin ?? '';
+    }
+
+    get scoreHighest() {
+        return this.n.analytics?.scaleMax ?? '';
+    }
+
+    handleScoreToggle(event) {
+        this._prop({
+            analytics: event.target.checked
+                ? { role: 'score', scaleMin: 0, scaleMax: 100 }
+                : null
+        });
+    }
+
+    handleScoreBound(event) {
+        const key = event.target.dataset.bound;
+        const raw = event.target.value;
+        const value = raw === '' || raw == null ? null : Number(raw);
+        this._prop({
+            analytics: {
+                ...(this.n.analytics || {}),
+                role: 'score',
+                [key]: value
+            }
+        });
     }
 
     // ---- survey scale-family inspector (S2b — SURVEY_PLAN §5) ----
@@ -1419,7 +1673,8 @@ export default class FinalPropertyPanel extends LightningElement {
             yesNo: 'Question · Yes / No',
             ranking: 'Question · Ranking',
             matrix: 'Question · Matrix',
-            imageChoice: 'Question · Image Choice'
+            imageChoice: 'Question · Image Choice',
+            formula: 'Calculated answer'
         };
         if (this.isElement) {
             return names[this.n.type] || 'Element';
@@ -1689,7 +1944,10 @@ export default class FinalPropertyPanel extends LightningElement {
     get showWidth() {
         return (
             this.cols > 1 &&
-            (this.isField || this.hasContentLabel || this.isEmptySpace)
+            (this.isField ||
+                this.hasContentLabel ||
+                this.isEmptySpace ||
+                (this.isFormula && this.formulaShown))
         );
     }
 
