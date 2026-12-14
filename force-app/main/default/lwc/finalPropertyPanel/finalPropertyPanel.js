@@ -248,7 +248,8 @@ export default class FinalPropertyPanel extends LightningElement {
     @api linkTags = [];
     /**
      * Calculated answers (#78): { questions: readableQuestions(spec),
-     * taken: lower-cased names other elements use, calculated: the preview's
+     * taken: lower-cased names other elements use, objectFields: on Forms,
+     * the object's lower-cased field names, calculated: the preview's
      * worked-out results { id: { status, value } } }.
      */
     @api formulaContext;
@@ -484,7 +485,12 @@ export default class FinalPropertyPanel extends LightningElement {
         const input = event.target;
         const name = String(input.value || '').trim();
         const taken = new Set(this.formulaContext?.taken || []);
-        const problem = nameProblem(name, taken);
+        const fields = new Set(this.formulaContext?.objectFields || []);
+        const problem =
+            nameProblem(name, taken) ||
+            (fields.has(name.toLowerCase())
+                ? `${name} is a field on this form’s object. Choose another name.`
+                : null);
         input.setCustomValidity(problem || '');
         input.reportValidity();
         if (!problem) this._prop({ formulaName: name });

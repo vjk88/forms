@@ -32,7 +32,12 @@ import { studioUrl } from 'c/finalStudioLink';
 import { pruneRecordRules } from 'c/finalSurveyMapping';
 import { actionsOf, searchUsesLink } from 'c/finalMappingModel';
 import { createHistory } from 'c/finalHistoryManager';
-import { usesQuestions, usesMappingSteps, FREEFORM } from 'c/finalFormTypes';
+import {
+    usesQuestions,
+    usesMappingSteps,
+    FORM,
+    FREEFORM
+} from 'c/finalFormTypes';
 import {
     getLayout,
     isOnePerScreen,
@@ -533,6 +538,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             if (canvas) canvas.focusElement(id);
         }
         this._ensureLiveChoices();
+        this._ensureObjectFields();
         this._observeWorkspace();
         // Design at narrow is a column filling the host (no guessed top-bar
         // height); the host class lets the stylesheet say so.
@@ -1380,8 +1386,34 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return {
             questions: readableQuestions(this.spec),
             taken: [...takenNames(this.spec, selfId)],
+            // on Forms a calculated answer can't take a field's name (§6)
+            objectFields: this.formObjectFields.map((f) =>
+                f.apiName.toLowerCase()
+            ),
             calculated: this.previewValues.calculated || {}
         };
+    }
+
+    /** A Form's object fields, for formula names (#78 §6): [{apiName, label}]. */
+    formObjectFields = [];
+    _objectFieldsFor = null;
+
+    _ensureObjectFields() {
+        const objectApi = this.formType === FORM ? this.objectApi : null;
+        if (!objectApi || objectApi === this._objectFieldsFor) {
+            return;
+        }
+        this._objectFieldsFor = objectApi;
+        describeFields({ objectApi })
+            .then((fields) => {
+                if (this._objectFieldsFor !== objectApi) return;
+                this.formObjectFields = (fields || [])
+                    .filter((f) => f && f.apiName)
+                    .map((f) => ({ apiName: f.apiName, label: f.label }));
+            })
+            .catch(() => {
+                this.formObjectFields = [];
+            });
     }
 
     /** The Build preview worked something out (Studio only). */
@@ -2947,9 +2979,13 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 page.sections = page.sections || [];
                 page.sections.push(section);
             }
-            if (element.type === FORMULA_TYPE && section.repeat) {
+            if (
+                element.type === FORMULA_TYPE &&
+                (section.repeat || section.block)
+            ) {
                 // like a file, a calculated answer never sits in a repeating
-                // group: it goes to the page's last ordinary section instead
+                // group, nor in a block wrapper (it couldn't be selected
+                // there): it goes to the page's last ordinary section instead
                 const ordinary = (page.sections || []).filter(
                     (s) => !s.repeat && !s.block
                 );
@@ -3199,7 +3235,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             (usesQuestions(spec && spec.form && spec.form.type) &&
                 kindOf(element))
         ) {
-            element.formulaName = makeName(element.label, takenNames(spec));
+            const taken = takenNames(spec);
+            for (const f of this.formObjectFields) {
+                taken.add(f.apiName.toLowerCase());
+            }
+            element.formulaName = makeName(element.label, taken);
         }
         return element;
     }
@@ -3543,11 +3583,20 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         const { blockType, sectionId, beforeId, beforeSectionId, pageId } =
             event.detail;
         this._mutate((spec) => {
-            const element = this._mintBlockElement(blockType);
+            const element =
+                blockType === 'calculated'
+                    ? this._mintQuestion('calculated', spec)
+                    : this._mintBlockElement(blockType);
+            if (!element) {
+                return false;
+            }
             if (sectionId) {
                 const hit = this._findSection(spec, sectionId);
                 if (!hit || hit.section.block) {
                     return false; // §3: blocks hold nothing
+                }
+                if (element.type === FORMULA_TYPE && hit.section.repeat) {
+                    return false; // C12: never in a repeating group
                 }
                 const els = (hit.section.elements = hit.section.elements || []);
                 const at = beforeId
@@ -3559,6 +3608,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                     els.push(element);
                 }
             } else {
+                if (element.type === FORMULA_TYPE) {
+                    return false; // inside a section only (the canvas asks)
+                }
                 const page =
                     (spec.pages || []).find((p) => p.id === pageId) ||
                     this._currentBuildPage(spec);
@@ -3607,6 +3659,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** Palette click-add: a standalone block at the end of the current
      *  page (palette stays — same bulk-add ruling as fields). */
     handleAddBlock(event) {
+        if (event.detail.blockType === 'calculated') {
+            // a Form's calculated answer (#78) is added like a question:
+            // into the selected or last ordinary section, never a block
+            this._addElementToCanvas((spec) =>
+                this._mintQuestion('calculated', spec)
+            );
+            return;
+        }
         this.handleDropBlock({
             detail: { blockType: event.detail.blockType }
         });

@@ -312,6 +312,20 @@ describe('finalPropertyPanel calculated answer inspector (#78)', () => {
             expect(seen.propchange).toEqual([]);
         });
 
+        it('on a Form, refuses the name of a field on its object', () => {
+            const el = mount({
+                formType: 'form',
+                formulaContext: { ...CONTEXT, objectFields: ['description'] }
+            });
+            const seen = listen(el, 'propchange');
+            const input = nameInput(el);
+            rename(input, 'Description');
+            expect(input.setCustomValidity).toHaveBeenCalledWith(
+                'Description is a field on this form’s object. Choose another name.'
+            );
+            expect(seen.propchange).toEqual([]);
+        });
+
         it('refuses a name Salesforce would not accept', () => {
             const el = mount();
             const seen = listen(el, 'propchange');

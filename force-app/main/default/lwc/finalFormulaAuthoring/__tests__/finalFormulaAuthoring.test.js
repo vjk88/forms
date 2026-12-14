@@ -9,7 +9,9 @@ import {
     kindOf,
     readableQuestions,
     takenNames,
-    plainMessage
+    plainMessage,
+    nameOf,
+    unknownNames
 } from 'c/finalFormulaAuthoring';
 
 const lower = (...names) => new Set(names.map((n) => n.toLowerCase()));
@@ -254,5 +256,64 @@ describe('plainMessage', () => {
         expect(plainMessage('el_qty is blank', { el_qty: 'Qty' })).toBe(
             'Qty is blank'
         );
+    });
+});
+
+describe('Forms: field questions are read by their field name (§6)', () => {
+    const formSpec = {
+        form: { type: 'form', targetObject: 'Opportunity' },
+        pages: [
+            {
+                sections: [
+                    {
+                        elements: [
+                            {
+                                id: 'el_amount',
+                                type: 'field',
+                                label: 'Amount',
+                                binding: {
+                                    object: 'Opportunity',
+                                    field: 'Amount'
+                                },
+                                config: { inputType: 'currency' }
+                            },
+                            {
+                                id: 'el_x',
+                                type: 'formula',
+                                label: 'Expected',
+                                formulaName: 'Expected_Revenue',
+                                config: { resultType: 'currency', formula: '' }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    };
+
+    it('names a field question by its field, a formula by its formulaName', () => {
+        const [amount, calc] = formSpec.pages[0].sections[0].elements;
+        expect(nameOf(amount)).toBe('Amount');
+        expect(nameOf(calc)).toBe('Expected_Revenue');
+        expect(nameOf({ id: 'b', type: 'richText' })).toBeNull();
+        expect(readableQuestions(formSpec).map((q) => q.name)).toContain(
+            'Amount'
+        );
+        expect([...takenNames(formSpec, 'el_x')]).toEqual(['amount']);
+    });
+
+    it('lists the names a formula reads that are not questions', () => {
+        expect(
+            unknownNames(
+                'IF(ISBLANK(Amount), 0, Amount * Probability) + TRUE',
+                {
+                    amount: 'el_amount'
+                }
+            )
+        ).toEqual(['Probability']);
+        expect(
+            unknownNames('ROUND(Amount, 2)', { amount: 'el_amount' })
+        ).toEqual([]);
+        expect(unknownNames('"unclosed', {})).toEqual([]);
     });
 });

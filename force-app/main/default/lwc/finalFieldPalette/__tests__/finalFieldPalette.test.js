@@ -203,6 +203,8 @@ describe('c-final-field-palette', () => {
             'spacer',
             'consent',
             'file',
+            // a Form's calculated answer is a block (#78 §11)
+            'calculated',
             'emptySpace'
         ]);
 
@@ -318,6 +320,56 @@ describe('c-final-field-palette', () => {
 
         const panel = el.shadowRoot.querySelector('c-final-autofill-panel');
         expect(panel).not.toBeNull();
+    });
+
+    it('Calculated is a block only on Forms, and drags inside-only', async () => {
+        const {
+            PALETTE_CALC_MIME,
+            PALETTE_EL_MIME
+        } = require('c/finalBuilderCanvas');
+        const blockTypes = async (el) => {
+            railTab(el, 'blocks').click();
+            await flush();
+            return [
+                ...el.shadowRoot.querySelectorAll('.fp-item[data-type]')
+            ].map((i) => i.dataset.type);
+        };
+        const free = mount({ formType: 'freeform' });
+        await flush();
+        expect(await blockTypes(free)).not.toContain('calculated');
+        const survey = mount({ formType: 'survey' });
+        await flush();
+        expect(await blockTypes(survey)).not.toContain('calculated');
+
+        const form = mount({ formType: 'form' });
+        await flush();
+        expect(await blockTypes(form)).toContain('calculated');
+        const calc = form.shadowRoot.querySelector(
+            '.fp-item[data-type="calculated"]'
+        );
+        const adds = [];
+        form.addEventListener('addblock', (e) => adds.push(e.detail));
+        calc.click();
+        expect(adds).toEqual([{ blockType: 'calculated' }]);
+
+        const store = {};
+        const dt = {
+            types: [],
+            effectAllowed: '',
+            setData(t, v) {
+                store[t] = v;
+                this.types.push(t);
+            }
+        };
+        const start = new CustomEvent('dragstart', { cancelable: true });
+        start.dataTransfer = dt;
+        calc.dispatchEvent(start);
+        expect(dt.types).toContain(PALETTE_CALC_MIME);
+        expect(dt.types).not.toContain(PALETTE_EL_MIME);
+        expect(JSON.parse(store['text/plain'])).toEqual({
+            t: 'palette-el',
+            elType: 'calculated'
+        });
     });
 
     it('Freeform and Survey have Autofill and Mapping in the rail; Form has Autofill', async () => {

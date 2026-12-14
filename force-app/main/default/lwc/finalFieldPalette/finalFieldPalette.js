@@ -5,13 +5,23 @@ import {
     PALETTE_EL_MIME,
     PALETTE_REP_MIME,
     PALETTE_CELL_MIME,
-    PALETTE_FILE_MIME
+    PALETTE_FILE_MIME,
+    PALETTE_CALC_MIME
 } from 'c/finalBuilderCanvas';
 import { usesQuestions, usesMappingSteps, FREEFORM } from 'c/finalFormTypes';
 
 /** Survey question roster (SURVEY_PLAN §2.1 — S2 slice ships the scale
  *  family + open text/number; S3-S4 grow it). Click-add mints unbound
  *  elements; answers land in the answer store, so no describe, no dedupe. */
+/** A calculated answer (#78): a question on Surveys and Freeform, a block on
+ *  Forms, where it has no field (CALCULATED_ANSWERS_SPEC §11). */
+const CALCULATED = {
+    type: 'calculated',
+    label: 'Calculated',
+    icon: 'utility:formula',
+    title: 'An answer worked out from other answers with a formula, like a Salesforce formula field'
+};
+
 const QUESTIONS = [
     {
         type: 'nps',
@@ -91,12 +101,7 @@ const QUESTIONS = [
         icon: 'utility:location',
         title: 'A postal address, with optional address search'
     },
-    {
-        type: 'calculated',
-        label: 'Calculated',
-        icon: 'utility:formula',
-        title: 'An answer worked out from other answers with a formula, like a Salesforce formula field'
-    }
+    CALCULATED
 ];
 
 /** The FormStudio content roster (BUILDER_SURFACES §1, minus retired Hero) —
@@ -406,7 +411,8 @@ export default class FinalFieldPalette extends LightningElement {
     }
 
     get blocks() {
-        return BLOCKS;
+        // a Form's calculated answer shows a value and saves nothing (R2)
+        return this.usesQuestions ? BLOCKS : [...BLOCKS, CALCULATED];
     }
 
     /** §4.5: a Repeating Group needs a primary context object — without
@@ -495,6 +501,12 @@ export default class FinalFieldPalette extends LightningElement {
             'text/plain',
             JSON.stringify({ t: 'palette-el', elType })
         );
+        if (elType === 'calculated') {
+            // a Form's calculated answer lands inside a section only
+            event.dataTransfer.setData(PALETTE_CALC_MIME, '1');
+            event.dataTransfer.effectAllowed = 'copy';
+            return;
+        }
         event.dataTransfer.setData(PALETTE_EL_MIME, '1');
         // File Upload drops like any block except inside a repeatable section
         // (schema §4.1). The payload naming the type can't be read mid-drag,
