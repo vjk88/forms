@@ -18,3 +18,11 @@ docs/FinalDesign/specs/IMPL_PLAN_FREEFORM_F2.md
 
 # Generated test snapshots are compared as data and kept exactly as written
 **/__fixtures__/**
+
+# Vendored libraries for calculated answers (#78), kept as shipped
+**/lwc/finalDecimal/finalDecimal.js
+**/lwc/finalFormulon/finalFormulon.js
+# Generated for #78: written by scripts/qa/generate-formula-cases-test.cjs and the
+# case recorder; the jest test checks the class is exactly what the generator writes
+force-app/main/default/classes/FinalFormulaCasesTest.cls
+force-app/main/default/lwc/finalFormulaEngine/__tests__/formulaCases.json
