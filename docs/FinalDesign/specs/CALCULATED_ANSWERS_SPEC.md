@@ -1,8 +1,10 @@
 # Calculated answers (#78): formula questions
 
-> **Status: SPEC WRITTEN 2026-12-13 and REVIEWED twice the same day by an independent agent.
-> Round 1: "not ready", 3 blockers. Round 2: "ready after small fixes", no blockers. Every finding
-> is folded in (§19). Build starts with gate 0 (§15).** Owner rulings are in §2 and my own calls in §3. The evidence comes from the 2026-12-13 spike
+> **Status: BUILT 2026-12-14, all six §17 steps merged (PRs 548, 549, 550, 551, then the docs
+> PR).** Checked on the dev org in the Studio, on the Lightning tab and on the guest site (§20).
+> Two places where the build differs from this spec are listed in §20. Written 2026-12-13 and reviewed
+> twice by an independent agent (round 1: "not ready", 3 blockers; round 2: "ready after small
+> fixes"); every finding is folded in (§19). Owner rulings are in §2 and my own calls in §3. The evidence comes from the 2026-12-13 spike
 > (`qa/formulon-spike-2026-12-13/`, local evidence, not in git), the patched formula library
 > (now [lwc/finalFormulon](../../../force-app/main/default/lwc/finalFormulon/finalFormulon.js); search for
 > `FORMS PATCH`) and about 230 probes run
@@ -167,8 +169,10 @@ because `Numeric_Value__c` keeps 4.
   "Add Phone to the form first. It can be hidden."
 - Renaming a question changes nothing that is stored (C2). Formulas show the new name the next
   time they are opened.
-- Deleting a question that a formula reads: the Studio's delete confirmation lists the formulas
-  that will break. After the delete, those formulas fail Check syntax and block Publish until fixed.
+- Deleting a question that a formula reads: the delete happens at once (the Studio's one-click
+  delete with Undo), then a warning above the outline names the formulas it broke, with Undo and
+  Dismiss (built 2026-12-14; see §20). Those formulas fail Check syntax and block Publish until
+  fixed.
 - **Copy form, Export, Import and the package service give every element a fresh id**
   (`FinalSpecTransferService.prepareClone`, `freshIdByOld`). They also accept only element types
   on an allow-list (`FinalSpecTransferValidator.ELEMENT_TYPES`), which today would refuse any form
@@ -640,3 +644,37 @@ key code claims myself before changing anything. Every one reproduced.
 | `REGEX(Name, "\\")` crashes `build()` while Apex compiles the raw text | §7.4: un-escape first; §14.2 |
 | A fixed `CurrencyType` query doesn't compile in single-currency orgs | C7: query built at run time |
 | Nits: `Name_2` copy claim, `render` kept on other elements, payload key named `calculated`, loop edges skip helpers, an error reads as blank in rules | §6, §11, §9.3, §10.1, §9.2 |
+
+## 20. As built (2026-12-14)
+
+| Step | PR | What landed |
+| --- | --- | --- |
+| 1 Engine | 548 | formulon (patched) + decimal.js modules, 526 shared cases on jest and Apex, `FinalFormulaSlots`, `FinalFormulaService`, copy/import id remap |
+| 2 Studio + 3 Runtime | 549 | the element, palette, inspector, Edit formula dialog (per the mock), Check syntax, publish checks, loop check; live values, helpers, payload `calculated`, the #269 fix; `c/finalFormulaRuntime` shared by the viewer and Try it |
+| 4 Server | 550 | submit works every calculated answer out with `FormulaEval` from the published formula; error rows (`Value_JSON__c = {"error": reason}`); typed rows; mapping reads an error as blank; the submission reader shows the formatted value |
+| 5 Forms | 551 | Calculated is a Blocks item on Forms (inside a section only); field questions are read by their field API name; "Add Quantity to the form first. It can be hidden."; a calculated answer can't take a field's name |
+| 6 Docs | this PR | FORM_SPEC_SCHEMA §4 and §8, DEFERRED #78 closed, the test sheet [qa/CALCULATED_ANSWERS_TEST_SHEET_2026-12-14.md](../qa/CALCULATED_ANSWERS_TEST_SHEET_2026-12-14.md) |
+
+**Different from this spec (both on purpose):**
+
+- **§6, deleting a question a formula reads:** no confirmation before the delete. The Studio's
+  delete is one click with Undo everywhere (DESIGN_SYSTEM §5.0), so the warning comes after the
+  delete, names the broken formulas, and offers Undo.
+- **§11, Check syntax on Forms:** it checks with the slots, as on Surveys and Freeform, not by
+  `build()` against the form's object. A Form's formula can only read the fields that are
+  questions on the form, and each one gets a slot of its field's kind, so the type rules come out
+  the same without a second compile path. A name that is a field of the object but not on the
+  form is caught before the server is asked ("Add Quantity to the form first. It can be hidden.").
+
+**Checked on the dev org:**
+
+- Studio host: preview values, Try it following one calculated answer back to its questions,
+  operator wording in errors, the removal warning with focus on Undo/Dismiss, the Forms palette,
+  names and messages, and Publish of a Form with a calculated answer (no warnings).
+- Lightning tab: Freeform submit FS-00003870 saved Ticket price 120 and Your total 396, worked out
+  by the server; a Form submit saved the Opportunity (Amount 1000, Probability 25, nothing for the
+  calculated answer), and the form showed $250.00, the same as Salesforce's own Expected Revenue.
+- Guest site (logged out, after a site publish): 2 × VIP showed $264.00; FS-00004016, saved by the
+  site guest user, holds Ticket price 120 and Your total 264.
+
+**Left for later:** typing a letter to jump in the function list (DEFERRED #81).
