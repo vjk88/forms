@@ -1,7 +1,9 @@
 import { LightningElement, api, wire } from 'lwc';
+import LOCALE from '@salesforce/i18n/locale';
 import { NavigationMixin } from 'lightning/navigation';
 import { matrixPoints } from 'c/finalChoiceLook';
 import { EN, localizeSpec } from 'c/finalTranslate';
+import { formatResult } from 'c/finalFormulaEngine';
 import getSubmission from '@salesforce/apex/FinalSubmissionController.getSubmission';
 
 /**
@@ -385,6 +387,30 @@ function unparsedNote(a) {
 function displayValue(a, el) {
     if (a.unparsed) {
         return plain(a.text);
+    }
+    // a calculated answer (#78): an error, or a number shown as the form
+    // showed it (currency, percent, decimal places)
+    if (a.error) {
+        return plain('#Error!');
+    }
+    if (
+        el?.type === 'formula' &&
+        a.answerType === 'Number' &&
+        a.number !== null &&
+        a.number !== undefined
+    ) {
+        const cfg = el.config || {};
+        return plain(
+            formatResult(
+                { status: 'value', value: Number(a.number) },
+                {
+                    resultType: cfg.resultType,
+                    decimals: cfg.decimals,
+                    currencyCode: el.render?.currencyCode,
+                    locale: LOCALE
+                }
+            )
+        );
     }
     if (el?.type === 'matrix' && ['Number', 'Choice'].includes(a.answerType)) {
         const points = matrixPoints(el.config);

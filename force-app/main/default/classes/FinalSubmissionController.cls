@@ -59,7 +59,8 @@ public with sharing class FinalSubmissionController {
                 Boolean_Value__c,
                 Date_Value__c,
                 DateTime_Value__c,
-                Selected_Options_JSON__c
+                Selected_Options_JSON__c,
+                Value_JSON__c
             FROM Form_Submission_Answer__c
             WHERE Form_Submission__c = :submissionId
             WITH USER_MODE
@@ -77,7 +78,11 @@ public with sharing class FinalSubmissionController {
                     'checked' => a.Boolean_Value__c,
                     'date' => a.Date_Value__c,
                     'dateTime' => a.DateTime_Value__c,
-                    'options' => a.Selected_Options_JSON__c
+                    'options' => a.Selected_Options_JSON__c,
+                    // a calculated answer saved in error reads #Error! (#78)
+                    'error' => FinalSubmitService.isCalculatedError(
+                        a.Value_JSON__c
+                    )
                 }
             );
         }
@@ -94,9 +99,12 @@ public with sharing class FinalSubmissionController {
                 : sub.Submitted_By__r.Name,
             'completionSeconds' => sub.Completion_Time_Seconds__c,
             // The spec AS PUBLISHED when this submission was filled in.
+            // the server's formulas stay on the server (#78)
             'specJson' => sub.Form_Version__r == null
                 ? null
-                : FinalSpecStore.read(sub.Form_Version__r),
+                : FinalFormulaSpec.forBrowser(
+                      FinalSpecStore.read(sub.Form_Version__r)
+                  ),
             'answers' => answers,
             'files' => fileLinks(submissionId)
         };
