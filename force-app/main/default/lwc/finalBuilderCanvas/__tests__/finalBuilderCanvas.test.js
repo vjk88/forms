@@ -3,7 +3,8 @@ import FinalBuilderCanvas, {
     canMoveElement,
     PALETTE_FIELD_MIME,
     PALETTE_EL_MIME,
-    PALETTE_FILE_MIME
+    PALETTE_FILE_MIME,
+    PALETTE_CALC_MIME
 } from 'c/finalBuilderCanvas';
 import { getObjectInfos } from 'lightning/uiObjectInfoApi';
 
@@ -666,6 +667,26 @@ describe('c-final-builder-canvas', () => {
 
         expect(dragOver(gap, dt)).toHaveBeenCalled();
         expect(dt.dropEffect).toBe('copy');
+    });
+
+    it("#78: a Form's calculated answer lands inside a plain section only", () => {
+        const el = mountWithRepeater();
+        const [plain, repeater] = el.shadowRoot.querySelectorAll('.bc-section');
+        const gap = el.shadowRoot.querySelector('.bc-gap');
+        const calc = () => {
+            const dt = makeDataTransfer();
+            dt.types.push(PALETTE_CALC_MIME);
+            return dt;
+        };
+
+        const inPlain = calc();
+        expect(dragOver(plain, inPlain)).toHaveBeenCalled();
+        expect(inPlain.dropEffect).toBe('copy');
+        const inRepeater = calc();
+        expect(dragOver(repeater, inRepeater)).not.toHaveBeenCalled();
+        expect(inRepeater.dropEffect).toBe('none');
+        const inGap = calc();
+        expect(dragOver(gap, inGap)).not.toHaveBeenCalled();
     });
 
     it('§4.1 is scoped to file: other blocks still enter a repeatable section', () => {

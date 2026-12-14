@@ -175,6 +175,28 @@ describe('finalFormulaEditor', () => {
             expect($(el, '.fe-check--ok')).not.toBeNull();
         });
 
+        it('on a Form, asks for a field that is not on the form yet', async () => {
+            const el = mount({
+                objectFields: [
+                    { apiName: 'Amount', label: 'Amount' },
+                    { apiName: 'TotalOpportunityQuantity', label: 'Quantity' }
+                ]
+            });
+            await Promise.resolve();
+            type(el, 'Qty * TotalOpportunityQuantity');
+            await Promise.resolve();
+            await check(el);
+            expect(checkFormula).not.toHaveBeenCalled();
+            expect($(el, '.fe-check').textContent).toContain(
+                'Add Quantity to the form first. It can be hidden.'
+            );
+            // Try it names the same fix, not the engine's spelling note
+            expect($(el, '.fe-result').textContent).toContain(
+                'Add Quantity to the form first.'
+            );
+            expect($(el, '.fe-check--bad')).not.toBeNull();
+        });
+
         it('shows what Salesforce says', async () => {
             checkFormula.mockResolvedValue({
                 text: 'Salesforce says: bad',

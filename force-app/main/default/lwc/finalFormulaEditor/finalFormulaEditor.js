@@ -15,6 +15,7 @@ import {
     idsRead,
     plainMessage,
     readableQuestions,
+    unknownNames,
     toDisplay,
     toStored
 } from 'c/finalFormulaAuthoring';
@@ -73,6 +74,8 @@ export default class FinalFormulaEditor extends LightningElement {
     @api formId;
     /** The Studio preview's answers, { elementId: raw answer }. */
     @api previewAnswers;
+    /** On Forms, the object's fields, [{ apiName, label }] (§6). */
+    @api objectFields;
 
     text = '';
     category = 'all';
@@ -322,6 +325,11 @@ export default class FinalFormulaEditor extends LightningElement {
             this._bad('Write a formula first.');
             return;
         }
+        const offForm = this._fieldNotOnForm();
+        if (offForm) {
+            this._bad(offForm);
+            return;
+        }
         const seq = ++this._checkSeq;
         this.checkState = 'checking';
         this.checkMessage = 'Checking with Salesforce…';
@@ -355,6 +363,26 @@ export default class FinalFormulaEditor extends LightningElement {
             this.checkState = 'ok';
             this.checkMessage = '';
         }
+    }
+
+    /**
+     * On Forms a formula reads only the fields that are questions on this
+     * form (§6); one that reads another field of the object is told how to
+     * fix it, in plain words.
+     */
+    _fieldNotOnForm() {
+        const fields = this.objectFields || [];
+        if (!fields.length) return null;
+        const byLower = new Map(
+            fields.map((f) => [f.apiName.toLowerCase(), f])
+        );
+        for (const name of unknownNames(this.text, this.idByNameLower)) {
+            const field = byLower.get(name.toLowerCase());
+            if (field) {
+                return `Add ${field.label || field.apiName} to the form first. It can be hidden.`;
+            }
+        }
+        return null;
     }
 
     /** The draft with this formula in it, as Apex checks it. */
@@ -463,7 +491,13 @@ export default class FinalFormulaEditor extends LightningElement {
      * answers back to the questions they read; those answers show read-only.
      */
     get _try() {
-        const key = [this.text, this.tests, this.spec, this.previewAnswers];
+        const key = [
+            this.text,
+            this.tests,
+            this.spec,
+            this.previewAnswers,
+            this.objectFields
+        ];
         const memo = this._tryMemo;
         if (memo.key && memo.key.every((v, i) => v === key[i])) {
             return memo.value;
@@ -514,7 +548,9 @@ export default class FinalFormulaEditor extends LightningElement {
             result && result.status === 'error'
                 ? {
                       text: '#Error!',
-                      note: this._named(result.message),
+                      // on Forms, the same fix Check syntax names
+                      note:
+                          this._fieldNotOnForm() || this._named(result.message),
                       error: true
                   }
                 : {

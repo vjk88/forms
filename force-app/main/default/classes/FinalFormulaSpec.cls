@@ -127,7 +127,8 @@ public with sharing class FinalFormulaSpec {
             return 'checkbox';
         }
         if (type == 'imageChoice') {
-            return config != null && config.get('multiple') == true
+            return config != null &&
+                config.get('multiple') == true
                 ? 'multipicklist'
                 : 'picklist';
         }
@@ -230,7 +231,7 @@ public with sharing class FinalFormulaSpec {
                 )
             );
         }
-        out.addAll(nameProblems(all));
+        out.addAll(nameProblems(all, spec));
         Map<String, List<String>> semicolons = semicolonChoices(all);
         Map<String, Placed> byId = new Map<String, Placed>();
         for (Placed p : all) {
@@ -385,11 +386,11 @@ public with sharing class FinalFormulaSpec {
             }
             return p.inRepeat
                 ? 'A formula can\'t read “' +
-                      labelOf(p.el) +
-                      '”, which is inside a repeating group.'
+                  labelOf(p.el) +
+                  '”, which is inside a repeating group.'
                 : 'A formula can\'t read “' +
-                      labelOf(p.el) +
-                      '”: date and time, address, file, matrix and ranking answers aren\'t single values.';
+                  labelOf(p.el) +
+                  '”: date and time, address, file, matrix and ranking answers aren\'t single values.';
         }
         return null;
     }
@@ -442,12 +443,10 @@ public with sharing class FinalFormulaSpec {
         if (analytics == null || analytics.get('role') != 'score') {
             return null;
         }
-        String result = config == null ? null : textOf(config.get('resultType'));
-        if (
-            result != 'number' &&
-            result != 'currency' &&
-            result != 'percent'
-        ) {
+        String result = config == null
+            ? null
+            : textOf(config.get('resultType'));
+        if (result != 'number' && result != 'currency' && result != 'percent') {
             return 'Only a Number, Currency or Percent result can be a score.';
         }
         Decimal low = numberOf(analytics.get('scaleMin'));
@@ -461,17 +460,32 @@ public with sharing class FinalFormulaSpec {
         return null;
     }
 
-    /** Names (§6): valid, and unique ignoring case. */
-    private static List<Problem> nameProblems(List<Placed> all) {
+    /**
+     * Names (§6): valid, and unique ignoring case. On Forms a field question
+     * is read by its field API name, so a calculated answer can't take one,
+     * nor the name of any other field on the form's object.
+     */
+    private static List<Problem> nameProblems(
+        List<Placed> all,
+        Map<String, Object> spec
+    ) {
         List<Problem> out = new List<Problem>();
         Map<String, Placed> seen = new Map<String, Placed>();
+        for (Placed p : all) {
+            String field = boundFieldName(p.el);
+            if (field != null) {
+                seen.put(field.toLowerCase(), p);
+            }
+        }
+        Schema.DescribeSObjectResult formObject = formObjectOf(spec);
+        Set<String> objectFields = formObject == null
+            ? new Set<String>()
+            : formObject.fields.getMap().keySet();
         for (Placed p : all) {
             String name = textOf(p.el.get('formulaName'));
             if (name == null) {
                 if (isFormula(p.el)) {
-                    out.add(
-                        problem(p, 'NAME', 'Give it a name in formulas.')
-                    );
+                    out.add(problem(p, 'NAME', 'Give it a name in formulas.'));
                 }
                 continue;
             }
@@ -481,6 +495,20 @@ public with sharing class FinalFormulaSpec {
                 continue;
             }
             Placed other = seen.get(name.toLowerCase());
+            if (other == null && objectFields.contains(name.toLowerCase())) {
+                out.add(
+                    problem(
+                        p,
+                        'NAME',
+                        'Its name in formulas, ' +
+                            name +
+                            ', is a field on ' +
+                            formObject.getLabel() +
+                            '. Give it another name.'
+                    )
+                );
+                continue;
+            }
             if (other != null) {
                 out.add(
                     problem(
@@ -498,6 +526,42 @@ public with sharing class FinalFormulaSpec {
             seen.put(name.toLowerCase(), p);
         }
         return out;
+    }
+
+    /** A Form's field question is read by its field API name (§6). */
+    private static String boundFieldName(Map<String, Object> el) {
+        if (
+            textOf(el.get('type')) != 'field' ||
+            el.get('formulaName') != null
+        ) {
+            return null;
+        }
+        Map<String, Object> binding = asMap(el.get('binding'));
+        return binding == null ? null : textOf(binding.get('field'));
+    }
+
+    /** The object a Form writes to, or null (other types, or not found). */
+    private static Schema.DescribeSObjectResult formObjectOf(
+        Map<String, Object> spec
+    ) {
+        if (
+            FinalFormTypes.fromSpecOrDefault(spec, FinalFormTypes.FORM) !=
+            FinalFormTypes.FORM
+        ) {
+            return null;
+        }
+        Map<String, Object> form = asMap(spec.get('form'));
+        String objectApi = form == null
+            ? null
+            : textOf(form.get('targetObject'));
+        if (objectApi == null) {
+            return null;
+        }
+        try {
+            return Schema.describeSObjects(new List<String>{ objectApi })[0];
+        } catch (Exception e) {
+            return null; // an object that's gone: Publish names that itself
+        }
     }
 
     private static final Set<String> RESERVED_NAMES = new Set<String>{
@@ -543,9 +607,7 @@ public with sharing class FinalFormulaSpec {
             RESERVED_NAMES.contains(upper) ||
             FinalFormulaService.ALLOWED_FUNCTIONS.contains(upper)
         ) {
-            return 'Its name in formulas, ' +
-                name +
-                ', is a function name.';
+            return 'Its name in formulas, ' + name + ', is a function name.';
         }
         return null;
     }
@@ -592,7 +654,9 @@ public with sharing class FinalFormulaSpec {
             if (isFormula(p.el)) {
                 Map<String, Object> config = asMap(p.el.get('config'));
                 needs.addAll(
-                    readsOf(config == null ? null : textOf(config.get('formula')))
+                    readsOf(
+                        config == null ? null : textOf(config.get('formula'))
+                    )
                 );
                 if (config != null && config.get('showOnForm') == false) {
                     out.put(p.id, needs);
@@ -754,7 +818,11 @@ public with sharing class FinalFormulaSpec {
             return out;
         }
         try {
-            for (FinalFormulaService.Token t : FinalFormulaService.tokenize(formula)) {
+            for (
+                FinalFormulaService.Token t : FinalFormulaService.tokenize(
+                    formula
+                )
+            ) {
                 if (t.t == 'ref') {
                     out.add(t.id);
                 }
@@ -873,6 +941,8 @@ public with sharing class FinalFormulaSpec {
     }
 
     private static List<Object> asList(Object v) {
-        return v instanceof List<Object> ? (List<Object>) v : new List<Object>();
+        return v instanceof List<Object>
+            ? (List<Object>) v
+            : new List<Object>();
     }
 }

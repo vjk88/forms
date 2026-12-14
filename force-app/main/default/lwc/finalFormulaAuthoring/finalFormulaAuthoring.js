@@ -507,7 +507,7 @@ export function readableQuestions(spec) {
                     out.push({
                         id: el.id,
                         label: el.label || el.formulaName || el.id,
-                        name: el.formulaName || null,
+                        name: nameOf(el),
                         kind
                     });
                 }
@@ -517,17 +517,51 @@ export function readableQuestions(spec) {
     return out;
 }
 
+/**
+ * The name a formula reads a question by (§6): its formulaName, or on Forms,
+ * a field question's field API name (`Amount`, `Ticket_Type__c`).
+ */
+export function nameOf(el) {
+    if (!el) return null;
+    if (el.formulaName) return el.formulaName;
+    return el.type === 'field' && el.binding && el.binding.field
+        ? el.binding.field
+        : null;
+}
+
 /** Lower-cased formula names in use, leaving one element out. */
 export function takenNames(spec, exceptId) {
     const out = new Set();
     for (const page of (spec && spec.pages) || []) {
         for (const section of page.sections || []) {
             for (const el of section.elements || []) {
-                if (el && el.id !== exceptId && el.formulaName) {
-                    out.add(String(el.formulaName).toLowerCase());
-                }
+                const name = el && el.id !== exceptId ? nameOf(el) : null;
+                if (name) out.add(String(name).toLowerCase());
             }
         }
     }
+    return out;
+}
+
+/**
+ * Names in the formula that aren't a question this formula can read, in the
+ * order written (a function's name, TRUE, FALSE and NULL aren't names).
+ */
+export function unknownNames(display, idByNameLower = {}) {
+    let tokens;
+    try {
+        tokens = tokenize(display);
+    } catch {
+        return [];
+    }
+    const out = [];
+    tokens.forEach((tok, k) => {
+        if (tok.t !== 'id') return;
+        const next = tokens[nextSolid(tokens, k + 1)];
+        if (next && next.t === 'op' && next.v === '(') return;
+        const lower = tok.v.toLowerCase();
+        if (lower === 'true' || lower === 'false' || lower === 'null') return;
+        if (!idByNameLower[lower] && !out.includes(tok.v)) out.push(tok.v);
+    });
     return out;
 }
