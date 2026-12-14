@@ -561,6 +561,18 @@ describe('c-final-builder-canvas', () => {
         expect(calc.shadowRoot.querySelectorAll('.bc-ctype')).toHaveLength(0);
     });
 
+    it('focusElement puts focus on that row, or the first row when it is gone', () => {
+        const el = mount({ spec: specWithFormula({ showOnForm: true }) });
+        const rows = [
+            ...el.shadowRoot.querySelectorAll('button[data-kind="element"]')
+        ];
+        const last = rows[rows.length - 1];
+        el.focusElement(last.dataset.id);
+        expect(el.shadowRoot.activeElement).toBe(last);
+        el.focusElement('el_gone');
+        expect(el.shadowRoot.activeElement).toBe(rows[0]);
+    });
+
     it('a calculated answer is refused over a repeatable section, like a file', () => {
         const spec = specWithFormula({ showOnForm: true });
         spec.pages[0].sections.push({

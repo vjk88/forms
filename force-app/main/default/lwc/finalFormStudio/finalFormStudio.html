@@ -609,8 +609,8 @@
                     </aside>
                     <main class="st-blueprint">
                         <template lwc:if={removedNotice}>
-                            <div class="st-removed" role="status">
-                                <p class="st-removed-text">
+                            <div class="st-removed">
+                                <p class="st-removed-text" role="status">
                                     {removedNotice.text}
                                 </p>
                                 <div class="st-removed-actions">
@@ -808,7 +808,6 @@
                     spec={spec}
                     form-id={formId}
                     preview-answers={previewAnswers}
-                    preview-calculated={previewCalculated}
                     onformulachange={handleFormulaDraft}
                 ></c-final-formula-editor>
                 <span slot="footer-start" class="st-map-status"

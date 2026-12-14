@@ -92,6 +92,19 @@
     margin-top: var(--c-studio-space-4);
 }
 
+/* Another calculated answer the formula reads: worked out, read-only */
+.fe-calc-ref {
+    display: flex;
+    align-items: center;
+    min-height: var(--c-studio-control-h);
+    margin: 0;
+    padding: 0 var(--c-studio-space-3);
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-surface-subtle);
+    color: var(--c-studio-text);
+}
+
 /* Plain summary box (5.25) holding the result */
 .fe-result {
     margin-top: var(--c-studio-space-5);

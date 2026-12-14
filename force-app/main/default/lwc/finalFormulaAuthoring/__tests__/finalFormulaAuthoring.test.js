@@ -8,7 +8,8 @@ import {
     FORMULA_TYPE,
     kindOf,
     readableQuestions,
-    takenNames
+    takenNames,
+    plainMessage
 } from 'c/finalFormulaAuthoring';
 
 const lower = (...names) => new Set(names.map((n) => n.toLowerCase()));
@@ -226,5 +227,32 @@ describe('finalFormulaAuthoring kinds and questions (spec �4, C12, C14)', () =
     it('collects lower-cased names in use, leaving one out', () => {
         expect([...takenNames(spec)].sort()).toEqual(['qty', 'total']);
         expect([...takenNames(spec, 'a')]).toEqual(['total']);
+    });
+});
+
+describe('plainMessage', () => {
+    const msg = (fn) =>
+        `Incorrect parameter type for function '${fn}()'. Expected Number, received Text`;
+
+    it('names the operator the author typed, not the engine function', () => {
+        expect(plainMessage(msg('ADD'), {}, 'Qty + "x"')).toBe(
+            "Incorrect parameter type for operator '+'. Expected Number, received Text"
+        );
+        expect(plainMessage(msg('GREATERTHANOREQUAL'))).toContain(
+            "operator '>='"
+        );
+    });
+
+    it('names & for a join with no +', () => {
+        expect(plainMessage(msg('ADD'), {}, 'Name & 1')).toContain(
+            "operator '&'"
+        );
+    });
+
+    it('keeps real functions and turns ids into names', () => {
+        expect(plainMessage(msg('ROUND'), {})).toContain("function 'ROUND()'");
+        expect(plainMessage('el_qty is blank', { el_qty: 'Qty' })).toBe(
+            'Qty is blank'
+        );
     });
 });

@@ -22,6 +22,7 @@ import {
     idsRead,
     kindOf,
     nameProblem,
+    plainMessage,
     toDisplay
 } from 'c/finalFormulaAuthoring';
 import {
@@ -274,6 +275,10 @@ export default class FinalPropertyPanel extends LightningElement {
         return this._node;
     }
     set node(value) {
+        // a "Name in formulas" error belongs to the answer that had it
+        if ((value && value.id) !== (this._node && this._node.id)) {
+            this._clearNameError = true;
+        }
         this._node = value;
         // undefined (not null) keeps the wire idle when there is no repeater
         this._childObject =
@@ -595,7 +600,7 @@ export default class FinalPropertyPanel extends LightningElement {
         const missing = idsRead(stored).filter((id) => !kinds[id]);
         if (missing.length) {
             return {
-                text: 'It reads a question that is no longer on the form, or that a formula can’t read.',
+                text: `It reads {!${missing[0]}}, a question that is no longer on the form or that a formula can’t read. Replace it in Edit formula.`,
                 cls: 'pp-formula-status pp-formula-status--bad'
             };
         }
@@ -611,7 +616,11 @@ export default class FinalPropertyPanel extends LightningElement {
         });
         if (result.status === 'error' && result.reason === 'FAILED') {
             return {
-                text: result.message,
+                text: plainMessage(
+                    result.message,
+                    this._formulaNames,
+                    this.formulaText
+                ),
                 cls: 'pp-formula-status pp-formula-status--bad'
             };
         }
@@ -1256,6 +1265,15 @@ export default class FinalPropertyPanel extends LightningElement {
 
     renderedCallback() {
         this._restoreFocus();
+        if (this._clearNameError) {
+            this._clearNameError = false;
+            for (const input of this.template.querySelectorAll(
+                '.pp-formula-name'
+            )) {
+                input.setCustomValidity('');
+                input.reportValidity();
+            }
+        }
         if (this._focusNewTopic) {
             this._focusNewTopic = false;
             const box = this.template.querySelector('.pp-topic-new-name');

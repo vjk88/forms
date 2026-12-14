@@ -519,8 +519,10 @@
 }
 
 /* Visually hidden, still focusable by the button's programmatic click.
-   .scale-ends-sr: the scale's end-label description, read via aria-describedby. */
+   .scale-ends-sr: the scale's end-label description, read via aria-describedby.
+   .calc-sr: names a calculated answer when its value is read out. */
 .scale-ends-sr,
+.calc-sr,
 .rank-sr,
 .block-file-input {
     position: absolute;

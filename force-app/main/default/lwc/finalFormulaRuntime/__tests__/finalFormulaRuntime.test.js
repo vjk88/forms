@@ -8,7 +8,7 @@ import {
     ruleValues,
     sameValues,
     withoutHelpers
-} from '../calculatedAnswers';
+} from 'c/finalFormulaRuntime';
 
 const num = (id) => ({
     id,

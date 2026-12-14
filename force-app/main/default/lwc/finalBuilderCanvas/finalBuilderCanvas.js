@@ -86,6 +86,20 @@ const FULL_WIDTH_TYPES = new Set(['divider', 'spacer']);
 
 export default class FinalBuilderCanvas extends LightningElement {
     @api spec;
+
+    /**
+     * Puts keyboard focus on a question's row (the host calls this when a
+     * notice it showed goes away), or on the first row when that question
+     * isn't on the canvas.
+     */
+    @api
+    focusElement(id) {
+        const rows = [
+            ...this.template.querySelectorAll('button[data-kind="element"]')
+        ];
+        const row = rows.find((b) => b.dataset.id === id) || rows[0];
+        if (row) row.focus();
+    }
     /** {kind: 'page'|'section'|'element', id} or null. */
     @api selection;
     /** The page being edited (studio-owned, like the viewer's pageIndex). */

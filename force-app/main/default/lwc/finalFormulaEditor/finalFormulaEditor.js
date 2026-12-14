@@ -13,10 +13,12 @@ import {
     FUNCTIONS,
     OPERATORS,
     idsRead,
+    plainMessage,
     readableQuestions,
     toDisplay,
     toStored
 } from 'c/finalFormulaAuthoring';
+import { calculate, formulaPlan } from 'c/finalFormulaRuntime';
 
 /**
  * finalFormulaEditor: the body of the "Edit formula" dialog (#78,
@@ -28,7 +30,9 @@ import {
  * functions, DATE/VALUE/REGEX limits), then formulon in the browser (names,
  * types, choices), then Salesforce's build() and the loop check. Try it works
  * the formula out in the browser with test values that start from the
- * preview's answers. fe- classes (LEX leak rule).
+ * preview's answers; another calculated answer it reads is worked out from
+ * the questions behind it and shown read-only (the mock's inputsOf). fe-
+ * classes (LEX leak rule).
  */
 
 export const KIND_WORDS = {
@@ -69,8 +73,6 @@ export default class FinalFormulaEditor extends LightningElement {
     @api formId;
     /** The Studio preview's answers, { elementId: raw answer }. */
     @api previewAnswers;
-    /** The Studio preview's worked-out calculated answers, { id: result }. */
-    @api previewCalculated;
 
     text = '';
     category = 'all';
@@ -82,6 +84,8 @@ export default class FinalFormulaEditor extends LightningElement {
     tests = {};
     _checkSeq = 0;
     _filled = false;
+    /** Try it, worked out once per change (a plain object: not reactive). */
+    _tryMemo = { key: null, value: null };
 
     connectedCallback() {
         const stored = this.element?.config?.formula || '';
@@ -148,7 +152,9 @@ export default class FinalFormulaEditor extends LightningElement {
             .map((q) => ({
                 key: q.id,
                 value: q.name || `{!${q.id}}`,
-                label: `${q.label} · ${KIND_WORDS[q.kind] || q.kind}`
+                label: [q.label, KIND_WORDS[q.kind] || q.kind, q.name]
+                    .filter(Boolean)
+                    .join(' · ')
             }));
     }
 
@@ -282,13 +288,9 @@ export default class FinalFormulaEditor extends LightningElement {
         }
     }
 
-    /** Ids in a message become names (the engine speaks in ids). */
+    /** The engine's message in the author's words (names, operators). */
     _named(message) {
-        let out = String(message || '');
-        for (const [id, name] of Object.entries(this.nameById)) {
-            out = out.split(id).join(name);
-        }
-        return out;
+        return plainMessage(message, this.nameById, this.text);
     }
 
     get checkClass() {
@@ -403,56 +405,131 @@ export default class FinalFormulaEditor extends LightningElement {
         });
     }
 
+    /** A question's test value: what the author typed here, else the preview's. */
     _testValue(id) {
         if (Object.prototype.hasOwnProperty.call(this.tests, id)) {
             return this.tests[id];
         }
         const answers = this.previewAnswers || {};
-        if (Object.prototype.hasOwnProperty.call(answers, id)) {
-            return answers[id];
+        return Object.prototype.hasOwnProperty.call(answers, id)
+            ? answers[id]
+            : undefined;
+    }
+
+    /** A worked-out result as the author reads it. */
+    _shown(result, info) {
+        if (!result || result.status === 'blank') return 'Blank';
+        if (result.status === 'error') return '#Error!';
+        if (info.resultType === 'checkbox') return result.value ? 'Yes' : 'No';
+        return formatResult(result, {
+            resultType: info.resultType,
+            decimals: info.decimals,
+            currencyCode: info.currencyCode || CURRENCY,
+            locale: LOCALE
+        });
+    }
+
+    _questionRow(id) {
+        const q = this.questionById[id];
+        const value = this._testValue(id);
+        const el = this.elementById[id] || {};
+        const options = (el.config?.options || []).map((o) => ({
+            label: o.label || o.value,
+            value: o.value
+        }));
+        return {
+            id,
+            label: `${q.label} (${KIND_WORDS[q.kind]})`,
+            isNumber: NUMERIC_RESULTS.has(q.kind),
+            isDate: q.kind === 'date',
+            isCheckbox: q.kind === 'checkbox',
+            isChoice: q.kind === 'picklist' && options.length > 0,
+            isChoices: q.kind === 'multipicklist' && options.length > 0,
+            isText:
+                q.kind === 'text' ||
+                ((q.kind === 'picklist' || q.kind === 'multipicklist') &&
+                    !options.length),
+            options: [{ label: '(blank)', value: '' }, ...options],
+            choices: options,
+            value: value === undefined || value === null ? '' : value,
+            checked: value === true,
+            list: Array.isArray(value) ? value : []
+        };
+    }
+
+    /**
+     * Try it, worked out with the runtime on the draft with this formula in
+     * it. The inputs are the questions it reads, following other calculated
+     * answers back to the questions they read; those answers show read-only.
+     */
+    get _try() {
+        const key = [this.text, this.tests, this.spec, this.previewAnswers];
+        const memo = this._tryMemo;
+        if (memo.key && memo.key.every((v, i) => v === key[i])) {
+            return memo.value;
         }
-        // another calculated answer: its unrounded result (C6)
-        const result = (this.previewCalculated || {})[id];
-        return result && result.status === 'value' ? result.raw : undefined;
+        const value = this._workTry();
+        memo.key = key;
+        memo.value = value;
+        return value;
+    }
+
+    _workTry() {
+        const stored = this._stored();
+        if (stored.problem || !stored.value.trim()) {
+            return { rows: [], outcome: { text: '—', note: '' } };
+        }
+        const plan = formulaPlan(this._candidate(stored.value));
+        const questions = [];
+        const calcs = [];
+        const seen = new Set([this.element.id]);
+        const walk = (ids) => {
+            for (const id of ids) {
+                if (seen.has(id)) continue;
+                seen.add(id);
+                const f = plan.formulas.get(id);
+                if (f) {
+                    calcs.push(id);
+                    walk(Object.keys(f.reads));
+                } else if (this.questionById[id]) {
+                    questions.push(id);
+                }
+            }
+        };
+        walk(idsRead(stored.value));
+        const answers = {};
+        for (const id of questions) answers[id] = this._testValue(id);
+        const results = calculate(plan, { answers, timeZone: TIME_ZONE });
+        const rows = questions.map((id) => this._questionRow(id));
+        for (const id of calcs) {
+            rows.push({
+                id,
+                isCalc: true,
+                label: `${this.questionById[id]?.label || id} (Calculated)`,
+                text: this._shown(results[id], plan.formulas.get(id))
+            });
+        }
+        const result = results[this.element.id];
+        const outcome =
+            result && result.status === 'error'
+                ? {
+                      text: '#Error!',
+                      note: this._named(result.message),
+                      error: true
+                  }
+                : {
+                      text: this._shown(result, {
+                          resultType: this.config.resultType,
+                          decimals: this.config.decimals,
+                          currencyCode: this.element?.render?.currencyCode
+                      }),
+                      note: ''
+                  };
+        return { rows, outcome };
     }
 
     get tryRows() {
-        const stored = this._stored();
-        if (stored.problem) return [];
-        const elements = this.elementById;
-        return idsRead(stored.value)
-            .filter((id) => this.questionById[id] && id !== this.element?.id)
-            .map((id) => {
-                const q = this.questionById[id];
-                const value = this._testValue(id);
-                const el = elements[id] || {};
-                const options = (el.config?.options || []).map((o) => ({
-                    label: o.label || o.value,
-                    value: o.value
-                }));
-                const numeric = ['number', 'currency', 'percent'].includes(
-                    q.kind
-                );
-                return {
-                    id,
-                    label: `${q.label} (${KIND_WORDS[q.kind]})`,
-                    isNumber: numeric,
-                    isDate: q.kind === 'date',
-                    isCheckbox: q.kind === 'checkbox',
-                    isChoice: q.kind === 'picklist' && options.length > 0,
-                    isChoices: q.kind === 'multipicklist' && options.length > 0,
-                    isText:
-                        q.kind === 'text' ||
-                        ((q.kind === 'picklist' ||
-                            q.kind === 'multipicklist') &&
-                            !options.length),
-                    options: [{ label: '(blank)', value: '' }, ...options],
-                    choices: options,
-                    value: value === undefined || value === null ? '' : value,
-                    checked: value === true,
-                    list: Array.isArray(value) ? value : []
-                };
-            });
+        return this._try.rows;
     }
 
     get hasTryRows() {
@@ -478,34 +555,7 @@ export default class FinalFormulaEditor extends LightningElement {
     }
 
     get tryOutcome() {
-        const stored = this._stored();
-        if (stored.problem || !stored.value.trim()) {
-            return { text: '—', note: '' };
-        }
-        const values = {};
-        for (const row of this.tryRows)
-            values[row.id] = this._testValue(row.id);
-        const result = this._work(stored.value, values);
-        if (result.status === 'error') {
-            return {
-                text: '#Error!',
-                note: this._named(result.message),
-                error: true
-            };
-        }
-        if (result.status === 'blank') return { text: 'Blank', note: '' };
-        if (this.config.resultType === 'checkbox') {
-            return { text: result.value ? 'Checked' : 'Not checked', note: '' };
-        }
-        return {
-            text: formatResult(result, {
-                resultType: this.config.resultType,
-                decimals: this.config.decimals,
-                currencyCode: CURRENCY,
-                locale: LOCALE
-            }),
-            note: ''
-        };
+        return this._try.outcome;
     }
 
     get tryValueClass() {

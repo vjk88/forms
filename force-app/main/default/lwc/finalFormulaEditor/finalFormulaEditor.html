@@ -69,7 +69,13 @@
                     <div class="fe-try-grid">
                         <template for:each={tryRows} for:item="row">
                             <div key={row.id} class="fe-try-cell">
-                                <template lwc:if={row.isNumber}>
+                                <template lwc:if={row.isCalc}>
+                                    <span class="slds-form-element__label"
+                                        >{row.label}</span
+                                    >
+                                    <p class="fe-calc-ref">{row.text}</p>
+                                </template>
+                                <template lwc:elseif={row.isNumber}>
                                     <lightning-input
                                         type="number"
                                         step="any"

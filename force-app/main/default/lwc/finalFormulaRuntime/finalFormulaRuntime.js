@@ -1,5 +1,6 @@
 /**
- * Calculated answers in the viewer (#78, CALCULATED_ANSWERS_SPEC §9).
+ * Calculated answers at run time (#78, CALCULATED_ANSWERS_SPEC §9): shared by
+ * the viewer and the Studio's Try it.
  *
  * Pure: no LWC, no DOM, no Apex. The viewer builds one plan when a form
  * loads, then calls calculate() with the answers and the questions a rule

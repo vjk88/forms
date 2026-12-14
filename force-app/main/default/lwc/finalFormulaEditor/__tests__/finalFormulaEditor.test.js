@@ -243,10 +243,11 @@ describe('finalFormulaEditor', () => {
                 el,
                 '.fe-insert-question lightning-menu-item'
             ).map((i) => i.label);
+            // the name it inserts is on the item, so the author can match them
             expect(labels).toEqual([
-                'Quantity · Number',
-                'Price · Currency',
-                'Ticket type · Choice'
+                'Quantity · Number · Qty',
+                'Price · Currency · Price',
+                'Ticket type · Choice · Ticket_Type'
             ]);
         });
 
@@ -391,7 +392,7 @@ describe('finalFormulaEditor', () => {
             expect(result(el)).toBe('14.00');
         });
 
-        it('reads another calculated answer from the preview (found on the Studio host)', () => {
+        it('follows another calculated answer back to its questions and shows it read-only (mock inputsOf)', async () => {
             const spec = makeSpec();
             const elements = spec.pages[0].sections[0].elements;
             elements[1] = {
@@ -402,19 +403,42 @@ describe('finalFormulaEditor', () => {
                 config: {
                     resultType: 'currency',
                     decimals: 2,
-                    formula: '45',
+                    formula: 'IF(ISPICKVAL({!el_type}, "child"), 20, 45)',
                     showOnForm: false
                 }
             };
             const el = mount({
                 spec,
-                previewAnswers: { el_qty: '2' },
-                previewCalculated: {
-                    el_price: { status: 'value', value: 45, raw: 45 }
-                }
+                previewAnswers: { el_qty: '2', el_type: 'adult' }
             });
             expect(result(el)).toBe('90.00');
-            expect($(el, '[data-id="el_price"]').value).toBe(45);
+            // the helper's own question is offered; the helper is not typed into
+            expect(
+                $(el, 'lightning-combobox[data-id="el_type"]')
+            ).not.toBeNull();
+            expect($(el, '[data-id="el_price"]')).toBeNull();
+            expect($(el, '.fe-calc-ref').textContent).toContain('45.00');
+
+            const type = $(el, 'lightning-combobox[data-id="el_type"]');
+            type.dispatchEvent(
+                new CustomEvent('change', { detail: { value: 'child' } })
+            );
+            await Promise.resolve();
+            expect(result(el)).toBe('40.00');
+            expect($(el, '.fe-calc-ref').textContent).toContain('20.00');
+        });
+
+        it("names the operator, not the engine's function, in an error", async () => {
+            const el = mount();
+            type(el, 'Qty + "x"');
+            await Promise.resolve();
+            const note = [
+                ...el.shadowRoot.querySelectorAll('.fe-result .fe-help')
+            ]
+                .map((p) => p.textContent)
+                .join(' ');
+            expect(note).toContain("operator '+'");
+            expect(note).not.toContain('ADD()');
         });
 
         it('shows #Error! for a divide by zero', async () => {

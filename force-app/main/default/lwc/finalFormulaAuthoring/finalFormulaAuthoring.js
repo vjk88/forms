@@ -347,6 +347,44 @@ const nextSolid = (tokens, from) => {
     return k;
 };
 
+/** The browser engine names operators as functions; Salesforce says the operator. */
+const OPERATOR_WORDS = {
+    ADD: '+',
+    SUBTRACT: '-',
+    MULTIPLY: '*',
+    DIVIDE: '/',
+    EXPONENTIATE: '^',
+    EQUAL: '=',
+    UNEQUAL: '<>',
+    LESSTHAN: '<',
+    LESSTHANOREQUAL: '<=',
+    GREATERTHAN: '>',
+    GREATERTHANOREQUAL: '>='
+};
+
+/**
+ * An engine message in the author's words: question ids become their names,
+ * and "function 'ADD()'" becomes "operator '+'" (the author typed +, not
+ * ADD). `&` joins text and is ADD to the engine too, so a formula with & and
+ * no + names the &.
+ */
+export function plainMessage(message, nameById = {}, formula = '') {
+    let out = String(message || '').replace(
+        /function '([A-Z]+)\(\)'/g,
+        (whole, fn) => {
+            let op = OPERATOR_WORDS[fn];
+            if (!op) return whole;
+            if (fn === 'ADD' && formula.includes('&') && !formula.includes('+'))
+                op = '&';
+            return `operator '${op}'`;
+        }
+    );
+    for (const [id, name] of Object.entries(nameById)) {
+        out = out.split(id).join(name);
+    }
+    return out;
+}
+
 /**
  * Stored formula -> what the Studio shows: `{!el_x}` becomes the question's
  * name. A reference to a question that no longer exists stays as `{!el_x}`, so

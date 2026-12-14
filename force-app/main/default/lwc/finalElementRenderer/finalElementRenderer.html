@@ -389,18 +389,9 @@
                     </template>
                 </div>
             </template>
-            <template lwc:if={calcIsCheckbox}>
-                <lightning-input
-                    type="checkbox"
-                    label={el.label}
-                    variant="label-hidden"
-                    checked={calc.checked}
-                    disabled
-                ></lightning-input>
-            </template>
-            <template lwc:else>
-                <p class={calcValueClass} aria-live="polite">{calc.text}</p>
-            </template>
+            <p class={calcValueClass} aria-live="polite" aria-atomic="true">
+                <span class="calc-sr">{el.label}: </span>{calc.text}
+            </p>
         </div>
     </template>
     <template lwc:elseif={isRichText}>

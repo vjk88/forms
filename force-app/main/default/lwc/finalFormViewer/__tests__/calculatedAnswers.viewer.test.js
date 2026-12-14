@@ -103,7 +103,8 @@ function typeInto(el, label, value) {
 
 const totalText = (el) => {
     const p = deepQueryAll(el.shadowRoot, 'p.field-calc-value');
-    return p.length ? p[0].textContent : null;
+    // the value without the visually hidden label that names it
+    return p.length ? p[0].lastChild.textContent.trim() : null;
 };
 
 async function mount(spec, props = {}) {

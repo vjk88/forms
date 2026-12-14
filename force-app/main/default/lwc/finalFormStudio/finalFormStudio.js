@@ -524,6 +524,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  user touches the select, the live value must be forced back in sync
      *  (e.g. "Back to draft" from the notice). */
     renderedCallback() {
+        if (this._focusAfterNotice !== undefined) {
+            const id = this._focusAfterNotice;
+            this._focusAfterNotice = undefined;
+            const canvas = this.template.querySelector(
+                'c-final-builder-canvas'
+            );
+            if (canvas) canvas.focusElement(id);
+        }
         this._ensureLiveChoices();
         this._observeWorkspace();
         // Design at narrow is a column filling the host (no guessed top-bar
@@ -1383,10 +1391,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     get previewAnswers() {
         return this.previewValues.answers || {};
-    }
-
-    get previewCalculated() {
-        return this.previewValues.calculated || {};
     }
 
     handleEditFormula(event) {
@@ -3997,6 +4001,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
         const one = names.length === 1;
         this.removedNotice = {
+            focusId: removedIds[0],
             text: `${list} ${one ? 'reads' : 'read'} ${what}. ${
                 one ? 'It shows' : 'They show'
             } #Error! and Publish waits until you fix ${
@@ -4006,11 +4011,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleRemovedUndo() {
+        // focus goes back to what Undo brings back, not to the page body
+        this._focusAfterNotice = (this.removedNotice || {}).focusId || '';
         this.removedNotice = null;
         this.handleUndo();
     }
 
     handleRemovedDismiss() {
+        this._focusAfterNotice = (this.selection && this.selection.id) || '';
         this.removedNotice = null;
     }
 

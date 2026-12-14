@@ -359,10 +359,6 @@ export default class FinalElementRenderer extends LightningElement {
         return this.el.calculated || { text: '', blank: true };
     }
 
-    get calcIsCheckbox() {
-        return (this.cfg.resultType || '') === 'checkbox';
-    }
-
     get showCalcLabel() {
         return this.el.labelPosition !== 'hidden' && Boolean(this.el.label);
     }

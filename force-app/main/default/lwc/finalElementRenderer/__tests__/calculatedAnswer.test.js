@@ -31,7 +31,10 @@ describe('calculated answer (#78)', () => {
         const cmp = mount(EL({ text: '$7.00' }));
         await flush();
         const value = cmp.shadowRoot.querySelector('.field-calc-value');
-        expect(value.textContent).toBe('$7.00');
+        // read out as "Total: $7.00" (the label is visually hidden there)
+        expect(value.textContent.trim()).toBe('Total: $7.00');
+        expect(value.getAttribute('aria-atomic')).toBe('true');
+        expect(value.querySelector('.calc-sr').textContent).toBe('Total: ');
         expect(value.getAttribute('aria-live')).toBe('polite');
         expect(cmp.shadowRoot.textContent).toContain('Total');
         expect(value.classList.contains('field-calc-value--error')).toBe(false);
@@ -41,17 +44,16 @@ describe('calculated answer (#78)', () => {
         const cmp = mount(EL({ text: '#Error!', error: true }));
         await flush();
         const value = cmp.shadowRoot.querySelector('.field-calc-value');
-        expect(value.textContent).toBe('#Error!');
+        expect(value.textContent.trim()).toBe('Total: #Error!');
         expect(value.classList.contains('field-calc-value--error')).toBe(true);
     });
 
-    it('a checkbox result is a disabled checkbox with checked from the result', async () => {
-        const cmp = mount(EL({ text: '', checked: true }, 'checkbox'));
+    it('a checkbox result reads as Yes or No text (spec §5)', async () => {
+        const cmp = mount(EL({ text: 'Yes', checked: true }, 'checkbox'));
         await flush();
-        const box = cmp.shadowRoot.querySelector('lightning-input');
-        expect(box.type).toBe('checkbox');
-        expect(box.disabled).toBe(true);
-        expect(box.checked).toBe(true);
-        expect(cmp.shadowRoot.querySelector('.field-calc-value')).toBeNull();
+        expect(cmp.shadowRoot.querySelector('lightning-input')).toBeNull();
+        expect(
+            cmp.shadowRoot.querySelector('.field-calc-value').textContent.trim()
+        ).toBe('Total: Yes');
     });
 });

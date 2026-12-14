@@ -29,7 +29,7 @@ import {
     ruleValues,
     sameValues,
     withoutHelpers
-} from './calculatedAnswers';
+} from 'c/finalFormulaRuntime';
 
 /** Calculated answers wait this long after typing pauses (#78, §9.1). */
 const RECALC_MS = 150;
@@ -3229,6 +3229,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         if (result.status === 'error') {
             return { text: '#Error!', error: true, checked: false };
+        }
+        // a Checkbox result reads Yes or No (spec §5), in the form's language
+        if (config.resultType === 'checkbox') {
+            return {
+                text: t(result.value ? 'Final_Run_Yes' : 'Final_Run_No'),
+                checked: result.value === true
+            };
         }
         return {
             text: formatResult(result, {
