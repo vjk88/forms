@@ -870,6 +870,10 @@ public without sharing class FinalMappingService {
         Form_Response_Answer__c a,
         String answerType
     ) {
+        // a calculated answer in error reads as blank (CALCULATED_ANSWERS_SPEC §10.3)
+        if (FinalSubmitService.isCalculatedError(a.Value_JSON__c)) {
+            return null;
+        }
         switch on answerType {
             when 'Boolean' {
                 return a.Boolean_Value__c;

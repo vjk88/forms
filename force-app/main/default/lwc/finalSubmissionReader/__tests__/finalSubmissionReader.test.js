@@ -639,6 +639,46 @@ describe('c/finalSubmissionReader', () => {
         expect(rows(el)[0].label).toBe('Home address');
     });
 
+    it('shows a calculated answer as the form showed it, and an error as #Error! (#78)', async () => {
+        const calc = (id, label, resultType, decimals) => ({
+            id,
+            type: 'formula',
+            label,
+            config: { resultType, decimals, formula: '1', showOnForm: true },
+            render: { currencyCode: 'USD' }
+        });
+        const el = await mount({
+            ...base,
+            specJson: specWith([
+                calc('el_total', 'Your total', 'currency', 2),
+                calc('el_share', 'Your share', 'percent', 1),
+                calc('el_avg', 'Average', 'number', 2)
+            ]),
+            answers: [
+                answer({
+                    elementKey: 'el_total',
+                    answerType: 'Number',
+                    number: 396
+                }),
+                answer({
+                    elementKey: 'el_share',
+                    answerType: 'Number',
+                    number: 12.5
+                }),
+                answer({
+                    elementKey: 'el_avg',
+                    answerType: 'Number',
+                    error: true
+                })
+            ]
+        });
+        expect(rows(el)).toEqual([
+            { label: 'Your total', value: '$396.00' },
+            { label: 'Your share', value: '12.5%' },
+            { label: 'Average', value: '#Error!' }
+        ]);
+    });
+
     it('reports a load failure instead of rendering nothing', async () => {
         const el = createElement('c-final-submission-reader', {
             is: FinalSubmissionReader

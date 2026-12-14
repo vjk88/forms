@@ -275,6 +275,10 @@ public with sharing class FinalMappingRules {
         if (a == null || a.Value_Unparsed__c == true) {
             return null;
         }
+        // a calculated answer in error reads as blank (CALCULATED_ANSWERS_SPEC §10.3)
+        if (FinalSubmitService.isCalculatedError(a.Value_JSON__c)) {
+            return null;
+        }
         switch on a.Answer_Type__c {
             when 'Number' {
                 return a.Numeric_Value__c;
