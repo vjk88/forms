@@ -497,3 +497,53 @@ function finish(resultType, value, decimals) {
         return error('OUT_OF_RANGE', 'The number is too big.');
     return { status: 'value', value: shown.toNumber() + 0, raw: value };
 }
+
+/**
+ * A worked-out answer as people read it (§9.1, §13): `decimals` places in the
+ * reader's locale, currency in the form's currency (C7), percent with a %
+ * sign, dates in the medium style. '' for a blank, '#Error!' for an error (as
+ * Salesforce shows one), '' for a checkbox, which callers draw as a box.
+ */
+export function formatResult(
+    result,
+    { resultType, decimals, currencyCode, locale } = {}
+) {
+    if (!result || result.status === 'blank') return '';
+    if (result.status === 'error') return '#Error!';
+    const v = result.value;
+    const places = Math.min(
+        4,
+        Math.max(0, Number.isInteger(decimals) ? decimals : 2)
+    );
+    const digits = {
+        minimumFractionDigits: places,
+        maximumFractionDigits: places
+    };
+    try {
+        switch (resultType) {
+            case 'number':
+                return new Intl.NumberFormat(locale, digits).format(v);
+            case 'currency':
+                return new Intl.NumberFormat(locale, {
+                    style: 'currency',
+                    currency: currencyCode || 'USD',
+                    ...digits
+                }).format(v);
+            case 'percent':
+                return `${new Intl.NumberFormat(locale, digits).format(v)}%`;
+            case 'date': {
+                const [y, m, d] = String(v).split('-').map(Number);
+                return new Intl.DateTimeFormat(locale, {
+                    dateStyle: 'medium',
+                    timeZone: 'UTC'
+                }).format(new Date(Date.UTC(y, m - 1, d)));
+            }
+            case 'checkbox':
+                return '';
+            default:
+                return String(v);
+        }
+    } catch {
+        return String(v);
+    }
+}

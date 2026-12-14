@@ -1,6 +1,7 @@
 import {
     compileForBrowser,
     evaluate,
+    formatResult,
     readsOf,
     todayIn,
     tokenize
@@ -177,5 +178,79 @@ describe('evaluate', () => {
         const now = new Date(Date.UTC(2026, 11, 14, 3, 0, 0));
         expect(todayIn('America/Los_Angeles', now)).toBe('2026-12-13');
         expect(todayIn('Asia/Kolkata', now)).toBe('2026-12-14');
+    });
+});
+
+describe('formatResult', () => {
+    const val = (value) => ({ status: 'value', value });
+    const en = { locale: 'en-US' };
+
+    it('is empty for a blank or missing result', () => {
+        expect(formatResult({ status: 'blank' }, en)).toBe('');
+        expect(formatResult(null, en)).toBe('');
+        expect(formatResult(undefined, en)).toBe('');
+    });
+
+    it('says #Error! for an error', () => {
+        expect(formatResult({ status: 'error' }, en)).toBe('#Error!');
+    });
+
+    it('formats a number with its decimals', () => {
+        expect(
+            formatResult(val(1234.5), {
+                ...en,
+                resultType: 'number',
+                decimals: 2
+            })
+        ).toBe('1,234.50');
+        expect(
+            formatResult(val(7.6), { ...en, resultType: 'number', decimals: 0 })
+        ).toBe('8');
+    });
+
+    it('defaults to two decimals', () => {
+        expect(formatResult(val(3), { ...en, resultType: 'number' })).toBe(
+            '3.00'
+        );
+    });
+
+    it('formats currency in the given code', () => {
+        expect(
+            formatResult(val(1234.5), {
+                ...en,
+                resultType: 'currency',
+                decimals: 2,
+                currencyCode: 'USD'
+            })
+        ).toBe('$1,234.50');
+    });
+
+    it('adds a percent sign', () => {
+        expect(
+            formatResult(val(12.5), {
+                ...en,
+                resultType: 'percent',
+                decimals: 1
+            })
+        ).toBe('12.5%');
+    });
+
+    it('shows a date in medium style without shifting a day', () => {
+        const out = formatResult(val('2026-12-14'), {
+            ...en,
+            resultType: 'date'
+        });
+        expect(out).toContain('2026');
+        expect(out).toContain('Dec');
+        expect(out).toContain('14');
+    });
+
+    it('shows nothing for a checkbox, and text as is', () => {
+        expect(formatResult(val(true), { ...en, resultType: 'checkbox' })).toBe(
+            ''
+        );
+        expect(formatResult(val('hi'), { ...en, resultType: 'text' })).toBe(
+            'hi'
+        );
     });
 });

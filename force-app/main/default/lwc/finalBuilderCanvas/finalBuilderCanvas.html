@@ -174,7 +174,7 @@
                                         <div class="bc-row-top">
                                             <button
                                                 type="button"
-                                                class="bc-select bc-row-label"
+                                                class={el.labelCls}
                                                 data-id={el.id}
                                                 data-kind="element"
                                                 data-nav
@@ -196,6 +196,21 @@
                                                 <template lwc:else>
                                                     <span class="bc-ctype"
                                                         >{el.typeLabel}</span
+                                                    >
+                                                </template>
+                                                <template
+                                                    lwc:if={el.isCalculated}
+                                                >
+                                                    <span class="bc-badge"
+                                                        >Calculated</span
+                                                    >
+                                                </template>
+                                                <template
+                                                    lwc:if={el.hiddenFromRespondents}
+                                                >
+                                                    <span class="bc-badge"
+                                                        >Not shown on the
+                                                        form</span
                                                     >
                                                 </template>
                                             </button>

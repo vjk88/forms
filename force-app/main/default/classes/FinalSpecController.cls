@@ -74,7 +74,10 @@ public with sharing class FinalSpecController {
             return new Map<String, Object>{
                 'versionId' => versions[0].Id,
                 'formId' => versions[0].Form__c,
-                'spec' => FinalSpecStore.read(versions[0])
+                'spec' => FinalFormulaSpec.forBrowser(
+                    FinalSpecStore.read(versions[0])
+                ),
+                'timeZone' => UserInfo.getTimeZone().getID()
             };
         } catch (AuraHandledException e) {
             throw e;
@@ -153,6 +156,13 @@ public with sharing class FinalSpecController {
             throw new AuraHandledException(
                 'Only resolved specifications can be published — the resolved.tokens snapshot is missing.'
             );
+        }
+
+        // Calculated answers (#78 §11): Apex compiles every formula here,
+        // ignoring any render/compiled the browser sent, and refuses loops.
+        if (FinalFormulaSpec.hasFormulas(spec)) {
+            FinalFormulaSpec.compileForPublish(spec);
+            specJson = JSON.serialize(spec);
         }
 
         // Server-side Autofill validation (IMPL_PLAN_AUTOFILL_RULES §9)

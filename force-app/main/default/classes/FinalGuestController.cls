@@ -329,7 +329,10 @@ public without sharing class FinalGuestController {
         return new Map<String, Object>{
             'versionId' => version.Id,
             'spec' => spec,
-            'ticket' => newTicket(f.Id)
+            'ticket' => newTicket(f.Id),
+            // TODAY() in calculated answers: the server's date is the one
+            // saved, so the browser works it out in this zone (#78 C4).
+            'timeZone' => UserInfo.getTimeZone().getID()
         };
     }
 
@@ -883,6 +886,8 @@ public without sharing class FinalGuestController {
         // Which objects and fields a form writes, and how it searches for
         // records, are never a guest's business (F2 plan, decision 2).
         spec.remove('mapping');
+        // A calculated answer's server formula stays on the server (#78 §11).
+        FinalFormulaSpec.stripCompiled(spec);
         Boolean classic =
             FinalFormTypes.fromSpecOrDefault(spec, FinalFormTypes.FORM) ==
             FinalFormTypes.FORM;

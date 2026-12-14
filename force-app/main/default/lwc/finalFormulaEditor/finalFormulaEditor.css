@@ -1,0 +1,195 @@
+@import 'c/finalStudioStyles';
+
+/* The Edit formula dialog's body (mocks/formula-editor-mock.html). fe-
+   prefixed (LEX leak rule). */
+:host {
+    display: block;
+}
+
+.fe {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    gap: var(--c-studio-space-6);
+    align-items: start;
+}
+
+.fe-bar {
+    display: flex;
+    gap: var(--c-studio-space-3);
+    margin-bottom: var(--c-studio-space-5);
+}
+
+.fe-label {
+    display: block;
+    margin-bottom: var(--c-studio-space-2);
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text-weak);
+}
+
+.fe-text {
+    width: 100%;
+    min-height: 10rem;
+    font-family: var(--c-studio-font-mono);
+    font-size: var(--c-studio-fs-body);
+    line-height: var(--c-studio-lh-body);
+    resize: vertical;
+}
+
+.fe-under {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    margin-top: var(--c-studio-space-3);
+}
+
+.fe-check {
+    margin: 0;
+    font-size: var(--c-studio-fs-body);
+    color: var(--c-studio-text-weak);
+}
+
+.fe-check--ok {
+    color: var(--c-studio-success-text);
+}
+
+.fe-check--bad {
+    color: var(--c-studio-error-text);
+}
+
+.fe-group {
+    margin-top: var(--c-studio-space-6);
+}
+
+/* Group title (5.5): 13 strong + hairline to the right edge */
+.fe-group-title {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    margin: 0 0 var(--c-studio-space-4);
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+    line-height: var(--c-studio-lh-tight);
+    color: var(--c-studio-text);
+}
+
+.fe-group-title::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--c-studio-border);
+}
+
+.fe-help {
+    margin: 0;
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+    color: var(--c-studio-text-weak);
+}
+
+.fe-try-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--c-studio-space-5);
+    margin-top: var(--c-studio-space-4);
+}
+
+/* Another calculated answer the formula reads: worked out, read-only */
+.fe-calc-ref {
+    display: flex;
+    align-items: center;
+    min-height: var(--c-studio-control-h);
+    margin: 0;
+    padding: 0 var(--c-studio-space-3);
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-surface-subtle);
+    color: var(--c-studio-text);
+}
+
+/* Plain summary box (5.25) holding the result */
+.fe-result {
+    margin-top: var(--c-studio-space-5);
+    padding: var(--c-studio-space-4) var(--c-studio-space-5);
+    background: var(--c-studio-surface-subtle);
+    border: 1px solid var(--c-studio-border-subtle);
+    border-radius: var(--c-studio-radius-md);
+}
+
+.fe-value {
+    margin: var(--c-studio-space-2) 0 0;
+    font-size: var(--c-studio-fs-title);
+    font-weight: var(--c-studio-fw-strong);
+    color: var(--c-studio-text);
+    overflow-wrap: anywhere;
+}
+
+.fe-value--error {
+    color: var(--c-studio-error-text);
+}
+
+.fe-fns {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-3);
+}
+
+.fe-fns .fe-group-title {
+    margin-bottom: 0;
+}
+
+/* Selectable rows (5.10) in a list box */
+.fe-fn-list {
+    height: 16rem;
+    overflow-y: auto;
+    padding: var(--c-studio-space-1);
+    border: 1px solid var(--c-studio-border-strong);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-surface);
+}
+
+.fe-fn {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 var(--c-studio-space-3);
+    border-radius: calc(var(--c-studio-radius-md) - 2px);
+    font-family: var(--c-studio-font-mono);
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text);
+    cursor: pointer;
+}
+
+.fe-fn:hover {
+    background: var(--c-studio-hover);
+}
+
+.fe-fn--selected,
+.fe-fn--selected:hover {
+    background: var(--c-studio-accent-surface);
+    box-shadow: var(--c-studio-selected-bar);
+    color: var(--c-studio-accent-text);
+}
+
+.fe-fn:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: -2px;
+}
+
+.fe-doc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-2);
+}
+
+.fe-syntax {
+    margin: 0;
+    font-family: var(--c-studio-font-mono);
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text);
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 48em) {
+    .fe {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

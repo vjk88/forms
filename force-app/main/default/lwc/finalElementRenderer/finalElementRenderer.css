@@ -519,8 +519,10 @@
 }
 
 /* Visually hidden, still focusable by the button's programmatic click.
-   .scale-ends-sr: the scale's end-label description, read via aria-describedby. */
+   .scale-ends-sr: the scale's end-label description, read via aria-describedby.
+   .calc-sr: names a calculated answer when its value is read out. */
 .scale-ends-sr,
+.calc-sr,
 .rank-sr,
 .block-file-input {
     position: absolute;
@@ -1693,4 +1695,26 @@
     .scale-group .scale-endlabels > :empty {
         display: none;
     }
+}
+
+/* ---- calculated answer (#78, CALCULATED_ANSWERS_SPEC §9.2) ----
+   The theme's read-only field: label, then the value as answer text. The
+   p.field-label resets the paragraph margin the label never had. */
+.field-calculated .field-label {
+    margin: 0;
+}
+
+.field-calc-value {
+    margin: 0;
+    min-height: 1.5em;
+    font-size: var(--c-fs-answer);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--c-text);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.field-calc-value--error {
+    color: var(--c-error-text, var(--c-field-error, #b42318));
 }

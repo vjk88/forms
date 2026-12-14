@@ -945,3 +945,33 @@ button.st-mode.on:focus-visible {
     border: 1px solid var(--c-studio-border);
     border-radius: var(--c-studio-radius-sm);
 }
+
+/* After a delete that breaks calculated answers (#78): a warning notice
+   (DESIGN_SYSTEM 5.19) with Undo, above the outline. */
+.st-removed {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--c-studio-space-2);
+    margin: var(--c-studio-space-3) var(--c-studio-space-3) 0;
+    padding: var(--c-studio-space-3);
+    border: 1px solid var(--c-studio-warning-border);
+    border-left-width: 3px;
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-warning-surface);
+}
+
+.st-removed-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--c-studio-warning-text);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}
+
+.st-removed-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--c-studio-space-1);
+}

@@ -374,6 +374,26 @@
             </template>
         </div>
     </template>
+    <template lwc:elseif={isCalculated}>
+        <!-- A calculated answer (#78, CALCULATED_ANSWERS_SPEC §9.2): the
+             theme's read-only field. The value is announced once per typing
+             pause (the viewer waits 150 ms before working it out again). -->
+        <div class="field field-calculated">
+            <template lwc:if={showCalcLabel}>
+                <div class="field-label-row">
+                    <p class={labelClass}>{el.label}</p>
+                    <template lwc:if={helpContent}>
+                        <lightning-helptext
+                            content={helpContent}
+                        ></lightning-helptext>
+                    </template>
+                </div>
+            </template>
+            <p class={calcValueClass} aria-live="polite" aria-atomic="true">
+                <span class="calc-sr">{el.label}: </span>{calc.text}
+            </p>
+        </div>
+    </template>
     <template lwc:elseif={isRichText}>
         <template lwc:if={hasRichText}>
             <div class="block-richtext">

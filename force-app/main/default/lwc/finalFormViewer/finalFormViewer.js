@@ -16,6 +16,24 @@ import { getObjectInfo } from 'lightning/uiObjectInfoApi';
 import USER_ID from '@salesforce/user/Id';
 import IS_GUEST from '@salesforce/user/isGuest';
 import { usesAnswerStore } from 'c/finalFormTypes';
+import LOCALE from '@salesforce/i18n/locale';
+import CURRENCY from '@salesforce/i18n/currency';
+import TIME_ZONE from '@salesforce/i18n/timeZone';
+import { formatResult } from 'c/finalFormulaEngine';
+import {
+    calculate,
+    formulaPlan,
+    isFormula,
+    payloadCalculated,
+    ruleTypeOf,
+    ruleValues,
+    sameValues,
+    withoutHelpers
+} from 'c/finalFormulaRuntime';
+
+/** Calculated answers wait this long after typing pauses (#78, §9.1). */
+const RECALC_MS = 150;
+const NO_CALC = Object.freeze({ results: {}, ruleValues: {} });
 import USER_OBJECT from '@salesforce/schema/User';
 import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
@@ -702,6 +720,20 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      *  still reactive, and external callers (Studio, tests) only read. */
     _answers = {};
 
+    // ---- calculated answers (#78, CALCULATED_ANSWERS_SPEC §9) ----
+    /** formulaPlan() of the loaded spec; null when it has none. */
+    _formulaPlan = null;
+    /** While typing pauses: the answers the shown results were worked out
+     *  from. Released 150 ms after the last change, or by Next and Submit. */
+    _calcHold = null;
+    _calcTimer;
+    /** Not reactive: a cache the getters fill (mutated, never reassigned). */
+    _calcMemo = { key: null, value: null };
+    /** TODAY()'s time zone from the spec envelope (C4). */
+    _servedTimeZone = null;
+    /** What the Studio was last told (previewvalues). */
+    _sentPreviewValues;
+
     @api
     get answers() {
         return this._answers;
@@ -1009,6 +1041,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      *  (An LWR reconnect re-arms nothing: completion state survives, and the
      *  respondent can still use the completion screen's own controls.) */
     disconnectedCallback() {
+        clearTimeout(this._calcTimer);
         this._cancelFileReads();
         this._fileUploadSession?.dispose();
         this._fileUploadSession = undefined;
@@ -1104,6 +1137,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             if (key !== this._loadedKey) return;
             this._servedVersionId = (served && served.versionId) || null;
             this._servedFormId = (served && served.formId) || null;
+            this._servedTimeZone = (served && served.timeZone) || null;
             await this._apply(JSON.parse(served.spec));
         } catch (e) {
             if (key !== this._loadedKey) return;
@@ -1438,9 +1472,18 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // rides paginating layouts — scroll has no paging machinery to ride.
         const onePerScreen = isOnePerScreen(spec);
         this._onePerScreen = onePerScreen;
-        const effectivePages = onePerScreen
-            ? splitOnePerScreen(spec.pages || [])
+        // Calculated answers (#78): one plan for the whole form; a helper is
+        // worked out and sent but never drawn, never a screen of its own and
+        // never in progress (§9.2).
+        const plan = formulaPlan(spec);
+        this._formulaPlan = plan.order.length ? plan : null;
+        this._releaseCalc();
+        const drawnPages = this._formulaPlan
+            ? withoutHelpers(spec.pages || [])
             : spec.pages || [];
+        const effectivePages = onePerScreen
+            ? splitOnePerScreen(drawnPages)
+            : drawnPages;
         // A published group whose entry limits can't be met (Min 51, Min
         // above Max, a fractional Max) does not open: the visitor can do
         // nothing about it, so no Retry (§5). The Studio keeps showing the
@@ -1728,6 +1771,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                             : el.type
                     );
                 }
+            }
+        }
+        // Rules read a calculated answer as its result type (§9.2) — helpers
+        // too, which the drawn pages above leave out.
+        if (this._formulaPlan) {
+            for (const f of this._formulaPlan.formulas.values()) {
+                this._ruleTypeIndex.set(f.id, ruleTypeOf(f.resultType));
             }
         }
         // D55: the Current user fields any rule reads, so the viewer asks for
@@ -3067,11 +3117,16 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         return new Set([...prev, ...hidden]);
     }
 
-    _baseRuleCtx() {
+    /** @param formulaValues what calculated answers read as (the fixpoint in
+     *  _computeCalc); otherwise the current results. */
+    _baseRuleCtx(formulaValues) {
         return {
             getValue: (id) => {
                 if (typeof id === 'string' && id.startsWith('user:')) {
                     return this._userValue(id.slice(5));
+                }
+                if (this._formulaPlan && this._formulaPlan.formulas.has(id)) {
+                    return (formulaValues || this._calc().ruleValues)[id];
                 }
                 return this.answers[id];
             },
@@ -3089,6 +3144,128 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             // so NOT can't turn "no record" into "show".
             isAvailable: (kind) => this._contextAvailable(kind)
         };
+    }
+
+    // ---- calculated answers (#78) ----
+
+    /**
+     * The worked-out answers for what's on screen: { results, ruleValues }.
+     * A pure function of the answers, the rules' context and the form, kept
+     * until one of them changes (the visibility getters ask many times per
+     * render).
+     */
+    _calc() {
+        const plan = this._formulaPlan;
+        if (!plan) return NO_CALC;
+        const input = this._calcHold || this._answers;
+        const key = [
+            input,
+            this.model,
+            this._ruleFacts,
+            this._userValues,
+            this._userTypes,
+            this._userFailed,
+            this._servedTimeZone
+        ];
+        const memo = this._calcMemo;
+        if (memo.key && memo.key.every((v, i) => v === key[i])) {
+            return memo.value;
+        }
+        const value = this._computeCalc(input);
+        memo.key = key;
+        memo.value = value;
+        return value;
+    }
+
+    /**
+     * Rules may read calculated answers, and a question a rule hides reads
+     * as blank (C5), so the two settle together. Publish refuses a loop
+     * through a calculated answer (§11), so this settles within one round
+     * per answer.
+     */
+    _computeCalc(input) {
+        const plan = this._formulaPlan;
+        const timeZone = this._servedTimeZone || TIME_ZONE;
+        let values = {};
+        let results = {};
+        for (let round = 0; round <= plan.order.length + 1; round++) {
+            const hidden =
+                this._hasRules && this.model
+                    ? this._ruleHiddenIds(this._baseRuleCtx(values))
+                    : new Set();
+            results = calculate(plan, { answers: input, hidden, timeZone });
+            const next = ruleValues(results);
+            if (sameValues(next, values)) {
+                return { results, ruleValues: next, hidden };
+            }
+            values = next;
+        }
+        return { results, ruleValues: values, hidden: new Set() };
+    }
+
+    /** Typing: the shown results wait until the typing pauses (§9.1). */
+    _holdCalc(before) {
+        if (!this._formulaPlan) return;
+        if (!this._calcHold) this._calcHold = before;
+        clearTimeout(this._calcTimer);
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._calcTimer = setTimeout(() => this._releaseCalc(), RECALC_MS);
+    }
+
+    /** Next, Submit and a page change finish any waiting recalculation
+     *  first (review S10): a page is never checked against an old value. */
+    _releaseCalc() {
+        clearTimeout(this._calcTimer);
+        this._calcTimer = undefined;
+        if (this._calcHold) this._calcHold = null;
+    }
+
+    /** A shown calculated answer as the renderer draws it (§9.2). */
+    _calcDisplay(el) {
+        const result = this._calc().results[el.id];
+        const config = el.config || {};
+        if (!result || result.status === 'blank') {
+            return { text: '', blank: true, checked: false };
+        }
+        if (result.status === 'error') {
+            return { text: '#Error!', error: true, checked: false };
+        }
+        // a Checkbox result reads Yes or No (spec §5), in the form's language
+        if (config.resultType === 'checkbox') {
+            return {
+                text: t(result.value ? 'Final_Run_Yes' : 'Final_Run_No'),
+                checked: result.value === true
+            };
+        }
+        return {
+            text: formatResult(result, {
+                resultType: config.resultType,
+                decimals: config.decimals,
+                currencyCode: (el.render && el.render.currencyCode) || CURRENCY,
+                locale: LOCALE
+            }),
+            checked: result.value === true
+        };
+    }
+
+    /** The Studio's inspector and formula editor show the preview's values. */
+    _sendPreviewValues() {
+        if (!this.preservePreview && !this.authoring) return;
+        const calculated = this._calc().results;
+        const sent = this._sentPreviewValues;
+        if (
+            sent &&
+            sent.answers === this._answers &&
+            sent.calculated === calculated
+        ) {
+            return;
+        }
+        this._sentPreviewValues = { answers: this._answers, calculated };
+        this.dispatchEvent(
+            new CustomEvent('previewvalues', {
+                detail: { answers: { ...this._answers }, calculated }
+            })
+        );
     }
 
     _contextAvailable(kind) {
@@ -3289,6 +3466,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                             answered !== undefined && !s.repeat
                                                 ? { ...el, value: answered }
                                                 : el;
+                                        if (isFormula(el)) {
+                                            base = {
+                                                ...base,
+                                                calculated:
+                                                    this._calcDisplay(el)
+                                            };
+                                        }
                                         if (el.type === 'file') {
                                             base = {
                                                 ...base,
@@ -3982,6 +4166,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // (the next page slides into its place).
         const current = this.visiblePages[this.pageIndex];
         const key = current ? current.revealKey : undefined;
+        this._holdCalc(this._answers);
         this._answers = { ...this.answers, [elementId]: value };
         // A group's keys move WITH its answers, never before them: in
         // between, the store would see four keys for three answers.
@@ -4144,6 +4329,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     handlePageChange(event) {
         if (this._submitting) return;
+        this._releaseCalc();
         const index = event.detail ? event.detail.index : undefined;
         if (
             typeof index === 'number' &&
@@ -4490,6 +4676,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     handleNext() {
         if (this._submitting) return;
+        this._releaseCalc();
         // F8 advance-denial: an invalid page refuses Next and shows why.
         if (this.pageValidity[this.pageIndex] === false) {
             this._reveal(this.pageIndex);
@@ -4512,6 +4699,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      *  and announce the blocked page — the viewer reveals its failures. */
     handleAdvanceBlocked(event) {
         if (this._submitting) return;
+        this._releaseCalc();
         const index = event.detail ? event.detail.pageIndex : undefined;
         this._reveal(typeof index === 'number' ? index : this.pageIndex);
         this._requestFocus();
@@ -4836,6 +5024,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     async handleSubmit() {
         if (!this.model || this.error || this.isSubmitBlocked) return;
+        this._releaseCalc();
         // Submit checks EVERY visible page. A page is bad when it fails
         // validation OR holds a marked lookup (letting one through would mean
         // a guaranteed server refusal and a round trip to learn what the form
@@ -5207,6 +5396,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             meta.existingRecordId = this._editRecordId;
         }
         const payload = { answers, repeats, meta };
+        // Freeform and Surveys: which calculated answers were in play (§9.3);
+        // the server works the values out again. Forms send nothing (R2).
+        if (this._formulaPlan && usesAnswerStore(this._editSpec?.form?.type)) {
+            payload.calculated = payloadCalculated(
+                this._formulaPlan,
+                this._calc().results,
+                hidden
+            );
+        }
         if (this.stagedUploads && !this.uploadPreview) {
             payload.fileRefs = fileRefs;
             meta.uploadSessionToken = this._fileUploadSession?.token;
@@ -5350,6 +5548,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     renderedCallback() {
         // A language change may render a fresh surface while the save continues.
         if (this._submitting) this._lockSubmissionSurface(true);
+        if (this._formulaPlan) this._sendPreviewValues();
     }
 
     _lockSubmissionSurface(on) {
