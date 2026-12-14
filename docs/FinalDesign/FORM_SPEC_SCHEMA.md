@@ -268,6 +268,23 @@ Version records are never edited in place. "Fix the live form" = edit records �
 | `hero`                                      | — **RETIRED** (owner 2026-07-05; hero = splitHero's brand pane, catalog §2)    | key reserved — ignore-unknown makes a future body-hero additive  |
 | `image` / `richText` / `divider` / `spacer` | content blocks                                                                 | src + versionId + alt + size / html / — / size                   |
 | `callout` / `consent` / `emptySpace`        | content blocks (BUILDER_SURFACES §1 — the FormStudio roster, added 2026-07-10) | variant + html / html (required = validation sugar) / —          |
+| `formula`                                   | calculated answer, read-only value (#78, CALCULATED_ANSWERS_SPEC)              | resultType, decimals, blanks, formula, showOnForm                |
+
+**`formula` (calculated answers, #78; full shape in [CALCULATED_ANSWERS_SPEC §4](./specs/CALCULATED_ANSWERS_SPEC.md)).**
+`binding: null` on every form type. `config.formula` reads other questions as `{!el_…}` ids, never
+names; `config.resultType` is checkbox | currency | date | number | percent | text. No `required`,
+`validation`, `placeholder`, `defaultValue`, `readOnly` or `inputStyle`. Surveys may add
+`analytics: { "role": "score", "scaleMin", "scaleMax" }`. Publish compiles `render`
+(`{ formula, reads, currencyCode }`, sent to browsers) and `compiled` (`{ formula, slots,
+returnType, valueSlots, order }`, server only: `FinalFormulaSpec.forBrowser` strips it from every
+spec a browser is given). It can't sit in a repeatable section. On Forms it is a content block in
+the palette and saves nothing.
+
+**`formulaName`** (any element; added with #78): the name a formula reads the question by,
+`[A-Za-z][A-Za-z0-9_]*`, at most 40 characters, unique ignoring case, never a function name, never
+translated. Every calculated answer has one; on Surveys and Freeform so does every question a
+formula can read. On Forms a field question has none: it is read by `binding.field`, and a
+calculated answer may not take the name of any field on the form's object.
 
 Content types (`image`…`emptySpace`) have `binding: null` always. Unknown `type` at runtime renders
 a placeholder ("unsupported element"), never crashes the form — same ignore-unknown discipline as §2.
@@ -418,6 +435,7 @@ evaluates both — one evaluator, build + runtime (catalog §5 note).
     ]
   },
   "files": [{ "elementId": "el_f…", "name": "…", "base64": "…" }], // shape reserves "entryIndex" (§4.1 — unused in v1: file elements can't sit in repeatable sections)
+  "calculated": { "el_q7c2m9xa": 500 }, // #78, Freeform + Surveys only: the calculated answers in play (see below)
   "meta": { "startedAt": "…", "submittedAt": "…", "language": "en_US" }
 }
 ```
@@ -435,6 +453,13 @@ evaluates both — one evaluator, build + runtime (catalog §5 note).
 > fields" promise stops contradicting §4. Preview builds the same projection in memory via the same
 > serializer (builder has describe access live).
 
+- **`calculated` (#78):** Freeform and Survey payloads list every calculated answer that was in
+  play (not hidden by a rule; helpers always). The server reads **only the keys**: it works each
+  one out again with `FormulaEval` from the published `compiled` formula and the submitted
+  answers, in `compiled.order`, and saves that. The browser's values, and any `answers` entry for a
+  formula, are ignored. A result that is an error is saved as a row with no value and
+  `Value_JSON__c = {"error": reason}`; mapping reads it as blank. Forms send no `calculated` key:
+  on a Form the value is display only.
 - **Forms + `repeats`:** each entry inserts ONE child record (`repeat.relationshipField` = the new
   parent's Id) **inside the same submit savepoint** — parent + all entries are atomic (the old
   build's `FormSubmitController` already proved this path).
