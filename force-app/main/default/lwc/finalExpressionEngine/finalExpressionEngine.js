@@ -16,7 +16,7 @@
  * `lintVisibility` reports the same conditions as build-time errors.
  */
 
-import { t as tr } from 'c/finalTranslate';
+import { questionText } from 'c/finalTranslate';
 
 const OPERATORS = new Set([
     'equals',
@@ -448,11 +448,12 @@ function whenApplies(when, ctx) {
  * One validation entry (§7) against a value → failure message or null.
  * Blank values only fail `required` — emptiness is one rule's job.
  */
-export function validateEntry(entry, value, ctx) {
+export function validateEntry(entry, value, ctx, labels) {
     if (!entry || !whenApplies(entry.when, ctx)) {
         return null;
     }
-    const message = entry.message || tr('Final_Run_ValueNotValid');
+    const message =
+        entry.message || questionText(labels, 'Final_Run_ValueNotValid');
     switch (entry.type) {
         case 'required':
             return isBlank(value) || value === false ? message : null;
@@ -524,13 +525,14 @@ const ADDRESS_REQUIRED_PARTS = [
 ];
 
 function addressFailures(element, value, ctx) {
+    const labels = element?.config?.questionLabels;
     const out = [];
     for (const entry of element.validation || []) {
         if (!entry || entry.type !== 'required') {
             continue;
         }
         if (isBlank(value) || typeof value !== 'object') {
-            const failure = validateEntry(entry, value, ctx);
+            const failure = validateEntry(entry, value, ctx, labels);
             if (failure) {
                 out.push(failure);
             }
@@ -544,7 +546,13 @@ function addressFailures(element, value, ctx) {
             return v === null || v === undefined || String(v).trim() === '';
         });
         if (missing) {
-            out.push(tr('Final_Run_AddressPartRequired', tr(missing[1])));
+            out.push(
+                questionText(
+                    labels,
+                    'Final_Run_AddressPartRequired',
+                    questionText(labels, missing[1])
+                )
+            );
         }
     }
     return out;
@@ -563,6 +571,7 @@ const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** All failures for one element's validation array. */
 export function validateElement(element, value, ctx) {
+    const labels = element?.config?.questionLabels;
     if (
         element &&
         element.type === 'field' &&
@@ -578,7 +587,7 @@ export function validateElement(element, value, ctx) {
         !isBlank(value) &&
         (typeof value !== 'string' || !EMAIL_FORMAT.test(value))
     ) {
-        out.push(tr('Final_Run_EmailFormat'));
+        out.push(questionText(labels, 'Final_Run_EmailFormat'));
     }
     for (const entry of (element && element.validation) || []) {
         // ---- survey-type required semantics (S4 gate findings #1/#2) ----
@@ -596,7 +605,8 @@ export function validateElement(element, value, ctx) {
                 if (missing.length) {
                     out.push(
                         entry.message ||
-                            tr(
+                            questionText(
+                                labels,
                                 'Final_Run_PleaseAnswer',
                                 missing
                                     .map((r) => r.label || r.value)
@@ -607,7 +617,7 @@ export function validateElement(element, value, ctx) {
                 continue;
             }
         }
-        const failure = validateEntry(entry, value, ctx);
+        const failure = validateEntry(entry, value, ctx, labels);
         if (failure) {
             out.push(failure);
         }

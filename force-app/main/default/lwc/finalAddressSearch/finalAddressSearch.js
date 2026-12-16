@@ -5,7 +5,7 @@ import details from '@salesforce/apex/FinalAddressController.details';
 import guestStatus from '@salesforce/apex/FinalGuestController.addressStatus';
 import guestSuggest from '@salesforce/apex/FinalGuestController.addressSuggest';
 import guestDetails from '@salesforce/apex/FinalGuestController.addressDetails';
-import { t } from 'c/finalTranslate';
+import { questionText } from 'c/finalTranslate';
 
 const DEBOUNCE_MS = 300;
 const MIN_TERM = 3;
@@ -58,6 +58,11 @@ function newSessionToken() {
  * latitude, longitude). Non-bubbling; the renderer listens on the element.
  */
 export default class FinalAddressSearch extends LightningElement {
+    @api questionLabels;
+    _t(name, ...args) {
+        return questionText(this.questionLabels, name, ...args);
+    }
+
     @api formId;
     @api elementId;
     /** The box's accessible name; defaults to the placeholder words. */
@@ -136,15 +141,15 @@ export default class FinalAddressSearch extends LightningElement {
     }
 
     get noteText() {
-        return t('Final_Run_AddressSearchDown');
+        return this._t('Final_Run_AddressSearchDown');
     }
 
     get placeholder() {
-        return t('Final_Run_AddressSearch');
+        return this._t('Final_Run_AddressSearch');
     }
 
     get accessibleName() {
-        return this.label || t('Final_Run_AddressSearch');
+        return this.label || this._t('Final_Run_AddressSearch');
     }
 
     get attribution() {
@@ -165,7 +170,7 @@ export default class FinalAddressSearch extends LightningElement {
     }
 
     get emptyMessage() {
-        return t('Final_Run_AddressNoMatches');
+        return this._t('Final_Run_AddressNoMatches');
     }
 
     get ariaExpanded() {
@@ -173,30 +178,30 @@ export default class FinalAddressSearch extends LightningElement {
     }
 
     get hintText() {
-        return t('Final_Run_AddressSearchHint');
+        return this._t('Final_Run_AddressSearchHint');
     }
 
     get groupMoreText() {
-        return t('Final_Run_AddressGroupMore');
+        return this._t('Final_Run_AddressGroupMore');
     }
 
     get statusText() {
         if (this.loading) {
-            return t('Final_Run_AddressSearching');
+            return this._t('Final_Run_AddressSearching');
         }
         if (this.filled) {
-            return t('Final_Run_AddressFilled');
+            return this._t('Final_Run_AddressFilled');
         }
         if (!this.open || this.loading || !this.searched) {
             return '';
         }
         const n = this.results.length;
         if (n === 0) {
-            return t('Final_Run_AddressNoMatches');
+            return this._t('Final_Run_AddressNoMatches');
         }
         return n === 1
-            ? t('Final_Run_ResultOne')
-            : t('Final_Run_ResultsMany', n);
+            ? this._t('Final_Run_ResultOne')
+            : this._t('Final_Run_ResultsMany', n);
     }
 
     renderedCallback() {

@@ -11,7 +11,7 @@
                 >
                 <span class="tr-count">{defaultCount}</span>
             </div>
-            <div class="tr-meta">Written in Build. Edit the English there.</div>
+            <div class="tr-meta">Written in Build and Design.</div>
         </div>
 
         <template for:each={cards} for:item="card">
@@ -96,10 +96,9 @@
             <div class="tr-empty tr-empty--lead" data-id="no-languages">
                 <h2 class="tr-empty-h">Translate your form</h2>
                 <p class="tr-empty-p">
-                    Add a language and every question, option and message in
-                    this form is listed here to translate. Anything you leave
-                    untranslated shows in {defaultName}. You write the
-                    {defaultName} text in Build.
+                    Add a language to translate questions, options, messages and
+                    buttons. You can translate the default button labels without
+                    changing them in Design.
                 </p>
                 <template lwc:if={canAdd}>
                     <lightning-button
@@ -187,7 +186,26 @@
                 </template>
                 <template for:each={groups} for:item="group">
                     <div key={group.id} role="rowgroup">
-                        <div class="tr-group" role="row">
+                        <div lwc:if={group.disclosure} role="row">
+                            <div role="cell" aria-colspan="4">
+                                <button
+                                    type="button"
+                                    class="tr-advanced"
+                                    data-id="advanced"
+                                    aria-expanded={advancedExpanded}
+                                    aria-describedby={group.hintId}
+                                    onclick={handleAdvanced}
+                                >
+                                    {group.title}
+                                </button>
+                                <p id={group.hintId} class="tr-advanced-hint">
+                                    Optional. Leave blank to use Salesforce
+                                    translations when available. These labels
+                                    don't count toward completion.
+                                </p>
+                            </div>
+                        </div>
+                        <div lwc:else class="tr-group" role="row">
                             <span role="rowheader">{group.title}</span>
                         </div>
                         <template for:each={group.rows} for:item="row">
@@ -202,6 +220,11 @@
                                 </div>
                                 <div class="tr-src" role="cell">
                                     {row.source}
+                                    <template lwc:if={row.tokenHint}>
+                                        <div class="tr-rich">
+                                            {row.tokenHint}
+                                        </div>
+                                    </template>
                                     <template lwc:if={row.isRich}>
                                         <div class="tr-rich">
                                             Formatted text
@@ -244,7 +267,14 @@
                                             onblur={handleBlur}
                                         ></lightning-input>
                                     </template>
-                                    <template lwc:if={row.isChanged}>
+                                    <template lwc:if={row.invalidTokens}>
+                                        <div class="tr-was" role="alert">
+                                            Missing placeholders. The default
+                                            label will appear until you restore
+                                            them.
+                                        </div>
+                                    </template>
+                                    <template lwc:elseif={row.isChanged}>
                                         <div class="tr-was">
                                             English changed since this was
                                             translated.
@@ -271,9 +301,9 @@
             </div>
 
             <p class="tr-foot">
-                Built-in words (Next, Back, “This field is required”) are
-                translated once for the whole org in Setup → Translation
-                Workbench, not per form.
+                You can translate every button here, even if your current layout
+                hides it. Leave a translation blank to keep the custom button
+                text or use the default from Salesforce Translation Workbench.
             </p>
         </template>
     </section>

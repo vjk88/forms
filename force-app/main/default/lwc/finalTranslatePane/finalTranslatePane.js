@@ -43,6 +43,11 @@ const PILL = {
     missing: { label: 'Missing', cls: 'tr-pill tr-pill--missing' },
     changed: { label: 'Check', cls: 'tr-pill tr-pill--check' }
 };
+const SYSTEM_PILL = {
+    done: { label: 'Custom', cls: 'tr-pill tr-pill--done' },
+    missing: { label: 'Default', cls: 'tr-pill tr-pill--missing' },
+    changed: PILL.changed
+};
 
 /** The words of an HTML string, tags and common entities removed. */
 function plainText(html) {
@@ -101,8 +106,8 @@ export default class FinalTranslatePane extends LightningElement {
     _selected = null;
     _announced = undefined;
 
-    /** null = pick for me (Needs work when there is any, else All). */
-    _filter = null;
+    _filter = 'all';
+    _advancedOpen = null;
     query = '';
     adding = false;
     confirmingRemove = false;
@@ -239,64 +244,67 @@ export default class FinalTranslatePane extends LightningElement {
             };
         });
         const vm = {
-            defaultCount: `${listTexts(spec || {}).length} texts`,
+            defaultCount: `${listTexts(spec || {}).filter((r) => !r.advanced).length} texts`,
             cards,
-            counts: null,
             groups: [],
-            filter: null,
+            advancedGroups: [],
+            advancedCount: 0,
             emptyText: ''
         };
         if (!code || !spec) {
             return vm;
         }
         const all = translationStatus(spec, code);
-        const counts = {
-            all: all.length,
-            needs: all.filter((r) => r.status !== 'done').length,
-            done: all.filter((r) => r.status === 'done').length
-        };
-        const filter = this._filter || (counts.needs > 0 ? 'needs' : 'all');
+        const counts = { all: 0, needs: 0, done: 0 };
+        const filter = this._filter;
         const q = this.query.trim().toLowerCase();
         const name = this._nameOf(code);
-        const groups = [];
-        const byOrder = new Map();
+        const byGroup = new Map();
         let shown = 0;
         all.forEach((row) => {
+            // The status filters describe form content only. System labels
+            // have their own disclosure and still participate in text search.
+            if (!row.advanced) {
+                const bucket = row.status === 'done' ? 'done' : 'needs';
+                counts.all++;
+                counts[bucket]++;
+                if (
+                    filter !== 'all' &&
+                    filter !== bucket &&
+                    !this._pinned.has(row.key)
+                )
+                    return;
+            }
             const sourcePlain = row.rich ? plainText(row.source) : row.source;
             const valuePlain = row.rich
                 ? plainText(row.translation)
                 : row.translation;
-            const passes =
-                filter === 'all' ||
-                this._pinned.has(row.key) ||
-                (filter === 'needs'
-                    ? row.status !== 'done'
-                    : row.status === 'done');
-            if (!passes) {
-                return;
-            }
             if (
                 q &&
                 !sourcePlain.toLowerCase().includes(q) &&
-                !valuePlain.toLowerCase().includes(q)
+                !valuePlain.toLowerCase().includes(q) &&
+                !row.group.title.toLowerCase().includes(q) &&
+                !row.kind.toLowerCase().includes(q) &&
+                !(q === 'buttons' && row.buttonLabel)
             ) {
                 return;
             }
-            if (shown >= MAX_QUERY_ROWS) {
-                return;
+            if (row.advanced) {
+                vm.advancedCount++;
+            } else {
+                if (shown >= MAX_QUERY_ROWS && !row.buttonLabel) return;
+                shown += 1;
             }
-            shown += 1;
-            let group = byOrder.get(row.group.order);
+            // A file question, for example, has both buttons and statuses.
+            const id = (row.advanced ? 'a' : 'g') + row.group.order;
+            let group = byGroup.get(id);
             if (!group) {
-                group = {
-                    id: `g${row.group.order}`,
-                    title: row.group.title,
-                    rows: []
-                };
-                byOrder.set(row.group.order, group);
+                group = { id, title: row.group.title, rows: [] };
+                byGroup.set(id, group);
+                const groups = row.advanced ? vm.advancedGroups : vm.groups;
                 groups.push(group);
             }
-            const pill = PILL[row.status];
+            const pill = (row.advanced ? SYSTEM_PILL : PILL)[row.status];
             const long = !row.rich && row.source.length > LONG_SOURCE;
             group.rows.push({
                 key: row.key,
@@ -307,17 +315,24 @@ export default class FinalTranslatePane extends LightningElement {
                 isPlain: !row.rich && !long,
                 value: row.translation,
                 inputLabel: `${name}: ${row.kind}`,
-                placeholder: 'Shows the English until translated',
+                placeholder:
+                    row.defaultLabel || row.implicitScale
+                        ? 'Use the default label'
+                        : 'Shows the English until translated',
                 pillLabel: pill.label,
                 pillClass: pill.cls,
-                isChanged: row.status === 'changed'
+                invalidTokens: row.invalidTokens,
+                tokenHint: row.tokens
+                    ? 'Keep ' + row.tokens.join(', ') + ' in the translation.'
+                    : '',
+                isChanged: row.status === 'changed' && !row.invalidTokens
             });
         });
-        vm.counts = counts;
-        vm.filter = filter;
-        vm.groups = groups;
         vm.name = name;
-        vm.hasRows = groups.length > 0;
+        vm.onlySystemMatches = Boolean(
+            q && !vm.groups.length && vm.advancedCount
+        );
+        vm.hasRows = vm.groups.length > 0 || vm.onlySystemMatches;
         vm.emptyText = q
             ? `No texts match “${this.query.trim()}”.`
             : this._emptyFor(filter, name, counts);
@@ -351,7 +366,7 @@ export default class FinalTranslatePane extends LightningElement {
         return this._vm.defaultCount;
     }
     get introText() {
-        return `Respondents see their own language when the form offers it; everything untranslated shows in ${this.defaultName}.`;
+        return `Respondents see their own language when the form offers it. Untranslated questions and messages appear in ${this.defaultName}.`;
     }
     get hasLanguage() {
         return Boolean(this.activeCode);
@@ -366,18 +381,36 @@ export default class FinalTranslatePane extends LightningElement {
         return `Remove ${this._vm.name}`;
     }
     get removeQuestion() {
-        const p = translationProgress(this._spec, this.activeCode);
-        const n = p.done + p.changed;
+        // Removing a language also removes its optional overrides.
+        const n = translationStatus(this._spec, this.activeCode).filter(
+            (r) => r.translation
+        ).length;
         return `Remove ${this._vm.name} and its ${n} ${n === 1 ? 'translation' : 'translations'}?`;
     }
     get filterOptions() {
         return this._vm.options;
     }
     get filterValue() {
-        return this._vm.filter;
+        return this._filter;
+    }
+    get advancedExpanded() {
+        return this._advancedOpen ?? this._vm.onlySystemMatches;
     }
     get groups() {
-        return this._vm.groups;
+        const { groups, advancedGroups, advancedCount } = this._vm;
+        if (!advancedCount) return groups;
+        const disclosure = {
+            id: 'advanced',
+            hintId: 'tr-advanced-hint',
+            disclosure: true,
+            title: `Advanced · System labels (${advancedCount})`,
+            rows: []
+        };
+        return [
+            ...groups,
+            disclosure,
+            ...(this.advancedExpanded ? advancedGroups : [])
+        ];
     }
     get hasRows() {
         return this._vm.hasRows;
@@ -438,7 +471,8 @@ export default class FinalTranslatePane extends LightningElement {
     }
 
     _resetView() {
-        this._filter = null;
+        this._filter = 'all';
+        this._advancedOpen = null;
         this.query = '';
         this._pinned = new Set();
         this._pinRev += 1;
@@ -499,6 +533,12 @@ export default class FinalTranslatePane extends LightningElement {
 
     // ----- tools -----
 
+    handleAdvanced() {
+        const open = this.advancedExpanded;
+        this._flush();
+        this._advancedOpen = !open;
+    }
+
     handleFilter(event) {
         this._filter = event.detail.value;
         this._pinned = new Set();
@@ -507,6 +547,7 @@ export default class FinalTranslatePane extends LightningElement {
 
     handleSearch(event) {
         this.query = event.detail.value || '';
+        this._advancedOpen = null;
         this._pinned = new Set();
         this._pinRev += 1;
     }

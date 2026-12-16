@@ -10,7 +10,9 @@ import {
     pruneTranslations,
     ensureRuleIds,
     withFreshRuleIds,
-    mintRuleId
+    mintRuleId,
+    setLabelOverrides,
+    clearLabelOverrides
 } from 'c/finalTranslate';
 
 function spec() {
@@ -64,6 +66,122 @@ function spec() {
 
 const byKey = (s) =>
     Object.fromEntries(listTexts(s).map((entry) => [entry.key, entry]));
+
+describe('button translations without Design setup', () => {
+    afterEach(clearLabelOverrides);
+
+    it('localizes missing blocks only on the viewer copy, including both Continue buttons', () => {
+        const original = { form: { type: 'survey' }, pages: [] };
+        const translations = {
+            'submit.label': 'Envoyer',
+            'submit.nextLabel': 'Suivant',
+            'submit.backLabel': 'Retour',
+            'layout.advanceLabel': 'Continuer',
+            'done.buttonLabel': 'Voir le dossier'
+        };
+        let saved = addLanguage(original, 'fr');
+        for (const [key, value] of Object.entries(translations)) {
+            saved = setTranslation(saved, 'fr', key, value);
+        }
+        expect(saved.translations.fr).toEqual(translations);
+        expect(translationProgress(saved, 'fr')).toMatchObject({
+            done: 5,
+            total: 5
+        });
+        const french = localizeSpec(saved, 'fr-CA');
+        expect(french.submit).toEqual({
+            label: 'Envoyer',
+            nextLabel: 'Suivant',
+            backLabel: 'Retour'
+        });
+        expect(french.layout.options.advanceLabel).toBe('Continuer');
+        expect(french.settings.completion).toEqual({
+            buttonLabel: 'Voir le dossier'
+        });
+        expect(localizeSpec(saved, 'en_US')).toBe(saved);
+        expect(saved.submit).toBeUndefined();
+        expect(saved.layout).toBeUndefined();
+        expect(saved.settings).toBeUndefined();
+    });
+
+    it('keeps translations after clearing a label or changing layouts, and flags changed wording', () => {
+        const old = {
+            submit: { nextLabel: 'Review' },
+            layout: {
+                type: 'oneAtATime',
+                options: { advanceLabel: 'Continue' }
+            }
+        };
+        let saved = setTranslation(old, 'fr', 'submit.nextLabel', 'Vérifier');
+        saved = setTranslation(saved, 'fr', 'layout.advanceLabel', 'Continuer');
+        saved.submit.nextLabel = '   ';
+        saved.layout = { type: 'scroll' };
+        const pruned = pruneTranslations(saved);
+        expect(translationStatus(pruned, 'fr')).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    key: 'submit.nextLabel',
+                    source: 'Next',
+                    status: 'changed'
+                }),
+                expect.objectContaining({
+                    key: 'layout.advanceLabel',
+                    source: 'Continue',
+                    status: 'done'
+                })
+            ])
+        );
+        expect(localizeSpec(pruned, 'fr').layout.options.advanceLabel).toBe(
+            'Continuer'
+        );
+    });
+
+    it('uses org translations for saved defaults while preserving custom wording and per-form overrides', () => {
+        setLabelOverrides({
+            Final_Run_Submit: 'Envoyer',
+            Final_Run_Next: 'Suivant'
+        });
+        const seeded = { submit: { label: 'Submit', nextLabel: 'Review' } };
+        expect(byKey(seeded)['submit.label'].text).toBe('Submit');
+        expect(localizeSpec(seeded, 'fr').submit).toEqual({
+            label: 'Envoyer',
+            nextLabel: 'Review'
+        });
+        const custom = setTranslation(
+            seeded,
+            'fr',
+            'submit.label',
+            'Transmettre'
+        );
+        expect(localizeSpec(custom, 'fr').submit.label).toBe('Transmettre');
+        const cleared = setTranslation(custom, 'fr', 'submit.label', '');
+        expect(localizeSpec(cleared, 'fr').submit.label).toBe('Envoyer');
+        expect(seeded.submit.label).toBe('Submit');
+    });
+
+    it('offers Add and Remove only for repeaters and respects their section ids', () => {
+        const s = spec();
+        const section = s.pages[0].sections[0];
+        section.repeat = { min: 1, max: 4 };
+        const all = byKey(s);
+        expect(all['sec:sec1.addLabel'].text).toBe('Add another');
+        expect(all['sec:sec1.removeLabel'].text).toBe('Remove');
+        expect(all['sec:sec2.addLabel']).toBeUndefined();
+        expect(all['sec:sec2.removeLabel']).toBeUndefined();
+        let saved = setTranslation(s, 'fr', 'sec:sec1.addLabel', 'Ajouter');
+        saved = setTranslation(saved, 'fr', 'sec:sec1.removeLabel', 'Retirer');
+        const rendered = localizeSpec(saved, 'fr');
+        expect(rendered.pages[0].sections[0].repeat).toEqual({
+            min: 1,
+            max: 4,
+            addLabel: 'Ajouter',
+            removeLabel: 'Retirer'
+        });
+        expect(rendered.pages[1].sections[0].repeat).toBeUndefined();
+        delete saved.pages[0].sections[0].repeat;
+        expect(pruneTranslations(saved).translations.fr).toEqual({});
+    });
+});
 
 describe('listTexts entries', () => {
     it('carries kind, rich and group, in spec order', () => {

@@ -186,6 +186,7 @@
             </template>
             <template lwc:elseif={isLookup}>
                 <c-final-lookup
+                    question-labels={questionLabels}
                     element-id={el.id}
                     label={el.label}
                     value={el.value}
@@ -215,6 +216,7 @@
                     <template lwc:if={addressSearchable}>
                         <div class="addr-search">
                             <c-final-address-search
+                                question-labels={questionLabels}
                                 form-id={addressFormId}
                                 guest={addressGuest}
                                 ticket={addressTicket}
