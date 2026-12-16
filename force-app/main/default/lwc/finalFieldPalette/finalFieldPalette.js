@@ -261,16 +261,23 @@ export default class FinalFieldPalette extends LightningElement {
      * are separated.
      */
     get questionGroups() {
+        const items = QUESTIONS.map((q) => ({
+            ...q,
+            tone: PLAIN_TYPES.has(q.type) ? 'ink' : 'violet'
+        }));
         if (this.formType !== FREEFORM) {
-            return [{ key: 'all', label: '', items: QUESTIONS }];
+            return [{ key: 'all', label: '', items }];
         }
-        const plain = QUESTIONS.filter((q) => PLAIN_TYPES.has(q.type));
-        const widgets = QUESTIONS.filter((q) => !PLAIN_TYPES.has(q.type));
+        const plain = items.filter((q) => PLAIN_TYPES.has(q.type));
+        const widgets = items.filter((q) => !PLAIN_TYPES.has(q.type));
         return [
             {
                 key: 'general',
                 label: 'Questions',
-                items: [...plain, ...GENERAL_QUESTIONS]
+                items: [
+                    ...plain,
+                    ...GENERAL_QUESTIONS.map((q) => ({ ...q, tone: 'jade' }))
+                ]
             },
             {
                 key: 'feedback',

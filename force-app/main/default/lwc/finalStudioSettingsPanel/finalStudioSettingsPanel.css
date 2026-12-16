@@ -5,7 +5,9 @@
 }
 
 .sp-section-intro {
-    margin-bottom: 1.25rem;
+    margin-bottom: var(--c-studio-space-5);
+    padding-bottom: var(--c-studio-space-4);
+    border-bottom: 1px solid var(--c-studio-border-subtle);
 }
 
 .sp-title {

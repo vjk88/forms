@@ -13,10 +13,10 @@
                     aria-pressed={t.pressed}
                     onclick={handleClick}
                 >
-                    <lightning-icon
-                        icon-name={t.icon}
-                        size="x-small"
-                    ></lightning-icon>
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name={t.icon}
+                    ></c-final-studio-icon>
                     <span class="rail-label">{t.label}</span>
                     <template lwc:if={t.dot}>
                         <span class="rail-dot"></span>

@@ -10,7 +10,10 @@
 }
 
 .pp-head {
-    padding-bottom: var(--c-studio-space-1);
+    padding: var(--c-studio-space-4);
+    background: var(--c-studio-surface-subtle);
+    border-radius: var(--c-studio-radius-md);
+    gap: var(--c-studio-space-3);
 }
 
 .pp-title {
@@ -617,4 +620,14 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--c-studio-space-3);
+}
+
+.pp-grouptitle {
+    color: var(--c-studio-text);
+}
+.pp-group:focus-within {
+    border-color: var(--c-studio-accent);
+}
+.pp-sub {
+    overflow-wrap: anywhere;
 }

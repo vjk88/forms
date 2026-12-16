@@ -355,3 +355,25 @@
     flex-wrap: wrap;
     gap: var(--c-studio-space-2);
 }
+
+.me-pane-head {
+    background: var(--c-studio-surface-subtle);
+}
+.me-meta {
+    padding-inline-start: 36px;
+    overflow-wrap: anywhere;
+}
+.me-card:not(.me-card--on):hover {
+    background: var(--c-studio-surface-subtle);
+}
+.me-index-row:focus-within {
+    background: var(--c-studio-accent-surface);
+}
+.me-card-num {
+    font-variant-numeric: tabular-nums;
+}
+@container (max-width:400px) {
+    .me-meta {
+        padding-inline-start: 0;
+    }
+}

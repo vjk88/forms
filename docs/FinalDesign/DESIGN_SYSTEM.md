@@ -86,7 +86,7 @@ every screen.
 | **Soft line** (`border`) | Layout separator | Between panes, under headers, after group titles. Never around a control. |
 | **Faint line** (`border-subtle`) | Rows inside one list | Table rows, column lanes. |
 | **Dashed outline** | A place to add or drop | "Add a section", "Add a record", upload targets, drop gaps. |
-| **Shadow** | It floats over the page | Menus and popovers: `shadow-2`. Dialogs and drawers: `shadow-3`. Panes and cards sit flat. |
+| **Shadow** | Visual depth | `shadow-1` separates a panel from its workspace. Menus use `shadow-2` and dialogs use `shadow-3`. |
 | **Neutral grey surround** (`workspace`) | Behind the form | People judge their form's colors against it, so it is never tinted. |
 
 **Existing controls keep their type** (owner 2026-11-01). The top bar's Build/Design switch stays a
@@ -129,10 +129,11 @@ controls (for example `finalFieldPicker` around `finalTypeahead`) don't need it.
 
 | Job | Tokens |
 |---|---|
-| Surfaces | `--c-studio-surface` #fff (panes, dialogs), `-surface-subtle` #f8fafc (rail, structure, table headers, dialog footers), `-workspace` #f1f5f9 (behind the preview and around the app), `-hover` #eef2f6 |
-| Text | `--c-studio-text` #1f2937, `-text-weak` #526071 (help, meta; passes 4.5:1 on every Studio surface) |
-| Lines | `-border-strong` #7c8999 = control edge; `-border` #dce2e9 = layout separator; `-border-subtle` #e8edf2 = rows in a list (§2) |
-| Accent | `-accent` #0f766e, `-accent-hover`, `-accent-text` #115e59, `-accent-surface` #e8f5f2 (selected fill), `-on-accent` |
+| Surfaces | `--c-studio-surface` #fff (panes, dialogs), `-surface-subtle` #f7f9fa (rail, structure, table headers, dialog footers), `-workspace` #eef2f3 (behind the preview and around the app), `-hover` #e9eff1 |
+| Text | `--c-studio-text` #172733, `-text-weak` #516372 (help, meta; passes 4.5:1 on every Studio surface) |
+| Lines | `-border-strong` #74838d = control edge; `-border` #d9e2e6 = layout separator; `-border-subtle` #e5ebee = rows in a list (§2) |
+| Accent | `-accent` #087568, `-accent-hover`, `-accent-text` #095e56, `-accent-surface` #e3f5ef (selected fill), `-on-accent` |
+| Authoring icons | `-info-text` #315a98 on `-info-surface` #eaf1ff, `-violet-text` #6844ac on `-violet-surface` #f1ecff, `-accent-text` on `-accent-surface`. The folded mark uses `-mark-fold` #92ead1. |
 | Focus | `-focus`, `-focus-halo` |
 | Feedback | `-error`, `-error-text`, `-error-surface`, `-error-border`; `-warning-text/-surface/-border`; `-success-text/-surface`; `-info-text/-surface` |
 | Overlay | `-overlay` (modal scrim) |
@@ -181,6 +182,7 @@ an alias. 2 is for optical fixes and tight insets only.
 | `--c-studio-radius-md` | 8px | Controls, buttons, rows, cards, menus. Inside a padded track: `calc(md − gap)` |
 | `--c-studio-radius-lg` | 12px | Dialogs, drawers, the app frame |
 | `--c-studio-radius-pill` | 999px | Toggles, round markers. Never buttons. |
+| `--c-studio-shadow-1` | `0 1px 2px rgb(23 39 51 / 5%), 0 4px 14px rgb(23 39 51 / 4%)` | Panels, library and creation cards |
 | `--c-studio-shadow-2` | `0 10px 24px rgb(15 23 42 / 12%)` | Menus, popovers, dropdowns |
 | `--c-studio-selected-ring` / `--c-studio-selected-bar` | `0 0 0 1px` accent / `inset 3px 0 0` accent | Selected: the ring around a card, the leading bar on a row or rail tab (§2) |
 | `--c-studio-shadow-3` | `0 20px 48px rgb(0 0 0 / 28%)` | Dialogs, drawers (the old `--c-studio-dialog-shadow` alias is gone) |
@@ -271,6 +273,31 @@ segmented: intensities (Subtle / Medium / Strong), glass blur, max content width
 **Survey question polish (2026-12-02, DEFERRED 25):** respondent side only, respondent tokens only. Ranking drags by its `⠿` grip (the only part with `touch-action: none`, so a swipe elsewhere still scrolls); where the item will land is a 2px `--c-accent-mark` line in the gap, and the dragged row dims to 50%. A polite live region says "Beach moved to 2 of 5" after a drag or an arrow press; the arrows are `--c-control-h` square. A chip that turns bold when chosen reserves its bold width with a hidden zero-height copy of its words (`.chip-text::after`, empty alternative text), so nothing moves. Matrix column headings are sticky at the top of the scroll area on the surface they sit on (`--c-sec-fill` over the card colour, made opaque where the browser can). They pin at `top: var(--c-pin-top, 0px)`: a pinned step, tab or top-bar rail strip hands its own height down as `--c-pin-top` (`c/finalStuck` `observePinTop`), so the headings sit under the strip, never behind it. **Any new sticky element inside the content must use `--c-pin-top` too.** Studio: a picture option's row stacks its Label box over an optional "Describe the picture" box (settings row 5.4, label hidden).
 
 **File uploads (2026-11-25):** `finalFileUpload` is a respondent control using native `lightning-file-upload`, a text attachment list, verified/pending status, Retry, and named Remove actions. It reads only respondent tokens. The embedded `finalUploadSettings` section reuses Studio settings fields/actions and Studio tokens; guest defaults are separate from signed-in restrictions.
+
+### Authoring identity and navigation (2026-12-16)
+
+The Forms library, creation flow, Studio, dialogs, Settings and Answers share the
+`finalStudioStyles` tokens. The folded F identifies the workspace. Use
+`finalStudioIcon` as decoration beside visible text. The surrounding control owns
+the accessible name. Forms use blue document icons, surveys use violet response
+icons and freeforms use teal pencil icons. Keep the type in text as well.
+
+- `fw-identity` pairs the mark with page context. `fw-title` aligns an icon and its
+  heading. `fw-panel` groups controls on the workspace background.
+- Build, Design and Translate keep their labeled mode switch. In compact layouts
+  the text stays visible when the icons drop away. `fw-live` identifies the preview.
+  The preview and the published experience keep the form's own theme.
+- Name and object search narrow the active Current or Archived list. Type counts
+  reflect that search. Selecting a type narrows the list further. Clear filters
+  retains the current lifecycle view. A full 200-item response shows the limit.
+  Below 860px the same items and actions wrap into cards.
+
+The search and filter controls follow the coordinated query and view state in
+[Polaris IndexFilters](https://github.com/Shopify/polaris-react/blob/main/polaris-react/src/components/IndexFilters/IndexFilters.tsx).
+The narrow layout follows the condensed presentation in
+[Polaris IndexTable](https://github.com/Shopify/polaris-react/blob/main/polaris-react/src/components/IndexTable/IndexTable.tsx).
+Forms uses one responsive table and keeps filters local to the loaded records.
+Saved views and server-wide search remain outside this change.
 
 ## 6. States
 

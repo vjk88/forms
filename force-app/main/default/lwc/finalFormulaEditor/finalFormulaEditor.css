@@ -151,7 +151,7 @@
     align-items: center;
     min-height: 28px;
     padding: 0 var(--c-studio-space-3);
-    border-radius: calc(var(--c-studio-radius-md) - 2px);
+    border-radius: var(--c-studio-radius-sm);
     font-family: var(--c-studio-font-mono);
     font-size: var(--c-studio-fs-small);
     color: var(--c-studio-text);

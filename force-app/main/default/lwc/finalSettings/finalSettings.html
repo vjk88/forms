@@ -1,13 +1,24 @@
 <template>
     <div class="fs-page">
-        <header class="fs-head">
+        <header class="fs-head fw-identity">
+            <c-final-studio-icon
+                aria-hidden="true"
+                name="mark"
+            ></c-final-studio-icon>
             <p class="fs-subtitle">
                 These apply to every form and survey in your organization.
             </p>
         </header>
 
-        <section class="fs-public-page" aria-label="Public form links">
-            <h3>Public form links</h3>
+        <section class="fs-public-page fw-panel" aria-label="Public form links">
+            <h3 class="fw-title">
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="link"
+                    tone="ink"
+                ></c-final-studio-icon
+                >Public form links
+            </h3>
             <p class="fs-help">
                 Use the published Experience Cloud page that contains the Final
                 Guest Form Host. This address is shared by every public form.
@@ -27,7 +38,7 @@
             ></lightning-button>
             <p role="status">{pageNotice}</p>
         </section>
-        <div class="fs-frame">
+        <div class="fs-frame fw-panel">
             <c-final-studio-rail
                 tabs={railTabs}
                 value="address"
@@ -36,7 +47,12 @@
 
             <section class="fs-pane" aria-labelledby="fs-pane-title">
                 <div class="fs-pane-head">
-                    <h3 id="fs-pane-title" class="fs-pane-title">
+                    <h3 id="fs-pane-title" class="fs-pane-title fw-title">
+                        <c-final-studio-icon
+                            aria-hidden="true"
+                            name="location"
+                            tone="violet"
+                        ></c-final-studio-icon>
                         Address search
                     </h3>
                     <p class="fs-pane-meta">

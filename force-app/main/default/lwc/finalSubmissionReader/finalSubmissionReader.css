@@ -1,8 +1,14 @@
 @import 'c/finalStudioStyles';
 
-/* A submission is read, not scanned: one column, generous line height, and a
-   clear difference between an answer, a skipped question and a value that
-   did not match its type. */
+:host {
+    display: block;
+    container: answers / inline-size;
+}
+.sr-head,
+.sr-section {
+    overflow-wrap: anywhere;
+    color: var(--c-studio-text);
+}
 .sr-head {
     padding-bottom: 0.75rem;
     border-bottom: 1px solid var(--c-studio-border);
@@ -25,17 +31,21 @@
     padding: 0.75rem 1rem 0.25rem;
 }
 .sr-section-title {
-    font-size: var(--c-studio-fs-small);
+    font-size: var(--c-studio-fs-subhead);
     font-weight: var(--c-studio-fw-strong);
-    letter-spacing: 0.04em;
-    color: var(--c-studio-text);
+    color: var(--c-studio-accent-text);
+    background: var(--c-studio-accent-surface);
+    border-radius: var(--c-studio-radius-md);
+    padding: var(--c-studio-space-3) var(--c-studio-space-4);
     margin-bottom: 0.5rem;
 }
 .sr-row {
-    padding: 0.5rem 0;
+    padding: var(--c-studio-space-4);
+
     border-bottom: 1px solid var(--c-studio-border);
 }
 .sr-label {
+    font-weight: var(--c-studio-fw-strong);
     font-size: var(--c-studio-fs-body);
     color: var(--c-studio-text);
 }
@@ -100,4 +110,16 @@
 /* An address answer arrives as one line per part: keep the breaks. */
 .sr-address {
     white-space: pre-line;
+}
+
+@container answers (min-width: 580px) {
+    .sr-row {
+        display: grid;
+        align-items: baseline;
+        grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+        gap: var(--c-studio-space-5);
+    }
+    .sr-row > .sr-value {
+        margin: 0;
+    }
 }

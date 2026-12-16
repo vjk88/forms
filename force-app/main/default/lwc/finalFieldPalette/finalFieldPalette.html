@@ -11,9 +11,16 @@
         <div class="fp-main">
             <template lwc:if={isFields}>
                 <template lwc:if={usesQuestions}>
-                    <header class="fp-head">
-                        <span class="fp-head-label">Questions</span>
-                        <span class="fp-head-sub">{questionsSubhead}</span>
+                    <header class="fp-head fw-identity">
+                        <c-final-studio-icon
+                            aria-hidden="true"
+                            name="survey"
+                            tone="violet"
+                        ></c-final-studio-icon>
+                        <div>
+                            <span class="fp-head-label">Questions</span>
+                            <span class="fp-head-sub">{questionsSubhead}</span>
+                        </div>
                     </header>
                     <template for:each={questionGroups} for:item="grp">
                         <div key={grp.key}>
@@ -30,10 +37,12 @@
                                             data-type={q.type}
                                             onclick={handleAddQuestion}
                                         >
-                                            <lightning-icon
-                                                icon-name={q.icon}
-                                                size="x-small"
-                                            ></lightning-icon>
+                                            <c-final-studio-icon
+                                                aria-hidden="true"
+                                                name={q.icon}
+                                                tone={q.tone}
+                                                size="small"
+                                            ></c-final-studio-icon>
                                             <span class="fp-label"
                                                 >{q.label}</span
                                             >
@@ -55,9 +64,16 @@
                     </p>
                 </template>
                 <template lwc:else>
-                    <header class="fp-head">
-                        <span class="fp-head-label">{fieldsHeading}</span>
-                        <span class="fp-head-sub">primary object</span>
+                    <header class="fp-head fw-identity">
+                        <c-final-studio-icon
+                            aria-hidden="true"
+                            name="form"
+                            tone="ink"
+                        ></c-final-studio-icon>
+                        <div>
+                            <span class="fp-head-label">{fieldsHeading}</span>
+                            <span class="fp-head-sub">primary object</span>
+                        </div>
                     </header>
                     <lightning-input
                         type="search"
@@ -122,11 +138,18 @@
                 </template>
             </template>
             <template lwc:elseif={isBlocks}>
-                <header class="fp-head">
-                    <span class="fp-head-label">Content blocks</span>
-                    <span class="fp-head-sub"
-                        >drop into sections or between them</span
-                    >
+                <header class="fp-head fw-identity">
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="build"
+                        tone="ink"
+                    ></c-final-studio-icon>
+                    <div>
+                        <span class="fp-head-label">Content blocks</span>
+                        <span class="fp-head-sub"
+                            >drop into sections or between them</span
+                        >
+                    </div>
                 </header>
                 <ul class="fp-list">
                     <template for:each={blocks} for:item="b">
@@ -140,10 +163,12 @@
                                 onclick={handleAddBlock}
                                 ondragstart={handleBlockDragStart}
                             >
-                                <lightning-icon
-                                    icon-name={b.icon}
-                                    size="x-small"
-                                ></lightning-icon>
+                                <c-final-studio-icon
+                                    aria-hidden="true"
+                                    name={b.icon}
+                                    tone="ink"
+                                    size="small"
+                                ></c-final-studio-icon>
                                 <span class="fp-label">{b.label}</span>
                             </button>
                         </li>
@@ -152,9 +177,16 @@
                 <p class="fp-note fp-note-sub">
                     Blocks repeat freely — drag as many as you need.
                 </p>
-                <header class="fp-head">
-                    <span class="fp-head-label">Layout</span>
-                    <span class="fp-head-sub">inside sections only</span>
+                <header class="fp-head fw-identity">
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="layout"
+                        tone="ink"
+                    ></c-final-studio-icon>
+                    <div>
+                        <span class="fp-head-label">Layout</span>
+                        <span class="fp-head-sub">inside sections only</span>
+                    </div>
                 </header>
                 <ul class="fp-list">
                     <li>
@@ -167,19 +199,28 @@
                             onclick={handleAddBlock}
                             ondragstart={handleCellDragStart}
                         >
-                            <lightning-icon
-                                icon-name="utility:layout"
-                                size="x-small"
-                            ></lightning-icon>
+                            <c-final-studio-icon
+                                aria-hidden="true"
+                                name="layout"
+                                tone="muted"
+                                size="small"
+                            ></c-final-studio-icon>
                             <span class="fp-label">Empty space</span>
                         </button>
                     </li>
                 </ul>
-                <header class="fp-head">
-                    <span class="fp-head-label">Structure</span>
-                    <span class="fp-head-sub"
-                        >each entry becomes a related record</span
-                    >
+                <header class="fp-head fw-identity">
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="layers"
+                        tone="ink"
+                    ></c-final-studio-icon>
+                    <div>
+                        <span class="fp-head-label">Structure</span>
+                        <span class="fp-head-sub"
+                            >each entry becomes a related record</span
+                        >
+                    </div>
                 </header>
                 <ul class="fp-list">
                     <li>
@@ -192,21 +233,30 @@
                             onclick={handleAddRepeater}
                             ondragstart={handleRepeaterDragStart}
                         >
-                            <lightning-icon
-                                icon-name="utility:layers"
-                                size="x-small"
-                            ></lightning-icon>
+                            <c-final-studio-icon
+                                aria-hidden="true"
+                                name="layers"
+                                tone="muted"
+                                size="small"
+                            ></c-final-studio-icon>
                             <span class="fp-label">Repeating Group</span>
                         </button>
                     </li>
                 </ul>
             </template>
             <template lwc:elseif={isLogic}>
-                <header class="fp-head">
-                    <span class="fp-head-label">Logic</span>
-                    <span class="fp-head-sub"
-                        >every rule on this form — click to edit</span
-                    >
+                <header class="fp-head fw-identity">
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="strategy"
+                        tone="ink"
+                    ></c-final-studio-icon>
+                    <div>
+                        <span class="fp-head-label">Logic</span>
+                        <span class="fp-head-sub"
+                            >every rule on this form — click to edit</span
+                        >
+                    </div>
                 </header>
                 <template lwc:if={logicEmpty}>
                     <p class="fp-note">

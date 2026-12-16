@@ -2,7 +2,15 @@
     <lightning-modal-header label={heading}></lightning-modal-header>
 
     <lightning-modal-body>
-        <p class="pd-question">{question}</p>
+        <p class="pd-question fw-title">
+            <c-final-studio-icon
+                aria-hidden="true"
+                name="publish"
+                tone="jade"
+                size="large"
+            ></c-final-studio-icon
+            >{question}
+        </p>
 
         <template for:each={groups} for:item="g">
             <section key={g.key} class="pd-group">

@@ -1,21 +1,21 @@
 /* Authoring chrome only. Keep respondent --c-* theme values independent. */
 :host {
     --c-studio-surface: #ffffff;
-    --c-studio-surface-subtle: #f8fafc;
-    --c-studio-workspace: #f1f5f9;
-    --c-studio-hover: #eef2f6;
-    --c-studio-text: #1f2937;
-    --c-studio-text-weak: #526071;
-    --c-studio-border: #dce2e9;
-    --c-studio-border-subtle: #e8edf2;
-    --c-studio-border-strong: #7c8999;
-    --c-studio-accent: #0f766e;
-    --c-studio-accent-hover: #115e59;
-    --c-studio-accent-text: #115e59;
-    --c-studio-accent-surface: #e8f5f2;
+    --c-studio-surface-subtle: #f7f9fa;
+    --c-studio-workspace: #eef2f3;
+    --c-studio-hover: #e9eff1;
+    --c-studio-text: #172733;
+    --c-studio-text-weak: #516372;
+    --c-studio-border: #d9e2e6;
+    --c-studio-border-subtle: #e5ebee;
+    --c-studio-border-strong: #74838d;
+    --c-studio-accent: #087568;
+    --c-studio-accent-hover: #095e56;
+    --c-studio-accent-text: #095e56;
+    --c-studio-accent-surface: #e3f5ef;
     --c-studio-on-accent: #ffffff;
-    --c-studio-focus: #0f766e;
-    --c-studio-focus-halo: rgb(15 118 110 / 20%);
+    --c-studio-focus: #087568;
+    --c-studio-focus-halo: rgb(8 117 104 / 20%);
     --c-studio-error: #b42318;
     --c-studio-error-text: #8e2018;
     --c-studio-error-surface: #fef1ee;
@@ -25,8 +25,14 @@
     --c-studio-warning-border: #caa24c;
     --c-studio-success-text: #21613f;
     --c-studio-success-surface: #eaf6ee;
-    --c-studio-info-text: #364d6b;
-    --c-studio-info-surface: #eef3fa;
+    --c-studio-info-text: #315a98;
+    --c-studio-info-surface: #eaf1ff;
+    /* Content families on the library, creation cards and authoring tools. */
+    --c-studio-violet-text: #6844ac;
+    --c-studio-violet-surface: #f1ecff;
+    --c-studio-mark-fold: #92ead1;
+    --c-studio-shadow-1:
+        0 1px 2px rgb(23 39 51 / 5%), 0 4px 14px rgb(23 39 51 / 4%);
     --c-studio-overlay: rgb(8 15 26 / 52%);
     --c-studio-radius-lg: 12px;
     --c-studio-space-lg: 24px;
@@ -117,6 +123,58 @@ input[type='checkbox'],
 input[type='radio'],
 input[type='range'] {
     accent-color: var(--c-studio-accent);
+}
+
+/* Shared title and icon alignment. These classes are confined to Studio. */
+.fw-identity,
+.fw-title,
+.fw-inline {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    min-width: 0;
+}
+.fw-identity {
+    gap: var(--c-studio-space-4);
+}
+.fw-identity h2 {
+    margin: 0;
+    font-size: var(--c-studio-fs-display);
+    line-height: var(--c-studio-lh-tight);
+    font-weight: var(--c-studio-fw-strong);
+}
+.fw-title {
+    overflow-wrap: anywhere;
+}
+.fw-inline {
+    flex-wrap: wrap;
+}
+.fw-identity > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.fw-panel {
+    background: var(--c-studio-surface);
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-lg);
+    box-shadow: var(--c-studio-shadow-1);
+}
+.fw-live {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+    font-weight: var(--c-studio-fw-strong);
+    white-space: nowrap;
+}
+.fw-live::before {
+    content: '';
+    height: 7px;
+    width: 7px;
+    border-radius: var(--c-studio-radius-pill);
+    background: var(--c-studio-accent);
+    outline: 3px solid var(--c-studio-focus-halo);
 }
 
 /* Component hooks stay on authoring buttons, never on a respondent ancestor. */

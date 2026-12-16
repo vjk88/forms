@@ -1,0 +1,87 @@
+/* The enclosing authoring component provides the shared Studio tokens. */
+:host {
+    display: inline-flex;
+    vertical-align: middle;
+    flex: none;
+    pointer-events: none;
+    line-height: 1;
+}
+.fw-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    color: inherit;
+    --slds-c-icon-color-foreground-default: currentColor;
+}
+.fw-icon[data-tone] {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--c-studio-radius-md);
+    color: var(--c-studio-accent-text);
+    background: var(--c-studio-accent-surface);
+}
+.fw-icon[data-tone='ink'] {
+    color: var(--c-studio-info-text);
+    background: var(--c-studio-info-surface);
+}
+.fw-icon[data-tone='violet'] {
+    color: var(--c-studio-violet-text);
+    background: var(--c-studio-violet-surface);
+}
+.fw-icon[data-tone='sand'] {
+    color: var(--c-studio-warning-text);
+    background: var(--c-studio-warning-surface);
+}
+.fw-icon[data-tone='muted'] {
+    color: var(--c-studio-text-weak);
+    background: var(--c-studio-hover);
+}
+.fw-icon[data-size='large'][data-tone] {
+    width: 46px;
+    height: 46px;
+    border-radius: var(--c-studio-radius-lg);
+}
+.fw-icon[data-size='small'][data-tone] {
+    width: 24px;
+    height: 24px;
+}
+.fw-line {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+[data-size='large'] .fw-line {
+    width: 25px;
+    height: 25px;
+}
+[data-size='small'] .fw-line {
+    width: 15px;
+    height: 15px;
+}
+.fw-mark {
+    width: 30px;
+    height: 30px;
+    fill: var(--c-studio-on-accent);
+}
+[data-size='large'] .fw-mark {
+    width: 38px;
+    height: 38px;
+}
+.fw-mark rect {
+    fill: var(--c-studio-accent);
+}
+.fw-mark .fw-fold {
+    fill: var(--c-studio-mark-fold);
+}
+@media (forced-colors: active) {
+    .fw-mark rect {
+        fill: CanvasText;
+    }
+    .fw-mark path {
+        fill: Canvas;
+    }
+}

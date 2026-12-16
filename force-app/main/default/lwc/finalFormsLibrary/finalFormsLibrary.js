@@ -16,6 +16,8 @@ export default class FinalFormsLibrary extends NavigationMixin(
     error;
     _wired;
     showArchived = false;
+    query = '';
+    kind = 'all';
     restoreBusyId;
     restoreNotice;
     resultsFormId;
@@ -107,7 +109,21 @@ export default class FinalFormsLibrary extends NavigationMixin(
                             ? `v${row.activeVersion} · Published`
                             : '—',
                 objectLabel: row.objectApi || '—',
-                typeLabel: row.formType || 'Form'
+                typeLabel: row.formType || 'Form',
+                tone:
+                    row.formType === 'Survey'
+                        ? 'violet'
+                        : row.formType === 'Freeform'
+                          ? 'jade'
+                          : 'ink',
+                state:
+                    row.status === 'Archived'
+                        ? 'archived'
+                        : row.hasDraft
+                          ? 'draft'
+                          : row.activeVersion
+                            ? 'published'
+                            : 'none'
             }));
             this.error = undefined;
         } else if (result.error) {
@@ -119,11 +135,83 @@ export default class FinalFormsLibrary extends NavigationMixin(
         return this.rows && this.rows.length === 0;
     }
 
+    get searchedRows() {
+        const q = this.query.trim().toLowerCase();
+        const rows = this.rows || [];
+        return q
+            ? rows.filter((row) =>
+                  [row.name, row.objectApi, row.objectDisplayLabel].some(
+                      (value) => value?.toLowerCase().includes(q)
+                  )
+              )
+            : rows;
+    }
+
+    get kinds() {
+        const rows = this.searchedRows;
+        return [
+            ['all', 'All'],
+            ['Form', 'Forms'],
+            ['Survey', 'Surveys'],
+            ['Freeform', 'Freeforms']
+        ].map(([value, label]) => ({
+            value,
+            label,
+            selected: this.kind === value,
+            count:
+                value === 'all'
+                    ? rows.length
+                    : rows.filter((row) => row.typeLabel === value).length
+        }));
+    }
+
+    get visibleRows() {
+        const rows = this.searchedRows;
+        return this.kind === 'all'
+            ? rows
+            : rows.filter((row) => row.typeLabel === this.kind);
+    }
+
+    get countLabel() {
+        const loaded = this.rows?.length || 0;
+        const n = this.visibleRows.length;
+        if (loaded === 200)
+            return `Showing ${n} of the 200 most recently modified items`;
+        return n === loaded
+            ? `${n} ${n === 1 ? 'item' : 'items'}`
+            : `Showing ${n} of ${loaded} items`;
+    }
+
+    get noMatches() {
+        return !this.visibleRows.length;
+    }
+
+    handleKind(event) {
+        this.kind = event.currentTarget.dataset.kind;
+        this.closeHiddenResults();
+    }
+    handleQuery(event) {
+        this.query = event.target.value;
+        this.closeHiddenResults();
+    }
+    closeHiddenResults() {
+        if (
+            this.resultsFormId &&
+            !this.visibleRows.some((row) => row.id === this.resultsFormId)
+        )
+            this.resetResults();
+    }
+    clearFilters() {
+        this.kind = 'all';
+        this.query = '';
+        this.template.querySelector('.lib-search')?.focus();
+    }
+
     /** Rows decorated with per-row restore state so one Restore doesn't
      *  freeze every other row. */
     get decoratedRows() {
         const busyId = this.restoreBusyId;
-        return (this.rows || []).map((row) => ({
+        return this.visibleRows.map((row) => ({
             ...row,
             restoring: row.id === busyId,
             restoreLabel: row.id === busyId ? 'Restoring…' : 'Restore',
@@ -164,6 +252,8 @@ export default class FinalFormsLibrary extends NavigationMixin(
     handleStatusFilter(event) {
         this.resetResults();
         const v = event.detail ? event.detail.value : event.target.value;
+        this.query = '';
+        this.kind = 'all';
         this.showArchived = v === 'archived';
         this.rows = undefined;
         this.error = undefined;

@@ -8,24 +8,34 @@
 
         <template lwc:if={hasData}>
             <div class="slds-p-horizontal_medium sr-head">
-                <p class="sr-form">{header.formName}</p>
-                <p class="sr-meta">
-                    {header.submissionNumber} · {header.submittedBy} ·
-                    <lightning-formatted-date-time
-                        value={header.submittedDate}
-                        year="numeric"
-                        month="short"
-                        day="2-digit"
-                        hour="2-digit"
-                        minute="2-digit"
-                    ></lightning-formatted-date-time>
-                    <template lwc:if={header.versionLabel}>
-                        · {header.versionLabel}
-                    </template>
-                    <template lwc:if={header.language}>
-                        · Completed in {header.language}
-                    </template>
-                </p>
+                <div class="fw-identity">
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="results"
+                        tone="violet"
+                        size="large"
+                    ></c-final-studio-icon>
+                    <div>
+                        <p class="sr-form">{header.formName}</p>
+                        <p class="sr-meta">
+                            {header.submissionNumber} · {header.submittedBy} ·
+                            <lightning-formatted-date-time
+                                value={header.submittedDate}
+                                year="numeric"
+                                month="short"
+                                day="2-digit"
+                                hour="2-digit"
+                                minute="2-digit"
+                            ></lightning-formatted-date-time>
+                            <template lwc:if={header.versionLabel}>
+                                · {header.versionLabel}
+                            </template>
+                            <template lwc:if={header.language}>
+                                · Completed in {header.language}
+                            </template>
+                        </p>
+                    </div>
+                </div>
                 <p class="sr-note">
                     Labels use this version’s default language. Written answers
                     appear as submitted.
@@ -136,7 +146,15 @@
 
             <template lwc:if={hasFiles}>
                 <section class="sr-section">
-                    <h3 class="sr-section-title">Files</h3>
+                    <h3 class="sr-section-title fw-title">
+                        <c-final-studio-icon
+                            aria-hidden="true"
+                            name="link"
+                            tone="ink"
+                            size="small"
+                        ></c-final-studio-icon>
+                        Files
+                    </h3>
                     <ul class="sr-files">
                         <template for:each={files} for:item="file">
                             <li key={file.id} class="sr-file">

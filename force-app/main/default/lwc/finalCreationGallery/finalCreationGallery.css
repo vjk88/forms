@@ -356,16 +356,49 @@
     color: var(--c-studio-text-weak);
 }
 
+.g-head .fw-identity {
+    max-width: 1180px;
+    width: 100%;
+    margin-inline: auto;
+}
+.type-card,
+.tpl-card {
+    border-radius: var(--c-studio-radius-lg);
+}
+.type-card:hover,
+.type-card:focus-visible {
+    border-color: var(--c-studio-accent);
+    box-shadow: var(--c-studio-shadow-2);
+}
+.tpl-card:not(.is-selected) {
+    box-shadow: var(--c-studio-shadow-1);
+}
+@media (max-width: 620px) {
+    .gallery-root {
+        --gallery-inline-padding: var(--c-studio-space-4);
+    }
+    .type-card {
+        padding: var(--c-studio-space-5);
+    }
+    .type-grid {
+        padding-top: var(--c-studio-space-3);
+    }
+}
+
 /* ---- type chooser (screen 0: Form, Survey or Freeform): selectable
    cards (5.11), no lift on hover ---- */
 .type-grid {
+    max-width: 1180px;
+    margin-inline: auto;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 420px));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
     gap: var(--c-studio-space-5);
     justify-content: center;
     padding: var(--c-studio-space-6) 0 var(--c-studio-space-8);
 }
 .type-card {
+    color: var(--c-studio-text);
+    box-shadow: var(--c-studio-shadow-1);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -382,10 +415,7 @@
 .type-card:hover {
     border-color: var(--c-studio-border-strong);
 }
-.type-icon {
-    --slds-c-icon-color-foreground-default: var(--c-studio-accent);
-    color: var(--c-studio-accent);
-}
+
 .type-name {
     font-weight: var(--c-studio-fw-strong);
     font-size: var(--c-studio-fs-title);
@@ -396,7 +426,11 @@
     color: var(--c-studio-text-weak);
 }
 .type-foot {
-    margin-top: var(--c-studio-space-2);
+    margin-top: auto;
+    padding-top: var(--c-studio-space-4);
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
     font-size: var(--c-studio-fs-body);
     font-weight: var(--c-studio-fw-strong);
     color: var(--c-studio-accent-text);

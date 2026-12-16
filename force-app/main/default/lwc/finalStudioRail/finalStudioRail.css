@@ -49,8 +49,19 @@
     box-shadow: var(--c-studio-selected-bar);
 }
 
-.rail-tab.on lightning-icon {
-    --sds-c-icon-color-foreground-default: var(--c-studio-accent-text);
+.rail-tab.on {
+    font-weight: var(--c-studio-fw-strong);
+}
+.rail-tab c-final-studio-icon {
+    padding: var(--c-studio-space-2);
+    border-radius: var(--c-studio-radius-md);
+}
+.rail-tab.on c-final-studio-icon {
+    background: var(--c-studio-surface);
+    color: var(--c-studio-accent-text);
+}
+.rail-tab.on .rail-label {
+    color: var(--c-studio-accent-text);
 }
 
 .rail-tab:hover:not(.on) {
