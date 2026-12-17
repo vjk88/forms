@@ -48,7 +48,8 @@ export const EN = {
         'Could not load this record. Retry to continue.',
     Final_Run_AutofillFailed:
         'Could not fill these details. Enter them yourself or retry.',
-    Final_Run_SaveFailed: 'Your response could not be saved. Please try again.',
+    Final_Run_SaveFailed:
+        'We couldn’t confirm your submission. Please try again.',
     Final_Run_AnswersRejected:
         'Some answers were not accepted. See the highlighted fields.',
     Final_Run_AnswerRejected: 'This answer was rejected.',

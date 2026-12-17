@@ -317,6 +317,46 @@ describe('c-final-form-viewer submit engine (P3 gate)', () => {
         }
     );
 
+    it.each([undefined, null, {}, { recordId: ' ' }])(
+        'keeps the same attempt available when a signed-in save returns %p',
+        async (result) => {
+            getSpecEnvelope.mockResolvedValue({
+                versionId: 'a0Vserved',
+                spec: JSON.stringify(SPEC)
+            });
+            submitForm.mockResolvedValueOnce(result).mockResolvedValue({
+                recordId: '003X'
+            });
+            const el = createElement('c-final-form-viewer', {
+                is: FinalFormViewer
+            });
+            el.versionId = 'a0Vx';
+            document.body.appendChild(el);
+            await flush();
+            await flush();
+            const get = (selector) => deepQuery(el.shadowRoot, selector);
+            const send = async () => {
+                get('c-final-submit-bar').dispatchEvent(
+                    new CustomEvent('submit')
+                );
+                await flush();
+                await flush();
+            };
+            await send();
+            expect(get('c-final-after-submit')).toBeNull();
+            expect(get('c-final-submit-bar').blockedMessage).toContain(
+                'confirm'
+            );
+            await send();
+            expect(get('c-final-after-submit')).not.toBeNull();
+            const keys = submitForm.mock.calls.map(
+                ([args]) => JSON.parse(args.payloadJson).meta.submissionKey
+            );
+            expect(keys[0]).toBeTruthy();
+            expect(keys[1]).toBe(keys[0]);
+        }
+    );
+
     it('a failed submit shows the banner, keeps the form, and allows retry', async () => {
         getSpecEnvelope.mockResolvedValue({
             versionId: 'a0Vserved',

@@ -48,6 +48,45 @@ stub hands back whatever the test sets.
 exact `event.detail` shape; normalise at the boundary; and write the test fixture in the documented
 shape, not the one you assumed.
 
+## Submission retries
+
+The viewer generates one random submission key on the first send and keeps it through retries,
+including a timeout or an empty reply. A fresh form session gets a new key. Reloading the page
+starts over, so retry on the open page to avoid submitting twice.
+
+- An unchanged retry returns the committed result without another write, file link, mapping job or
+  response-cap slot. A changed retry shows an error and preserves the original submission. For
+  example, if a $100 expense was saved but its confirmation was lost, retrying $150 cannot confirm
+  that edit. A new expense with its own key can legitimately be another $100.
+- If an author republishes a Freeform, a retry carrying the original version and answers can
+  still confirm the existing submission, even if an optional file question was left empty.
+  A new guest submission against the old version shows “This form changed. Reload it
+  before submitting.” This also applies when the viewer opens an optional upload
+  session on Submit or already has a session from the old version. The page keeps
+  the unsent answers visible until the respondent reloads.
+- Reconnecting a cached viewer can replace its upload session while keeping its submission key.
+  For a Form or Survey the server can find the consumed upload by form, caller, host and submission
+  key. It checks before applying current upload rules and again under the form lock. An unchanged
+  retry reuses the original file links. A different selection requires a new submission.
+- If the original save spent a guest ticket or filled the last slot, opening a replacement upload
+  session can fail. The viewer can then send the same key and answers with `meta.confirmOnly`.
+  Both controllers stop after checking the stored result. A miss shows an error and cannot write
+  anything. An initial submit still requires a working upload session when staged uploads are on.
+- The server compares version, answers, repeat rows and deletions, record and link context, and
+  selected file references or inline file names and content digests. For calculated answers it
+  compares the question IDs, sorted because order has no effect. The server computes their
+  values and ignores browser estimates. Language, timestamps and
+  refreshed bot tickets do not identify a different response. A pre-upgrade Freeform or consumed
+  upload without a hash reports that the original was saved and a match cannot be verified.
+- Freeforms and native uploads use their existing submission and upload rows. Other browser
+  attempts use `Form_Submit_Receipt__c`. The comparison hash commits with the write. Guest
+  confirmations never include a Salesforce record ID. A signed-in save requires a returned
+  record ID before the viewer completes the upload session or redirects.
+
+The separate attempt key and payload comparison follow the approach in
+[AWS Powertools' idempotency implementation](https://github.com/aws-powertools/powertools-lambda-python/blob/develop/aws_lambda_powertools/utilities/idempotency/persistence/base.py#L220-L246).
+Final Forms uses Salesforce transactions and the existing row locks for concurrent submissions.
+
 ## Native file uploads — `settings.uploads.transport = stagedV1`
 
 Published forms opt into native Salesforce Files uploads in Studio. The browser sends bytes through
@@ -64,8 +103,8 @@ Base64. Existing forms retain the legacy inline path until explicitly switched a
   refused or cancelled upload).
 - Final submission validates the files named by key, creates business records, inserts
   `ContentDocumentLink` rows (guests `AllUsers`), and consumes the attempt in one transaction.
-  A retry with the same submission key returns the saved result. With no file ever uploaded there
-  is no attempt and none is created.
+  A retry with the same submission key and matching content returns the saved result. With no file
+  ever uploaded there is no attempt and none is created.
 - Guests initially get 10 MiB per file, 5 files and 25 MiB total per attempt, plus 20 lifetime
   file entries. Administrators can change these defaults. Signed-in users have no application
   default size/count/total limits; explicit published restrictions still apply.

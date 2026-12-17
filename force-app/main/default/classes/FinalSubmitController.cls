@@ -55,11 +55,13 @@ public with sharing class FinalSubmitController {
         }
         FinalSubmitReceipt receipt = new FinalSubmitReceipt(
             version.Form__c,
-            String.valueOf(version.Id),
+            version.Id,
             payload,
             false
         );
-        FinalSubmitService.SubmitOutcome stored = receipt.replay();
+        FinalSubmitService.SubmitOutcome stored = receipt.replayBeforeUpload(
+            spec
+        );
         if (stored != null) {
             return resultFor(stored);
         }
@@ -81,7 +83,7 @@ public with sharing class FinalSubmitController {
         // Publish takes the same row lock before promoting a version.
         // Archive takes it when changing the form's status.
         FinalStudioController.lockForm(version.Form__c);
-        stored = receipt.replay();
+        stored = receipt.replay(spec);
         if (stored != null) {
             return resultFor(stored);
         }
@@ -101,7 +103,7 @@ public with sharing class FinalSubmitController {
             ? (Map<String, Object>) payload.get('meta')
             : null;
         Object rt = meta == null ? null : meta.get('rt');
-        Savepoint checkpoint = receipt.begin(spec, payload, upload);
+        Savepoint checkpoint = receipt.begin(spec, upload);
         FinalLinkService.LinkSubmit link;
         try {
             link = FinalLinkService.beginSubmit(

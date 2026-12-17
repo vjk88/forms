@@ -118,7 +118,6 @@ private class FinalFreeformGuestTest {
             Spec_JSON__c = specJson(null)
         );
 
-        Boolean refused = false;
         try {
             FinalGuestController.submitGuest(
                 form.Id,
@@ -127,11 +126,14 @@ private class FinalFreeformGuestTest {
                     payload('typed against v1', 'guest-drift', oldVersionId)
                 )
             );
+            Assert.fail('A stale version cannot be reinterpreted');
         } catch (AuraHandledException e) {
-            refused = true;
+            Assert.areEqual(
+                'This form changed. Reload it before submitting.',
+                e.getMessage(),
+                'Tell the guest how to load the current questions'
+            );
         }
-
-        Assert.isTrue(refused, 'a stale version is refused, not reinterpreted');
         Assert.areEqual(0, submissionCount(), 'and nothing was stored');
     }
 
@@ -170,6 +172,84 @@ private class FinalFreeformGuestTest {
             'and gets the same account of it'
         );
         Assert.areEqual(1, submissionCount(), 'still exactly one submission');
+    }
+
+    @IsTest
+    static void aLostReplyCanBeConfirmedAfterRepublishing() {
+        publish(null);
+        String original = payload('March', 'republished', activeVersion.Id);
+        Test.startTest();
+        FinalGuestController.submitGuest(
+            form.Id,
+            FinalGuestTicketTestUtil.withTicket(form.Id, original)
+        );
+        Form_Version__c next = new Form_Version__c(
+            Form__c = form.Id,
+            Version_Number__c = 2,
+            Status__c = 'Published',
+            Spec_JSON__c = specJson(null)
+        );
+        insert next;
+        Assert.isTrue(
+            FinalGuestController.submitGuest(form.Id, original).success,
+            'The original confirmed attempt belongs to the first version'
+        );
+        try {
+            FinalGuestController.submitGuest(
+                form.Id,
+                payload('March', 'republished', next.Id)
+            );
+            Assert.fail(
+                'A different version cannot claim the first confirmation'
+            );
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('already saved'),
+                'Explain the earlier save'
+            );
+        }
+        Test.stopTest();
+        Assert.areEqual(
+            1,
+            submissionCount(),
+            'One saved response across versions'
+        );
+    }
+
+    @IsTest
+    static void changedRetryAfterLastSlotCannotConfirmUnsavedAnswers() {
+        publish(1);
+        String key = '1234567890abcdef1234567890abcdef';
+        String original = payload('March', key, activeVersion.Id);
+        Test.startTest();
+        FinalGuestController.submitGuest(
+            form.Id,
+            FinalGuestTicketTestUtil.withTicket(form.Id, original)
+        );
+        try {
+            FinalGuestController.submitGuest(
+                form.Id,
+                payload('April', key, activeVersion.Id)
+            );
+            Assert.fail('An edited retry cannot confirm April');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('already saved'),
+                'Explain the earlier save'
+            );
+        }
+        Assert.isTrue(
+            FinalGuestController.submitGuest(form.Id, original).success,
+            'An unchanged retry can still confirm March'
+        );
+        Test.stopTest();
+        Assert.areEqual(1, submissionCount(), 'One slot used');
+        Assert.areEqual(
+            'March',
+            [SELECT Text_Value__c FROM Form_Submission_Answer__c LIMIT 1]
+            .Text_Value__c,
+            'First answer preserved'
+        );
     }
 
     /** A NEW guest still meets the closed form. The cap did not go soft. */

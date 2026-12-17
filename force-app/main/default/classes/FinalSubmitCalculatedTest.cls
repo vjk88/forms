@@ -50,7 +50,6 @@ private class FinalSubmitCalculatedTest {
         };
     }
 
-
     /** Compiles at "publish" and stores a Published version; returns the spec. */
     private static Map<String, Object> makeForm(
         String formType,
@@ -155,7 +154,9 @@ private class FinalSubmitCalculatedTest {
         return out.recordId;
     }
 
-    private static Map<String, Form_Submission_Answer__c> rowsOf(Id submissionId) {
+    private static Map<String, Form_Submission_Answer__c> rowsOf(
+        Id submissionId
+    ) {
         Map<String, Form_Submission_Answer__c> out = new Map<String, Form_Submission_Answer__c>();
         for (Form_Submission_Answer__c a : [
             SELECT
@@ -218,6 +219,97 @@ private class FinalSubmitCalculatedTest {
             rows.get('el_price').Label_Snapshot__c,
             'label snapshot'
         );
+    }
+
+    @IsTest
+    static void freeformRetryRejectsRemovedCalculatedQuestion() {
+        makeForm('Freeform', orderFormElements());
+        Map<String, Object> calculations = inPlay(
+            new List<String>{ 'el_price', 'el_total' }
+        );
+        Test.startTest();
+        Id saved = sendAttempt(calculations);
+        Assert.areEqual(
+            saved,
+            sendAttempt(
+                new Map<String, Object>{ 'el_total' => null, 'el_price' => 999 }
+            ),
+            'Reordering IDs and changing browser-computed values must still match'
+        );
+        calculations.remove('el_total');
+        assertChangedAttempt(calculations);
+        Test.stopTest();
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM Form_Submission__c
+                WHERE Form_Version__c = :versionId
+            ],
+            'One submission'
+        );
+        Assert.areEqual(
+            360,
+            rowsOf(saved).get('el_total').Numeric_Value__c,
+            'Original server total is preserved'
+        );
+    }
+
+    @IsTest
+    static void surveyRetryRejectsAddedCalculatedQuestion() {
+        makeForm('Survey', orderFormElements());
+        Map<String, Object> calculations = inPlay(
+            new List<String>{ 'el_price' }
+        );
+        Test.startTest();
+        Id saved = sendAttempt(calculations);
+        calculations.put('el_total', null);
+        assertChangedAttempt(calculations);
+        Test.stopTest();
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM Form_Response__c
+                WHERE Form_Version__c = :versionId
+            ],
+            'One survey response'
+        );
+        Assert.areEqual(
+            0,
+            [
+                SELECT COUNT()
+                FROM Form_Response_Answer__c
+                WHERE Form_Response__c = :saved AND Element_Key__c = 'el_total'
+            ],
+            'No new calculated row'
+        );
+    }
+
+    private static Id sendAttempt(Map<String, Object> calculations) {
+        Map<String, Object> body = payloadOf(orderAnswers(), calculations);
+        ((Map<String, Object>) body.get('meta'))
+            .put('submissionKey', 'calc-retry');
+        return FinalSubmitController.submitForm(
+                null,
+                versionId,
+                JSON.serialize(body)
+            )
+            .recordId;
+    }
+
+    private static void assertChangedAttempt(Map<String, Object> calculations) {
+        try {
+            sendAttempt(calculations);
+            Assert.fail(
+                'A changed set of calculated questions cannot be confirmed'
+            );
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('already saved'),
+                'Explain the first save'
+            );
+        }
     }
 
     @IsTest
@@ -355,18 +447,18 @@ private class FinalSubmitCalculatedTest {
             rows.get('el_big').Boolean_Value__c,
             'checkbox true'
         );
-        Assert.areEqual('Boolean', rows.get('el_big').Answer_Type__c, 'checkbox');
+        Assert.areEqual(
+            'Boolean',
+            rows.get('el_big').Answer_Type__c,
+            'checkbox'
+        );
         Assert.areEqual(
             Date.newInstance(2026, 1, 5),
             rows.get('el_day').Date_Value__c,
             'date'
         );
         Assert.areEqual('Date', rows.get('el_day').Answer_Type__c, 'date type');
-        Assert.areEqual(
-            'Hi there',
-            rows.get('el_txt').Text_Value__c,
-            'text'
-        );
+        Assert.areEqual('Hi there', rows.get('el_txt').Text_Value__c, 'text');
         Assert.areEqual('Text', rows.get('el_txt').Answer_Type__c, 'text type');
     }
 
@@ -428,7 +520,11 @@ private class FinalSubmitCalculatedTest {
             byKey.get('el_day').Date_Value__c,
             'date lands in Date_Value__c'
         );
-        Assert.areEqual(5, byKey.get('el_score').Numeric_Value__c, 'score value');
+        Assert.areEqual(
+            5,
+            byKey.get('el_score').Numeric_Value__c,
+            'score value'
+        );
         Assert.areEqual(
             50,
             byKey.get('el_score').Normalized_Score__c,

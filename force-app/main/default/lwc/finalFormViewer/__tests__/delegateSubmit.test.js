@@ -63,11 +63,21 @@ function deepQuery(root, selector) {
     return null;
 }
 
-function mount({ completion, email = false, delegate = true } = {}) {
+function mount({
+    completion,
+    email = false,
+    delegate = true,
+    required = false
+} = {}) {
     const el = createElement('c-final-form-viewer', { is: FinalFormViewer });
     const spec = JSON.parse(JSON.stringify(SPEC));
     if (completion) {
         spec.settings.completion = { mode: 'screen', ...completion };
+    }
+    if (required) {
+        const [field] = spec.pages[0].sections[0].elements;
+        field.required = true;
+        field.validation = [{ type: 'required' }];
     }
     if (email) {
         const [field] = spec.pages[0].sections[0].elements;
@@ -86,6 +96,45 @@ describe('c-final-form-viewer delegated submit (guest host, A2)', () => {
             document.body.removeChild(document.body.firstChild);
         }
         jest.clearAllMocks();
+    });
+
+    it('renders a required guest question and keeps the answered attempt on retry', async () => {
+        const el = mount({ required: true });
+        const attempts = [];
+        el.addEventListener('submitrequest', (event) => {
+            attempts.push(event.detail.payload);
+        });
+        const find = (selector) => deepQuery(el.shadowRoot, selector);
+        const send = async () => {
+            find('c-final-submit-bar').dispatchEvent(new CustomEvent('submit'));
+            await flush();
+        };
+        await flush();
+        // The required marker and validation both use the real translation module.
+        expect(find('abbr.field-req').title).toBe('required');
+        await send();
+        expect(attempts).toHaveLength(0);
+        const field = find('lightning-input');
+        field.value = 'Riley';
+        field.type = 'text';
+        field.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        await send();
+        expect(attempts).toHaveLength(1);
+        el.failSubmit('Please retry.');
+        await flush();
+        expect(find('c-final-after-submit')).toBeNull();
+        expect(find('lightning-input').value).toBe('Riley');
+        await send();
+        expect(attempts).toHaveLength(2);
+        expect(attempts[0].meta.submissionKey).toMatch(/^[a-f0-9]{32}$/);
+        expect(attempts[1].meta.submissionKey).toBe(
+            attempts[0].meta.submissionKey
+        );
+        expect(attempts[1].answers).toEqual({ el_ln: 'Riley' });
+        el.completeSubmit();
+        await flush();
+        expect(find('c-final-after-submit')).not.toBeNull();
     });
 
     it('emits submitrequest with the payload and never calls internal Apex', async () => {
