@@ -88,74 +88,143 @@ export function inputOf(el) {
         : undefined;
 }
 
-// Answer wording belongs to a particular question. Controls and assistive
-// prompts are shared so authors translate e.g. "Remove {0}" only once.
+// The fixture generator reads these same groups and their English defaults for
+// Apex. A null family means a separate text for each matching question.
+const WORD_GROUPS = {
+    required: ['Questions', { Required: 'Required marker' }],
+    invalid: ['Questions', { ValueNotValid: 'Validation error' }],
+    missingRows: ['Questions', { PleaseAnswer: 'Missing statements' }],
+    email: ['Questions', { EmailFormat: 'Email format' }],
+    address: [null, ADDRESS],
+    addressRequired: ['Address', { AddressPartRequired: 'Required part' }],
+    searchLabel: [null, { AddressSearch: 'Search label' }],
+    addressSearch: ['Address search', ADDRESS_SEARCH],
+    results: ['Search results', RESULTS],
+    lookup: ['Record search', LOOKUP],
+    other: [null, OTHER],
+    otherAnswer: ['Other answers', { OtherAria: 'Answer field name' }],
+    unnamed: ['Other answers', { ThisQuestion: 'Question name' }],
+    file: ['File uploads', FILE],
+    multiple: ['File uploads', { AddFiles: button('Add files button') }],
+    fileTypes: ['File uploads', { FileHintAccept: 'Allowed types and size' }],
+    anyFile: ['File uploads', { FileHintAny: 'Any file type' }],
+    ranking: ['Ranking', RANKING],
+    emoji: [
+        null,
+        Object.fromEntries(
+            SENTIMENTS.map((name, i) => [
+                name,
+                'Emoji ' + (i + 1) + ' · accessible name'
+            ])
+        )
+    ],
+    emojiScore: ['Scales', { EmojiOf: 'Emoji score' }],
+    rating: ['Scales', { PageOf: 'Rating score' }],
+    slider: ['Scales', { SliderRange: 'Slider range' }],
+    end: ['Scales', { ScaleEnd: 'Scale endpoint' }],
+    range: ['Scales', { ScaleRange: 'Scale range' }],
+    table: [
+        'Repeating rows',
+        {
+            Row: 'Row heading',
+            Actions: 'Actions heading',
+            RowN: 'Row number'
+        }
+    ],
+    related: [
+        'Repeating rows',
+        {
+            ViewAll: button('View all button'),
+            OpensNewTab: 'New tab notice'
+        }
+    ],
+    readOnly: [
+        'Repeating rows',
+        {
+            TryAgain: button('Retry button'),
+            NoValue: 'Empty value'
+        }
+    ],
+    editable: [
+        'Repeating rows',
+        {
+            NewEntry: 'New entry name',
+            ViewOnly: 'Read only',
+            ViewOnlySr: 'Read only notice',
+            Open: button('Open button')
+        }
+    ],
+    relatedTable: [
+        'Repeating rows',
+        {
+            NameN: 'Record number',
+            New: 'New entry marker'
+        }
+    ]
+};
+
+function wordsFor(own, shared) {
+    return (group) => {
+        const [family, labels] = WORD_GROUPS[group];
+        if (family) shared(family, labels);
+        else own(labels);
+    };
+}
+
 export function questionWords(el, renderAs, own, shared) {
+    const add = wordsFor(own, shared);
     const cfg = el.config || {};
     const input = inputOf(el);
-    if (el.required || el.validation?.some?.((r) => r?.type === 'required'))
-        shared('Questions', { Required: 'Required marker' });
-    if (
-        Array.isArray(el.validation) &&
-        el.validation.some((r) => r && !r.message)
-    ) {
-        shared('Questions', { ValueNotValid: 'Validation error' });
+    const rules = Array.isArray(el.validation) ? el.validation : [];
+    const required = el.required || rules.some((r) => r?.type === 'required');
+    if (required) add('required');
+    if (rules.some((r) => r && !r.message)) {
+        add('invalid');
         if (
             el.type === 'matrix' &&
-            el.validation.some((r) => r?.type === 'required' && !r.message)
+            rules.some((r) => r?.type === 'required' && !r.message)
         ) {
-            shared('Questions', { PleaseAnswer: 'Missing statements' });
+            add('missingRows');
         }
     }
-    if (input === 'email' && !el.binding?.field)
-        shared('Questions', { EmailFormat: 'Email format' });
+    if (input === 'email' && !el.binding?.field) add('email');
     if (input === 'address') {
-        own(ADDRESS);
-        if (el.required || el.validation?.some?.((r) => r?.type === 'required'))
-            shared('Address', { AddressPartRequired: 'Required part' });
+        add('address');
+        if (required) add('addressRequired');
         if (cfg.addressSearch) {
-            own({ AddressSearch: 'Search label' });
-            shared('Address search', ADDRESS_SEARCH);
-            shared('Search results', RESULTS);
+            add('searchLabel');
+            add('addressSearch');
+            add('results');
         }
     }
     if (input === 'lookup' || input === 'reference') {
-        shared('Record search', LOOKUP);
-        shared('Search results', RESULTS);
+        add('lookup');
+        add('results');
     }
     if (el.type === 'field' && cfg.allowOther) {
-        own(OTHER);
-        shared('Other answers', { OtherAria: 'Answer field name' });
-        if (!el.label)
-            shared('Other answers', { ThisQuestion: 'Question name' });
+        add('other');
+        add('otherAnswer');
+        if (!el.label) add('unnamed');
     }
     if (el.type === 'file') {
-        shared('File uploads', FILE);
-        if (cfg.multiple)
-            shared('File uploads', { AddFiles: button('Add files button') });
-        shared(
-            'File uploads',
-            cfg.accept
-                ? { FileHintAccept: 'Allowed types and size' }
-                : { FileHintAny: 'Any file type' }
-        );
+        add('file');
+        if (cfg.multiple) add('multiple');
+        add(cfg.accept ? 'fileTypes' : 'anyFile');
     }
-    if (el.type === 'ranking') shared('Ranking', RANKING);
+    if (el.type === 'ranking') add('ranking');
     if (el.type === 'emojiScale') {
-        SENTIMENTS.forEach((name, i) =>
-            own({ [name]: 'Emoji ' + (i + 1) + ' · accessible name' })
-        );
-        shared('Scales', { EmojiOf: 'Emoji score' });
+        add('emoji');
+        add('emojiScore');
     }
-    if (el.type === 'rating') shared('Scales', { PageOf: 'Rating score' });
+    if (el.type === 'rating') add('rating');
     const slider = el.type === 'field' && renderAs === 'Slider';
-    if (slider) shared('Scales', { SliderRange: 'Slider range' });
+    if (slider) add('slider');
     if (
         (slider || ['nps', 'rating', 'scale'].includes(el.type)) &&
         (cfg.leftLabel || cfg.rightLabel)
     ) {
-        shared('Scales', { ScaleEnd: 'Scale endpoint' });
-        if (!slider) shared('Scales', { ScaleRange: 'Scale range' });
+        add('end');
+        if (!slider) add('range');
     }
 }
 
@@ -169,37 +238,14 @@ export function pointDefault(length, index) {
 export function repeatWords(section, shared) {
     const repeat = section.repeat;
     if (!repeat) return;
+    const add = wordsFor(null, shared);
     if (repeat.style === 'table') {
-        shared('Repeating rows', {
-            Row: 'Row heading',
-            Actions: 'Actions heading',
-            RowN: 'Row number'
-        });
-        if (section.elements?.some?.((el) => el?.required))
-            shared('Questions', { Required: 'Required marker' });
+        add('table');
+        if (section.elements?.some?.((el) => el?.required)) add('required');
     }
     if (repeat.childObject) {
-        shared('Repeating rows', {
-            ViewAll: button('View all button'),
-            OpensNewTab: 'New tab notice'
-        });
-        if (repeat.readOnly) {
-            shared('Repeating rows', {
-                TryAgain: button('Retry button'),
-                NoValue: 'Empty value'
-            });
-        } else {
-            shared('Repeating rows', {
-                NewEntry: 'New entry name',
-                ViewOnly: 'Read only',
-                ViewOnlySr: 'Read only notice',
-                Open: button('Open button')
-            });
-            if (repeat.style === 'table')
-                shared('Repeating rows', {
-                    NameN: 'Record number',
-                    New: 'New entry marker'
-                });
-        }
+        add('related');
+        add(repeat.readOnly ? 'readOnly' : 'editable');
+        if (!repeat.readOnly && repeat.style === 'table') add('relatedTable');
     }
 }

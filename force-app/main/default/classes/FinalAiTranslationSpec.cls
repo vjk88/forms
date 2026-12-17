@@ -23,13 +23,13 @@ public with sharing class FinalAiTranslationSpec {
     };
     // prettier-ignore
     private static final List<List<String>> OTHER_ROOT_KEYS = new List<List<String>>{
-        new List<String>{ 'submit.label', 'submit.label', 'Submit button', 'false' },
-        new List<String>{ 'submit.nextLabel', 'submit.nextLabel', 'Next button', 'false' },
-        new List<String>{ 'submit.backLabel', 'submit.backLabel', 'Back button', 'false' },
-        new List<String>{ 'layout.advanceLabel', 'layout.options.advanceLabel', 'Continue button', 'false' },
+        new List<String>{ 'submit.label', 'submit.label', 'Submit button', 'false', 'Submit' },
+        new List<String>{ 'submit.nextLabel', 'submit.nextLabel', 'Next button', 'false', 'Next' },
+        new List<String>{ 'submit.backLabel', 'submit.backLabel', 'Back button', 'false', 'Back' },
+        new List<String>{ 'layout.advanceLabel', 'layout.options.advanceLabel', 'Continue button', 'false', 'Continue' },
         new List<String>{ 'done.title', 'settings.completion.title', 'Thank-you title', 'false' },
         new List<String>{ 'done.message', 'settings.completion.message', 'Thank-you message', 'true' },
-        new List<String>{ 'done.buttonLabel', 'settings.completion.buttonLabel', 'Thank-you button', 'false' },
+        new List<String>{ 'done.buttonLabel', 'settings.completion.buttonLabel', 'Thank-you button', 'false', 'Continue' },
         new List<String>{ 'closed.message', 'settings.availability.closedMessage', 'Closed message', 'false' }
     };
     // prettier-ignore
@@ -40,8 +40,8 @@ public with sharing class FinalAiTranslationSpec {
     private static final List<List<String>> SECTION_KEYS = new List<List<String>>{
         new List<String>{ 'title', 'title', 'Section title', 'false' },
         new List<String>{ 'description', 'description', 'Section description', 'false' },
-        new List<String>{ 'addLabel', 'repeat.addLabel', 'Add button', 'false' },
-        new List<String>{ 'removeLabel', 'repeat.removeLabel', 'Remove button', 'false' },
+        new List<String>{ 'addLabel', 'repeat.addLabel', 'Add button', 'false', 'Add another' },
+        new List<String>{ 'removeLabel', 'repeat.removeLabel', 'Remove button', 'false', 'Remove' },
         new List<String>{ 'entryLabel', 'repeat.entryLabel', 'Entry name', 'false' }
     };
     // prettier-ignore
@@ -68,6 +68,153 @@ public with sharing class FinalAiTranslationSpec {
         new List<String>{ 'row', 'config.rows', 'label', 'value', 'Statement' },
         new List<String>{ 'msg', 'validation', 'message', 'ruleId', 'Error message' }
     };
+    // prettier-ignore
+    private static final Map<String, List<List<String>>> WORD_GROUPS = new Map<String, List<List<String>>>{
+        'required' => new List<List<String>>{
+            new List<String>{ 'Questions', 'Required', 'Required marker', 'required' }
+        },
+        'invalid' => new List<List<String>>{
+            new List<String>{ 'Questions', 'ValueNotValid', 'Validation error', 'This value is not valid.' }
+        },
+        'missingRows' => new List<List<String>>{
+            new List<String>{ 'Questions', 'PleaseAnswer', 'Missing statements', 'Please answer: {0}' }
+        },
+        'email' => new List<List<String>>{
+            new List<String>{ 'Questions', 'EmailFormat', 'Email format', 'Enter a valid email address.' }
+        },
+        'address' => new List<List<String>>{
+            new List<String>{ '', 'AddressStreet', 'Street label', 'Street' },
+            new List<String>{ '', 'AddressCity', 'City label', 'City' },
+            new List<String>{ '', 'AddressProvince', 'State or province label', 'State / Province' },
+            new List<String>{ '', 'AddressPostalCode', 'Postal code label', 'Zip / Postal code' },
+            new List<String>{ '', 'AddressCountry', 'Country label', 'Country' }
+        },
+        'addressRequired' => new List<List<String>>{
+            new List<String>{ 'Address', 'AddressPartRequired', 'Required part', '{0} is required.' }
+        },
+        'searchLabel' => new List<List<String>>{
+            new List<String>{ '', 'AddressSearch', 'Search label', 'Search for an address' }
+        },
+        'addressSearch' => new List<List<String>>{
+            new List<String>{ 'Address search', 'AddressNoMatches', 'No addresses', 'No matching addresses' },
+            new List<String>{ 'Address search', 'AddressSearchDown', 'Search unavailable', 'Address search isn\'t available right now. Type the address below.' },
+            new List<String>{ 'Address search', 'AddressSearchHint', 'Search hint', 'Pick an address, or fill it in below.' },
+            new List<String>{ 'Address search', 'AddressFilled', 'Selection confirmation', 'Address filled in. Check the fields below.' },
+            new List<String>{ 'Address search', 'AddressGroupMore', 'More addresses', ', shows more addresses' },
+            new List<String>{ 'Address search', 'AddressSearching', 'Searching', 'Searching…' }
+        },
+        'results' => new List<List<String>>{
+            new List<String>{ 'Search results', 'ResultOne', 'One result', '1 result' },
+            new List<String>{ 'Search results', 'ResultsMany', 'Result count', '{0} results' }
+        },
+        'lookup' => new List<List<String>>{
+            new List<String>{ 'Record search', 'LookupSignIn', 'Sign-in prompt', 'Sign in to search' },
+            new List<String>{ 'Record search', 'ClearNamed', 'Clear named field button', 'Clear {0}' },
+            new List<String>{ 'Record search', 'ClearSelection', 'Clear selection button', 'Clear selection' },
+            new List<String>{ 'Record search', 'ResultsNamed', 'Named results', '{0} results' },
+            new List<String>{ 'Record search', 'SearchResults', 'Results list', 'Search results' },
+            new List<String>{ 'Record search', 'ThisSelection', 'Selection name', 'This selection' },
+            new List<String>{ 'Record search', 'SelectionStale', 'Selection changed', '{0} may no longer be available. Choose again.' },
+            new List<String>{ 'Record search', 'Searching', 'Searching', 'Searching…' },
+            new List<String>{ 'Record search', 'TypeMore', 'Minimum search length', 'Type {0} or more characters' },
+            new List<String>{ 'Record search', 'NoMatches', 'No matches', 'No matches' }
+        },
+        'other' => new List<List<String>>{
+            new List<String>{ '', 'Other', 'Other option', 'Other…' },
+            new List<String>{ '', 'OwnAnswerPlaceholder', 'Other placeholder', 'Your own answer…' }
+        },
+        'otherAnswer' => new List<List<String>>{
+            new List<String>{ 'Other answers', 'OtherAria', 'Answer field name', '{0} — your own answer' }
+        },
+        'unnamed' => new List<List<String>>{
+            new List<String>{ 'Other answers', 'ThisQuestion', 'Question name', 'This question' }
+        },
+        'file' => new List<List<String>>{
+            new List<String>{ 'File uploads', 'AddFile', 'Add file button', 'Add a file' },
+            new List<String>{ 'File uploads', 'RemoveFile', 'Remove file button', 'Remove {0}' },
+            new List<String>{ 'File uploads', 'FileUpTo', 'Size limit', 'up to {0}' },
+            new List<String>{ 'File uploads', 'FileReadFailed', 'File read error', 'That file could not be read.' },
+            new List<String>{ 'File uploads', 'FileTooLarge', 'File size error', '{0} is larger than {1}.' },
+            new List<String>{ 'File uploads', 'Retry', 'Retry button', 'Retry' },
+            new List<String>{ 'File uploads', 'UploadPreparing', 'Preparing upload', 'Preparing upload…' },
+            new List<String>{ 'File uploads', 'UploadReady', 'Attached status', 'Attached' },
+            new List<String>{ 'File uploads', 'UploadChecking', 'Checking status', 'Checking upload…' },
+            new List<String>{ 'File uploads', 'UploadUnavailable', 'Upload unavailable', 'Files could not be verified. Try again or reload the form.' },
+            new List<String>{ 'File uploads', 'UploadStatusFailed', 'Upload check failed', 'Upload status is unknown. Retry checking or cancel this upload.' },
+            new List<String>{ 'File uploads', 'UploadSize', 'Size error', 'These attachments exceed the allowed size. Choose a smaller file or remove an attachment.' }
+        },
+        'multiple' => new List<List<String>>{
+            new List<String>{ 'File uploads', 'AddFiles', 'Add files button', 'Add files' }
+        },
+        'fileTypes' => new List<List<String>>{
+            new List<String>{ 'File uploads', 'FileHintAccept', 'Allowed types and size', '{0} · {1}' }
+        },
+        'anyFile' => new List<List<String>>{
+            new List<String>{ 'File uploads', 'FileHintAny', 'Any file type', 'Any file type · {0}' }
+        },
+        'ranking' => new List<List<String>>{
+            new List<String>{ 'Ranking', 'MoveUp', 'Move up button', 'Move {0} up' },
+            new List<String>{ 'Ranking', 'MoveDown', 'Move down button', 'Move {0} down' },
+            new List<String>{ 'Ranking', 'RankMoved', 'Move announcement', '{0} moved to {1} of {2}' }
+        },
+        'emoji' => new List<List<String>>{
+            new List<String>{ '', 'VeryUnhappy', 'Emoji 1 · accessible name', 'Very unhappy' },
+            new List<String>{ '', 'Unhappy', 'Emoji 2 · accessible name', 'Unhappy' },
+            new List<String>{ '', 'Neutral', 'Emoji 3 · accessible name', 'Neutral' },
+            new List<String>{ '', 'Happy', 'Emoji 4 · accessible name', 'Happy' },
+            new List<String>{ '', 'VeryHappy', 'Emoji 5 · accessible name', 'Very happy' }
+        },
+        'emojiScore' => new List<List<String>>{
+            new List<String>{ 'Scales', 'EmojiOf', 'Emoji score', '{0}, {1} of {2}' }
+        },
+        'rating' => new List<List<String>>{
+            new List<String>{ 'Scales', 'PageOf', 'Rating score', '{0} of {1}' }
+        },
+        'slider' => new List<List<String>>{
+            new List<String>{ 'Scales', 'SliderRange', 'Slider range', '{0}, {1} to {2}' }
+        },
+        'end' => new List<List<String>>{
+            new List<String>{ 'Scales', 'ScaleEnd', 'Scale endpoint', '{0} = {1}' }
+        },
+        'range' => new List<List<String>>{
+            new List<String>{ 'Scales', 'ScaleRange', 'Scale range', '{0} to {1}' }
+        },
+        'table' => new List<List<String>>{
+            new List<String>{ 'Repeating rows', 'Row', 'Row heading', 'Row' },
+            new List<String>{ 'Repeating rows', 'Actions', 'Actions heading', 'Actions' },
+            new List<String>{ 'Repeating rows', 'RowN', 'Row number', 'Row {0}' }
+        },
+        'related' => new List<List<String>>{
+            new List<String>{ 'Repeating rows', 'ViewAll', 'View all button', 'View all in Salesforce' },
+            new List<String>{ 'Repeating rows', 'OpensNewTab', 'New tab notice', '(opens in a new tab)' }
+        },
+        'readOnly' => new List<List<String>>{
+            new List<String>{ 'Repeating rows', 'TryAgain', 'Retry button', 'Try again' },
+            new List<String>{ 'Repeating rows', 'NoValue', 'Empty value', 'No value' }
+        },
+        'editable' => new List<List<String>>{
+            new List<String>{ 'Repeating rows', 'NewEntry', 'New entry name', 'New {0}' },
+            new List<String>{ 'Repeating rows', 'ViewOnly', 'Read only', 'View only' },
+            new List<String>{ 'Repeating rows', 'ViewOnlySr', 'Read only notice', 'You can see this {0} but not change it.' },
+            new List<String>{ 'Repeating rows', 'Open', 'Open button', 'Open' }
+        },
+        'relatedTable' => new List<List<String>>{
+            new List<String>{ 'Repeating rows', 'NameN', 'Record number', '{0} {1}' },
+            new List<String>{ 'Repeating rows', 'New', 'New entry marker', 'New' }
+        }
+    };
+    // prettier-ignore
+    private static final Map<String, String> DEFAULTS = new Map<String, String>{
+        'EntryDefault' => 'Entry {index}',
+        'Yes' => 'Yes',
+        'No' => 'No',
+        'Untitled' => '(untitled)',
+        'SearchPlaceholder' => 'Search...'
+    };
+    // prettier-ignore
+    private static final List<String> MATRIX_POINTS = new List<String>{ 'Disagree', 'Neutral', 'Agree', 'Strongly agree' };
+    // prettier-ignore
+    private static final List<String> LIKERT_POINTS = new List<String>{ 'Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree' };
     // END GENERATED TEXT KEYS
 
     public class Text {
@@ -75,6 +222,7 @@ public with sharing class FinalAiTranslationSpec {
         public String source;
         public String kind;
         public Boolean rich;
+        public Boolean builtIn = false;
 
         public Text(String key, String source, String kind, Boolean rich) {
             this.key = key;
@@ -84,10 +232,45 @@ public with sharing class FinalAiTranslationSpec {
         }
     }
 
+    // A shared label has one row even when several questions use it. Studio
+    // groups these rows by family in order of first use, after all questions.
+    private class Inventory {
+        List<Text> texts = new List<Text>();
+        Map<String, List<Text>> families = new Map<String, List<Text>>();
+        List<String> order = new List<String>();
+        Set<String> seen = new Set<String>();
+        Map<String, Object> fieldDefaults;
+
+        void addWords(String name, String prefix) {
+            for (List<String> word : WORD_GROUPS.get(name)) {
+                String family = word[0];
+                Boolean shared = String.isNotEmpty(family);
+                String key = (shared ? 'question:' : prefix + 'ui:') + word[1];
+                if (shared && !seen.add(key)) {
+                    continue;
+                }
+                Text entry = new Text(key, word[3], word[2], false);
+                entry.builtIn = true;
+                if (!shared) {
+                    texts.add(entry);
+                    continue;
+                }
+                if (!families.containsKey(family)) {
+                    families.put(family, new List<Text>());
+                    order.add(family);
+                }
+                families.get(family).add(entry);
+            }
+        }
+    }
+
     /** Returns live translation keys in the same order as Studio. */
     public static List<Text> listTexts(Map<String, Object> spec) {
-        List<Text> texts = new List<Text>();
-        appendTextFields(texts, spec, '', HEADER_KEYS);
+        Inventory inv = new Inventory();
+        inv.fieldDefaults = FinalMappingRules.asMap(
+            valueAt(spec, 'settings.fieldDefaults')
+        );
+        appendTextFields(inv.texts, spec, '', HEADER_KEYS, null, false);
         List<Object> pages = children(spec, 'pages');
         for (Integer pi = 0; pi < pages.size(); pi++) {
             Map<String, Object> page = FinalMappingRules.asMap(pages[pi]);
@@ -96,22 +279,30 @@ public with sharing class FinalAiTranslationSpec {
             }
             Object pageId = page.get('id') ?? pi;
             appendTextFields(
-                texts,
+                inv.texts,
                 page,
                 'page:' + String.valueOf(pageId) + '.',
-                PAGE_KEYS
+                PAGE_KEYS,
+                null,
+                false
             );
             for (Object rawSection : children(page, 'sections')) {
                 Map<String, Object> section = FinalMappingRules.asMap(
                     rawSection
                 );
-                String sectionId = getString(section?.get('id'));
+                if (section == null) {
+                    continue;
+                }
+                appendRepeatWords(inv, section);
+                String sectionId = getString(section.get('id'));
                 if (String.isNotEmpty(sectionId)) {
                     appendTextFields(
-                        texts,
+                        inv.texts,
                         section,
                         'sec:' + sectionId + '.',
-                        SECTION_KEYS
+                        SECTION_KEYS,
+                        null,
+                        false
                     );
                 }
                 for (Object rawElement : children(section, 'elements')) {
@@ -121,7 +312,7 @@ public with sharing class FinalAiTranslationSpec {
                     String elementId = getString(element?.get('id'));
                     if (String.isNotEmpty(elementId)) {
                         appendElementTexts(
-                            texts,
+                            inv,
                             element,
                             'el:' + elementId + '.'
                         );
@@ -129,38 +320,239 @@ public with sharing class FinalAiTranslationSpec {
                 }
             }
         }
-        appendTextFields(texts, spec, '', OTHER_ROOT_KEYS);
-        return texts;
+        for (String family : inv.order) {
+            inv.texts.addAll(inv.families.get(family));
+        }
+        appendTextFields(inv.texts, spec, '', OTHER_ROOT_KEYS, null, false);
+        return inv.texts;
+    }
+
+    private static void appendRepeatWords(
+        Inventory inv,
+        Map<String, Object> section
+    ) {
+        Map<String, Object> repeat = FinalMappingRules.asMap(
+            section.get('repeat')
+        );
+        if (repeat == null) {
+            return;
+        }
+        Boolean table = repeat.get('style') == 'table';
+        if (table) {
+            inv.addWords('table', null);
+            for (Object raw : children(section, 'elements')) {
+                if (FinalMappingRules.asMap(raw)?.get('required') == true) {
+                    inv.addWords('required', null);
+                    break;
+                }
+            }
+        }
+        if (String.isNotEmpty(getString(repeat.get('childObject')))) {
+            inv.addWords('related', null);
+            Boolean readOnly = repeat.get('readOnly') == true;
+            inv.addWords(readOnly ? 'readOnly' : 'editable', null);
+            if (!readOnly && table) {
+                inv.addWords('relatedTable', null);
+            }
+        }
     }
 
     private static void appendElementTexts(
+        Inventory inv,
+        Map<String, Object> element,
+        String prefix
+    ) {
+        Map<String, Object> cfg = FinalMappingRules.asMap(
+            element.get('config')
+        ) ?? new Map<String, Object>();
+        String input;
+        if (element.get('type') == 'field') {
+            input = getString(cfg.get('inputType'));
+            if (String.isEmpty(input)) {
+                input = getString(valueAt(element, 'render.inputType'));
+            }
+        }
+        String displayAs = getString(cfg.get('renderAs'));
+        if (String.isEmpty(displayAs) && input != null) {
+            displayAs = getString(inv.fieldDefaults?.get(input));
+        }
+        if (String.isEmpty(displayAs)) {
+            displayAs = 'Default';
+        }
+        Boolean dropdown =
+            element.get('type') == 'field' &&
+            (displayAs == 'Dropdown' ||
+            (input == 'picklist' &&
+            displayAs == 'Default'));
+        appendTextFields(
+            inv.texts,
+            element,
+            prefix,
+            ELEMENT_KEYS,
+            input,
+            dropdown
+        );
+        appendLists(inv.texts, element, prefix);
+        appendQuestionWords(inv, element, prefix, cfg, input, displayAs);
+    }
+
+    // Keep eligibility in step with questionWords in questionDefaults.js.
+    // The generator supplies each group's ordered labels, kinds and defaults.
+    private static void appendQuestionWords(
+        Inventory inv,
+        Map<String, Object> el,
+        String prefix,
+        Map<String, Object> cfg,
+        String input,
+        String displayAs
+    ) {
+        String kind = getString(el.get('type'));
+        Boolean required = el.get('required') == true;
+        Boolean invalid = false;
+        Boolean missingRows = false;
+        for (Object raw : children(el, 'validation')) {
+            Map<String, Object> rule = FinalMappingRules.asMap(raw);
+            if (rule == null) {
+                continue;
+            }
+            Boolean mandatory = rule.get('type') == 'required';
+            required = required || mandatory;
+            if (String.isEmpty(getString(rule.get('message')))) {
+                invalid = true;
+                missingRows = missingRows || mandatory;
+            }
+        }
+        if (required) {
+            inv.addWords('required', prefix);
+        }
+        if (invalid) {
+            inv.addWords('invalid', prefix);
+        }
+        if (kind == 'matrix' && missingRows) {
+            inv.addWords('missingRows', prefix);
+        }
+        if (
+            input == 'email' &&
+            String.isEmpty(getString(valueAt(el, 'binding.field')))
+        ) {
+            inv.addWords('email', prefix);
+        }
+        if (input == 'address') {
+            inv.addWords('address', prefix);
+            if (required) {
+                inv.addWords('addressRequired', prefix);
+            }
+            if (cfg.get('addressSearch') == true) {
+                inv.addWords('searchLabel', prefix);
+                inv.addWords('addressSearch', prefix);
+                inv.addWords('results', prefix);
+            }
+        }
+        if (input == 'lookup' || input == 'reference') {
+            inv.addWords('lookup', prefix);
+            inv.addWords('results', prefix);
+        }
+        if (kind == 'field' && cfg.get('allowOther') == true) {
+            inv.addWords('other', prefix);
+            inv.addWords('otherAnswer', prefix);
+            if (String.isEmpty(getString(el.get('label')))) {
+                inv.addWords('unnamed', prefix);
+            }
+        }
+        if (kind == 'file') {
+            inv.addWords('file', prefix);
+            if (cfg.get('multiple') == true) {
+                inv.addWords('multiple', prefix);
+            }
+            inv.addWords(
+                String.isNotEmpty(getString(cfg.get('accept')))
+                    ? 'fileTypes'
+                    : 'anyFile',
+                prefix
+            );
+        }
+        if (kind == 'ranking') {
+            inv.addWords('ranking', prefix);
+        }
+        if (kind == 'emojiScale') {
+            inv.addWords('emoji', prefix);
+            inv.addWords('emojiScore', prefix);
+        }
+        if (kind == 'rating') {
+            inv.addWords('rating', prefix);
+        }
+        Boolean slider = kind == 'field' && displayAs == 'Slider';
+        if (slider) {
+            inv.addWords('slider', prefix);
+        }
+        if (
+            (slider || kind == 'nps' || kind == 'rating' || kind == 'scale') &&
+            (String.isNotEmpty(getString(cfg.get('leftLabel'))) ||
+            String.isNotEmpty(getString(cfg.get('rightLabel'))))
+        ) {
+            inv.addWords('end', prefix);
+            if (!slider) {
+                inv.addWords('range', prefix);
+            }
+        }
+    }
+
+    private static void appendLists(
         List<Text> texts,
         Map<String, Object> element,
         String prefix
     ) {
-        appendTextFields(texts, element, prefix, ELEMENT_KEYS);
+        String kind = getString(element.get('type'));
         for (List<String> row : LIST_KEYS) {
             List<Object> items = FinalMappingRules.asList(
                 valueAt(element, row[1])
             );
+            Boolean scale =
+                row[0] == 'point' && (kind == 'matrix' || kind == 'likert');
+            String itemKind = scale
+                ? (kind == 'matrix' ? 'Column' : 'Point')
+                : row[4];
+            if (scale && items.isEmpty()) {
+                List<String> points = kind == 'matrix'
+                    ? MATRIX_POINTS
+                    : LIKERT_POINTS;
+                for (Integer i = 0; i < points.size(); i++) {
+                    String id = String.valueOf(i + 1);
+                    texts.add(
+                        new Text(
+                            prefix + 'point:' + id,
+                            points[i],
+                            itemKind + ' · ' + id,
+                            false
+                        )
+                    );
+                }
+                continue;
+            }
             for (Integer i = 0; i < items.size(); i++) {
                 Map<String, Object> item = FinalMappingRules.asMap(items[i]);
                 String itemId = row[3] == 'ruleId'
                     ? ruleKey(item, i)
                     : valueKey(item);
+                if (String.isEmpty(itemId)) {
+                    continue;
+                }
                 String source = getString(item?.get(row[2]));
-                if (String.isNotEmpty(itemId) && String.isNotEmpty(source)) {
-                    String kind = row[3] == 'ruleId'
-                        ? row[4]
-                        : row[4] + ' · ' + itemId;
-                    texts.add(
-                        new Text(
-                            prefix + row[0] + ':' + itemId,
-                            source,
-                            kind,
-                            false
-                        )
+                if (!hasText(source)) {
+                    source = listFallback(kind, row[0], item) ?? source;
+                }
+                if (String.isNotEmpty(source)) {
+                    Text entry = new Text(
+                        prefix + row[0] + ':' + itemId,
+                        source,
+                        row[3] == 'ruleId'
+                            ? itemKind
+                            : itemKind + ' · ' + itemId,
+                        false
                     );
+                    entry.builtIn =
+                        scale && (items.size() == 4 || items.size() == 5);
+                    texts.add(entry);
                 }
             }
         }
@@ -170,21 +562,78 @@ public with sharing class FinalAiTranslationSpec {
         List<Text> texts,
         Map<String, Object> node,
         String prefix,
-        List<List<String>> fields
+        List<List<String>> fields,
+        String input,
+        Boolean dropdown
     ) {
         for (List<String> field : fields) {
+            if (
+                field[1].startsWith('repeat.') &&
+                FinalMappingRules.asMap(node.get('repeat')) == null
+            ) {
+                continue;
+            }
+            String name = field[0];
             String source = getString(valueAt(node, field[1]));
+            String fallback = field.size() > 4 ? field[4] : null;
+            if (name == 'entryLabel') {
+                fallback = DEFAULTS.get('EntryDefault');
+            }
+            if (node.get('type') == 'yesNo') {
+                if (name == 'yesLabel') {
+                    fallback = DEFAULTS.get('Yes');
+                }
+                if (name == 'noLabel') {
+                    fallback = DEFAULTS.get('No');
+                }
+            }
+            if (
+                name == 'placeholder' &&
+                (input == 'lookup' ||
+                input == 'reference')
+            ) {
+                fallback = DEFAULTS.get('SearchPlaceholder');
+            }
+            if (fallback != null && !hasText(source)) {
+                source = fallback;
+            }
+            if (name == 'placeholder' && dropdown && !hasText(source)) {
+                source = 'Select an Option';
+            }
             if (String.isNotEmpty(source)) {
-                texts.add(
-                    new Text(
-                        prefix + field[0],
-                        source,
-                        field[2],
-                        field[3] == 'true'
-                    )
+                Text entry = new Text(
+                    prefix + name,
+                    source,
+                    field[2],
+                    field[3] == 'true'
                 );
+                entry.builtIn = fallback != null;
+                texts.add(entry);
             }
         }
+    }
+
+    private static String listFallback(
+        String kind,
+        String listName,
+        Map<String, Object> item
+    ) {
+        if (listName == 'row' && kind == 'matrix') {
+            return DEFAULTS.get('Untitled');
+        }
+        if (listName != 'opt') {
+            return null;
+        }
+        if (kind == 'field') {
+            return valueKey(item);
+        }
+        if (
+            kind == 'ranking' ||
+            (kind == 'imageChoice' && !hasText(getString(item.get('alt'))))
+        ) {
+            return DEFAULTS.get('Untitled');
+        }
+        return null;
     }
 
     private static Object valueAt(Map<String, Object> node, String path) {
@@ -415,6 +864,25 @@ public with sharing class FinalAiTranslationSpec {
         return tables;
     }
 
+    private static final Pattern PLACEHOLDER = Pattern.compile(
+        '\\{(?:[0-9]+|index)\\}'
+    );
+
+    /** Studio also checks required substitutions on overrides of built-in labels. */
+    private static String missingToken(Text entry, String translated) {
+        if (!entry.builtIn || !entry.source.contains('{')) {
+            return null;
+        }
+        Matcher tokens = PLACEHOLDER.matcher(entry.source);
+        while (tokens.find()) {
+            String token = tokens.group();
+            if (!translated.contains(token)) {
+                return token;
+            }
+        }
+        return null;
+    }
+
     /** The current translation inventory, in the same source-text order as Studio. */
     public static Map<String, Object> describe(
         Map<String, Object> spec,
@@ -462,7 +930,8 @@ public with sharing class FinalAiTranslationSpec {
                 String status = 'missing';
                 if (hasText(translated)) {
                     fingerprint = fingerprint ?? textFingerprint(entry.source);
-                    status = fingerprint.equals(
+                    status = missingToken(entry, translated) == null &&
+                        fingerprint.equals(
                             getString(sourcesByCode.get(code).get(entry.key))
                         )
                         ? 'done'
@@ -623,13 +1092,10 @@ public with sharing class FinalAiTranslationSpec {
                 sources.remove(key);
                 continue;
             }
-            if (
-                key.startsWith('sec:') &&
-                key.endsWith('.entryLabel') &&
-                !translated.contains('{index}')
-            ) {
+            String missing = missingToken(entry, translated);
+            if (missing != null) {
                 throw refusal(
-                    'Keep {index} in the translation for "' + key + '".'
+                    'Keep ' + missing + ' in the translation for "' + key + '".'
                 );
             }
             translations.put(key, translated);
