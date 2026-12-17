@@ -22,10 +22,13 @@
                     <template lwc:if={header.versionLabel}>
                         · {header.versionLabel}
                     </template>
+                    <template lwc:if={header.language}>
+                        · Completed in {header.language}
+                    </template>
                 </p>
                 <p class="sr-note">
-                    Shown as this form asked it at the time — later edits to the
-                    form do not change what is here.
+                    Labels use this version’s default language. Written answers
+                    appear as submitted.
                 </p>
             </div>
 

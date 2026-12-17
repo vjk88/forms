@@ -520,7 +520,15 @@ Studio keeps them untouched on every save, and Publish copies them into the froz
 - **Swap** (`localizeSpec`): the viewer swaps text once, before rendering, from `translations[lang]`, then the
   base language table. A missing or blank key keeps the default text. The spec the author owns is never
   changed, and answers are untouched (choices are stored by `value`).
-- The viewer sends the chosen code as `meta.lang` on submit (stored by translations PR 4).
+- The viewer sends the chosen code as `meta.lang`. Surveys record the validated language in
+  `Form_Response__c.Language__c` and Freeforms in `Form_Submission__c.Language__c`. Record-bound
+  Forms write directly to the target record and have no separate response row.
+- **Reading results.** Question and option labels use the default wording of the version submitted.
+  The Freeform reader shows the recorded language separately (for example, **Completed in French**).
+  A missing or unreadable language hides that detail. Implicit matrix and Yes/No labels use the
+  published default language's Salesforce translations where available, with English as the fallback.
+  Each selection keeps its stored value or score. Written answers appear verbatim. This works for
+  existing submissions without rewriting data.
 - Server side, only `settings.availability.closedMessage` is translated (`closed.message`,
   `FinalSpecLanguage` via `FinalGuestController.getGuestRuntimeSpecForLangs`). Other server messages
   stay in the default language for now.
@@ -529,6 +537,11 @@ Studio keeps them untouched on every save, and Publish copies them into the froz
 Form, Survey and Freeform, including older versions with no saved button labels. Repeating sections
 also list Add and Remove. Search for `buttons` to find them together. The two Continue buttons have
 independent keys. Changing layouts keeps the translations and does not enable any hidden actions.
+
+Studio and Apex AI edits must recognize the same keys and required placeholders, including controls
+with no saved caption. After changing the defaults, run `node scripts/qa/generate-ai-mcp-fixtures.cjs`
+and check the generated Apex inventory and shared test data with the same command plus `--check`.
+An unrelated edit must preserve those translations and their source fingerprints.
 
 The source for each row is the configured label or the built-in English text. It stays stable when
 previewing another language. An explicit translation wins, followed by custom source wording.
