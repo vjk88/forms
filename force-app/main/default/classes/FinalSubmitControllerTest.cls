@@ -294,6 +294,59 @@ private class FinalSubmitControllerTest {
     }
 
     @IsTest
+    static void inlineFileReceiptsCompareContentsEvenWithTheSameFilename() {
+        Id versionId = makeFileVersion(null, false);
+        Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(
+            payloadWithFile('el_file', 'notes.txt', b64Of('first'))
+        );
+        body.put(
+            'meta',
+            new Map<String, Object>{ 'submissionKey' => 'inline-file' }
+        );
+        String original = JSON.serialize(body);
+        Test.startTest();
+        Id target = FinalSubmitController.submitForm(null, versionId, original)
+            .recordId;
+        Id retried = FinalSubmitController.submitForm(null, versionId, original)
+            .recordId;
+        try {
+            FinalSubmitController.submitForm(
+                null,
+                versionId,
+                original.replace(b64Of('first'), b64Of('second'))
+            );
+            Assert.fail(
+                'A replacement must not be acknowledged as the saved file'
+            );
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('already saved'),
+                'Explain the earlier save'
+            );
+        }
+        Test.stopTest();
+        Assert.areEqual(
+            target,
+            retried,
+            'Unchanged retry confirms the first record'
+        );
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM Contact WHERE LastName = 'Filer'],
+            'No duplicate contact'
+        );
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM ContentDocumentLink
+                WHERE LinkedEntityId = :target
+            ],
+            'No duplicate file'
+        );
+    }
+
+    @IsTest
     static void attachesContentVersionToTheNewRecord() {
         Id versionId = makeFileVersion(null, false);
 

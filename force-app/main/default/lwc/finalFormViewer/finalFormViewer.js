@@ -5065,6 +5065,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // it is no reason to refuse — refusing here was a Submit that did
         // nothing at all, with no line and no jump.
         const submitGeneration = ++this._submitGeneration;
+        let confirmOnly = false;
         if (this.stagedUploads && !this.uploadPreview) {
             const pending = Object.entries(this.answers).some(
                 ([id, rows]) =>
@@ -5086,10 +5087,16 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 if (submitGeneration !== this._submitGeneration) return;
             } catch (error) {
                 if (submitGeneration !== this._submitGeneration) return;
-                this._submitting = false;
-                this._submitError =
-                    error.body?.message || t('Final_Run_UploadUnavailable');
-                return;
+                if (!this._submissionKeyValue) {
+                    this._submitting = false;
+                    this._submitError =
+                        error?.body?.message ||
+                        t('Final_Run_UploadUnavailable');
+                    return;
+                }
+                // A saved submission may have spent the guest ticket or
+                // taken the last slot. Only ask whether that attempt landed.
+                confirmOnly = true;
             }
         }
         // Delegated submit (guest host): validation passed — hand the payload
@@ -5103,7 +5110,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this._serverFieldErrors = {};
             this._serverEntryErrors = {};
             this._serverItems = [];
-            const delegated = this._payload();
+            const delegated = this._payload(confirmOnly);
             // the server names a refused entry by its position in this list
             this._submitEntryKeys = this._entryKeySnapshot();
             this.dispatchEvent(
@@ -5126,7 +5133,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._serverEntryErrors = {};
         this._serverItems = [];
         try {
-            const payload = this._payload();
+            const payload = this._payload(confirmOnly);
             this._submitEntryKeys = this._entryKeySnapshot();
             if (this._urlLinkToken) {
                 payload.meta.rt = this._urlLinkToken;
@@ -5141,8 +5148,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 this._applyServerErrors(res.errors);
                 return;
             }
+            // Only an acknowledged write can finish the upload session or
+            // trigger a redirect. Keep this attempt's key for a safe retry.
+            if (typeof res?.recordId !== 'string' || !res.recordId.trim()) {
+                this._submitError = t('Final_Run_SaveFailed');
+                return;
+            }
             this._fileUploadSession?.complete();
-            this.submittedRecordId = res ? res.recordId : null;
+            this.submittedRecordId = res.recordId;
             this.completed = true;
             this._scheduleCompletion();
         } catch (e) {
@@ -5321,7 +5334,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         return sent;
     }
 
-    _payload() {
+    _payload(confirmOnly = false) {
         const answers = {};
         const repeats = {};
         const files = [];
@@ -5407,7 +5420,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         if (this.stagedUploads && !this.uploadPreview) {
             payload.fileRefs = fileRefs;
-            meta.uploadSessionToken = this._fileUploadSession?.token;
+            if (confirmOnly) meta.confirmOnly = true;
+            else meta.uploadSessionToken = this._fileUploadSession?.token;
             meta.specVersionId = this.effectiveVersionId;
         }
 

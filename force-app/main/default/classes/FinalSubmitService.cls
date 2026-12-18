@@ -24,6 +24,8 @@
  * the sharing keyword is moot on that path.
  */
 public inherited sharing class FinalSubmitService {
+    public static final String VERSION_CHANGED = 'This form changed. Reload it before submitting.';
+
     public enum Posture {
         INTERNAL,
         GUEST
@@ -1506,6 +1508,11 @@ public inherited sharing class FinalSubmitService {
         }
         Map<String, Object> meta = asMap(payload.get('meta'));
         String submissionKey = getStr(meta, 'submissionKey');
+        String payloadHash = FinalSubmitReceipt.payloadHash(
+            versionId,
+            payload,
+            mode == Posture.GUEST
+        );
 
         Id formId = formIdOfVersion(versionId);
 
@@ -1513,7 +1520,11 @@ public inherited sharing class FinalSubmitService {
         // browser lost our answer, not its mind. Scoped to THIS form, so a
         // key left over from another form can never be mistaken for a retry
         // and answer this submit with a stranger's submission.
-        SubmitOutcome replayed = existingSubmission(submissionKey, formId);
+        SubmitOutcome replayed = existingSubmission(
+            submissionKey,
+            formId,
+            payloadHash
+        );
         if (replayed != null) {
             return replayed;
         }
@@ -1527,7 +1538,7 @@ public inherited sharing class FinalSubmitService {
         // may have committed meanwhile - possibly taking the last slot. Ask
         // again before judging the cap, or a retry gets told the form is full
         // by its own earlier self.
-        replayed = existingSubmission(submissionKey, formId);
+        replayed = existingSubmission(submissionKey, formId, payloadHash);
         if (replayed != null) {
             return replayed;
         }
@@ -1573,6 +1584,7 @@ public inherited sharing class FinalSubmitService {
         applyUtm(submission, meta);
         if (String.isNotBlank(submissionKey)) {
             submission.Submission_Key__c = submissionKey.abbreviate(64);
+            submission.Payload_Hash__c = payloadHash;
         }
         if (!isAnonymous(spec) && mode == Posture.INTERNAL) {
             submission.Submitted_By__c = UserInfo.getUserId();
@@ -1640,7 +1652,8 @@ public inherited sharing class FinalSubmitService {
             if (isDuplicateKey(e)) {
                 SubmitOutcome winner = existingSubmission(
                     submissionKey,
-                    formId
+                    formId,
+                    payloadHash
                 );
                 if (winner != null) {
                     return winner;
@@ -1679,13 +1692,14 @@ public inherited sharing class FinalSubmitService {
      */
     public static SubmitOutcome existingSubmission(
         String submissionKey,
-        Id formId
+        Id formId,
+        String payloadHash
     ) {
         if (String.isBlank(submissionKey) || formId == null) {
             return null;
         }
         List<SObject> found = Database.queryWithBinds(
-            'SELECT Id, (SELECT Id FROM Answers__r) FROM Form_Submission__c ' +
+            'SELECT Id, Payload_Hash__c, (SELECT Id FROM Answers__r) FROM Form_Submission__c ' +
             'WHERE Submission_Key__c = :k AND Form__c = :f LIMIT 1',
             new Map<String, Object>{
                 'k' => submissionKey.abbreviate(64),
@@ -1696,6 +1710,10 @@ public inherited sharing class FinalSubmitService {
         if (found.isEmpty()) {
             return null;
         }
+        FinalSubmitReceipt.requireMatch(
+            (String) found[0].get('Payload_Hash__c'),
+            payloadHash
+        );
         SubmitOutcome res = new SubmitOutcome();
         res.recordId = found[0].Id;
         List<SObject> kids = found[0].getSObjects('Answers__r');
@@ -1955,7 +1973,10 @@ public inherited sharing class FinalSubmitService {
             if (result.status == 'error') {
                 // what a reader of this answer gets: an error, not a blank
                 values.put(id, new Map<String, Object>{ 'error' => true });
-                sink.addRow(rows, calculatedErrorRow(el, result, parentId, sink));
+                sink.addRow(
+                    rows,
+                    calculatedErrorRow(el, result, parentId, sink)
+                );
                 continue;
             }
             values.put(id, result.raw);

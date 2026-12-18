@@ -105,9 +105,11 @@ const NOT_TEXT = [
     'binding',
     'buttonGoesTo',
     'buttonUrl',
+    'calculated', // computed answer, not a question label
     'childObject',
     'coloring',
     'countsTowardRepeatMinimum', // guest repeat question eligibility
+    'decimals', // numeric formatting precision
     'dock',
     'disabled',
     'descriptionDisplay', // where the caption sits, not the caption
@@ -151,6 +153,7 @@ const NOT_TEXT = [
     'ratio',
     'readOnly',
     'recordId',
+    'resultType', // calculated answer data type
     'redirectDelay',
     'redirectTo', // address
     'referenceTo',

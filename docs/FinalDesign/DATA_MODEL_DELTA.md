@@ -115,6 +115,13 @@ forms are immune regardless (snapshot). Hard-delete blocking when a draft's
 Access: **guest profile gets zero object CRUD.** Create/read exclusively through the guarded
 `without sharing` Apex path, token-gated to exactly one row (RUNTIME_NOTES).
 
+## Submission retry fingerprints
+
+`Form_Submission__c.Payload_Hash__c` and `Form_Upload__c.Payload_Hash__c` are optional
+Text(64) fields for the server-side comparison described in [Submission retries](RUNTIME_NOTES.md#submission-retries).
+They are written with the original submission or consumed upload and require no guest field access.
+Historical rows remain blank. There is no additional row per Freeform or native upload.
+
 ## Native upload additions
 
 Native uploads add one **private `Form_Upload__c` per attempt**, with `Files_JSON__c` holding all

@@ -236,8 +236,10 @@
         <categories>FinalRuntime</categories>
         <language>en_US</language>
         <protected>false</protected>
-        <shortDescription>Public form page opened without a form ID</shortDescription>
-        <value>This form link is incomplete. Ask the sender for the full link.</value>
+        <shortDescription
+        >Public form page opened without a form ID</shortDescription>
+        <value
+        >This form link is incomplete. Ask the sender for the full link.</value>
     </labels>
     <labels>
         <fullName>Final_Run_FormUnavailable</fullName>
@@ -330,7 +332,7 @@
         <protected>false</protected>
         <shortDescription
         >Generic message when a response fails to save</shortDescription>
-        <value>Your response could not be saved. Please try again.</value>
+        <value>We couldn’t confirm your submission. Please try again.</value>
     </labels>
     <labels>
         <fullName>Final_Run_AnswersRejected</fullName>

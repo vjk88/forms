@@ -27,7 +27,6 @@
  */
 public without sharing class FinalGuestController {
     private static final String UNAVAILABLE = 'This form is not available.';
-    private static final String VERSION_CHANGED = 'This form changed. Reload it before submitting.';
 
     // BEGIN RUNTIME_LABEL_NAMES
     // The Custom Labels the respondent runtime reads (labels/
@@ -518,13 +517,13 @@ public without sharing class FinalGuestController {
         String claimedVersionId = getStr(meta, 'specVersionId');
         FinalSubmitReceipt receipt = new FinalSubmitReceipt(
             f.Id,
-            String.isBlank(claimedVersionId)
-                ? String.valueOf(version.Id)
-                : claimedVersionId,
+            version.Id,
             payload,
             true
         );
-        FinalSubmitService.SubmitOutcome stored = receipt.replay();
+        FinalSubmitService.SubmitOutcome stored = receipt.replayBeforeUpload(
+            spec
+        );
         if (stored != null) {
             return savedResult(stored.childCount);
         }
@@ -547,34 +546,20 @@ public without sharing class FinalGuestController {
         // with publish, archive, and other attempts against the same form.
         FinalSubmitService.lockFormForAcceptance(f.Id);
         gate(f.Id);
-        stored = receipt.replay();
+        stored = receipt.replay(spec);
         if (stored != null) {
             return savedResult(stored.childCount);
         }
+        // Same system read as activeVersion. Recheck the server-selected
+        // version under the form lock without granting guests object access.
         Integer isCurrent = [
             SELECT COUNT()
             FROM Form_Version__c
             WHERE Id = :version.Id AND Status__c = 'Published'
+            WITH SYSTEM_MODE
         ];
         if (isCurrent == 0) {
-            throw new AuraHandledException(VERSION_CHANGED);
-        }
-
-        // A retry of an attempt that ALREADY LANDED is answered from the
-        // store before availability is judged. The person submitted in time;
-        // it was their confirmation that went missing, not their answer. The
-        // ordering matters most for the submission that took the last slot -
-        // without this it is told the form is full by its own earlier self.
-        // An upload attempt answers its own retries; with no file ever
-        // uploaded there is no attempt, so the saved-submission lookup applies.
-        stored = upload != null && !upload.empty
-            ? null
-            : FinalSubmitService.existingSubmission(
-                  getStr(meta, 'submissionKey'),
-                  f.Id
-              );
-        if (stored != null) {
-            return savedResult(stored.childCount);
+            throw refuse(FinalSubmitService.VERSION_CHANGED);
         }
 
         // Invisible bot checks (FinalGuestTicket): signed load ticket,
@@ -615,12 +600,12 @@ public without sharing class FinalGuestController {
             String.isNotBlank(claimedVersionId) &&
             claimedVersionId != version.Id
         ) {
-            throw new AuraHandledException(VERSION_CHANGED);
+            throw refuse(FinalSubmitService.VERSION_CHANGED);
         }
         // Autofill additionally REQUIRES the client to say which version it
         // had: a stale prefill can carry values the live spec never authorized.
         if (String.isBlank(claimedVersionId) && hasEnabledAutofill(spec)) {
-            throw new AuraHandledException(VERSION_CHANGED);
+            throw refuse(FinalSubmitService.VERSION_CHANGED);
         }
 
         // Honeypot (A3): a filled hidden field means a bot. Return a FAKE
@@ -638,7 +623,7 @@ public without sharing class FinalGuestController {
         // a revoked/expired/used tracked link is refused BEFORE anything saves,
         // a single-use link burns, and the response gets the link's record.
         String token = getStr(meta, 'rt');
-        Savepoint checkpoint = receipt.begin(spec, payload, upload);
+        Savepoint checkpoint = receipt.begin(spec, upload);
         FinalLinkService.LinkSubmit link;
         try {
             link = FinalLinkService.beginSubmit(formId, spec, token);

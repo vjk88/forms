@@ -299,6 +299,114 @@ async function mountRuntime(host, staged, request, paginated = false) {
 }
 
 describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
+    it('never sends an initial submit when opening an upload session fails', async () => {
+        const { viewer, payloads, submit } = await mountRuntime(
+            host,
+            true,
+            () => Promise.reject({ body: { message: 'Upload unavailable' } })
+        );
+        submit();
+        await flush();
+        expect(payloads).toHaveLength(0);
+        expect(viewer.submitError).toBe('Upload unavailable');
+        expect(find(viewer.shadowRoot, 'c-final-after-submit')).toBeNull();
+    });
+
+    it('requests only confirmation if a saved attempt cannot open another upload session', async () => {
+        let reconnecting = false;
+        const { viewer, payloads, submit } = await mountRuntime(
+            host,
+            true,
+            ({ action }) => {
+                if (action === 'create') {
+                    if (reconnecting)
+                        return Promise.reject({
+                            body: { message: 'Upload unavailable' }
+                        });
+                    return { sessionToken: 'original' };
+                }
+                return action === 'reserve' ? slot : {};
+            }
+        );
+        submit();
+        await flush();
+        expect(viewer.submitError).toBe('Please retry.');
+        expect(find(viewer.shadowRoot, 'c-final-after-submit')).toBeNull();
+        reconnecting = true;
+        document.body.removeChild(viewer);
+        document.body.appendChild(viewer);
+        await flush();
+        await flush();
+        find(viewer.shadowRoot, 'c-final-submit-bar').dispatchEvent(
+            new CustomEvent('submit')
+        );
+        await flush();
+        expect(payloads).toHaveLength(2);
+        expect(payloads[0].meta.confirmOnly).toBeUndefined();
+        expect(payloads[1].meta).toMatchObject({
+            submissionKey: payloads[0].meta.submissionKey,
+            confirmOnly: true
+        });
+        expect(payloads[1].meta.uploadSessionToken).toBeUndefined();
+        expect(find(viewer.shadowRoot, 'c-final-after-submit')).not.toBeNull();
+    });
+
+    it('retains the submission key across a reconnect with a new upload session', async () => {
+        let session = 0;
+        const { viewer, payloads, submit } = await mountRuntime(
+            host,
+            true,
+            ({ action }) => {
+                if (action === 'create')
+                    return { sessionToken: `session-${++session}` };
+                if (action === 'reserve') return slot;
+                if (action === 'status')
+                    return {
+                        files: [
+                            {
+                                key: 'file-a',
+                                elementId: 'docs',
+                                state: 'READY',
+                                name: 'one.pdf'
+                            }
+                        ]
+                    };
+                return {};
+            }
+        );
+        find(viewer.shadowRoot, 'lightning-file-upload').dispatchEvent(
+            new CustomEvent('uploadfinished')
+        );
+        await flush();
+        find(
+            viewer.shadowRoot,
+            'lightning-button-icon[data-key="file-a"]'
+        ).click();
+        await flush();
+        submit();
+        await flush();
+        expect(viewer.submitError).toBe('Please retry.');
+        document.body.removeChild(viewer);
+        document.body.appendChild(viewer);
+        await flush();
+        await flush();
+        find(viewer.shadowRoot, 'c-final-submit-bar').dispatchEvent(
+            new CustomEvent('submit')
+        );
+        await flush();
+        expect(payloads).toHaveLength(2);
+        expect(payloads.map((p) => p.fileRefs)).toEqual([[], []]);
+        expect(payloads[0].meta.submissionKey).toMatch(/^[a-f0-9]{32}$/);
+        expect(payloads[1].meta.submissionKey).toBe(
+            payloads[0].meta.submissionKey
+        );
+        expect(payloads[1].meta.uploadSessionToken).toBeTruthy();
+        expect(payloads[1].meta.uploadSessionToken).not.toBe(
+            payloads[0].meta.uploadSessionToken
+        );
+        expect(find(viewer.shadowRoot, 'c-final-after-submit')).not.toBeNull();
+    });
+
     it.each([false, true])(
         'holds the save through a removal, including after navigating away: %s',
         async (nextPage) => {

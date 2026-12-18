@@ -26,6 +26,19 @@ public with sharing class FinalUploadFinalizeService {
                 token != null ||
                 !FinalUploadPolicy.listOf(payload.get('fileRefs')).isEmpty()
             ) {
+                // The author may have removed uploads in the new version.
+                String rendered = FinalUploadPolicy.stringOf(
+                    meta.get('specVersionId')
+                );
+                if (
+                    publicHost &&
+                    String.isNotBlank(rendered) &&
+                    rendered != versionId
+                ) {
+                    throw FinalUploadService.refuse(
+                        FinalSubmitService.VERSION_CHANGED
+                    );
+                }
                 throw FinalUploadService.refuse(null);
             }
             return null;
@@ -45,14 +58,16 @@ public with sharing class FinalUploadFinalizeService {
         ) {
             throw FinalUploadService.refuse(null);
         }
+        // A session can outlive the version the respondent opened. Consumed
+        // sessions still get their original receipt check below.
+        if (a.Status__c != 'CONSUMED' && a.Form_Version__c != versionId) {
+            throw FinalUploadService.refuse(FinalSubmitService.VERSION_CHANGED);
+        }
         if (a.Id == null) {
             // Nothing ever arrived (IMPL_PLAN_UPLOAD_RECORDS_ON_ARRIVAL §5):
             // submit without creating an upload record. Required file
             // questions are still enforced.
-            if (
-                a.Form_Version__c != versionId ||
-                !FinalUploadPolicy.listOf(payload.get('fileRefs')).isEmpty()
-            ) {
+            if (!FinalUploadPolicy.listOf(payload.get('fileRefs')).isEmpty()) {
                 throw FinalUploadService.refuse(null);
             }
             FinalUploadValidation.manifest(
@@ -64,22 +79,28 @@ public with sharing class FinalUploadFinalizeService {
             current = c;
             return c;
         }
+        String payloadHash = FinalSubmitReceipt.payloadHash(
+            versionId,
+            payload,
+            publicHost
+        );
         if (a.Status__c == 'CONSUMED') {
             if (a.Submission_Key__c != key || a.Result_Record_Id__c == null) {
                 throw FinalUploadService.refuse(null);
             }
+            FinalSubmitReceipt.requireMatch(a.Payload_Hash__c, payloadHash);
             c.replayed = true;
             current = c;
             return c;
         }
         FinalUploadService.requireOpen(a);
-        if (FinalSubmitService.existingSubmission(key, formId) != null) {
+        if (
+            FinalSubmitService.existingSubmission(key, formId, payloadHash) !=
+            null
+        ) {
             throw FinalUploadService.refuse(null);
         }
 
-        if (a.Form_Version__c != versionId) {
-            throw FinalUploadService.refuse(null);
-        }
         FinalUploadStore.specs(new List<Form_Upload__c>{ a });
         Map<String, Map<String, Object>> entries = new Map<String, Map<String, Object>>();
         for (Object value : FinalUploadService.files(a)) {
@@ -172,6 +193,7 @@ public with sharing class FinalUploadFinalizeService {
             }
         }
         a.Submission_Key__c = key;
+        a.Payload_Hash__c = payloadHash;
         current = c;
         return c;
     }

@@ -1,6 +1,50 @@
 @IsTest
 private with sharing class FinalUploadFinalizeTest {
     @IsTest
+    static void changedFileSelectionCannotConfirmConsumedUpload() {
+        Form_Version__c v = FinalUploadTestData.published(false);
+        String token = FinalUploadTestData.attempt(v);
+        Map<String, Object> slot = FinalUploadTestData.reserve(token);
+        FinalUploadTestData.upload((String) slot.get('tag'), 'original.txt');
+        Map<String, Object> body = FinalUploadTestData.payload(
+            v,
+            token,
+            new List<Map<String, Object>>{ slot }
+        );
+        Test.startTest();
+        Id target = FinalSubmitController.submitForm(
+                v.Form__c,
+                v.Id,
+                JSON.serialize(body)
+            )
+            .recordId;
+        body.put('fileRefs', new List<Object>());
+        try {
+            FinalSubmitController.submitForm(
+                v.Form__c,
+                v.Id,
+                JSON.serialize(body)
+            );
+            Assert.fail('Removing a submitted file must not return success');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('already saved'),
+                'Explain the earlier save'
+            );
+        }
+        Test.stopTest();
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM ContentDocumentLink
+                WHERE LinkedEntityId = :target
+            ],
+            'Original link remains'
+        );
+    }
+
+    @IsTest
     static void linksMultipleFilesAndRetriesWithoutDuplicateRecord() {
         Form_Version__c v = FinalUploadTestData.published(false);
         String token = FinalUploadTestData.attempt(v);
@@ -94,6 +138,152 @@ private with sharing class FinalUploadFinalizeTest {
             'No upload record when no file ever arrived'
         );
     }
+    @IsTest
+    static void newSessionWithFreshKeyCanSubmitIdenticalAnswers() {
+        Form_Version__c v = FinalUploadTestData.published(false);
+        String token = FinalUploadTestData.attempt(v);
+        Map<String, Object> slot = FinalUploadTestData.reserve(token);
+        FinalUploadTestData.upload((String) slot.get('tag'), 'removed.txt');
+        FinalUploadTestData.removeFirst(token);
+        Map<String, Object> body = FinalUploadTestData.payload(
+            v,
+            token,
+            new List<Map<String, Object>>()
+        );
+        Map<String, Object> meta = (Map<String, Object>) body.get('meta');
+        Test.startTest();
+        Id first = FinalSubmitController.submitForm(
+                v.Form__c,
+                v.Id,
+                JSON.serialize(body)
+            )
+            .recordId;
+        meta.put('submissionKey', 'intentionally-new');
+        meta.put('uploadSessionToken', FinalUploadTestData.attempt(v));
+        Id second = FinalSubmitController.submitForm(
+                v.Form__c,
+                v.Id,
+                JSON.serialize(body)
+            )
+            .recordId;
+        Test.stopTest();
+        Assert.isNotNull(first, 'First contact saved');
+        Assert.isNotNull(second, 'Second contact saved');
+        Assert.areNotEqual(
+            first,
+            second,
+            'A fresh key is a different response'
+        );
+        Assert.areEqual(
+            2,
+            [SELECT COUNT() FROM Contact WHERE LastName = 'Upload respondent'],
+            'Two intentional responses'
+        );
+    }
+
+    @IsTest
+    static void reconnectAfterRemovingOptionalFileConfirmsOriginalForm() {
+        Form_Version__c v = FinalUploadTestData.published(false);
+        retryWithNewUploadSession(v);
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM Contact
+                WHERE LastName IN ('Upload respondent', 'Edited name')
+            ],
+            'Reconnecting must not create another Contact'
+        );
+    }
+
+    @IsTest
+    static void reconnectAfterRemovingOptionalFileConfirmsOriginalSurvey() {
+        Form_Version__c v = FinalUploadTestData.published(false, 'Survey');
+        retryWithNewUploadSession(v);
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM Form_Response__c
+                WHERE Form_Version__c = :v.Id
+            ],
+            'Reconnecting must not create another response'
+        );
+    }
+
+    private static void retryWithNewUploadSession(Form_Version__c v) {
+        String token = FinalUploadTestData.attempt(v);
+        Map<String, Object> slot = FinalUploadTestData.reserve(token);
+        FinalUploadTestData.upload((String) slot.get('tag'), 'removed.txt');
+        FinalUploadTestData.removeFirst(token);
+        String original = JSON.serialize(
+            FinalUploadTestData.payload(
+                v,
+                token,
+                new List<Map<String, Object>>()
+            )
+        );
+        Test.startTest();
+        FinalSubmitController.SubmitResult first = FinalSubmitController.submitForm(
+            v.Form__c,
+            v.Id,
+            original
+        );
+        // The cached viewer kept its answers and key, but discarded the session.
+        String replacement = FinalUploadTestData.attempt(v);
+        Assert.areNotEqual(token, replacement, 'A new upload session');
+        String same = original.replace(token, replacement);
+        FinalSubmitController.SubmitResult retry = FinalSubmitController.submitForm(
+            v.Form__c,
+            v.Id,
+            same
+        );
+        Assert.isNotNull(first.recordId, 'First attempt saved');
+        Assert.areEqual(
+            first.recordId,
+            retry.recordId,
+            'Return the first record'
+        );
+        Assert.areEqual(
+            first.childCount,
+            retry.childCount,
+            'Return the original count'
+        );
+        try {
+            FinalSubmitController.submitForm(
+                v.Form__c,
+                v.Id,
+                same.replace('Upload respondent', 'Edited name')
+            );
+            Assert.fail('A replacement token cannot confirm an edit');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('already saved'),
+                'Explain the original save'
+            );
+        }
+        Test.stopTest();
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM Form_Upload__c],
+            'Only the original upload exists'
+        );
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Form_Submit_Receipt__c],
+            'Reuse the upload row'
+        );
+        Assert.areEqual(
+            0,
+            [
+                SELECT COUNT()
+                FROM ContentDocumentLink
+                WHERE LinkedEntityId = :first.recordId
+            ],
+            'No extra file links'
+        );
+    }
+
     @IsTest
     static void removingTheOnlyOptionalFileStillSubmits() {
         Form_Version__c v = FinalUploadTestData.published(false);
