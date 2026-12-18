@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns>
+        <field>CUST_NAME</field>
+    </columns>
+    <columns>
+        <field>Form_Submission__c.Submitted_Date__c</field>
+    </columns>
+    <description
+    >Freeform submissions received in the last 7 days (today plus the 6 days before it), counted per form. Feeds the Latest responses dashboard on Forms Home.</description>
+    <format>Summary</format>
+    <groupingsDown>
+        <dateGranularity>Day</dateGranularity>
+        <field>FK_NAME</field>
+        <sortOrder>Desc</sortOrder>
+    </groupingsDown>
+    <name>Freeform submissions, last 7 days</name>
+    <params>
+        <name>co</name>
+        <value>1</value>
+    </params>
+    <reportType
+    >CustomEntity$Form_Submission__c@Form_Submission__c.Form__c</reportType>
+    <scope>organization</scope>
+    <showDetails>true</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+    <timeFrameFilter>
+        <dateColumn>Form_Submission__c.Submitted_Date__c</dateColumn>
+        <interval>INTERVAL_LAST7</interval>
+    </timeFrameFilter>
+</Report>

@@ -579,6 +579,9 @@ public with sharing class FinalPublishWarnings {
         public String elementId;
         public String label;
         public String text;
+        /** A field or object link whose target no longer exists (Home's
+         *  "Needs attention" counts these; "you can't edit it" is not one). */
+        public Boolean gone = false;
     }
 
     /**
@@ -1394,6 +1397,7 @@ public with sharing class FinalPublishWarnings {
             ? (String) el.get('id')
             : null;
         p.label = labelOf(el, 'A question');
+        p.gone = reason == GONE || reason.endsWith('no longer exists');
         p.text =
             '“' +
             p.label +

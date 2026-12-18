@@ -95,6 +95,10 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>FinalHomeController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>FinalPublishWarnings</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -1059,6 +1063,10 @@
     </tabSettings>
     <tabSettings>
         <tab>Form_Submission__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Forms_Home</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
