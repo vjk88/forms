@@ -520,10 +520,65 @@ Studio keeps them untouched on every save, and Publish copies them into the froz
 - **Swap** (`localizeSpec`): the viewer swaps text once, before rendering, from `translations[lang]`, then the
   base language table. A missing or blank key keeps the default text. The spec the author owns is never
   changed, and answers are untouched (choices are stored by `value`).
-- The viewer sends the chosen code as `meta.lang` on submit (stored by translations PR 4).
+- The viewer sends the chosen code as `meta.lang`. Surveys record the validated language in
+  `Form_Response__c.Language__c` and Freeforms in `Form_Submission__c.Language__c`. Record-bound
+  Forms write directly to the target record and have no separate response row.
+- **Reading results.** Question and option labels use the default wording of the version submitted.
+  The Freeform reader shows the recorded language separately (for example, **Completed in French**).
+  A missing or unreadable language hides that detail. Implicit matrix and Yes/No labels use the
+  published default language's Salesforce translations where available, with English as the fallback.
+  Each selection keeps its stored value or score. Written answers appear verbatim. This works for
+  existing submissions without rewriting data.
 - Server side, only `settings.availability.closedMessage` is translated (`closed.message`,
   `FinalSpecLanguage` via `FinalGuestController.getGuestRuntimeSpecForLangs`). Other server messages
   stay in the default language for now.
+
+**Button labels.** Translate lists Submit, Next, Back, Continue and the thank-you button on every
+Form, Survey and Freeform, including older versions with no saved button labels. Repeating sections
+also list Add and Remove. Search for `buttons` to find them together. The two Continue buttons have
+independent keys. Changing layouts keeps the translations and does not enable any hidden actions.
+
+Studio and Apex AI edits must recognize the same keys and required placeholders, including controls
+with no saved caption. After changing the defaults, run `node scripts/qa/generate-ai-mcp-fixtures.cjs`
+and check the generated Apex inventory and shared test data with the same command plus `--check`.
+An unrelated edit must preserve those translations and their source fingerprints.
+
+The source for each row is the configured label or the built-in English text. It stays stable when
+previewing another language. An explicit translation wins, followed by custom source wording.
+Standard labels (including the literal `Submit` saved on older forms) fall back to Salesforce
+Translation Workbench and then the built-in text. Only the viewer copy needs missing parent objects
+such as `submit` or `layout.options`. Opening Translate requires no migration.
+
+This follows [SurveyJS's localizable navigation captions](https://github.com/surveyjs/survey-library/blob/master/packages/survey-core/src/survey.ts#L3042-L3064),
+where each action has a default string. Here Salesforce supplies org defaults and the existing
+`translations` table holds per-form overrides.
+
+**Question labels.** Translate derives the English defaults from the current questions in every
+Form, Survey and Freeform, including existing versions. Search for a question such as `Service` to
+find its column captions. A matrix without stored points keeps its four columns (Disagree, Neutral,
+Agree and Strongly agree, values 1–4). Likert uses five points. A saved scale keeps its own points,
+order and values. Translating a single heading fills the remaining defaults on the viewer copy only.
+
+Translate opens on **All** so authors see every button, including translated actions such as
+Retry, Clear selection and Move up. Yes/No, Other, address fields, placeholders, emoji answer names
+and custom validation messages appear with their questions. The language cards, progress bars and
+All, Needs work and Done counts cover this main list only.
+
+**Advanced · System labels** starts collapsed. It holds optional overrides for upload status,
+search results, built-in validation, accessibility announcements and automatic row names.
+An empty override uses the Salesforce translation when available, then the built-in label.
+Search opens Advanced when only system labels match. The disclosure follows the
+[W3C disclosure button example](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-faq/).
+The LWC renders optional rows on expansion and preserves edits on collapse.
+
+The main and Advanced lists use the same keys and storage across new and existing versions.
+Opening or closing Advanced changes no saved text. Keep placeholders such as `{0}` and `{index}`
+in translated messages. Translate flags missing placeholders and the viewer uses the next
+available fallback. Salesforce supplies text inside native controls and schema-backed picklist choices.
+
+This follows the per-question defaults used for [Yes/No in SurveyJS](https://github.com/surveyjs/survey-library/blob/master/packages/survey-core/src/question_boolean.ts#L160-L187)
+and [built-in choices such as Other](https://github.com/surveyjs/survey-library/blob/master/packages/survey-core/src/question_baseselect.ts#L621-L627).
+Here a shared control such as Move up needs just one translation across all ranking questions.
 
 **`translationSources`** (optional, written by the Translate screen):
 `{ "<lang>": { "<key>": "<fingerprint>" } }`. The fingerprint is `textFingerprint(default text)` at the time
@@ -543,7 +598,7 @@ deleting rules never moves a translation onto another message. On load the Studi
 id and renames `el:<id>.msg:<index>` keys (in `translations` and `translationSources`); the next autosave
 saves it. Published specs from before this change keep working: a rule with no `id` is keyed by its position.
 
-**Keys.** One table, `TEXT_KEYS` in `c/finalTranslate`, drives both the swap and any future export. Pages,
+**Keys.** `listTexts` in `c/finalTranslate` combines `TEXT_KEYS` with the defaults in `questionDefaults.js` for both the editor and the viewer. Pages,
 sections and elements use their `id`; a page with no `id` is keyed by its index (`page:0.name`). Choice,
 point and row keys use the stored `value`, never the label.
 
@@ -558,7 +613,10 @@ point and row keys use the stored `value`, never the label.
 | `el:<id>.leftLabel` / `.rightLabel` / `.yesLabel` / `.noLabel`                       | `elements[].config.*`                                                                  |
 | `el:<id>.valuePrefix` / `.valueSuffix` / `.html` / `.alt`                            | `elements[].config.*` (`html` = richText, callout, consent)                            |
 | `el:<id>.opt:<value>` / `.optdesc:<value>`                                           | `config.options[].label` / `description`                                               |
+| `el:<id>.optalt:<value>`                                                             | `config.options[].alt`                                                                  |
 | `el:<id>.point:<value>` / `.row:<value>`                                             | `config.points[].label` (likert, matrix columns) / `config.rows[].label` (matrix)      |
+| `el:<id>.ui:<name>`                                                                  | Per-question built-in label, applied to the viewer copy of `config.questionLabels`       |
+| `question:<name>`                                                                    | Shared label applied to matching questions or repeating sections in the viewer           |
 | `el:<id>.msg:<ruleId>`                                                               | `validation[].message` of the rule with that `id` (`msg:<index>` for a rule with no id) |
 | `submit.label` / `.nextLabel` / `.backLabel`, `layout.advanceLabel`                  | `submit.*`, `layout.options.advanceLabel`                                              |
 | `done.title` / `.message` / `.buttonLabel`                                           | `settings.completion.title` / `message` / `buttonLabel`                                |

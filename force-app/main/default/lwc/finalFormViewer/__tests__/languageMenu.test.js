@@ -197,6 +197,118 @@ describe('c-final-form-viewer language menu', () => {
         expect(names[1]).toBe('Français');
     });
 
+    it('switches default navigation and thank-you buttons without any saved button labels', async () => {
+        const el = mount(
+            spec({
+                submit: undefined,
+                settings: {
+                    completion: { buttonGoesTo: 'url', buttonUrl: '/thanks' }
+                },
+                translations: {
+                    fr: {
+                        'submit.nextLabel': 'Suivant',
+                        'submit.backLabel': 'Retour',
+                        'submit.label': 'Envoyer',
+                        'done.buttonLabel': 'Voir le dossier'
+                    }
+                }
+            })
+        );
+        await settle();
+        const bar = () =>
+            deepQuery(el.shadowRoot, 'c-final-submit-bar').shadowRoot;
+        expect(bar().querySelector('.next').textContent.trim()).toBe('Next');
+        await choose(el, 'fr');
+        expect(bar().querySelector('.next').textContent.trim()).toBe('Suivant');
+        bar().querySelector('.next').click();
+        await settle();
+        expect(bar().querySelector('.back-link').textContent.trim()).toBe(
+            'Retour'
+        );
+        expect(bar().querySelector('.primary').textContent.trim()).toBe(
+            'Envoyer'
+        );
+        await choose(el, 'en_US');
+        expect(bar().querySelector('.primary').textContent.trim()).toBe(
+            'Submit'
+        );
+        await choose(el, 'fr');
+        el.completeSubmit();
+        await settle();
+        const done = deepQuery(el.shadowRoot, 'c-final-after-submit');
+        expect(done.shadowRoot.querySelector('button').textContent.trim()).toBe(
+            'Voir le dossier'
+        );
+    });
+
+    it('translates the one-at-a-time survey buttons even without layout options or a submit block', async () => {
+        const el = mount(
+            spec({
+                form: { type: 'survey' },
+                layout: { type: 'oneAtATime' },
+                submit: undefined,
+                translations: {
+                    fr: {
+                        'layout.advanceLabel': 'Poursuivre',
+                        'submit.backLabel': 'Retour',
+                        'submit.label': 'Envoyer'
+                    }
+                }
+            }),
+            { authoring: true }
+        );
+        await settle();
+        await choose(el, 'fr');
+        const primary = () => deepQuery(el.shadowRoot, '.primary-btn');
+        expect(primary().textContent.trim()).toBe('Poursuivre');
+        primary().click();
+        await settle();
+        expect(primary().textContent.trim()).toBe('Envoyer');
+        expect(deepText(el.shadowRoot)).toContain('Retour');
+    });
+
+    it.each(['form', 'survey', 'freeform'])(
+        'keeps a matrix answer when switching an existing %s to French and back',
+        async (formType) => {
+            const s = spec();
+            s.form.type = formType;
+            s.pages[0].sections[0].elements = [
+                {
+                    id: 'service',
+                    type: 'matrix',
+                    label: 'Service',
+                    config: {
+                        rows: [{ value: 'welcome', label: 'Welcome quality' }]
+                    }
+                }
+            ];
+            s.translations.fr['el:service.point:3'] = 'Accord';
+            s.translations.fr['el:service.row:welcome'] = 'Accueil';
+            const el = mount(s);
+            await settle();
+            const chosen = () =>
+                deepQuery(el.shadowRoot, 'button[data-value="3"]');
+            expect(chosen().getAttribute('aria-label')).toBe(
+                'Welcome quality — Agree'
+            );
+            chosen().click();
+            await settle();
+            await choose(el, 'fr');
+            expect(chosen().getAttribute('aria-label')).toBe(
+                'Accueil — Accord'
+            );
+            expect(chosen().getAttribute('aria-checked')).toBe('true');
+            await choose(el, 'en_US');
+            expect(chosen().getAttribute('aria-label')).toBe(
+                'Welcome quality — Agree'
+            );
+            expect(chosen().getAttribute('aria-checked')).toBe('true');
+            expect(
+                s.pages[0].sections[0].elements[0].config.points
+            ).toBeUndefined();
+        }
+    );
+
     it('shows in the Studio preview too', async () => {
         const el = mount(spec(), { authoring: true });
         await settle();

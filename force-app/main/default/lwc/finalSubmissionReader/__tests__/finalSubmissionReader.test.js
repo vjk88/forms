@@ -343,35 +343,138 @@ describe('c/finalSubmissionReader', () => {
         ]);
     });
 
-    it('reads an implicit scale in the submission language, falling back to the saved score', async () => {
-        const el = await mount({
-            ...base,
-            language: 'fr',
-            matrixLabels: { Final_Run_Agree: 'D’accord' },
-            specJson: specWith([
+    it('uses English defaults even with a partial French matrix override', async () => {
+        const spec = JSON.parse(
+            specWith([
                 {
                     id: 'm',
                     type: 'matrix',
+                    label: 'Service',
                     config: {
                         rows: [
-                            { value: 'a', label: 'Service' },
-                            { value: 'b', label: 'Contact' }
+                            { value: 'a', label: 'Delivery' },
+                            { value: 'b', label: 'Contact' },
+                            { value: 'c', label: 'Support' }
                         ]
                     }
                 }
-            ]),
-            answers: [
-                answer({ elementKey: 'm:a', answerType: 'Number', number: 3 }),
-                answer({ elementKey: 'm:b', answerType: 'Number', number: 4 })
-            ]
+            ])
+        );
+        spec.languages = { default: 'en_US', available: ['en_US', 'fr'] };
+        spec.translations = {
+            fr: { 'el:m.point:2': 'Sans avis', 'el:m.row:a': 'Livraison' }
+        };
+        const el = await mount({
+            ...base,
+            language: 'fr',
+            specJson: JSON.stringify(spec),
+            answers: ['a', 'b', 'c'].map((id, i) =>
+                answer({
+                    elementKey: 'm:' + id,
+                    answerType: 'Number',
+                    number: i + 2
+                })
+            )
         });
-        expect(matrixLines(el).map((line) => line.value)).toEqual([
-            'D’accord (3)',
-            '4'
+        expect(matrixLines(el)).toEqual([
+            { statement: 'Delivery', value: 'Neutral (2)' },
+            { statement: 'Contact', value: 'Agree (3)' },
+            { statement: 'Support', value: 'Strongly agree (4)' }
         ]);
+        expect(el.shadowRoot.querySelector('.sr-meta').textContent).toContain(
+            'Completed in French'
+        );
     });
 
-    it('uses the submitted language for matrix statements and point labels', async () => {
+    it('uses the published non-English defaults even without access to the respondent language', async () => {
+        const spec = JSON.parse(
+            specWith([
+                {
+                    id: 'm',
+                    type: 'matrix',
+                    config: { rows: [{ value: 'a', label: 'Accueil' }] }
+                },
+                { id: 'yn', type: 'yesNo', label: 'Accepter ?' }
+            ])
+        );
+        spec.languages = { default: 'fr', available: ['fr', 'es'] };
+        const el = await mount({
+            ...base,
+            specJson: JSON.stringify(spec),
+            defaultLabels: {
+                Final_Run_Agree: 'D’accord',
+                Final_Run_Yes: 'Oui'
+            },
+            answers: [
+                answer({ elementKey: 'm:a', answerType: 'Number', number: 3 }),
+                answer({
+                    elementKey: 'yn',
+                    answerType: 'Boolean',
+                    checked: true
+                })
+            ]
+        });
+        expect(matrixLines(el)).toEqual([
+            { statement: 'Accueil', value: 'D’accord (3)' }
+        ]);
+        expect(
+            el.shadowRoot.querySelector('.sr-meta').textContent
+        ).not.toContain('Completed in');
+        expect(el.shadowRoot.textContent).toContain('Oui');
+    });
+
+    it('uses original choice labels and leaves the respondent’s words untouched', async () => {
+        const spec = JSON.parse(
+            specWith([
+                {
+                    id: 'q',
+                    type: 'field',
+                    label: 'Plan',
+                    config: { options: [{ value: 'a', label: 'Basic' }] }
+                },
+                {
+                    id: 'bool',
+                    type: 'yesNo',
+                    label: 'Permission',
+                    config: { yesLabel: 'Allowed', noLabel: 'Declined' }
+                },
+                { id: 'note', type: 'field', label: 'Comment' }
+            ])
+        );
+        spec.languages = { default: 'en_US', available: ['en_US', 'fr_CA'] };
+        spec.translations = {
+            fr_CA: {
+                'el:q.label': 'Forfait',
+                'el:q.opt:a': 'Simple',
+                'el:bool.noLabel': 'Refusé',
+                'el:note.label': 'Remarque'
+            }
+        };
+        const el = await mount({
+            ...base,
+            language: 'fr_CA',
+            specJson: JSON.stringify(spec),
+            answers: [
+                answer({ elementKey: 'q', answerType: 'Choice', text: 'a' }),
+                answer({
+                    elementKey: 'bool',
+                    answerType: 'Boolean',
+                    checked: false
+                }),
+                answer({ elementKey: 'note', text: 'Tout va bien !' })
+            ]
+        });
+        expect(rows(el)).toEqual([
+            { label: 'Plan', value: 'Basic' },
+            { label: 'Permission', value: 'Declined' },
+            { label: 'Comment', value: 'Tout va bien !' }
+        ]);
+        expect(el.shadowRoot.querySelector('.sr-meta').textContent).toMatch(
+            /Completed in (Canadian French|French \(Canada\))/
+        );
+    });
+
+    it('reads authored statements and scores from the original published version', async () => {
         const spec = JSON.parse(
             specWith([
                 {
@@ -401,7 +504,7 @@ describe('c/finalSubmissionReader', () => {
             ]
         });
         expect(matrixLines(el)).toEqual([
-            { statement: 'Accueil', value: 'Très satisfait (1)' }
+            { statement: 'Service', value: 'Very satisfied (1)' }
         ]);
     });
 

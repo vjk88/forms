@@ -2,6 +2,7 @@ import { createElement } from 'lwc';
 import FinalTranslatePane from 'c/finalTranslatePane';
 import {
     addLanguage,
+    listTexts,
     setTranslation,
     textFingerprint,
     translationProgress
@@ -196,10 +197,10 @@ describe('c-final-translate-pane', () => {
             );
         });
 
-        it('defaults to Needs work, and All when nothing needs work', async () => {
+        it('defaults to All for partial and completed languages', async () => {
             const el = await mount(twoLangs());
             const keys = rowKeys(el);
-            expect(keys).not.toContain('header.title');
+            expect(keys).toContain('header.title');
             expect(keys).toContain('el:q3.opt:basic');
 
             let done = addLanguage(baseSpec(), 'fr');
@@ -286,7 +287,247 @@ describe('c-final-translate-pane', () => {
         });
     });
 
+    describe('optional system labels', () => {
+        const disclosure = (el) => sr(el).querySelector('[data-id="advanced"]');
+        function existing(formType) {
+            const spec = twoLangs();
+            spec.form = { type: formType };
+            spec.pages[0].sections[0].elements.push(
+                { id: 'f', type: 'file', label: 'Proof' },
+                {
+                    id: 'ref',
+                    type: 'field',
+                    config: { inputType: 'reference' }
+                },
+                { id: 'm', type: 'matrix', label: 'Service' }
+            );
+            return setTranslation(
+                setTranslation(spec, 'fr', 'submit.label', 'Envoyer'),
+                'fr',
+                'question:UploadPreparing',
+                'Preparation'
+            );
+        }
+        it.each(['form', 'survey', 'freeform'])(
+            'opens an existing %s with translated buttons visible and system overrides collapsed',
+            async (formType) => {
+                const s = existing(formType);
+                const el = await mount(s);
+                const seen = [];
+                el.addEventListener('specchange', (e) =>
+                    seen.push(e.detail.spec)
+                );
+                const btn = disclosure(el);
+                expect(btn.getAttribute('aria-expanded')).toBe('false');
+                expect(btn.textContent).toContain('Advanced');
+                expect(rowKeys(el)).toEqual(
+                    expect.arrayContaining([
+                        'submit.label',
+                        'question:AddFile',
+                        'question:Retry',
+                        'question:ClearNamed',
+                        'el:m.point:1'
+                    ])
+                );
+                expect(inputOf(el, 'submit.label').value).toBe('Envoyer');
+                expect(rowKeys(el)).not.toContain('question:NoMatches');
+                expect(rowKeys(el)).not.toContain('question:UploadPreparing');
+                const total = rowKeys(el).length;
+                expect(
+                    sr(el).querySelector(
+                        '[data-id="default-language"] .tr-count'
+                    ).textContent
+                ).toBe(total + ' texts');
+                expect(
+                    sr(el).querySelector('[data-code="fr"] .tr-count')
+                        .textContent
+                ).toBe('3 / ' + total);
+                expect(filterBtn(el, 'all').textContent.trim()).toBe(
+                    'All ' + total
+                );
+                expect(filterBtn(el, 'needs').textContent.trim()).toBe(
+                    'Needs work ' + (total - 3)
+                );
+                expect(filterBtn(el, 'done').textContent.trim()).toBe('Done 3');
+                btn.click();
+                await flush();
+                expect(disclosure(el).getAttribute('aria-expanded')).toBe(
+                    'true'
+                );
+                expect(inputOf(el, 'question:UploadPreparing').value).toBe(
+                    'Preparation'
+                );
+                expect(pill(el, 'question:UploadPreparing')).toBe('Custom');
+                expect(pill(el, 'question:NoMatches')).toBe('Default');
+                expect(seen).toHaveLength(0);
+                sr(el).querySelector('.tr-remove').click();
+                await flush();
+                expect(
+                    sr(el).querySelector('[role="alertdialog"]').textContent
+                ).toContain('4 translations');
+            }
+        );
+        it('saves a pending override on collapse and allows clearing it without changing completion', async () => {
+            const el = await mount(existing('survey'));
+            const seen = [];
+            el.addEventListener('specchange', (e) => seen.push(e.detail.spec));
+            const initial =
+                sr(el).querySelector('[data-code="fr"]').textContent;
+            disclosure(el).click();
+            await flush();
+            type(inputOf(el, 'question:NoMatches'), 'Aucun');
+            disclosure(el).click();
+            await flush();
+            expect(seen[0].translations.fr['question:NoMatches']).toBe('Aucun');
+            expect(inputOf(el, 'question:NoMatches')).toBeNull();
+            expect(sr(el).querySelector('[data-code="fr"]').textContent).toBe(
+                initial
+            );
+            disclosure(el).click();
+            await flush();
+            const input = inputOf(el, 'question:NoMatches');
+            expect(input.value).toBe('Aucun');
+            type(input, '');
+            input.dispatchEvent(new CustomEvent('blur'));
+            await flush();
+            expect(
+                seen[1].translations.fr['question:NoMatches']
+            ).toBeUndefined();
+            expect(pill(el, 'question:NoMatches')).toBe('Default');
+            expect(sr(el).querySelector('[data-code="fr"]').textContent).toBe(
+                initial
+            );
+            sr(el).querySelector('[data-code="de"]').click();
+            await flush();
+            expect(disclosure(el).getAttribute('aria-expanded')).toBe('false');
+        });
+        it('shows All done with untouched or changed system labels and keeps them searchable', async () => {
+            let s = existing('freeform');
+            s.translationSources.fr['question:UploadPreparing'] = 'old';
+            for (const row of listTexts(s).filter((r) => !r.advanced)) {
+                s = setTranslation(s, 'fr', row.key, 'FR ' + row.text);
+            }
+            const el = await mount(s);
+            expect(
+                sr(el).querySelector('[data-code="fr"]').textContent
+            ).toContain('All done');
+            expect(filterBtn(el, 'needs').textContent.trim()).toBe(
+                'Needs work 0'
+            );
+            const search = sr(el).querySelector('[data-id="search"]');
+            type(search, 'preparing upload');
+            await flush();
+            expect(sr(el).querySelector('[data-id="no-rows"]')).toBeNull();
+            expect(rowKeys(el)).toEqual(['question:UploadPreparing']);
+            expect(pill(el, 'question:UploadPreparing')).toBe('Check');
+            type(search, '');
+            await flush();
+            expect(disclosure(el).getAttribute('aria-expanded')).toBe('false');
+        });
+        it('omits the Advanced section when there are no system labels', async () => {
+            const el = await mount(twoLangs());
+            expect(disclosure(el)).toBeNull();
+        });
+    });
+
     describe('editing', () => {
+        it.each(['form', 'freeform', 'survey'])(
+            'offers all five buttons on an existing %s without configuring the labels',
+            async (formType) => {
+                const spec = addLanguage(
+                    { form: { type: formType }, pages: [] },
+                    'fr'
+                );
+                if (formType !== 'survey') spec.submit = { label: 'Submit' };
+                const el = await mount(spec);
+                const seen = [];
+                el.addEventListener('specchange', (e) =>
+                    seen.push(e.detail.spec)
+                );
+                const sources = {
+                    'submit.label': 'Submit',
+                    'submit.nextLabel': 'Next',
+                    'submit.backLabel': 'Back',
+                    'layout.advanceLabel': 'Continue',
+                    'done.buttonLabel': 'Continue'
+                };
+                expect(rowKeys(el)).toEqual(Object.keys(sources));
+                for (const [key, source] of Object.entries(sources)) {
+                    const row = sr(el).querySelector(`[data-row="${key}"]`);
+                    expect(
+                        row.querySelector('.tr-src').textContent.trim()
+                    ).toBe(source);
+                    expect(pill(el, key)).toBe('Missing');
+                    expect(inputOf(el, key).value).toBe('');
+                }
+                expect(seen).toHaveLength(0);
+                const input = inputOf(el, 'submit.backLabel');
+                type(input, 'Retour');
+                input.dispatchEvent(new CustomEvent('blur'));
+                expect(seen[0].translations.fr['submit.backLabel']).toBe(
+                    'Retour'
+                );
+                expect(seen[0].translationSources.fr['submit.backLabel']).toBe(
+                    textFingerprint('Back')
+                );
+                expect(seen[0].submit).toEqual(spec.submit);
+            }
+        );
+
+        it('lists the existing matrix headings and explains a missing placeholder without offering Still correct', async () => {
+            const s = twoLangs();
+            s.pages[0].sections[0].elements.push(
+                { id: 'm', label: 'Service', type: 'matrix' },
+                { id: 'r', type: 'ranking', label: 'Priorities' }
+            );
+            const el = await mount(
+                setTranslation(s, 'fr', 'question:MoveUp', 'Monter')
+            );
+            expect(
+                rowKeys(el).filter((k) => k.startsWith('el:m.point:'))
+            ).toEqual([
+                'el:m.point:1',
+                'el:m.point:2',
+                'el:m.point:3',
+                'el:m.point:4'
+            ]);
+            const row = sr(el).querySelector('[data-row="question:MoveUp"]');
+            expect(row.textContent).toContain('Keep {0}');
+            expect(row.querySelector('[role="alert"]').textContent).toContain(
+                'Missing placeholders'
+            );
+            expect(row.querySelector('.tr-still')).toBeNull();
+        });
+
+        it('finds columns by the question title and includes shared controls in button searches', async () => {
+            const s = twoLangs();
+            s.pages[0].sections[0].elements.push(
+                { id: 'm', label: 'Service', type: 'matrix' },
+                { id: 'r', type: 'ranking', label: 'Priorities' }
+            );
+            const el = await mount(s);
+            const search = sr(el).querySelector('[data-id="search"]');
+            type(search, 'service');
+            await flush();
+            expect(rowKeys(el)).toContain('el:m.point:1');
+            type(search, 'buttons');
+            await flush();
+            expect(rowKeys(el)).toContain('question:MoveUp');
+        });
+
+        it('finds every form button by role even when its wording was customized', async () => {
+            const el = await mount(twoLangs());
+            type(sr(el).querySelector('[data-id="search"]'), 'buttons');
+            await flush();
+            expect(rowKeys(el)).toEqual([
+                'submit.label',
+                'submit.nextLabel',
+                'submit.backLabel',
+                'layout.advanceLabel',
+                'done.buttonLabel'
+            ]);
+        });
+
         it('commits on blur with the translation and the English fingerprint', async () => {
             const el = await mount(twoLangs());
             const seen = [];
@@ -352,6 +593,8 @@ describe('c-final-translate-pane', () => {
 
         it('keeps a row on screen after it stops needing work', async () => {
             const el = await mount(twoLangs());
+            filterBtn(el, 'needs').click();
+            await flush();
             const input = inputOf(el, 'el:q3.opt:pro');
             type(input, 'Professionnel');
             let emitted;

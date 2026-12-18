@@ -5,7 +5,7 @@ import searchPreview from '@salesforce/apex/FinalLookupController.searchPreview'
 // it gates the public form and reads the published spec on the guest's behalf.
 import guestSearch from '@salesforce/apex/FinalGuestController.lookupSearch';
 import IS_GUEST from '@salesforce/user/isGuest';
-import { t } from 'c/finalTranslate';
+import { questionText } from 'c/finalTranslate';
 
 const DEBOUNCE_MS = 300;
 const MIN_TERM = 2;
@@ -27,6 +27,11 @@ const MIN_TERM = 2;
  * search even if someone rewrites its properties in a console.
  */
 export default class FinalLookup extends LightningElement {
+    @api questionLabels;
+    _t(name, ...args) {
+        return questionText(this.questionLabels, name, ...args);
+    }
+
     @api elementId;
     /** Repeat rows search the published question and emit their own row ID. */
     @api searchElementId;
@@ -34,7 +39,7 @@ export default class FinalLookup extends LightningElement {
     /** Blank or unset (an unauthored lookup) = the built-in "Search...". */
     @api
     get placeholder() {
-        return this._placeholder || t('Final_Run_SearchPlaceholder');
+        return this._placeholder || this._t('Final_Run_SearchPlaceholder');
     }
     set placeholder(value) {
         this._placeholder = value;
@@ -175,7 +180,7 @@ export default class FinalLookup extends LightningElement {
     }
 
     get guestNoteText() {
-        return t('Final_Run_LookupSignIn');
+        return this._t('Final_Run_LookupSignIn');
     }
 
     get showPill() {
@@ -188,8 +193,8 @@ export default class FinalLookup extends LightningElement {
 
     get clearTitle() {
         return this.label
-            ? t('Final_Run_ClearNamed', this.label)
-            : t('Final_Run_ClearSelection');
+            ? this._t('Final_Run_ClearNamed', this.label)
+            : this._t('Final_Run_ClearSelection');
     }
 
     get hasResults() {
@@ -210,8 +215,8 @@ export default class FinalLookup extends LightningElement {
 
     get listboxLabel() {
         return this.label
-            ? t('Final_Run_ResultsNamed', this.label)
-            : t('Final_Run_SearchResults');
+            ? this._t('Final_Run_ResultsNamed', this.label)
+            : this._t('Final_Run_SearchResults');
     }
 
     get errorMessage() {
@@ -222,8 +227,8 @@ export default class FinalLookup extends LightningElement {
     }
 
     get staleMessage() {
-        const what = this._displayLabel || t('Final_Run_ThisSelection');
-        return t('Final_Run_SelectionStale', what);
+        const what = this._displayLabel || this._t('Final_Run_ThisSelection');
+        return this._t('Final_Run_SelectionStale', what);
     }
 
     _markStale(stale) {
@@ -248,11 +253,11 @@ export default class FinalLookup extends LightningElement {
 
     get emptyMessage() {
         if (this.loading) {
-            return t('Final_Run_Searching');
+            return this._t('Final_Run_Searching');
         }
         return this.term.length < MIN_TERM
-            ? t('Final_Run_TypeMore', MIN_TERM)
-            : t('Final_Run_NoMatches');
+            ? this._t('Final_Run_TypeMore', MIN_TERM)
+            : this._t('Final_Run_NoMatches');
     }
 
     /** What a screen reader is told after each search settles. */
@@ -265,11 +270,11 @@ export default class FinalLookup extends LightningElement {
         }
         const n = this.results.length;
         if (n === 0) {
-            return t('Final_Run_NoMatches');
+            return this._t('Final_Run_NoMatches');
         }
         return n === 1
-            ? t('Final_Run_ResultOne')
-            : t('Final_Run_ResultsMany', n);
+            ? this._t('Final_Run_ResultOne')
+            : this._t('Final_Run_ResultsMany', n);
     }
 
     renderedCallback() {

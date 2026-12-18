@@ -109,22 +109,67 @@ public with sharing class FinalSubmissionController {
             'files' => fileLinks(submissionId)
         };
         addSubmissionContext(submissionId, data);
-        String language = (String) data.get('language');
-        if (String.isNotBlank(language)) {
+        // The respondent's language is optional header metadata. The published
+        // version supplies the wording even if Language__c is inaccessible.
+        String sourceLanguage = publishedLanguage(
+            (String) data.get('specJson')
+        );
+        if (sourceLanguage != null) {
             data.put(
-                'matrixLabels',
+                'defaultLabels',
                 FinalGuestController.translatedLabels(
-                    language,
+                    sourceLanguage,
                     new List<String>{
                         'Final_Run_Disagree',
                         'Final_Run_Neutral',
                         'Final_Run_Agree',
-                        'Final_Run_StronglyAgree'
+                        'Final_Run_StronglyAgree',
+                        'Final_Run_Yes',
+                        'Final_Run_No'
                     }
                 )
             );
         }
         return data;
+    }
+
+    /** Read only languages.default without building a second copy of a large spec. */
+    @TestVisible
+    private static String publishedLanguage(String source) {
+        if (String.isBlank(source) || !source.contains('"languages"')) {
+            return null;
+        }
+        try {
+            JSONParser parser = JSON.createParser(source);
+            parser.nextToken();
+            if (
+                seekField(parser, 'languages') &&
+                seekField(parser, 'default') &&
+                parser.getCurrentToken() == JSONToken.VALUE_STRING
+            ) {
+                return FinalSpecLanguage.normalize(parser.getText());
+            }
+        } catch (System.JSONException ex) {
+            // The reader can still show the saved answers without a usable spec.
+            return null;
+        }
+        return null;
+    }
+
+    /** Leave the cursor at the named value, skipping unrelated nested objects. */
+    private static Boolean seekField(JSONParser parser, String key) {
+        if (parser.getCurrentToken() != JSONToken.START_OBJECT) {
+            return false;
+        }
+        while (parser.nextToken() == JSONToken.FIELD_NAME) {
+            String field = parser.getText();
+            parser.nextToken();
+            if (key.equals(field)) {
+                return true;
+            }
+            parser.skipChildren();
+        }
+        return false;
     }
 
     /** Older reader permissions can omit either optional field. */

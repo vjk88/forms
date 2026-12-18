@@ -58,6 +58,7 @@ button.tr-lang:hover {
 
 button.tr-lang:focus-visible,
 .tr-add:focus-visible,
+.tr-advanced:focus-visible,
 .tr-still:focus-visible {
     outline: 2px solid var(--c-studio-focus);
     outline-offset: 2px;
@@ -245,6 +246,45 @@ button.tr-lang.tr-lang--on:hover {
     background: var(--c-studio-surface-subtle);
     font-size: var(--c-studio-fs-small);
     font-weight: var(--c-studio-fw-strong);
+}
+
+.tr-advanced {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    width: 100%;
+    padding: var(--c-studio-space-4);
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: var(--c-studio-fw-strong);
+    color: var(--c-studio-accent-text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.tr-advanced:hover {
+    background: var(--c-studio-accent-surface);
+}
+
+.tr-advanced::before {
+    content: '';
+    width: 0.5em;
+    height: 0.5em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+}
+
+.tr-advanced[aria-expanded='true']::before {
+    transform: rotate(45deg);
+}
+
+.tr-advanced-hint {
+    margin: 0;
+    padding: 0 var(--c-studio-space-4) var(--c-studio-space-4);
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text-weak);
 }
 
 .tr-row {

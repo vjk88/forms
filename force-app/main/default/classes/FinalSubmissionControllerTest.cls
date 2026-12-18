@@ -7,6 +7,13 @@
 @IsTest
 private class FinalSubmissionControllerTest {
     private static Id buildSubmission(String questionLabel) {
+        return buildSubmission(questionLabel, null);
+    }
+
+    private static Id buildSubmission(
+        String questionLabel,
+        String sourceLanguage
+    ) {
         Form__c form = new Form__c(
             Name = 'Reader test',
             Form_Type__c = 'Freeform'
@@ -34,6 +41,15 @@ private class FinalSubmissionControllerTest {
                 }
             }
         };
+        if (sourceLanguage != null) {
+            spec.put(
+                'languages',
+                new Map<String, Object>{
+                    'available' => new List<String>{ sourceLanguage, 'fr' },
+                    'default' => sourceLanguage
+                }
+            );
+        }
         Form_Version__c version = new Form_Version__c(
             Form__c = form.Id,
             Version_Number__c = 1,
@@ -73,6 +89,14 @@ private class FinalSubmissionControllerTest {
         Assert.areEqual('Reader test', data.get('formName'), 'form name');
         Assert.areEqual(1, data.get('versionNumber'), 'version number');
         Assert.areEqual('fr', data.get('language'), 'language used to answer');
+        Assert.isFalse(
+            data.containsKey('matrixLabels'),
+            'The chosen language must never supply the scale.'
+        );
+        Assert.isFalse(
+            data.containsKey('defaultLabels'),
+            'Older versions use the built-in English defaults.'
+        );
         Assert.isNotNull(data.get('submittedBy'), 'submitter named');
 
         // The spec must travel with the submission - rendering from the
@@ -89,6 +113,51 @@ private class FinalSubmissionControllerTest {
         Assert.areEqual('el_1', row.get('elementKey'), 'keyed by element');
         Assert.areEqual('Text', row.get('answerType'), 'type travels too');
         Assert.areEqual('an answer', row.get('text'), 'value');
+    }
+
+    @IsTest
+    static void defaultsFollowTheVersionEvenWhenCompletedInFrench() {
+        Id submissionId = buildSubmission('Lieferung', 'de');
+        Map<String, Object> data = FinalSubmissionController.getSubmission(
+            submissionId
+        );
+        Assert.areEqual(
+            'fr',
+            data.get('language'),
+            'Keep the completion language.'
+        );
+        Assert.areEqual(
+            FinalGuestController.translatedLabels(
+                'de',
+                new List<String>{
+                    'Final_Run_Disagree',
+                    'Final_Run_Neutral',
+                    'Final_Run_Agree',
+                    'Final_Run_StronglyAgree',
+                    'Final_Run_Yes',
+                    'Final_Run_No'
+                }
+            ),
+            data.get('defaultLabels'),
+            'The org may have some, all or none of the German defaults.'
+        );
+        Assert.areEqual(
+            'fr_CA',
+            FinalSubmissionController.publishedLanguage(
+                '{"pages":[{"languages":{"default":"es"}}],"languages":{"available":["fr_CA","es"],"default":"fr-CA"}}'
+            ),
+            'Use the root default only and normalize the region.'
+        );
+        Assert.isNull(
+            FinalSubmissionController.publishedLanguage(
+                '{"languages":{"default":42}}'
+            ),
+            'No valid default.'
+        );
+        Assert.isNull(
+            FinalSubmissionController.publishedLanguage('{"languages":'),
+            'Still allow reading answer snapshots.'
+        );
     }
 
     @IsTest

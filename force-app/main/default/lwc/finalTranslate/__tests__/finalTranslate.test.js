@@ -296,8 +296,8 @@ function fullSpec() {
 /** Translations for every text the inventory lists: FR:<key>. */
 function withFrench(spec) {
     const fr = {};
-    listTexts(spec).forEach(({ key }) => {
-        fr[key] = `FR:${key}`;
+    listTexts(spec).forEach(({ key, tokens }) => {
+        fr[key] = [`FR:${key}`, ...(tokens || [])].join(' ');
     });
     return { ...spec, translations: { fr } };
 }
