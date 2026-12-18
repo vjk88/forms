@@ -20,7 +20,7 @@
     color: var(--c-studio-accent-text);
     background: var(--c-studio-accent-surface);
 }
-.fw-icon[data-tone='ink'] {
+.fw-icon[data-tone='blue'] {
     color: var(--c-studio-info-text);
     background: var(--c-studio-info-surface);
 }

@@ -116,8 +116,8 @@ export default class FinalFormsLibrary extends NavigationMixin(
                     row.formType === 'Survey'
                         ? 'violet'
                         : row.formType === 'Freeform'
-                          ? 'jade'
-                          : 'ink',
+                          ? 'teal'
+                          : 'blue',
                 state:
                     row.status === 'Archived'
                         ? 'archived'

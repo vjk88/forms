@@ -49,23 +49,52 @@ const DRAWINGS = new Map(
         results: 'M3 12l5 5 12-12M3 6l2 2 4-4 M13 18h8',
         choice: 'M3 6l2 2 4-5 M12 6h9 M3 16l2 2 4-5 M12 16h9',
         info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6M12 7h.01',
-        action: 'M4 5h16v11h-4 M8 16H4V5 M10 10l3 11 2-5 5-2z'
+        action: 'M4 5h16v11h-4 M8 16H4V5 M10 10l3 11 2-5 5-2z',
+        add: 'M12 5v14M5 12h14',
+        help: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7v.5 M12 17h.01',
+        people: 'M12 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M3 20a6 6 0 0 1 12 0 M15 5a3 3 0 0 1 0 6 M17 14a6 6 0 0 1 4 6',
+        gauge: 'M3 17a9 9 0 0 1 18 0 M12 17l4-6 M3 17h2 M19 17h2 M12 8v2',
+        opinion_scale: 'M3 9h5v6H3z M9.5 9h5v6h-5z M16 9h5v6h-5z',
+        likert: 'M3 12h18 M4 9v6 M12 9v6 M20 9v6 M8 10.5v3 M16 10.5v3',
+        emoji: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 14.5c1 1.3 2.3 2 4 2s3-.7 4-2 M9 9.5h.01 M15 9.5h.01',
+        yes_no: 'M7 10v11H3V10z M7 10l4-8c1.7 0 3 1.3 3 3v4h5a2 2 0 0 1 2 2.4l-1.5 7A2 2 0 0 1 17.5 21H7',
+        ranking: 'M6 4v16 M3 7l3-3 3 3 M3 17l3 3 3-3 M12 6h9 M12 12h7 M12 18h5',
+        long_text: 'M4 6h16 M4 10h16 M4 14h16 M4 18h10',
+        rich_text: 'M13 4v16 M17 4v16 M19 4H9.5a4.5 4.5 0 0 0 0 9H13',
+        image_choice:
+            'M3 3h8v8H3z M13 3h8v8h-8z M3 13h8v8H3z M13 18l2.5 2.5L21 15',
+        divider:
+            'M3 12h18 M5 5h3 M10.5 5h3 M16 5h3 M5 19h3 M10.5 19h3 M16 19h3',
+        spacer: 'M4 3h16 M4 21h16 M12 7v10 M9 10l3-3 3 3 M9 14l3 3 3-3',
+        consent: 'M4 4h16v16H4z M8 12l3 3 5-6',
+        attachment:
+            'M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7L10 17.4a1.7 1.7 0 0 1-2.4-2.4L15 7.6',
+        phone: 'M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z',
+        dropdown: 'M3 5h18v14H3z M8 10l4 4 4-4',
+        single_choice:
+            'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+        lookup: 'M3 3h13v8 M3 3v13h7 M6 7h7 M6 11h4 M19 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M18.2 18.2 21 21'
     })
 );
+// Only true synonyms. Never point two different meanings at one drawing:
+// draw a new one instead (DESIGN_SYSTEM.md, Icons).
 const ALIASES = new Map(
     Object.entries({
         apps: 'build',
-        brush: 'design',
-        upload: 'publish',
-        radio_button: 'choice',
-        picklist_type: 'choice',
-        richtextnumberedlist: 'list',
-        richtextbulletedlist: 'list',
-        sort: 'list',
-        note: 'form',
-        rules: 'strategy'
+        brush: 'design'
     })
 );
+
+/** True when `name` has a drawing (with or without a `utility:` prefix). */
+export function hasStudioIcon(name) {
+    if (name === 'mark') {
+        return true;
+    }
+    const key = String(name || '')
+        .toLowerCase()
+        .replace(/^utility:/, '');
+    return DRAWINGS.has(ALIASES.get(key) || key);
+}
 export default class FinalStudioIcon extends LightningElement {
     @api name;
     @api tone;
@@ -78,10 +107,5 @@ export default class FinalStudioIcon extends LightningElement {
             .toLowerCase()
             .replace(/^utility:/, '');
         return DRAWINGS.get(ALIASES.get(key) || key);
-    }
-    get utility() {
-        return String(this.name || '').startsWith('utility:')
-            ? this.name
-            : 'utility:form';
     }
 }

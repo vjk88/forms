@@ -26,7 +26,7 @@
                     <c-final-studio-icon
                         aria-hidden="true"
                         name="form"
-                        tone="ink"
+                        tone="blue"
                         size="large"
                     ></c-final-studio-icon>
                     <span class="type-name">Form</span>
@@ -72,7 +72,7 @@
                     <c-final-studio-icon
                         aria-hidden="true"
                         name="freeform"
-                        tone="jade"
+                        tone="teal"
                         size="large"
                     ></c-final-studio-icon>
                     <span class="type-name">Freeform</span>
@@ -124,10 +124,11 @@
                             data-key={t.key}
                             onclick={handleTemplatePick}
                         >
-                            <lightning-icon
-                                icon-name={t.icon}
-                                size="small"
-                            ></lightning-icon>
+                            <c-final-studio-icon
+                                aria-hidden="true"
+                                name={t.icon}
+                                tone="muted"
+                            ></c-final-studio-icon>
                             <span class="tpl-name">{t.name}</span>
                             <span class="tpl-blurb">{t.blurb}</span>
                         </button>
@@ -156,7 +157,7 @@
                     <c-final-studio-icon
                         aria-hidden="true"
                         name="design"
-                        tone="jade"
+                        tone="teal"
                     ></c-final-studio-icon
                     >Pick a layout and theme
                 </h1>

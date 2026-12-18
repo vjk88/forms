@@ -127,9 +127,7 @@ export default class FinalSettings extends LightningElement {
         return GROUP_TITLE[this.provider] || '';
     }
 
-    railTabs = [
-        { key: 'address', label: 'Address search', icon: 'utility:location' }
-    ];
+    railTabs = [{ key: 'address', label: 'Address search', icon: 'location' }];
     providerOptions = [
         { label: 'None', value: 'None' },
         { label: 'Google Places', value: 'Google' },
