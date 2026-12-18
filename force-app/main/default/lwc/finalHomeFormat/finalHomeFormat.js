@@ -4,10 +4,17 @@
  * "Live + draft" status, a form kind's icon, and "2h ago".
  */
 
+// Hand-drawn finalStudioIcon names and tones, the same as the Forms tab.
 const TYPE_ICONS = {
-    Form: 'utility:edit_form',
-    Survey: 'utility:survey',
-    Freeform: 'utility:layout'
+    Form: 'form',
+    Survey: 'survey',
+    Freeform: 'freeform'
+};
+
+const TYPE_TONES = {
+    Form: 'blue',
+    Survey: 'violet',
+    Freeform: 'teal'
 };
 
 /** "Good morning" before noon, "Good afternoon" before 6pm, else "Good evening". */
@@ -27,20 +34,26 @@ export function typeIconOf(formType) {
     return TYPE_ICONS[typeOf(formType)];
 }
 
+export function typeToneOf(formType) {
+    return TYPE_TONES[typeOf(formType)];
+}
+
 /**
  * What a form is, in one badge: Live (people can reach it), Live + draft
  * (live, with unpublished changes), Draft (never published), Archived.
  * Rows are the shape listForms and findForms return.
  */
 export function statusOf(row) {
-    if (row.status === 'Archived') return { label: 'Archived', live: false };
-    if (row.activeVersion) {
-        return {
-            label: row.hasDraft ? 'Live + draft' : 'Live',
-            live: true
-        };
+    // state = the Forms tab's version colours: published green, draft sand
+    if (row.status === 'Archived') {
+        return { label: 'Archived', live: false, state: 'archived' };
     }
-    return { label: 'Draft', live: false };
+    if (row.activeVersion) {
+        return row.hasDraft
+            ? { label: 'Live + draft', live: true, state: 'draft' }
+            : { label: 'Live', live: true, state: 'published' };
+    }
+    return { label: 'Draft', live: false, state: 'draft' };
 }
 
 const MINUTE = 60 * 1000;

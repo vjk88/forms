@@ -23,30 +23,37 @@ describe('finalHomeFormat', () => {
     });
 
     it('gives each kind an icon and treats an unknown kind as a Form', () => {
-        expect(typeIconOf('Survey')).toBe('utility:survey');
-        expect(typeIconOf('Freeform')).toBe('utility:layout');
-        expect(typeIconOf('Form')).toBe('utility:edit_form');
+        expect(typeIconOf('Survey')).toBe('survey');
+        expect(typeIconOf('Freeform')).toBe('freeform');
+        expect(typeIconOf('Form')).toBe('form');
         expect(typeOf(undefined)).toBe('Form');
         expect(typeOf('Something else')).toBe('Form');
-        expect(typeIconOf(null)).toBe('utility:edit_form');
+        expect(typeIconOf(null)).toBe('form');
     });
 
     it('names the status in one badge', () => {
         expect(statusOf({ activeVersion: 2, hasDraft: false })).toEqual({
             label: 'Live',
-            live: true
+            live: true,
+            state: 'published'
         });
         expect(statusOf({ activeVersion: 2, hasDraft: true })).toEqual({
             label: 'Live + draft',
-            live: true
+            live: true,
+            state: 'draft'
         });
         expect(statusOf({ activeVersion: null, hasDraft: true })).toEqual({
             label: 'Draft',
-            live: false
+            live: false,
+            state: 'draft'
         });
         expect(
             statusOf({ status: 'Archived', activeVersion: 2, hasDraft: false })
-        ).toEqual({ label: 'Archived', live: false });
+        ).toEqual({
+            label: 'Archived',
+            live: false,
+            state: 'archived'
+        });
     });
 
     describe('editedLabel', () => {

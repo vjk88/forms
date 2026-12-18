@@ -15,6 +15,7 @@ import {
     statusOf,
     typeOf,
     typeIconOf,
+    typeToneOf,
     editedLabel,
     initialsOf
 } from 'c/finalHomeFormat';
@@ -162,10 +163,9 @@ export default class FinalHomeFormsList extends NavigationMixin(
                 nameLabel: `Open ${f.name} in Studio, opens in a new tab`,
                 type,
                 typeIcon: typeIconOf(f.formType),
+                typeTone: typeToneOf(f.formType),
                 statusLabel: status.label,
-                statusClass: status.live
-                    ? 'hf-badge hf-badge-live'
-                    : 'hf-badge',
+                statusState: status.state,
                 objectApi: f.objectApi,
                 objectLabel: f.objectDisplayLabel || f.objectApi || '',
                 hasObject: Boolean(f.objectApi),

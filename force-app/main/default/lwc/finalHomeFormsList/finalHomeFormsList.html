@@ -86,16 +86,11 @@
                                 >
                                     <td>
                                         <span class="hf-name">
-                                            <span
-                                                class="hf-type-ico"
+                                            <c-final-studio-icon
                                                 aria-hidden="true"
-                                            >
-                                                <lightning-icon
-                                                    icon-name={row.typeIcon}
-                                                    size="x-small"
-                                                    alternative-text=""
-                                                ></lightning-icon>
-                                            </span>
+                                                name={row.typeIcon}
+                                                tone={row.typeTone}
+                                            ></c-final-studio-icon>
                                             <a
                                                 class="hf-link"
                                                 href={row.href}
@@ -105,9 +100,13 @@
                                             >
                                         </span>
                                     </td>
-                                    <td>{row.type}</td>
                                     <td>
-                                        <span class={row.statusClass}
+                                        <span class="hf-type">{row.type}</span>
+                                    </td>
+                                    <td>
+                                        <span
+                                            class="hf-badge"
+                                            data-state={row.statusState}
                                             >{row.statusLabel}</span
                                         >
                                     </td>

@@ -174,7 +174,7 @@
 }
 
 .na-empty-icon {
-    --slds-c-icon-color-foreground-default: var(--c-studio-success-text);
+    flex: none;
 }
 
 .na-empty-title {

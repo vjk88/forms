@@ -236,16 +236,16 @@ describe('c-final-home-forms-list', () => {
                 'PNPriya Natarajan',
                 'Yesterday'
             ]);
-            expect(
-                rows[0]
-                    .querySelector('.hf-badge')
-                    .classList.contains('hf-badge-live')
-            ).toBe(true);
-            expect(
-                rows[2]
-                    .querySelector('.hf-badge')
-                    .classList.contains('hf-badge-live')
-            ).toBe(false);
+            // the Forms tab's colours: pending changes sand, live green
+            expect(rows[0].querySelector('.hf-badge').dataset.state).toBe(
+                'draft'
+            );
+            expect(rows[1].querySelector('.hf-badge').dataset.state).toBe(
+                'published'
+            );
+            expect(rows[2].querySelector('.hf-badge').dataset.state).not.toBe(
+                'published'
+            );
             expect(rows[0].querySelector('c-final-object-icon').objectApi).toBe(
                 'Case'
             );

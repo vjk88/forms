@@ -1,6 +1,6 @@
 import { LightningElement } from 'lwc';
 import findForms from '@salesforce/apex/FinalHomeController.findForms';
-import { statusOf, typeOf, typeIconOf } from 'c/finalHomeFormat';
+import { statusOf, typeOf, typeIconOf, typeToneOf } from 'c/finalHomeFormat';
 
 const DEBOUNCE_MS = 250;
 const MIN_TERM = 2;
@@ -54,6 +54,7 @@ export default class FinalFormFinder extends LightningElement {
                 id: hit.id,
                 name: hit.name,
                 icon: typeIconOf(hit.formType),
+                tone: typeToneOf(hit.formType),
                 meta: `${typeOf(hit.formType)} · ${statusOf(hit).label}`,
                 selected: active ? 'true' : 'false',
                 cls: active ? 'ff-opt ff-opt-active' : 'ff-opt'

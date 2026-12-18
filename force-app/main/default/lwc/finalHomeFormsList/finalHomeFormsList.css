@@ -163,15 +163,17 @@
     min-width: 0;
 }
 
-.hf-type-ico {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--c-studio-radius-md);
+/* the kind chip, same as the Forms tab's .lib-type */
+.hf-type {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 var(--c-studio-space-2);
+    border-radius: var(--c-studio-radius-sm);
     background: var(--c-studio-workspace);
-    --slds-c-icon-color-foreground-default: var(--c-studio-text-weak);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-caption);
+    font-weight: var(--c-studio-fw-strong);
 }
 
 .hf-link {
@@ -191,22 +193,27 @@
     outline-offset: 2px;
 }
 
-/* badges (5.22): the kind of status is its words; Live wears success */
+/* status pill, same colours as the Forms tab's version pill (.lib-version):
+   unpublished changes wear sand, live with nothing pending wears green */
 .hf-badge {
     display: inline-flex;
     align-items: center;
-    min-height: 20px;
-    padding: 0 var(--c-studio-space-2);
-    border-radius: var(--c-studio-radius-sm);
+    padding: var(--c-studio-space-2) var(--c-studio-space-3);
+    border-radius: var(--c-studio-radius-pill);
     background: var(--c-studio-workspace);
     color: var(--c-studio-text-weak);
-    font-size: var(--c-studio-fs-caption);
+    font-size: var(--c-studio-fs-small);
     white-space: nowrap;
 }
 
-.hf-badge-live {
-    background: var(--c-studio-success-surface);
+.hf-badge[data-state='draft'] {
+    color: var(--c-studio-warning-text);
+    background: var(--c-studio-warning-surface);
+}
+
+.hf-badge[data-state='published'] {
     color: var(--c-studio-success-text);
+    background: var(--c-studio-success-surface);
 }
 
 .hf-object {

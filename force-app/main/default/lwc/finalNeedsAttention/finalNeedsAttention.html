@@ -33,12 +33,12 @@
         </template>
         <template lwc:elseif={isEmpty}>
             <div class="na-empty" role="status">
-                <lightning-icon
+                <c-final-studio-icon
                     class="na-empty-icon"
-                    icon-name="utility:success"
-                    size="small"
-                    alternative-text=""
-                ></lightning-icon>
+                    aria-hidden="true"
+                    name="success"
+                    tone="teal"
+                ></c-final-studio-icon>
                 <div>
                     <p class="na-empty-title">Nothing needs you</p>
                     <p class="na-empty-text">Your live forms look healthy.</p>

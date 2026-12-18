@@ -1,11 +1,7 @@
 <template>
     <div class="ff">
         <span class="ff-icon" aria-hidden="true">
-            <lightning-icon
-                icon-name="utility:search"
-                size="x-small"
-                alternative-text=""
-            ></lightning-icon>
+            <c-final-studio-icon name="search"></c-final-studio-icon>
         </span>
         <input
             id="input"
@@ -46,12 +42,12 @@
                                 onmousedown={handleOptionMouseDown}
                                 onmouseenter={handleOptionHover}
                             >
-                                <lightning-icon
+                                <c-final-studio-icon
                                     class="ff-opt-icon"
-                                    icon-name={r.icon}
-                                    size="x-small"
-                                    alternative-text=""
-                                ></lightning-icon>
+                                    aria-hidden="true"
+                                    name={r.icon}
+                                    tone={r.tone}
+                                ></c-final-studio-icon>
                                 <span class="ff-opt-name">{r.name}</span>
                                 <span class="ff-opt-meta">{r.meta}</span>
                             </div>
