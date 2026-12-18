@@ -134,3 +134,13 @@
     font-size: var(--c-studio-fs-small);
     color: var(--c-studio-text-weak);
 }
+
+.gal-head {
+    background: var(--c-studio-surface-subtle);
+}
+.gal-brand:not(:disabled) {
+    box-shadow: var(--c-studio-shadow-1);
+}
+.gal-group-title {
+    color: var(--c-studio-text);
+}

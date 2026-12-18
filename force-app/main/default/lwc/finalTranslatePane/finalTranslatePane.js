@@ -10,8 +10,8 @@ import {
 } from 'c/finalTranslate';
 
 /**
- * The Translate screen (translations 3B, docs/FinalDesign/mocks/
- * translate-screen-mock.html). Studio chrome: reads --c-studio-* only.
+ * Translate shares the Studio shell and previews the current draft using
+ * the same viewer as Build. Only translation edits change the draft.
  *
  * Every rule about texts, keys, fingerprints and status lives in
  * c/finalTranslate; this component only draws it and turns edits into a NEW
@@ -73,6 +73,57 @@ function displayName(code) {
     }
 }
 
+// Inline line icons use currentColor so Studio and forced-colors own contrast.
+const GLYPHS = {
+    header: 'M4 5h16v14H4z M4 10h16 M8 14h6',
+    page: 'M6 3h8l5 5v13H6z M14 3v6h5 M9 13h7 M9 17h4',
+    section: 'M4 4h16v6H4z M4 14h16v6H4z',
+    question: 'M4 5h16v12H10l-5 4v-4H4z M8 9h8 M8 13h4',
+    matrix: 'M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16',
+    choice: 'M3 7l2 2 4-5 M12 7h9 M3 16l2 2 4-5 M12 16h9',
+    buttons: 'M4 5h16v11h-4 M8 16H4V5 M10 10l3 11 2-5 5-2z',
+    done: 'M21 12a9 9 0 1 1-9-9 M8 11l4 4 9-10',
+    settings:
+        'M3 7h4m4 0h10 M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M3 17h10m4 0h4 M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0'
+};
+
+function describeGroup(row, spec) {
+    const key = row.key;
+    const title = row.group.title;
+    let icon = 'header';
+    let name = title;
+    let type = '';
+    if (row.advanced) {
+        icon = 'settings';
+        name = title.replace(/^Shared labels · /, '');
+    } else if (key.startsWith('el:')) {
+        const [, page, , section, , index] = row.path;
+        const el = spec.pages[page].sections[section].elements[index];
+        name = el.label || 'Untitled question';
+        const matrix = el.type === 'matrix' || el.type === 'likert';
+        const choice =
+            el.type === 'yesNo' ||
+            el.type === 'imageChoice' ||
+            el.config?.options?.length;
+        icon = matrix ? 'matrix' : choice ? 'choice' : 'question';
+        type = matrix
+            ? el.type === 'matrix'
+                ? 'Matrix'
+                : 'Likert'
+            : choice
+              ? 'Choice'
+              : 'Question';
+    } else if (key.startsWith('sec:')) {
+        const [, page, , section] = row.path;
+        icon = 'section';
+        name = spec.pages[page].sections[section].title || 'Untitled section';
+        type = 'Section';
+    } else if (key.startsWith('page:')) icon = 'page';
+    else if (key.startsWith('done.')) icon = 'done';
+    else if (row.buttonLabel) icon = 'buttons';
+    return { title, name, type, glyph: GLYPHS[icon], icon };
+}
+
 export default class FinalTranslatePane extends LightningElement {
     /** The form spec being edited (read only; edits go out as `specchange`). */
     @api
@@ -108,6 +159,15 @@ export default class FinalTranslatePane extends LightningElement {
 
     _filter = 'all';
     _advancedOpen = null;
+    _folded = new Set();
+    _lastKey;
+    _focusKey;
+    _preview = {};
+    pickerOpen = false;
+    searchOpen = false;
+    phone = false;
+    restart = 0;
+    _limit = MAX_QUERY_ROWS;
     query = '';
     adding = false;
     confirmingRemove = false;
@@ -136,6 +196,17 @@ export default class FinalTranslatePane extends LightningElement {
                     }
                 })
             );
+        }
+        if (this._focusKey) {
+            const key = this._focusKey;
+            this._focusKey = null;
+            const field = [
+                ...this.template.querySelectorAll('[data-field]')
+            ].find((node) => node.dataset.key === key);
+            if (field) {
+                field.focus();
+                field.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+            }
         }
         if (this._focusNext) {
             const el = this.template.querySelector(this._focusNext);
@@ -209,6 +280,7 @@ export default class FinalTranslatePane extends LightningElement {
             this._filter,
             this.query,
             this._pinRev,
+            this._limit,
             this._languages
         ];
         const cache = this._cache;
@@ -226,15 +298,18 @@ export default class FinalTranslatePane extends LightningElement {
         const code = this.activeCode;
         const cards = this.otherCodes.map((c) => {
             const p = translationProgress(spec, c);
-            const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
+            const pct = p.total ? Math.floor((p.done / p.total) * 100) : 0;
             return {
                 code: c,
                 name: this._nameOf(c),
                 count: `${p.done} / ${p.total}`,
+                pct,
                 barStyle: `width: ${pct}%`,
                 hasBar: p.total > 0,
                 missingText: p.missing ? `${p.missing} missing` : '',
-                changedText: p.changed ? `${p.changed} changed in English` : '',
+                changedText: p.changed
+                    ? `${p.changed} changed in ${this.defaultName}`
+                    : '',
                 hasMissing: p.missing > 0,
                 hasChanged: p.changed > 0,
                 separator: p.missing > 0 && p.changed > 0,
@@ -246,6 +321,9 @@ export default class FinalTranslatePane extends LightningElement {
         const vm = {
             defaultCount: `${listTexts(spec || {}).filter((r) => !r.advanced).length} texts`,
             cards,
+            active: cards.find((card) => card.code === code),
+            counts: { all: 0, needs: 0, done: 0 },
+            main: [],
             groups: [],
             advancedGroups: [],
             advancedCount: 0,
@@ -255,7 +333,7 @@ export default class FinalTranslatePane extends LightningElement {
             return vm;
         }
         const all = translationStatus(spec, code);
-        const counts = { all: 0, needs: 0, done: 0 };
+        const counts = vm.counts;
         const filter = this._filter;
         const q = this.query.trim().toLowerCase();
         const name = this._nameOf(code);
@@ -266,6 +344,7 @@ export default class FinalTranslatePane extends LightningElement {
             // have their own disclosure and still participate in text search.
             if (!row.advanced) {
                 const bucket = row.status === 'done' ? 'done' : 'needs';
+                vm.main.push(row);
                 counts.all++;
                 counts[bucket]++;
                 if (
@@ -292,18 +371,32 @@ export default class FinalTranslatePane extends LightningElement {
             if (row.advanced) {
                 vm.advancedCount++;
             } else {
-                if (shown >= MAX_QUERY_ROWS && !row.buttonLabel) return;
+                if (
+                    shown >= this._limit &&
+                    !row.buttonLabel &&
+                    !this._pinned.has(row.key)
+                ) {
+                    vm.hasMore = true;
+                    return;
+                }
                 shown += 1;
             }
             // A file question, for example, has both buttons and statuses.
             const id = (row.advanced ? 'a' : 'g') + row.group.order;
             let group = byGroup.get(id);
             if (!group) {
-                group = { id, title: row.group.title, rows: [] };
+                group = {
+                    id,
+                    ...describeGroup(row, spec),
+                    rows: [],
+                    done: 0,
+                    optional: row.advanced
+                };
                 byGroup.set(id, group);
                 const groups = row.advanced ? vm.advancedGroups : vm.groups;
                 groups.push(group);
             }
+            if (row.status === 'done') group.done++;
             const pill = (row.advanced ? SYSTEM_PILL : PILL)[row.status];
             const long = !row.rich && row.source.length > LONG_SOURCE;
             group.rows.push({
@@ -314,11 +407,18 @@ export default class FinalTranslatePane extends LightningElement {
                 isLong: long,
                 isPlain: !row.rich && !long,
                 value: row.translation,
-                inputLabel: `${name}: ${row.kind}`,
-                placeholder:
-                    row.defaultLabel || row.implicitScale
-                        ? 'Use the default label'
-                        : 'Shows the English until translated',
+                inputLabel: [name, row.kind, sourcePlain, pill.label].join(
+                    ' · '
+                ),
+                state:
+                    row.advanced && row.status === 'missing'
+                        ? 'default'
+                        : row.status,
+                complete: row.status === 'done',
+                check: row.status === 'changed',
+                placeholder: row.advanced
+                    ? 'Use default'
+                    : 'Translate to ' + name,
                 pillLabel: pill.label,
                 pillClass: pill.cls,
                 invalidTokens: row.invalidTokens,
@@ -337,10 +437,14 @@ export default class FinalTranslatePane extends LightningElement {
             ? `No texts match “${this.query.trim()}”.`
             : this._emptyFor(filter, name, counts);
         vm.options = [
-            { label: `All ${counts.all}`, value: 'all' },
-            { label: `Needs work ${counts.needs}`, value: 'needs' },
-            { label: `Done ${counts.done}`, value: 'done' }
-        ];
+            { label: 'All', value: 'all' },
+            { label: 'Needs work', value: 'needs' },
+            { label: 'Done', value: 'done' }
+        ].map((option) => ({
+            ...option,
+            count: counts[option.value],
+            pressed: option.value === filter
+        }));
         return vm;
     }
 
@@ -365,9 +469,6 @@ export default class FinalTranslatePane extends LightningElement {
     get defaultCount() {
         return this._vm.defaultCount;
     }
-    get introText() {
-        return `Respondents see their own language when the form offers it. Untranslated questions and messages appear in ${this.defaultName}.`;
-    }
     get hasLanguage() {
         return Boolean(this.activeCode);
     }
@@ -390,15 +491,59 @@ export default class FinalTranslatePane extends LightningElement {
     get filterOptions() {
         return this._vm.options;
     }
-    get filterValue() {
-        return this._filter;
+    get progress() {
+        return this._vm.active;
+    }
+    get hasMore() {
+        return this._vm.hasMore;
+    }
+    get nextLabel() {
+        if (this._vm.main.some((row) => row.status === 'missing'))
+            return 'Next missing';
+        return this._vm.counts.needs ? 'Next to check' : 'All done';
+    }
+    get editorLanguage() {
+        return this.activeCode?.replace(/_/g, '-');
+    }
+    get previewFrames() {
+        // Lock just the inline preview to the editor language. The expanded
+        // Studio preview still includes the respondent language menu.
+        if (this._preview.source !== this._spec) {
+            this._preview.source = this._spec;
+            this._preview.spec = this._spec && {
+                ...this._spec,
+                languages: { ...this._spec.languages, showSwitcher: false }
+            };
+        }
+        return [{ key: this.restart, spec: this._preview.spec }];
+    }
+    get wide() {
+        return !this.phone;
+    }
+    get pickerClosed() {
+        return !this.pickerOpen && this.hasLanguage;
+    }
+    get searchClosed() {
+        return !this.searchOpen && !this.query;
     }
     get advancedExpanded() {
         return this._advancedOpen ?? this._vm.onlySystemMatches;
     }
     get groups() {
         const { groups, advancedGroups, advancedCount } = this._vm;
-        if (!advancedCount) return groups;
+        const render = (group) => {
+            const expanded = !this._folded.has(group.id);
+            const total = group.rows.length;
+            return {
+                ...group,
+                expanded,
+                total,
+                complete: group.done === total,
+                rows: expanded ? group.rows : []
+            };
+        };
+        const main = groups.map(render);
+        if (!advancedCount) return main;
         const disclosure = {
             id: 'advanced',
             hintId: 'tr-advanced-hint',
@@ -407,25 +552,16 @@ export default class FinalTranslatePane extends LightningElement {
             rows: []
         };
         return [
-            ...groups,
+            ...main,
             disclosure,
-            ...(this.advancedExpanded ? advancedGroups : [])
+            ...(this.advancedExpanded ? advancedGroups.map(render) : [])
         ];
-    }
-    get hasRows() {
-        return this._vm.hasRows;
     }
     get noRows() {
         return !this._vm.hasRows;
     }
     get emptyText() {
         return this._vm.emptyText;
-    }
-    get englishHeader() {
-        return this.defaultName;
-    }
-    get notAdding() {
-        return !this.adding;
     }
     get canAdd() {
         return this.addOptions.length > 0;
@@ -461,6 +597,7 @@ export default class FinalTranslatePane extends LightningElement {
     // ----- picking, adding, removing -----
 
     handleSelect(event) {
+        this.closePicker();
         const code = event.currentTarget.dataset.code;
         if (code === this.activeCode) {
             return;
@@ -472,6 +609,11 @@ export default class FinalTranslatePane extends LightningElement {
 
     _resetView() {
         this._filter = 'all';
+        this._lastKey = null;
+        this._limit = MAX_QUERY_ROWS;
+        this._folded = new Set();
+        this.searchOpen = false;
+        this.adding = false;
         this._advancedOpen = null;
         this.query = '';
         this._pinned = new Set();
@@ -498,18 +640,20 @@ export default class FinalTranslatePane extends LightningElement {
         this.adding = false;
         this._selected = code;
         this._resetView();
+        this.closePicker();
         this._emit(addLanguage(this._spec, code));
     }
 
     handleRemoveStart() {
         this._flush();
+        this.pickerOpen = false;
         this.confirmingRemove = true;
         this._focusNext = '.tr-ask-cancel';
     }
 
     handleRemoveCancel() {
         this.confirmingRemove = false;
-        this._focusNext = '.tr-remove';
+        this._focusNext = '.tr-picker-button';
     }
 
     handleRemoveKeydown(event) {
@@ -528,10 +672,107 @@ export default class FinalTranslatePane extends LightningElement {
         this._selected = null;
         this._resetView();
         this._emit(removeLanguage(this._spec, code));
-        this._focusNext = '.tr-add';
+        this._focusNext =
+            this.otherCodes.length > 1 ? '.tr-picker-button' : '.tr-add';
     }
 
     // ----- tools -----
+
+    handlePicker() {
+        this._flush();
+        this.confirmingRemove = false;
+        this.pickerOpen = !this.pickerOpen;
+        this.adding = false;
+        if (this.pickerOpen) this._focusNext = '.tr-lang--on';
+    }
+    closePicker() {
+        this.pickerOpen = false;
+        this.adding = false;
+        this._focusNext = '.tr-picker-button';
+    }
+    handlePickerKey(event) {
+        if (event.key === 'Escape' && this.pickerOpen) {
+            event.stopPropagation();
+            this.closePicker();
+        }
+    }
+    handlePickerLeave(event) {
+        if (
+            this.pickerOpen &&
+            event.relatedTarget &&
+            !event.currentTarget.contains(event.relatedTarget)
+        ) {
+            this.pickerOpen = false;
+            this.adding = false;
+        }
+    }
+    handleDevice(event) {
+        this.phone = event.currentTarget.dataset.device === 'phone';
+    }
+    handleRestart() {
+        this.restart += 1;
+    }
+    handleMore() {
+        this._limit += MAX_QUERY_ROWS;
+    }
+    handleFold(event) {
+        this._flush();
+        const id = event.currentTarget.dataset.group;
+        const next = new Set(this._folded);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        this._folded = next;
+    }
+    handleToggleSearch() {
+        if (this.searchClosed) {
+            this.searchOpen = true;
+            this._focusNext = '[data-id="search"]';
+        } else {
+            this.searchOpen = false;
+            this._setQuery('');
+            this._focusNext = '.tr-find';
+        }
+    }
+    handleSearchKey(event) {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+            this.handleToggleSearch();
+        }
+    }
+    handleFieldFocus(event) {
+        this._lastKey = event.currentTarget.dataset.key;
+    }
+    handleNext() {
+        this._flush();
+        const items = this._vm.main;
+        const start = items.findIndex((item) => item.key === this._lastKey);
+        const status = items.some((r) => r.status === 'missing')
+            ? 'missing'
+            : 'changed';
+        const target =
+            items.find((r, i) => i > start && r.status === status) ||
+            items.find((r) => r.status === status);
+        if (target) this._reveal(target);
+    }
+    handlePreviewSelect(event) {
+        if (!this.hasLanguage || !event.detail?.elementId) return;
+        this._flush();
+        const prefix = 'el:' + event.detail.elementId + '.';
+        const target = this._vm.main.find((row) => row.key.startsWith(prefix));
+        if (target) this._reveal(target);
+    }
+    _reveal(row) {
+        const bucket = row.status === 'done' ? 'done' : 'needs';
+        if (this._filter !== bucket) this._filter = 'all';
+        this.query = '';
+        this._advancedOpen = null;
+        this._folded = new Set(this._folded);
+        this._folded.delete('g' + row.group.order);
+        this._pinned.add(row.key);
+        this._lastKey = row.key;
+        this._focusKey = row.key;
+        this._pinRev += 1;
+    }
 
     handleAdvanced() {
         const open = this.advancedExpanded;
@@ -540,13 +781,22 @@ export default class FinalTranslatePane extends LightningElement {
     }
 
     handleFilter(event) {
-        this._filter = event.detail.value;
+        this._flush();
+        this._filter = event.currentTarget.dataset.value;
+        this._folded = new Set();
+        this._limit = MAX_QUERY_ROWS;
         this._pinned = new Set();
         this._pinRev += 1;
     }
 
     handleSearch(event) {
-        this.query = event.detail.value || '';
+        this._setQuery(event.target.value || '');
+    }
+    _setQuery(value) {
+        this._flush();
+        this.query = value;
+        this._folded = new Set();
+        this._limit = MAX_QUERY_ROWS;
         this._advancedOpen = null;
         this._pinned = new Set();
         this._pinRev += 1;
@@ -555,9 +805,12 @@ export default class FinalTranslatePane extends LightningElement {
     // ----- editing -----
 
     handleEdit(event) {
-        const key = event.target.dataset.key;
-        const rich = event.target.dataset.rich === 'true';
-        let value = event.detail.value;
+        const key = event.currentTarget.dataset.key;
+        const rich = event.currentTarget.dataset.rich === 'true';
+        let value =
+            event.currentTarget.dataset.field === 'short'
+                ? event.target.value
+                : event.detail.value;
         value = value === undefined || value === null ? '' : String(value);
         if (rich && plainText(value) === '') {
             value = '';

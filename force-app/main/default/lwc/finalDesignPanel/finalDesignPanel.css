@@ -543,3 +543,19 @@
     display: block;
     margin-bottom: var(--c-studio-space-2);
 }
+
+.head {
+    box-shadow: var(--c-studio-shadow-1);
+}
+.area-summary {
+    line-height: var(--c-studio-lh-body);
+}
+.area-head--rule .area-title {
+    font-size: var(--c-studio-fs-subhead);
+}
+.color-group-title {
+    color: var(--c-studio-text);
+}
+.tl-name {
+    overflow-wrap: anywhere;
+}

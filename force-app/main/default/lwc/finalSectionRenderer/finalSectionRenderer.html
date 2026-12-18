@@ -4,11 +4,10 @@
             <header class={headClass}>
                 <div class="sec-title-row">
                     <template lwc:if={headerIcon}>
-                        <lightning-icon
+                        <c-final-section-icon
                             class="sec-icon"
-                            icon-name={headerIcon}
-                            size="x-small"
-                        ></lightning-icon>
+                            name={headerIcon}
+                        ></c-final-section-icon>
                     </template>
                     <template lwc:if={sec.title}>
                         <h3 class="sec-title">{sec.title}</h3>

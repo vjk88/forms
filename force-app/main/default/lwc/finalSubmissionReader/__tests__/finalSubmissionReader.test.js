@@ -384,6 +384,14 @@ describe('c/finalSubmissionReader', () => {
         expect(el.shadowRoot.querySelector('.sr-meta').textContent).toContain(
             'Completed in French'
         );
+        // each part is its own span (the CSS draws " · " between them), so
+        // a template can never glue a dot to its neighbour again
+        const parts = Array.from(
+            el.shadowRoot.querySelectorAll('.sr-meta > span'),
+            (span) => span.textContent.trim()
+        );
+        expect(parts[parts.length - 1]).toBe('Completed in French');
+        expect(parts.every((part) => !part.includes('·'))).toBe(true);
     });
 
     it('uses the published non-English defaults even without access to the respondent language', async () => {

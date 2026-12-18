@@ -85,12 +85,14 @@ const inputOf = (el, key) =>
 const pill = (el, key) =>
     sr(el).querySelector(`[data-row="${key}"] .tr-pill`).textContent;
 const filterBtn = (el, value) =>
-    sr(el)
-        .querySelector('c-final-button-group')
-        .shadowRoot.querySelector(`button[data-value="${value}"]`);
-
+    sr(el).querySelector(`.tr-tab[data-value="${value}"]`);
 function type(input, value) {
-    input.dispatchEvent(new CustomEvent('change', { detail: { value } }));
+    if (['rich', 'long'].includes(input.dataset.field)) {
+        input.dispatchEvent(new CustomEvent('change', { detail: { value } }));
+    } else {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+    }
 }
 
 describe('c-final-translate-pane', () => {
@@ -169,8 +171,8 @@ describe('c-final-translate-pane', () => {
             const el = await mount(twoLangs());
             filterBtn(el, 'all').click();
             await flush();
-            const groups = [...sr(el).querySelectorAll('.tr-group')].map((g) =>
-                g.textContent.trim()
+            const groups = [...sr(el).querySelectorAll('[data-group]')].map(
+                (g) => g.title
             );
             expect(groups).toEqual([
                 'Form header',
@@ -193,7 +195,7 @@ describe('c-final-translate-pane', () => {
             expect(pill(el, 'el:q1.label')).toBe('Done');
             expect(pill(el, 'el:q3.opt:basic')).toBe('Missing');
             expect(inputOf(el, 'el:q3.opt:basic').placeholder).toBe(
-                'Shows the English until translated'
+                'Translate to French'
             );
         });
 
@@ -220,11 +222,9 @@ describe('c-final-translate-pane', () => {
             const spec = twoLangs();
             const p = translationProgress(spec, 'fr');
             const el = await mount(spec);
-            const labels = [
-                ...sr(el)
-                    .querySelector('c-final-button-group')
-                    .shadowRoot.querySelectorAll('button')
-            ].map((b) => b.textContent.trim());
+            const labels = [...sr(el).querySelectorAll('.tr-tab')].map((b) =>
+                b.textContent.trim()
+            );
             expect(labels).toEqual([
                 `All ${p.total}`,
                 `Needs work ${p.total - 2}`,
@@ -254,7 +254,7 @@ describe('c-final-translate-pane', () => {
             expect(rowKeys(el)).toEqual(['el:q1.label']);
         });
 
-        it('uses a textarea for long English and lightning-input for short', async () => {
+        it('uses a textarea for long English and a single-line input for short', async () => {
             const el = await mount(twoLangs());
             expect(
                 sr(el).querySelector(
@@ -262,9 +262,7 @@ describe('c-final-translate-pane', () => {
                 )
             ).not.toBeNull();
             expect(
-                sr(el).querySelector(
-                    'lightning-input[data-key="el:q3.opt:pro"]'
-                )
+                sr(el).querySelector('input[data-key="el:q3.opt:pro"]')
             ).not.toBeNull();
         });
 
@@ -801,6 +799,231 @@ describe('c-final-translate-pane', () => {
                 new CustomEvent('change', { detail: { checked: true } })
             );
             expect(seen[1].languages.showSwitcher).toBe(true);
+        });
+    });
+
+    describe('live translation workspace', () => {
+        it.each(['form', 'survey', 'freeform'])(
+            'renders an edited default matrix heading in the live %s and jumps back from the question',
+            async (formType) => {
+                const spec = twoLangs();
+                spec.specVersion = 1;
+                spec.form = { type: formType, name: 'Guest experience' };
+                spec.layout = { type: 'stepper', options: {} };
+                spec.pages[0].sections[0].elements = [
+                    {
+                        id: 'm',
+                        type: 'matrix',
+                        label: 'Service',
+                        config: {
+                            rows: [
+                                { value: 'welcome', label: 'Welcome quality' }
+                            ]
+                        }
+                    }
+                ];
+                const el = await mount(spec);
+                const view = sr(el).querySelector('c-final-form-viewer');
+                function find(root, selector) {
+                    const match = root.querySelector(selector);
+                    if (match) return match;
+                    for (const node of root.querySelectorAll('*')) {
+                        if (node.shadowRoot) {
+                            const nested = find(node.shadowRoot, selector);
+                            if (nested) return nested;
+                        }
+                    }
+                    return null;
+                }
+                await flush();
+                await flush();
+                const point = () =>
+                    find(view.shadowRoot, 'button[data-value="3"]');
+                expect(point()?.getAttribute('aria-label')).toBe(
+                    'Welcome quality — Agree'
+                );
+                const input = inputOf(el, 'el:m.point:3');
+                type(input, 'D’accord');
+                input.dispatchEvent(new Event('blur'));
+                await flush();
+                await flush();
+                expect(point().getAttribute('aria-label')).toBe(
+                    'Welcome quality — D’accord'
+                );
+                expect(
+                    spec.pages[0].sections[0].elements[0].config.points
+                ).toBeUndefined();
+                find(view.shadowRoot, '[data-el-id="m"]').click();
+                await flush();
+                expect(sr(el).activeElement).toBe(inputOf(el, 'el:m.label'));
+            }
+        );
+
+        it.each(['form', 'survey', 'freeform'])(
+            'previews %s edits using the actual viewer without changing the respondent language menu',
+            async (typeName) => {
+                const spec = twoLangs();
+                spec.form = { type: typeName };
+                const el = await mount(spec);
+                const preview = () =>
+                    sr(el).querySelector('c-final-form-viewer');
+                expect(preview().authoring).toBe(true);
+                expect(preview().preservePreview).toBe(true);
+                expect(preview().previewLanguage).toBe('fr');
+                expect(preview().spec.languages.showSwitcher).toBe(false);
+                const input = inputOf(el, 'el:q1.label');
+                type(input, 'Nom du client');
+                input.dispatchEvent(new Event('blur'));
+                await flush();
+                expect(preview().spec.translations.fr['el:q1.label']).toBe(
+                    'Nom du client'
+                );
+                expect(spec.translations.fr['el:q1.label']).toBe('Votre nom');
+                expect(spec.languages.showSwitcher).not.toBe(false);
+                sr(el).querySelector('[data-device="phone"]').click();
+                await flush();
+                expect(sr(el).querySelector('.tr-screen').dataset.phone).toBe(
+                    'true'
+                );
+                expect(sr(el).querySelector('.tr-langs').hidden).toBe(true);
+                sr(el).querySelector('.tr-picker-button').click();
+                await flush();
+                expect(sr(el).querySelector('.tr-langs').hidden).toBe(false);
+                sr(el).querySelector('[data-code="de"]').click();
+                await flush();
+                expect(preview().previewLanguage).toBe('de');
+                expect(sr(el).querySelector('.tr-langs').hidden).toBe(true);
+            }
+        );
+        it('jumps from a preview selection into a collapsed, filtered question', async () => {
+            const spec = twoLangs();
+            spec.pages[0].sections[0].elements[1].label = 'Your email';
+            const el = await mount(spec);
+            filterBtn(el, 'done').click();
+            await flush();
+            const button = sr(el).querySelector(
+                '[data-group][title$="Your name"]'
+            );
+            button.click();
+            await flush();
+            expect(inputOf(el, 'el:q1.label')).toBeNull();
+            sr(el)
+                .querySelector('c-final-form-viewer')
+                .dispatchEvent(
+                    new CustomEvent('elementselect', {
+                        detail: { elementId: 'q1' }
+                    })
+                );
+            await flush();
+            expect(inputOf(el, 'el:q1.label')).toBe(sr(el).activeElement);
+            sr(el).querySelector('[data-id="next-missing"]').click();
+            await flush();
+            expect(sr(el).activeElement).toBe(inputOf(el, 'el:q2.label'));
+            expect(filterBtn(el, 'all').getAttribute('aria-pressed')).toBe(
+                'true'
+            );
+        });
+        it('commits long answers and exposes changed wording after blanks are filled', async () => {
+            let spec = twoLangs();
+            for (const item of listTexts(spec).filter((r) => !r.advanced)) {
+                spec = setTranslation(spec, 'fr', item.key, 'FR ' + item.text);
+            }
+            spec.pages[0].sections[0].elements[1].label =
+                LONG + ' Please explain.';
+            const el = await mount(spec);
+            const next = sr(el).querySelector('.tr-next');
+            expect(next.textContent).toContain('Next to check');
+            const field = inputOf(el, 'el:q2.label');
+            const focus = jest.spyOn(field, 'focus');
+            next.click();
+            await flush();
+            expect(focus).toHaveBeenCalled();
+            type(field, 'Comment évaluez-vous le service ?');
+            field.dispatchEvent(new Event('blur'));
+            await flush();
+            expect(
+                sr(el).querySelector('c-final-form-viewer').spec.translations
+                    .fr['el:q2.label']
+            ).toBe('Comment évaluez-vous le service ?');
+            expect(next.disabled).toBe(true);
+        });
+        it('returns keyboard focus on Escape from search and language settings', async () => {
+            const el = await mount(twoLangs());
+            const picker = sr(el).querySelector('.tr-picker-button');
+            picker.click();
+            await flush();
+            sr(el)
+                .querySelector('.tr-lang--on')
+                .dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: 'Escape',
+                        bubbles: true
+                    })
+                );
+            await flush();
+            expect(sr(el).activeElement).toBe(picker);
+            const find = sr(el).querySelector('.tr-find');
+            find.click();
+            await flush();
+            const search = sr(el).querySelector('[data-id="search"]');
+            expect(sr(el).activeElement).toBe(search);
+            type(search, 'buttons');
+            await flush();
+            expect(rowKeys(el)).not.toContain('el:q1.label');
+            search.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+            );
+            await flush();
+            expect(sr(el).activeElement).toBe(find);
+            expect(rowKeys(el)).toContain('el:q1.label');
+        });
+        it('keeps the next action and progress independent of system overrides', async () => {
+            let spec = addLanguage(
+                {
+                    pages: [
+                        {
+                            sections: [
+                                {
+                                    id: 's',
+                                    elements: [
+                                        {
+                                            id: 'm',
+                                            type: 'matrix',
+                                            label: 'Service',
+                                            required: true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                'fr'
+            );
+            for (const row of listTexts(spec).filter(
+                (r) => !r.advanced && r.key !== 'el:m.point:2'
+            ))
+                spec = setTranslation(spec, 'fr', row.key, 'FR ' + row.text);
+            const el = await mount(spec);
+            const next = sr(el).querySelector('.tr-next');
+            next.click();
+            await flush();
+            const field = inputOf(el, 'el:m.point:2');
+            expect(sr(el).activeElement).toBe(field);
+            type(field, 'Neutre');
+            field.blur();
+            await flush();
+            expect(next.disabled).toBe(true);
+            expect(
+                sr(el)
+                    .querySelector('[role="progressbar"]')
+                    .getAttribute('aria-valuenow')
+            ).toBe('100');
+            expect(
+                sr(el)
+                    .querySelector('[data-id="advanced"]')
+                    .getAttribute('aria-expanded')
+            ).toBe('false');
         });
     });
 });

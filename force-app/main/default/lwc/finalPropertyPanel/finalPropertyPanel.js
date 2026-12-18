@@ -33,6 +33,7 @@ import {
     toSchemaOptions
 } from 'c/finalChoiceLook';
 import { limitProblems, MAX_ENTRIES_PER_GROUP } from 'c/finalRepeatGroups';
+import { SECTION_ICONS } from 'c/finalSectionIcon';
 
 /**
  * finalPropertyPanel — the selected node's editor, a direct port of the
@@ -55,71 +56,6 @@ import { limitProblems, MAX_ENTRIES_PER_GROUP } from 'c/finalRepeatGroups';
  *
  * pp- prefixed classes (LEX leak rule).
  */
-
-/** Curated section-header icons (legacy SECTION_ICONS, formStudio.js:36). */
-const SECTION_ICONS = [
-    'user',
-    'groups',
-    'people',
-    'identity',
-    'company',
-    'contact_request',
-    'info',
-    'announcement',
-    'knowledge_base',
-    'note',
-    'description',
-    'settings',
-    'dashboard',
-    'apps',
-    'home',
-    'location',
-    'checkin',
-    'world',
-    'travel_and_places',
-    'call',
-    'email',
-    'chat',
-    'feed',
-    'bell',
-    'cart',
-    'currency',
-    'moneybag',
-    'products',
-    'calendar',
-    'event',
-    'clock',
-    'date_input',
-    'file',
-    'attach',
-    'upload',
-    'link',
-    'checklist',
-    'task',
-    'success',
-    'approval',
-    'contract',
-    'lock',
-    'shield',
-    'privately_shared',
-    'case',
-    'question',
-    'help',
-    'priority',
-    'warning',
-    'flag',
-    'favorite',
-    'heart',
-    'rating',
-    'edit',
-    'form',
-    'list',
-    'rows',
-    'table',
-    'filter',
-    'search',
-    'picklist_type'
-];
 
 const IMAGE_SIZES = [
     { label: 'Small', value: 'small' },
@@ -2097,19 +2033,27 @@ export default class FinalPropertyPanel extends LightningElement {
         return Boolean(this.n.icon);
     }
 
+    /** The drawn section icons (c/finalSectionIcon), searched by their
+     *  friendly name and words: "money" finds Money and Payment. */
     get iconChoices() {
         const q = this.iconSearch.trim().toLowerCase();
         const current = this.n.icon;
-        return SECTION_ICONS.filter((name) => !q || name.includes(q)).map(
-            (name) => {
-                const full = `utility:${name}`;
-                return {
-                    key: name,
-                    name: full,
-                    cls: full === current ? 'pp-ic on' : 'pp-ic'
-                };
-            }
-        );
+        return SECTION_ICONS.filter(
+            (icon) =>
+                !q ||
+                `${icon.label} ${icon.words} ${icon.key}`
+                    .toLowerCase()
+                    .includes(q)
+        ).map((icon) => ({
+            key: icon.key,
+            label: icon.label,
+            pressed: String(icon.key === current),
+            cls: icon.key === current ? 'pp-ic on' : 'pp-ic'
+        }));
+    }
+
+    get noIconMatch() {
+        return this.iconSearch.trim() !== '' && this.iconChoices.length === 0;
     }
 
     // ---- repeater inspector (§4.4 — DEDICATED) ----

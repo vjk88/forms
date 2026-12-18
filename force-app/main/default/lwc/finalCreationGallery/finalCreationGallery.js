@@ -60,25 +60,25 @@ const SURVEY_TEMPLATES = [
     {
         key: 'blank',
         name: 'Blank survey',
-        icon: 'utility:add',
+        icon: 'add',
         blurb: 'An empty one-question-per-screen survey. Build it yourself from the Questions palette.'
     },
     {
         key: 'csat',
         name: 'CSAT Pulse',
-        icon: 'utility:smiley_and_people',
+        icon: 'emoji',
         blurb: 'How satisfied are customers? One score, one comment, charted by the Satisfaction topic.'
     },
     {
         key: 'nps',
         name: 'NPS Pulse',
-        icon: 'utility:metrics',
+        icon: 'gauge',
         blurb: 'The classic 0–10 "would you recommend us?" plus the why, charted by the Loyalty topic.'
     },
     {
         key: 'event',
         name: 'Event Feedback',
-        icon: 'utility:event',
+        icon: 'event',
         blurb: 'Rating, agreement, would-you-return, comments. Anonymous by default, for honest answers.'
     }
 ];
@@ -88,31 +88,31 @@ const FREEFORM_TEMPLATES = [
     {
         key: 'blank',
         name: 'Blank freeform',
-        icon: 'utility:add',
+        icon: 'add',
         blurb: 'An empty canvas. Ask anything, then decide later where the answers go in Salesforce.'
     },
     {
         key: 'contact',
         name: 'Contact Request',
-        icon: 'utility:email',
+        icon: 'email',
         blurb: 'Collect a visitor’s details and what they need help with.'
     },
     {
         key: 'eventRegistration',
         name: 'Event Registration',
-        icon: 'utility:event',
+        icon: 'event',
         blurb: 'Gather attendee details and registration preferences.'
     },
     {
         key: 'support',
         name: 'Support Request',
-        icon: 'utility:help',
+        icon: 'help',
         blurb: 'Capture an issue and how to reach the requester.'
     },
     {
         key: 'partner',
         name: 'Partner Application',
-        icon: 'utility:groups',
+        icon: 'people',
         blurb: 'Learn about an organization and its partnership goals.'
     }
 ];

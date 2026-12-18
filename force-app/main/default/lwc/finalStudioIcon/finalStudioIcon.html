@@ -1,0 +1,13 @@
+<template>
+    <span class="fw-icon" data-tone={tone} data-size={size} aria-hidden="true">
+        <svg lwc:if={mark} class="fw-mark" viewBox="0 0 32 32">
+            <rect width="32" height="32" rx="9"></rect>
+            <path d="M8 8h14l3 5H12L8 17Z"></path>
+            <path class="fw-fold" d="M8 17l4-4h11l-4 5h-7v5l-4 3Z"></path>
+            <path d="M8 17l4 1v5l-4 3Z"></path>
+        </svg>
+        <svg lwc:elseif={path} class="fw-line" viewBox="0 0 24 24">
+            <path d={path}></path>
+        </svg>
+    </span>
+</template>

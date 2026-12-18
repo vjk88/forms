@@ -1,6 +1,6 @@
 @import 'c/finalStudioStyles';
 
-/* The org-wide Settings tab: page title, then rail + pane (DESIGN_SYSTEM 3).
+/* The org-wide Settings tab: scope, then rail + pane (DESIGN_SYSTEM 3).
    Every class is prefixed fs- because LEX leaks global CSS for generic names
    (DESIGN_SYSTEM 11). Studio tokens only. */
 :host {
@@ -9,7 +9,9 @@
 
 .fs-page {
     padding: var(--c-studio-space-6);
-    background: var(--c-studio-surface);
+    background: var(--c-studio-workspace);
+    border-radius: var(--c-studio-radius-lg);
+    container: settings / inline-size;
     font-family: var(--c-studio-font);
     font-size: var(--c-studio-fs-body);
     line-height: var(--c-studio-lh-body);
@@ -22,15 +24,13 @@
 
 .fs-subtitle {
     margin: 0;
-    color: var(--c-studio-text-weak);
-    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text);
+    font-size: var(--c-studio-fs-body);
 }
 
 .fs-frame {
     display: flex;
     align-items: stretch;
-    border: 1px solid var(--c-studio-border);
-    border-radius: var(--c-studio-radius-md);
     overflow: hidden;
 }
 
@@ -40,8 +40,6 @@
     justify-items: start;
     padding: var(--c-studio-space-5);
     margin-bottom: var(--c-studio-space-5);
-    border: 1px solid var(--c-studio-border);
-    border-radius: var(--c-studio-radius-md);
 }
 .fs-public-page h3 {
     font-size: var(--c-studio-fs-subhead);
@@ -216,4 +214,21 @@
 
 .fs-state-failed .fs-state-text {
     color: var(--c-studio-error-text);
+}
+
+@container settings (max-width: 600px) {
+    .fs-frame {
+        flex-direction: column;
+    }
+    .fs-public-page,
+    .fs-pane-head,
+    .fs-pane-body {
+        padding: var(--c-studio-space-4);
+    }
+    .fs-public-page {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .fs-pane {
+        min-width: 0;
+    }
 }

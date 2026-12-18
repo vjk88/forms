@@ -552,7 +552,7 @@ describe('c-final-settings', () => {
             {
                 key: 'address',
                 label: 'Address search',
-                icon: 'utility:location'
+                icon: 'location'
             }
         ]);
         expect(rail.label).toBe('Settings sections');

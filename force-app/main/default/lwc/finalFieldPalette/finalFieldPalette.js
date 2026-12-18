@@ -18,7 +18,7 @@ import { usesQuestions, usesMappingSteps, FREEFORM } from 'c/finalFormTypes';
 const CALCULATED = {
     type: 'calculated',
     label: 'Calculated',
-    icon: 'utility:formula',
+    icon: 'formula',
     title: 'An answer worked out from other answers with a formula, like a Salesforce formula field'
 };
 
@@ -26,79 +26,79 @@ const QUESTIONS = [
     {
         type: 'nps',
         label: 'NPS',
-        icon: 'utility:metrics',
+        icon: 'gauge',
         title: 'Net Promoter Score — the 0–10 "would you recommend us?" row'
     },
     {
         type: 'rating',
         label: 'Rating',
-        icon: 'utility:favorite',
+        icon: 'favorite',
         title: 'Stars, hearts, or thumbs — a quick quality rating'
     },
     {
         type: 'scale',
         label: 'Opinion Scale',
-        icon: 'utility:richtextnumberedlist',
+        icon: 'opinion_scale',
         title: 'Numbered buttons — intensity on a 1–5/7/10 scale'
     },
     {
         type: 'emojiScale',
         label: 'Emoji Scale',
-        icon: 'utility:smiley_and_people',
+        icon: 'emoji',
         title: 'Smiley faces — sentiment at a glance'
     },
     {
         type: 'likert',
         label: 'Likert',
-        icon: 'utility:list',
+        icon: 'likert',
         title: 'The agree↔disagree scale, labeled chips'
     },
     {
         type: 'yesNo',
         label: 'Yes / No',
-        icon: 'utility:like',
+        icon: 'yes_no',
         title: 'Two big buttons — a binary answer'
     },
     {
         type: 'ranking',
         label: 'Ranking',
-        icon: 'utility:sort',
+        icon: 'ranking',
         title: 'Drag (or arrow-key) items into preference order'
     },
     {
         type: 'matrix',
         label: 'Matrix',
-        icon: 'utility:table',
+        icon: 'table',
         title: 'Many statements, one shared scale — stacks on phones'
     },
     {
         type: 'imageChoice',
         label: 'Image Choice',
-        icon: 'utility:image',
+        icon: 'image_choice',
         title: 'Respondents answer by picking a picture'
     },
     {
         type: 'surveyShortText',
         label: 'Short Text',
-        icon: 'utility:text',
+        icon: 'text',
         title: 'Open-ended words, one line'
     },
     {
         type: 'surveyLongText',
         label: 'Long Text',
-        icon: 'utility:note',
+        icon: 'long_text',
         title: 'Open-ended words, a paragraph'
     },
     {
         type: 'surveyNumber',
         label: 'Number',
-        icon: 'utility:number_input',
+        icon: 'number_input',
         title: 'A typed number'
     },
     {
         type: 'questionAddress',
         label: 'Address',
-        icon: 'utility:location',
+        icon: 'location',
         title: 'A postal address, with optional address search'
     },
     CALCULATED
@@ -110,43 +110,43 @@ const BLOCKS = [
     {
         type: 'richText',
         label: 'Display text',
-        icon: 'utility:richtextbulletedlist',
+        icon: 'rich_text',
         title: 'Rich text — headings, paragraphs, links'
     },
     {
         type: 'image',
         label: 'Image',
-        icon: 'utility:image',
+        icon: 'image',
         title: 'An uploaded image'
     },
     {
         type: 'callout',
         label: 'Callout',
-        icon: 'utility:info',
+        icon: 'info',
         title: 'A highlighted info / success / warning / error message'
     },
     {
         type: 'divider',
         label: 'Divider',
-        icon: 'utility:rules',
+        icon: 'divider',
         title: 'A horizontal rule between content'
     },
     {
         type: 'spacer',
         label: 'Spacer',
-        icon: 'utility:expand_alt',
+        icon: 'spacer',
         title: 'Vertical breathing room'
     },
     {
         type: 'consent',
         label: 'Consent',
-        icon: 'utility:check',
+        icon: 'consent',
         title: 'Terms text with an agree checkbox'
     },
     {
         type: 'file',
         label: 'File Upload',
-        icon: 'utility:upload',
+        icon: 'attachment',
         title: 'Respondents attach files when they submit'
     }
 ];
@@ -171,49 +171,49 @@ const GENERAL_QUESTIONS = [
     {
         type: 'questionEmail',
         label: 'Email',
-        icon: 'utility:email',
+        icon: 'email',
         title: 'An email address, validated as one'
     },
     {
         type: 'questionPhone',
         label: 'Phone',
-        icon: 'utility:call',
+        icon: 'phone',
         title: 'A phone number'
     },
     {
         type: 'questionDate',
         label: 'Date',
-        icon: 'utility:event',
+        icon: 'event',
         title: 'A date, picked from a calendar'
     },
     {
         type: 'questionUrl',
         label: 'Link',
-        icon: 'utility:link',
+        icon: 'link',
         title: 'A web address'
     },
     {
         type: 'questionDropdown',
         label: 'Dropdown',
-        icon: 'utility:picklist_type',
+        icon: 'dropdown',
         title: 'Pick one from a list'
     },
     {
         type: 'questionChoice',
         label: 'Single choice',
-        icon: 'utility:radio_button',
+        icon: 'single_choice',
         title: 'Pick one - all options on screen'
     },
     {
         type: 'questionMultiChoice',
         label: 'Multiple choice',
-        icon: 'utility:check',
+        icon: 'choice',
         title: 'Pick any number of options'
     },
     {
         type: 'questionLookup',
         label: 'Record lookup',
-        icon: 'utility:search',
+        icon: 'lookup',
         title: 'Pick an existing Salesforce record'
     }
 ];
@@ -261,16 +261,23 @@ export default class FinalFieldPalette extends LightningElement {
      * are separated.
      */
     get questionGroups() {
+        const items = QUESTIONS.map((q) => ({
+            ...q,
+            tone: PLAIN_TYPES.has(q.type) ? 'blue' : 'violet'
+        }));
         if (this.formType !== FREEFORM) {
-            return [{ key: 'all', label: '', items: QUESTIONS }];
+            return [{ key: 'all', label: '', items }];
         }
-        const plain = QUESTIONS.filter((q) => PLAIN_TYPES.has(q.type));
-        const widgets = QUESTIONS.filter((q) => !PLAIN_TYPES.has(q.type));
+        const plain = items.filter((q) => PLAIN_TYPES.has(q.type));
+        const widgets = items.filter((q) => !PLAIN_TYPES.has(q.type));
         return [
             {
                 key: 'general',
                 label: 'Questions',
-                items: [...plain, ...GENERAL_QUESTIONS]
+                items: [
+                    ...plain,
+                    ...GENERAL_QUESTIONS.map((q) => ({ ...q, tone: 'teal' }))
+                ]
             },
             {
                 key: 'feedback',
@@ -392,11 +399,11 @@ export default class FinalFieldPalette extends LightningElement {
         // vertical icon rail (owner 2026-07-08): c/finalStudioRail, the one
         // the Design pane uses too — icons + tiny labels, never text tabs
         const icons = {
-            fields: 'utility:list',
-            blocks: 'utility:apps',
-            logic: 'utility:strategy',
-            autofill: 'utility:magicwand',
-            mapping: 'utility:data_mapping'
+            fields: 'list',
+            blocks: 'build',
+            logic: 'strategy',
+            autofill: 'magicwand',
+            mapping: 'data_mapping'
         };
         // Autofill (rules edit in the Studio's dialog) and, for Freeform and
         // Survey, Mapping live here (IMPL_PLAN_F2_AUTOFILL, D63).

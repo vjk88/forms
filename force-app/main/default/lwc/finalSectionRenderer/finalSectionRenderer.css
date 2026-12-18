@@ -196,12 +196,11 @@
     gap: var(--c-space-2);
 }
 
+/* Grows with the section title (it is sized in em) and wears the accent. */
 .sec-icon {
     flex: none;
-    --slds-c-icon-color-foreground-default: var(
-        --c-accent-mark,
-        var(--c-accent, var(--c-text))
-    );
+    font-size: var(--c-fs-section);
+    color: var(--c-accent-mark, var(--c-accent, var(--c-text)));
 }
 
 .sec-title {

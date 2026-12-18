@@ -88,6 +88,7 @@ Open items first in each table; a **Waiting on owner** item cannot start until t
 | --- | --- | --- | --- | --- | --- |
 | 80 | Open | **Answers inside text (answer piping)** | Put an answer inside Display text, a Callout or the thank-you message: "Thanks, {First name}!", "Your total is {Order total}". Stored as `{!el_x}` and inserted as plain text, never HTML. Works for every question type, calculated answers (#78) included. | This row | Split out of #78 by the owner 2026-12-13 (R10 in [the #78 spec](./specs/CALCULATED_ANSWERS_SPEC.md)): built once for every question type, after #78. Not built. |
 | 61 | Waiting on owner | **Layout cleanliness audit** | Other layouts share One at a time's box-in-box look, ragged edges and cramped phone view. | specs/LAYOUT_CLEANLINESS_RECOMMENDATIONS.md (untracked in git) | 4 owner decisions pending (2026-10-09); one of them changes every existing form. Related sections already went flat (PR 447). |
+| 82 | Open | **Customer icon packs for section headers** | Let an org bring its own icons (owner idea 2026-12-17) next to the drawn set in `finalSectionIcon`. Open questions: how they arrive (a Static Resource of SVGs is readable by guest sites; uploaded Files need sharing), how they are made safe (keep only `path` data, never raw SVG, which can carry scripts), and how the picker shows them (a second group under the drawn set). | DESIGN_SYSTEM.md "Icons" | Saved keys are plain today, so a pack can use `pack:key` without touching old picks. |
 
 ## Very nice to have
 

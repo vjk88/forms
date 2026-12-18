@@ -68,9 +68,13 @@
                 disabled={exitDisabled}
                 onclick={handleBackToForms}
             >
-                ← Back to forms
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="mark"
+                ></c-final-studio-icon
+                ><span>← Back to forms</span>
             </button>
-            <span class="st-name">{formName}</span>
+            <span class="st-name" title={formName}>{formName}</span>
             <template lwc:if={hasVersions}>
                 <select
                     class="st-verselect"
@@ -98,7 +102,7 @@
             <template lwc:else>
                 <span class="st-chip">{versionChip}</span>
             </template>
-            <div class="st-modes">
+            <div class="st-modes" role="group" aria-label="Studio mode">
                 <button
                     type="button"
                     class={buildClass}
@@ -106,7 +110,11 @@
                     disabled={modeDisabled}
                     onclick={handleModeBuild}
                 >
-                    Build
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="build"
+                    ></c-final-studio-icon
+                    ><span>Build</span>
                 </button>
                 <button
                     type="button"
@@ -115,7 +123,11 @@
                     disabled={modeDisabled}
                     onclick={handleModeDesign}
                 >
-                    Design
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="design"
+                    ></c-final-studio-icon
+                    ><span>Design</span>
                 </button>
                 <button
                     type="button"
@@ -125,7 +137,11 @@
                     data-id="mode-translate"
                     onclick={handleModeTranslate}
                 >
-                    Translate
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="translate"
+                    ></c-final-studio-icon
+                    ><span>Translate</span>
                 </button>
             </div>
             <template lwc:if={isEditable}>
@@ -150,7 +166,14 @@
                 </div>
             </template>
             <template lwc:else>
-                <span class="st-robadge">🔒 {readOnlyBadge}</span>
+                <span class="st-robadge"
+                    ><c-final-studio-icon
+                        aria-hidden="true"
+                        name="access"
+                        size="small"
+                    ></c-final-studio-icon>
+                    {readOnlyBadge}</span
+                >
                 <button
                     type="button"
                     class="st-rolink"
@@ -164,19 +187,27 @@
                 type="button"
                 class="st-icon st-undo"
                 title="Undo"
+                aria-label="Undo"
                 disabled={undoDisabled}
                 onclick={handleUndo}
             >
-                ↶
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="undo"
+                ></c-final-studio-icon>
             </button>
             <button
                 type="button"
                 class="st-icon st-redo"
                 title="Redo"
+                aria-label="Redo"
                 disabled={redoDisabled}
                 onclick={handleRedo}
             >
-                ↷
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="redo"
+                ></c-final-studio-icon>
             </button>
             <template lwc:if={isEditable}>
                 <div class="st-settings" onkeydown={handleSettingsKeydown}>
@@ -280,7 +311,12 @@
                 onclick={handlePublish}
                 disabled={publishDisabled}
             >
-                {publishLabel}
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="publish"
+                    size="small"
+                ></c-final-studio-icon
+                ><span>{publishLabel}</span>
             </button>
         </header>
 

@@ -98,7 +98,14 @@
                 <template lwc:if={isThemeTab}>
                     <section class={themeSectionClass}>
                         <header class="area-head area-head--rule">
-                            <h2 class="area-title">Theme and layout</h2>
+                            <h2 class="area-title fw-title">
+                                <c-final-studio-icon
+                                    aria-hidden="true"
+                                    name="layout"
+                                    tone="blue"
+                                ></c-final-studio-icon
+                                >Theme and layout
+                            </h2>
                         </header>
                         <div class="tl-cards">
                             <div class="tl-card">
@@ -170,7 +177,14 @@
                         </div>
                         <template lwc:if={showSimpleAccent}>
                             <header class="area-head area-head--rule">
-                                <h2 class="area-title">Accent color</h2>
+                                <h2 class="area-title fw-title">
+                                    <c-final-studio-icon
+                                        aria-hidden="true"
+                                        name="design"
+                                        tone="violet"
+                                    ></c-final-studio-icon
+                                    >Accent color
+                                </h2>
                             </header>
                             <c-final-color-control
                                 data-key="accent"
@@ -193,7 +207,14 @@
                     <template lwc:if={isColorsTab}>
                         <section class="design-section colors-tab">
                             <header class="area-head">
-                                <h2 class="area-title">Colors</h2>
+                                <h2 class="area-title fw-title">
+                                    <c-final-studio-icon
+                                        aria-hidden="true"
+                                        name="text_color"
+                                        tone="violet"
+                                    ></c-final-studio-icon
+                                    >Colors
+                                </h2>
                                 <p class="area-summary">
                                     Every color in this form. Each one also
                                     lives in its own tab.
@@ -275,7 +296,14 @@
                     <template for:each={activeSections} for:item="s">
                         <section key={s.key} class="design-section">
                             <header class="area-head">
-                                <h2 class="area-title">{s.label}</h2>
+                                <h2 class="area-title fw-title">
+                                    <c-final-studio-icon
+                                        aria-hidden="true"
+                                        name={s.icon}
+                                        tone="violet"
+                                    ></c-final-studio-icon
+                                    >{s.label}
+                                </h2>
                                 <template lwc:if={s.summary}
                                     ><p class="area-summary">
                                         {s.summary}
@@ -711,8 +739,13 @@
                     <template lwc:if={isSimpleBrand}>
                         <section class="simple-section">
                             <header class="area-head">
-                                <h2 class="area-title">
-                                    Content &amp; branding
+                                <h2 class="area-title fw-title">
+                                    <c-final-studio-icon
+                                        aria-hidden="true"
+                                        name="image"
+                                        tone="violet"
+                                    ></c-final-studio-icon
+                                    >Content &amp; branding
                                 </h2>
                                 <p class="area-summary">{contentSummary}</p>
                             </header>
@@ -753,8 +786,13 @@
                     <template lwc:if={isSimpleButtons}>
                         <section class="simple-section">
                             <header class="area-head">
-                                <h2 class="area-title">
-                                    Buttons &amp; confirmation
+                                <h2 class="area-title fw-title">
+                                    <c-final-studio-icon
+                                        aria-hidden="true"
+                                        name="action"
+                                        tone="violet"
+                                    ></c-final-studio-icon
+                                    >Buttons &amp; confirmation
                                 </h2>
                                 <p class="area-summary">
                                     {submitSummary} · {completionSummary}

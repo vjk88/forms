@@ -1,310 +1,683 @@
 <template>
-    <aside class="tr-langs" aria-label="Languages">
-        <h2 class="tr-pane-h">Languages</h2>
-        <p class="tr-pane-sub">{introText}</p>
-
-        <div class="tr-lang tr-lang--default" data-id="default-language">
-            <div class="tr-row1">
-                <span class="tr-name"
-                    >{defaultName}
-                    <span class="tr-default-tag">Default</span></span
-                >
-                <span class="tr-count">{defaultCount}</span>
-            </div>
-            <div class="tr-meta">Written in Build and Design.</div>
-        </div>
-
-        <template for:each={cards} for:item="card">
-            <button
-                key={card.code}
-                type="button"
-                class={card.cls}
-                data-code={card.code}
-                aria-current={card.current}
-                onclick={handleSelect}
-            >
-                <span class="tr-row1">
-                    <span class="tr-name">{card.name}</span>
-                    <span class="tr-count">{card.count}</span>
-                </span>
-                <template lwc:if={card.hasBar}>
-                    <span class="tr-bar" aria-hidden="true"
-                        ><i style={card.barStyle}></i
-                    ></span>
-                </template>
-                <span class="tr-meta">
-                    <template lwc:if={card.allDone}>All done</template>
-                    <template lwc:if={card.hasMissing}
-                        >{card.missingText}</template
-                    >
-                    <template lwc:if={card.separator}> · </template>
-                    <template lwc:if={card.hasChanged}
-                        ><b class="tr-warn">{card.changedText}</b></template
-                    >
-                </span>
-            </button>
-        </template>
-
-        <template lwc:if={adding}>
-            <div class="tr-add-box">
-                <lightning-combobox
-                    class="tr-add-combo"
-                    label="Add a language"
-                    placeholder={addPlaceholder}
-                    options={addOptions}
-                    onchange={handleAddPick}
-                ></lightning-combobox>
-                <lightning-button
-                    class="tr-add-cancel"
-                    variant="base"
-                    label="Cancel"
-                    onclick={handleAddCancel}
-                ></lightning-button>
-            </div>
-        </template>
-        <template lwc:elseif={canAdd}>
-            <button
-                type="button"
-                class="tr-add"
-                data-id="add-language"
-                onclick={handleAddStart}
-            >
-                + Add a language
-            </button>
-        </template>
-        <template lwc:if={hasLanguage}>
-            <div class="tr-switcher" data-id="switcher">
-                <lightning-input
-                    class="tr-switcher-toggle"
-                    type="toggle"
-                    label="Show a language menu on the form"
-                    message-toggle-active=""
-                    message-toggle-inactive=""
-                    checked={showSwitcher}
-                    aria-describedby="tr-switcher-hint"
-                    onchange={handleSwitcher}
-                ></lightning-input>
-                <p class="tr-switcher-hint" id="tr-switcher-hint">
-                    {switcherHint}
-                </p>
-            </div>
-        </template>
-    </aside>
-
     <section class="tr-main" aria-label="Translations">
         <template lwc:if={noLanguage}>
-            <div class="tr-empty tr-empty--lead" data-id="no-languages">
-                <h2 class="tr-empty-h">Translate your form</h2>
-                <p class="tr-empty-p">
-                    Add a language to translate questions, options, messages and
-                    buttons. You can translate the default button labels without
-                    changing them in Design.
+            <div class="tr-empty" data-id="no-languages">
+                <span class="tr-mark"
+                    ><svg
+                        class="tr-icon"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M3 5h12 M9 2v3 M4 9c1 4 4 6 7 7 M13 5C12 11 8 15 3 17 M12 21l5-12 5 12 M14 17h6"
+                        ></path></svg
+                ></span>
+                <h2>Translate your form</h2>
+                <p>
+                    Start with the {defaultCount} in {defaultName}. Translate
+                    questions, answers and buttons while you preview the form.
                 </p>
-                <template lwc:if={canAdd}>
-                    <lightning-button
-                        variant="brand"
-                        label="+ Add a language"
+                <template lwc:if={adding}>
+                    <div class="tr-add-box">
+                        <lightning-combobox
+                            dropdown-alignment="auto"
+                            class="tr-add-combo"
+                            label="Add a language"
+                            placeholder={addPlaceholder}
+                            options={addOptions}
+                            onchange={handleAddPick}
+                        ></lightning-combobox>
+                        <lightning-button
+                            class="tr-add-cancel"
+                            variant="base"
+                            label="Cancel"
+                            onclick={handleAddCancel}
+                        ></lightning-button>
+                    </div>
+                </template>
+                <template lwc:elseif={canAdd}>
+                    <button
+                        type="button"
+                        class="tr-add tr-primary"
                         data-id="add-language-lead"
                         onclick={handleAddStart}
-                    ></lightning-button>
+                    >
+                        <svg
+                            class="tr-icon"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
+                            <path d="M12 5v14M5 12h14"></path></svg
+                        >Add a language
+                    </button>
                 </template>
+                <p lwc:else>
+                    Enable another language in Salesforce Setup to begin.
+                </p>
             </div>
         </template>
         <template lwc:else>
-            <div class="tr-main-h">
-                <h2 class="tr-title">{heading}</h2>
-                <span class="tr-spacer"></span>
-                <lightning-button
-                    class="tr-remove"
-                    variant="base"
-                    label={removeLabel}
-                    onclick={handleRemoveStart}
-                ></lightning-button>
-            </div>
-            <template lwc:if={confirmingRemove}>
-                <div
-                    class="tr-ask"
-                    role="alertdialog"
-                    aria-labelledby="tr-ask-title"
-                    aria-describedby="tr-ask-text"
-                    onkeydown={handleRemoveKeydown}
-                >
-                    <p id="tr-ask-title" class="tr-ask-title">
-                        {removeQuestion}
-                    </p>
-                    <p id="tr-ask-text" class="tr-ask-text">
-                        Respondents will no longer be offered it. Undo brings it
-                        back.
-                    </p>
-                    <div class="tr-ask-actions">
-                        <lightning-button
-                            class="tr-ask-cancel"
-                            label="Cancel"
-                            onclick={handleRemoveCancel}
-                        ></lightning-button>
-                        <lightning-button
-                            class="tr-ask-confirm"
-                            variant="destructive"
-                            label={removeLabel}
-                            onclick={handleRemoveConfirm}
-                        ></lightning-button>
-                    </div>
-                </div>
-            </template>
-
-            <div class="tr-tools">
-                <div class="tr-search">
-                    <lightning-input
-                        type="search"
-                        variant="label-hidden"
-                        label="Find text"
-                        placeholder="Find text…"
-                        value={query}
-                        data-id="search"
-                        onchange={handleSearch}
-                    ></lightning-input>
-                </div>
-                <c-final-button-group
-                    label="Show texts"
-                    options={filterOptions}
-                    value={filterValue}
-                    onchange={handleFilter}
-                ></c-final-button-group>
-            </div>
-
-            <div class="tr-grid" role="table" aria-label="Texts to translate">
-                <div class="tr-ghead tr-cols" role="row">
-                    <span role="columnheader">Where</span>
-                    <span role="columnheader">{englishHeader}</span>
-                    <span role="columnheader">{heading}</span>
-                    <span role="columnheader">Status</span>
-                </div>
-                <template lwc:if={noRows}>
-                    <p class="tr-none" role="status" data-id="no-rows">
-                        {emptyText}
-                    </p>
-                </template>
-                <template for:each={groups} for:item="group">
-                    <div key={group.id} role="rowgroup">
-                        <div lwc:if={group.disclosure} role="row">
-                            <div role="cell" aria-colspan="4">
+            <div class="tr-head">
+                <div class="tr-top">
+                    <div
+                        class="tr-direction"
+                        onkeydown={handlePickerKey}
+                        onfocusout={handlePickerLeave}
+                    >
+                        <span class="tr-origin">{defaultName}</span>
+                        <svg
+                            class="tr-icon"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
+                            <path d="M3 12h17 M14 6l6 6-6 6"></path>
+                        </svg>
+                        <button
+                            type="button"
+                            class="tr-picker-button"
+                            aria-expanded={pickerOpen}
+                            aria-controls="tr-languages"
+                            onclick={handlePicker}
+                            title="Manage languages"
+                        >
+                            <span class="tr-title">{heading}</span
+                            ><svg
+                                class="tr-icon tr-chevron"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                            >
+                                <path d="m6 9 6 6 6-6"></path>
+                            </svg>
+                        </button>
+                        <template lwc:if={pickerOpen}>
+                            <div
+                                class="tr-shade"
+                                onmousedown={closePicker}
+                            ></div>
+                        </template>
+                        <aside
+                            hidden={pickerClosed}
+                            id="tr-languages"
+                            class="tr-langs"
+                            aria-label="Languages"
+                        >
+                            <div class="tr-menu-title">
+                                <h2>Languages</h2>
                                 <button
                                     type="button"
-                                    class="tr-advanced"
-                                    data-id="advanced"
-                                    aria-expanded={advancedExpanded}
-                                    aria-describedby={group.hintId}
-                                    onclick={handleAdvanced}
+                                    aria-label="Close languages"
+                                    class="tr-tool"
+                                    onclick={closePicker}
                                 >
-                                    {group.title}
-                                </button>
-                                <p id={group.hintId} class="tr-advanced-hint">
-                                    Optional. Leave blank to use Salesforce
-                                    translations when available. These labels
-                                    don't count toward completion.
-                                </p>
-                            </div>
-                        </div>
-                        <div lwc:else class="tr-group" role="row">
-                            <span role="rowheader">{group.title}</span>
-                        </div>
-                        <template for:each={group.rows} for:item="row">
-                            <div
-                                key={row.key}
-                                class="tr-row tr-cols"
-                                role="row"
-                                data-row={row.key}
-                            >
-                                <div class="tr-what" role="cell">
-                                    {row.kind}
-                                </div>
-                                <div class="tr-src" role="cell">
-                                    {row.source}
-                                    <template lwc:if={row.tokenHint}>
-                                        <div class="tr-rich">
-                                            {row.tokenHint}
-                                        </div>
-                                    </template>
-                                    <template lwc:if={row.isRich}>
-                                        <div class="tr-rich">
-                                            Formatted text
-                                        </div>
-                                    </template>
-                                </div>
-                                <div role="cell">
-                                    <template lwc:if={row.isRich}>
-                                        <lightning-input-rich-text
-                                            label={row.inputLabel}
-                                            placeholder={row.placeholder}
-                                            variant="bottom-toolbar"
-                                            value={row.value}
-                                            data-key={row.key}
-                                            data-rich="true"
-                                            onchange={handleEdit}
-                                            onblur={handleBlur}
-                                            onfocusout={handleBlur}
-                                        ></lightning-input-rich-text>
-                                    </template>
-                                    <template lwc:elseif={row.isLong}>
-                                        <lightning-textarea
-                                            variant="label-hidden"
-                                            label={row.inputLabel}
-                                            placeholder={row.placeholder}
-                                            value={row.value}
-                                            data-key={row.key}
-                                            onchange={handleEdit}
-                                            onblur={handleBlur}
-                                        ></lightning-textarea>
-                                    </template>
-                                    <template lwc:else>
-                                        <lightning-input
-                                            variant="label-hidden"
-                                            label={row.inputLabel}
-                                            placeholder={row.placeholder}
-                                            value={row.value}
-                                            data-key={row.key}
-                                            onchange={handleEdit}
-                                            onblur={handleBlur}
-                                        ></lightning-input>
-                                    </template>
-                                    <template lwc:if={row.invalidTokens}>
-                                        <div class="tr-was" role="alert">
-                                            Missing placeholders. The default
-                                            label will appear until you restore
-                                            them.
-                                        </div>
-                                    </template>
-                                    <template lwc:elseif={row.isChanged}>
-                                        <div class="tr-was">
-                                            English changed since this was
-                                            translated.
-                                            <button
-                                                type="button"
-                                                class="tr-still"
-                                                data-key={row.key}
-                                                onclick={handleStillCorrect}
-                                            >
-                                                Still correct
-                                            </button>
-                                        </div>
-                                    </template>
-                                </div>
-                                <div role="cell">
-                                    <span class={row.pillClass}
-                                        >{row.pillLabel}</span
+                                    <svg
+                                        class="tr-icon"
+                                        viewBox="0 0 24 24"
+                                        aria-hidden="true"
                                     >
+                                        <path d="m6 6 12 12 M6 18 18 6"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div
+                                class="tr-lang tr-lang--default"
+                                data-id="default-language"
+                            >
+                                <div class="tr-row1">
+                                    <span class="tr-name"
+                                        >{defaultName}
+                                        <span class="tr-default-tag"
+                                            >Default</span
+                                        ></span
+                                    >
+                                    <span class="tr-count">{defaultCount}</span>
+                                </div>
+                                <div class="tr-meta">
+                                    Written in Build and Design.
                                 </div>
                             </div>
-                        </template>
+
+                            <template for:each={cards} for:item="card">
+                                <button
+                                    key={card.code}
+                                    type="button"
+                                    class={card.cls}
+                                    data-code={card.code}
+                                    aria-current={card.current}
+                                    onclick={handleSelect}
+                                >
+                                    <span class="tr-row1">
+                                        <span class="tr-name">{card.name}</span>
+                                        <span class="tr-count"
+                                            >{card.count}</span
+                                        >
+                                    </span>
+                                    <template lwc:if={card.hasBar}>
+                                        <span class="tr-bar" aria-hidden="true"
+                                            ><i style={card.barStyle}></i
+                                        ></span>
+                                    </template>
+                                    <span class="tr-meta">
+                                        <template lwc:if={card.allDone}
+                                            >All done</template
+                                        >
+                                        <template lwc:if={card.hasMissing}
+                                            >{card.missingText}</template
+                                        >
+                                        <template lwc:if={card.separator}>
+                                            ·
+                                        </template>
+                                        <template lwc:if={card.hasChanged}
+                                            ><b class="tr-warn"
+                                                >{card.changedText}</b
+                                            ></template
+                                        >
+                                    </span>
+                                </button>
+                            </template>
+
+                            <template lwc:if={adding}>
+                                <div class="tr-add-box">
+                                    <lightning-combobox
+                                        dropdown-alignment="auto"
+                                        class="tr-add-combo"
+                                        label="Add a language"
+                                        placeholder={addPlaceholder}
+                                        options={addOptions}
+                                        onchange={handleAddPick}
+                                    ></lightning-combobox>
+                                    <lightning-button
+                                        class="tr-add-cancel"
+                                        variant="base"
+                                        label="Cancel"
+                                        onclick={handleAddCancel}
+                                    ></lightning-button>
+                                </div>
+                            </template>
+                            <template lwc:elseif={canAdd}>
+                                <button
+                                    type="button"
+                                    class="tr-add"
+                                    data-id="add-language"
+                                    onclick={handleAddStart}
+                                >
+                                    + Add a language
+                                </button>
+                            </template>
+                            <template lwc:if={hasLanguage}>
+                                <div class="tr-switcher" data-id="switcher">
+                                    <lightning-input
+                                        class="tr-switcher-toggle"
+                                        type="toggle"
+                                        label="Show a language menu on the form"
+                                        message-toggle-active=""
+                                        message-toggle-inactive=""
+                                        checked={showSwitcher}
+                                        aria-describedby="tr-switcher-hint"
+                                        onchange={handleSwitcher}
+                                    ></lightning-input>
+                                    <p
+                                        class="tr-switcher-hint"
+                                        id="tr-switcher-hint"
+                                    >
+                                        {switcherHint}
+                                    </p>
+                                </div>
+                            </template>
+
+                            <button
+                                type="button"
+                                class="tr-remove"
+                                onclick={handleRemoveStart}
+                            >
+                                {removeLabel}
+                            </button>
+                        </aside>
+                    </div>
+                    <button
+                        type="button"
+                        class="tr-next tr-primary"
+                        data-id="next-missing"
+                        onclick={handleNext}
+                        disabled={progress.allDone}
+                    >
+                        {nextLabel}<template lwc:if={progress.allDone}
+                            ><svg
+                                class="tr-icon"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                            >
+                                <path d="m5 12 5 5L20 6"></path></svg></template
+                        ><template lwc:else
+                            ><svg
+                                class="tr-icon"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                            >
+                                <path d="M12 4v16m-6-6 6 6 6-6"></path></svg
+                        ></template>
+                    </button>
+                </div>
+                <div class="tr-progress">
+                    <span
+                        class="tr-track"
+                        role="progressbar"
+                        aria-label="Translation progress"
+                        aria-valuenow={progress.pct}
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuetext={progress.count}
+                        ><span style={progress.barStyle}></span
+                    ></span>
+                    <span aria-live="polite"
+                        ><strong>{progress.count}</strong> translated</span
+                    >
+                </div>
+                <template lwc:if={confirmingRemove}>
+                    <div
+                        class="tr-ask"
+                        role="alertdialog"
+                        aria-labelledby="tr-ask-title"
+                        aria-describedby="tr-ask-text"
+                        onkeydown={handleRemoveKeydown}
+                    >
+                        <p id="tr-ask-title" class="tr-ask-title">
+                            {removeQuestion}
+                        </p>
+                        <p id="tr-ask-text" class="tr-ask-text">
+                            Respondents will no longer be offered it. Undo
+                            brings it back.
+                        </p>
+                        <div class="tr-ask-actions">
+                            <lightning-button
+                                class="tr-ask-cancel"
+                                label="Cancel"
+                                onclick={handleRemoveCancel}
+                            ></lightning-button>
+                            <lightning-button
+                                class="tr-ask-confirm"
+                                variant="destructive"
+                                label={removeLabel}
+                                onclick={handleRemoveConfirm}
+                            ></lightning-button>
+                        </div>
                     </div>
                 </template>
-            </div>
 
-            <p class="tr-foot">
-                You can translate every button here, even if your current layout
-                hides it. Leave a translation blank to keep the custom button
-                text or use the default from Salesforce Translation Workbench.
-            </p>
+                <div class="tr-tools">
+                    <div
+                        class="tr-filters"
+                        role="group"
+                        aria-label="Show texts"
+                    >
+                        <template for:each={filterOptions} for:item="option">
+                            <button
+                                type="button"
+                                class="tr-tab"
+                                key={option.value}
+                                data-value={option.value}
+                                aria-pressed={option.pressed}
+                                onclick={handleFilter}
+                            >
+                                {option.label} <span>{option.count}</span>
+                            </button>
+                        </template>
+                    </div>
+                    <button
+                        type="button"
+                        aria-label="Find text"
+                        title="Find text"
+                        class="tr-tool tr-find"
+                        aria-expanded={searchOpen}
+                        aria-controls="tr-search"
+                        onclick={handleToggleSearch}
+                    >
+                        <svg
+                            class="tr-icon"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0z M15 15l6 6"
+                            ></path>
+                        </svg>
+                    </button>
+                </div>
+                <div hidden={searchClosed} id="tr-search" class="tr-search">
+                    <input
+                        type="search"
+                        aria-label="Find text, questions or buttons"
+                        placeholder="Find text, questions or buttons"
+                        value={query}
+                        data-id="search"
+                        oninput={handleSearch}
+                        onkeydown={handleSearchKey}
+                    />
+                    <button
+                        type="button"
+                        class="tr-tool"
+                        aria-label="Close search"
+                        onclick={handleToggleSearch}
+                    >
+                        <svg
+                            class="tr-icon"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
+                            <path d="m6 6 12 12 M6 18 18 6"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="tr-grid">
+                <p
+                    lwc:if={noRows}
+                    class="tr-none"
+                    role="status"
+                    data-id="no-rows"
+                >
+                    {emptyText}
+                </p>
+                <template for:each={groups} for:item="group">
+                    <section key={group.id} class="tr-cluster">
+                        <template lwc:if={group.disclosure}>
+                            <button
+                                type="button"
+                                class="tr-fold tr-advanced"
+                                data-id="advanced"
+                                aria-expanded={advancedExpanded}
+                                aria-describedby={group.hintId}
+                                onclick={handleAdvanced}
+                            >
+                                <span class="tr-badge" data-icon="settings"
+                                    ><svg
+                                        class="tr-icon"
+                                        viewBox="0 0 24 24"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M3 7h4m4 0h10 M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M3 17h10m4 0h4 M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"
+                                        ></path></svg
+                                ></span>
+                                <span class="tr-group">{group.title}</span
+                                ><svg
+                                    class="tr-icon tr-chevron"
+                                    viewBox="0 0 24 24"
+                                    aria-hidden="true"
+                                >
+                                    <path d="m6 9 6 6 6-6"></path>
+                                </svg>
+                            </button>
+                            <p class="tr-hint" id={group.hintId}>
+                                Optional. These labels use Salesforce defaults
+                                and don’t count toward completion.
+                            </p>
+                        </template>
+                        <template lwc:else>
+                            <button
+                                type="button"
+                                class="tr-fold"
+                                data-group={group.id}
+                                aria-expanded={group.expanded}
+                                title={group.title}
+                                onclick={handleFold}
+                            >
+                                <span class="tr-badge" data-icon={group.icon}
+                                    ><svg
+                                        class="tr-icon"
+                                        viewBox="0 0 24 24"
+                                        aria-hidden="true"
+                                    >
+                                        <path d={group.glyph}></path></svg
+                                ></span>
+                                <span class="tr-group">{group.name}</span>
+                                <span class="tr-kind" lwc:if={group.type}
+                                    >{group.type}</span
+                                >
+                                <span class="tr-stretch"></span>
+                                <span class="tr-tally" lwc:if={group.optional}
+                                    >{group.total} labels</span
+                                >
+                                <span class="tr-tally" lwc:else>
+                                    <template lwc:if={group.complete}
+                                        ><svg
+                                            class="tr-icon"
+                                            viewBox="0 0 24 24"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                d="m5 12 5 5L20 6"
+                                            ></path></svg
+                                    ></template>
+                                    <i lwc:else class="tr-dot"></i>
+                                    {group.done}/{group.total}
+                                </span>
+                                <svg
+                                    class="tr-icon tr-chevron"
+                                    viewBox="0 0 24 24"
+                                    aria-hidden="true"
+                                >
+                                    <path d="m6 9 6 6 6-6"></path>
+                                </svg>
+                            </button>
+                            <div class="tr-pairs" lwc:if={group.expanded}>
+                                <template for:each={group.rows} for:item="row">
+                                    <div
+                                        key={row.key}
+                                        class="tr-row"
+                                        data-row={row.key}
+                                        data-status={row.state}
+                                    >
+                                        <div class="tr-source">
+                                            <span class="tr-src"
+                                                >{row.source}</span
+                                            >
+                                            <span class="tr-what"
+                                                >{row.kind}</span
+                                            >
+                                            <span
+                                                class="tr-rich"
+                                                lwc:if={row.isRich}
+                                                >Formatted text</span
+                                            >
+                                            <span
+                                                class="tr-hint"
+                                                lwc:if={row.tokenHint}
+                                                >{row.tokenHint}</span
+                                            >
+                                        </div>
+                                        <div class="tr-translation">
+                                            <div
+                                                class="tr-entry"
+                                                data-rich={row.isRich}
+                                            >
+                                                <lightning-input-rich-text
+                                                    lwc:if={row.isRich}
+                                                    data-field="rich"
+                                                    label={row.inputLabel}
+                                                    placeholder={row.placeholder}
+                                                    variant="bottom-toolbar"
+                                                    value={row.value}
+                                                    data-key={row.key}
+                                                    data-rich="true"
+                                                    onchange={handleEdit}
+                                                    onfocusin={handleFieldFocus}
+                                                    onblur={handleBlur}
+                                                    onfocusout={handleBlur}
+                                                ></lightning-input-rich-text>
+                                                <lightning-textarea
+                                                    lwc:elseif={row.isLong}
+                                                    data-field="long"
+                                                    variant="label-hidden"
+                                                    label={row.inputLabel}
+                                                    lang={editorLanguage}
+                                                    placeholder={row.placeholder}
+                                                    value={row.value}
+                                                    data-key={row.key}
+                                                    onchange={handleEdit}
+                                                    onfocusin={handleFieldFocus}
+                                                    onblur={handleBlur}
+                                                ></lightning-textarea>
+                                                <input
+                                                    lwc:else
+                                                    type="text"
+                                                    data-field="short"
+                                                    aria-label={row.inputLabel}
+                                                    lang={editorLanguage}
+                                                    dir="auto"
+                                                    placeholder={row.placeholder}
+                                                    value={row.value}
+                                                    data-key={row.key}
+                                                    oninput={handleEdit}
+                                                    onfocus={handleFieldFocus}
+                                                    onblur={handleBlur}
+                                                />
+                                                <span
+                                                    class="tr-indicator"
+                                                    title={row.pillLabel}
+                                                >
+                                                    <span class={row.pillClass}
+                                                        >{row.pillLabel}</span
+                                                    >
+                                                    <template
+                                                        lwc:if={row.complete}
+                                                        ><svg
+                                                            class="tr-icon"
+                                                            viewBox="0 0 24 24"
+                                                            aria-hidden="true"
+                                                        >
+                                                            <path
+                                                                d="m5 12 5 5L20 6"
+                                                            ></path></svg
+                                                    ></template>
+                                                    <template
+                                                        lwc:elseif={row.check}
+                                                        ><svg
+                                                            class="tr-icon"
+                                                            viewBox="0 0 24 24"
+                                                            aria-hidden="true"
+                                                        >
+                                                            <path
+                                                                d="M12 3 2 20h20L12 3z M12 10v4 M12 17h.01"
+                                                            ></path></svg
+                                                    ></template>
+                                                    <i
+                                                        lwc:else
+                                                        class="tr-dot"
+                                                    ></i>
+                                                </span>
+                                            </div>
+                                            <template
+                                                lwc:if={row.invalidTokens}
+                                            >
+                                                <div
+                                                    class="tr-was"
+                                                    role="alert"
+                                                >
+                                                    Missing placeholders. The
+                                                    default label will appear
+                                                    until you restore them.
+                                                </div>
+                                            </template>
+                                            <template
+                                                lwc:elseif={row.isChanged}
+                                            >
+                                                <div class="tr-was">
+                                                    {defaultName} changed since
+                                                    this was translated.
+                                                    <button
+                                                        type="button"
+                                                        class="tr-still"
+                                                        data-key={row.key}
+                                                        onclick={handleStillCorrect}
+                                                    >
+                                                        Still correct
+                                                    </button>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </section>
+                </template>
+                <button
+                    type="button"
+                    class="tr-add"
+                    lwc:if={hasMore}
+                    onclick={handleMore}
+                >
+                    Show more texts
+                </button>
+                <p class="tr-foot">
+                    All buttons are listed, including those hidden by this
+                    layout. Blank translations keep your original wording or the
+                    Salesforce default.
+                </p>
+            </div>
         </template>
     </section>
+    <aside class="tr-preview" aria-label="Live preview">
+        <div class="tr-preview-bar">
+            <span class="tr-live"></span>Live preview
+            <span class="tr-stretch"></span>
+            <button
+                class="tr-tool"
+                type="button"
+                title="Restart preview"
+                aria-label="Restart preview"
+                onclick={handleRestart}
+            >
+                <svg class="tr-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 11a8 8 0 1 1 2 7 M4 4v7h7"></path>
+                </svg>
+            </button>
+            <div class="tr-device" role="group" aria-label="Preview size">
+                <button
+                    type="button"
+                    class="tr-tool"
+                    data-device="wide"
+                    aria-label="Fit preview to pane"
+                    title="Fit to pane"
+                    aria-pressed={wide}
+                    onclick={handleDevice}
+                >
+                    <svg class="tr-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2 4h20v13H2z M12 17v4 M7 21h10"></path>
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    class="tr-tool"
+                    data-device="phone"
+                    aria-label="Phone preview"
+                    title="Phone preview"
+                    aria-pressed={phone}
+                    onclick={handleDevice}
+                >
+                    <svg class="tr-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 2h12v20H6z M11 18h2"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="tr-canvas">
+            <div class="tr-screen" data-phone={phone}>
+                <template for:each={previewFrames} for:item="frame">
+                    <c-final-form-viewer
+                        key={frame.key}
+                        authoring
+                        preserve-preview
+                        embedded
+                        preview-language={activeCode}
+                        spec={frame.spec}
+                        onelementselect={handlePreviewSelect}
+                    ></c-final-form-viewer>
+                </template>
+            </div>
+            <p class="tr-tip" lwc:if={hasLanguage}>
+                Select a question in the preview to find its translation.
+            </p>
+        </div>
+    </aside>
 </template>

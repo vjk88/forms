@@ -1,25 +1,22 @@
 <template>
     <div class="lib">
         <header class="lib-head">
-            <div>
-                <h2>Forms &amp; Surveys</h2>
-                <p class="lib-subtitle">
-                    Build, restore, and open configurations
-                </p>
+            <div class="fw-identity">
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="mark"
+                    size="large"
+                ></c-final-studio-icon>
+                <div>
+                    <h2>Forms library</h2>
+                    <p class="lib-subtitle">Forms, surveys and freeforms</p>
+                </div>
             </div>
             <div class="lib-actions">
-                <span class="lib-filter-label" aria-hidden="true">Show</span>
-                <lightning-combobox
-                    class="lib-filter"
-                    label="Form lifecycle filter"
-                    variant="label-hidden"
-                    options={statusOptions}
-                    value={statusValue}
-                    onchange={handleStatusFilter}
-                ></lightning-combobox>
                 <lightning-button
                     class="lib-refresh"
                     label="Refresh"
+                    icon-name="utility:refresh"
                     onclick={handleRefresh}
                 ></lightning-button>
                 <lightning-button
@@ -31,6 +28,42 @@
                 ></lightning-button>
             </div>
         </header>
+        <div class="lib-tools">
+            <div class="lib-types" role="group" aria-label="Filter by type">
+                <template for:each={kinds} for:item="kind">
+                    <button
+                        class="lib-kind"
+                        key={kind.value}
+                        type="button"
+                        data-kind={kind.value}
+                        aria-pressed={kind.selected}
+                        onclick={handleKind}
+                    >
+                        {kind.label} <span>{kind.count}</span>
+                    </button>
+                </template>
+            </div>
+            <div class="lib-find">
+                <lightning-input
+                    class="lib-search"
+                    type="search"
+                    variant="label-hidden"
+                    label="Search by name or object"
+                    placeholder="Search by name or object"
+                    onchange={handleQuery}
+                    value={query}
+                ></lightning-input>
+                <lightning-combobox
+                    class="lib-filter"
+                    label="Form lifecycle filter"
+                    variant="label-hidden"
+                    options={statusOptions}
+                    value={statusValue}
+                    onchange={handleStatusFilter}
+                ></lightning-combobox>
+            </div>
+        </div>
+        <p class="lib-count" role="status" lwc:if={rows}>{countLabel}</p>
         <template lwc:if={restoreNotice}>
             <p class="lib-notice" role="status" aria-live="polite">
                 {restoreNotice}
@@ -41,12 +74,34 @@
         </template>
         <template lwc:elseif={empty}>
             <div class="lib-empty">
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="layers"
+                    tone="blue"
+                    size="large"
+                ></c-final-studio-icon>
                 <h3>{emptyTitle}</h3>
                 <p>{emptyText}</p>
             </div>
         </template>
         <template lwc:elseif={rows}>
-            <div class="lib-table-wrap">
+            <div lwc:if={noMatches} class="lib-empty">
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="search"
+                    tone="muted"
+                    size="large"
+                ></c-final-studio-icon>
+                <h3>No matches</h3>
+                <p>Try a different name, object or type.</p>
+                <lightning-button
+                    class="lib-clear"
+                    label="Clear filters"
+                    variant="base"
+                    onclick={clearFilters}
+                ></lightning-button>
+            </div>
+            <div lwc:else class="lib-table-wrap">
                 <table class="lib-table">
                     <thead>
                         <tr>
@@ -60,16 +115,39 @@
                     </thead>
                     <tbody>
                         <template for:each={decoratedRows} for:item="row">
-                            <tr key={row.id}>
-                                <td class="lib-name">{row.name}</td>
+                            <tr
+                                key={row.id}
+                                class="lib-entry"
+                                data-expanded={row.showResults}
+                            >
+                                <td class="lib-name">
+                                    <div class="fw-title">
+                                        <c-final-studio-icon
+                                            aria-hidden="true"
+                                            name={row.typeLabel}
+                                            tone={row.tone}
+                                        ></c-final-studio-icon
+                                        ><span>{row.name}</span>
+                                    </div>
+                                </td>
                                 <td>
                                     <span class="lib-type"
                                         >{row.typeLabel}</span
                                     >
                                 </td>
-                                <td>{row.objectLabel}</td>
-                                <td>{row.versionLabel}</td>
-                                <td>
+                                <td
+                                    class="lib-object"
+                                    data-label="Object"
+                                    data-empty={row.noObject}
+                                >
+                                    {row.objectLabel}
+                                </td>
+                                <td class="lib-version">
+                                    <span data-state={row.state}
+                                        >{row.versionLabel}</span
+                                    >
+                                </td>
+                                <td class="lib-date">
                                     <lightning-formatted-date-time
                                         value={row.modified}
                                         year="numeric"
@@ -79,52 +157,63 @@
                                         minute="2-digit"
                                     ></lightning-formatted-date-time>
                                 </td>
-                                <td>
-                                    <lightning-button
-                                        lwc:if={row.hasResults}
-                                        class="lib-results"
-                                        label={row.resultsLabel}
-                                        aria-expanded={row.showResults}
-                                        data-id={row.id}
-                                        onclick={handleResults}
-                                    ></lightning-button>
-                                    <lightning-button
-                                        lwc:elseif={row.openRecordsLabel}
-                                        class="lib-target-records"
-                                        label={row.openRecordsLabel}
-                                        data-object={row.objectApi}
-                                        onclick={handleOpenRecords}
-                                    ></lightning-button>
-                                    <template lwc:if={row.isArchived}>
+                                <td class="lib-row-actions">
+                                    <div class="fw-inline">
                                         <lightning-button
-                                            class="lib-view"
-                                            label="View"
+                                            lwc:if={row.hasResults}
+                                            class="lib-results"
+                                            label={row.resultsLabel}
+                                            aria-expanded={row.showResults}
                                             data-id={row.id}
-                                            onclick={handleOpen}
+                                            onclick={handleResults}
                                         ></lightning-button>
                                         <lightning-button
-                                            class="lib-restore"
-                                            variant="brand"
-                                            label={row.restoreLabel}
-                                            data-id={row.id}
-                                            disabled={row.restoring}
-                                            title="Restore as a private draft"
-                                            onclick={handleRestore}
+                                            lwc:elseif={row.openRecordsLabel}
+                                            class="lib-target-records"
+                                            label={row.openRecordsLabel}
+                                            data-object={row.objectApi}
+                                            onclick={handleOpenRecords}
                                         ></lightning-button>
-                                    </template>
-                                    <template lwc:else>
-                                        <lightning-button
-                                            class="lib-open"
-                                            label="Open in Studio"
-                                            data-id={row.id}
-                                            onclick={handleOpen}
-                                        ></lightning-button>
-                                    </template>
+                                        <template lwc:if={row.isArchived}>
+                                            <lightning-button
+                                                class="lib-view"
+                                                label="View"
+                                                data-id={row.id}
+                                                onclick={handleOpen}
+                                            ></lightning-button>
+                                            <lightning-button
+                                                class="lib-restore"
+                                                variant="brand"
+                                                label={row.restoreLabel}
+                                                data-id={row.id}
+                                                disabled={row.restoring}
+                                                title="Restore as a private draft"
+                                                onclick={handleRestore}
+                                            ></lightning-button>
+                                        </template>
+                                        <template lwc:else>
+                                            <lightning-button
+                                                class="lib-open"
+                                                label="Open in Studio"
+                                                data-id={row.id}
+                                                onclick={handleOpen}
+                                            ></lightning-button>
+                                        </template>
+                                    </div>
                                 </td>
                             </tr>
                             <tr lwc:if={row.showResults} key={row.resultsKey}>
                                 <td colspan="6" class="lib-result-cell">
-                                    <h3>{row.name} {row.resultName}</h3>
+                                    <h3 class="fw-title">
+                                        <c-final-studio-icon
+                                            aria-hidden="true"
+                                            name="metrics"
+                                            tone="violet"
+                                        ></c-final-studio-icon
+                                        ><span
+                                            >{row.name} · {row.resultName}</span
+                                        >
+                                    </h3>
                                     <ul
                                         lwc:if={resultRows.length}
                                         class="lib-result-list"

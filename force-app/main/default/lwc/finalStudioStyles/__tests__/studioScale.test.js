@@ -35,6 +35,7 @@ const RESPONDENT = new Set([
     'finalLayoutZones',
     'finalRowDelete',
     'finalSectionRenderer',
+    'finalSectionIcon',
     'finalElementRenderer',
     'finalAfterSubmit',
     'finalGuestHost',
@@ -324,6 +325,30 @@ describe('Studio stylesheets follow the design system (DESIGN_SYSTEM §10)', () 
 
 describe('the bundle holds the DESIGN_SYSTEM §4 values', () => {
     const tokens = bundleTokens();
+
+    test('each icon or badge is legible on its own background', () => {
+        const luminance = (name) => {
+            const rgb = tokens
+                .get(name)
+                .match(/[\da-f]{2}/gi)
+                .map((hex) => {
+                    const channel = parseInt(hex, 16) / 255;
+                    return channel <= 0.04045
+                        ? channel / 12.92
+                        : ((channel + 0.055) / 1.055) ** 2.4;
+                });
+            return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+        };
+        const ratio = (a, b) => (luminance(a) + 0.05) / (luminance(b) + 0.05);
+        for (const key of ['info', 'violet', 'accent', 'success', 'warning']) {
+            expect(
+                ratio(key + '-surface', key + '-text')
+            ).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(ratio('workspace', 'text-weak')).toBeGreaterThanOrEqual(4.5);
+        expect(ratio('surface', 'border-strong')).toBeGreaterThanOrEqual(3);
+        expect(ratio('on-accent', 'accent')).toBeGreaterThanOrEqual(4.5);
+    });
     const EXPECTED = {
         'fs-caption': '11px',
         'fs-small': '12px',
@@ -375,13 +400,13 @@ describe('the bundle holds the DESIGN_SYSTEM §4 values', () => {
         'swatch-ring':
             '0 0 0 2px var(--c-studio-surface), 0 0 0 4px var(--c-studio-accent)',
         ease: 'ease',
-        accent: '#0f766e',
-        text: '#1f2937',
-        'text-weak': '#526071',
-        'border-strong': '#7c8999',
-        border: '#dce2e9',
-        'border-subtle': '#e8edf2',
-        workspace: '#f1f5f9'
+        accent: '#087568',
+        text: '#172733',
+        'text-weak': '#516372',
+        'border-strong': '#74838d',
+        border: '#d9e2e6',
+        'border-subtle': '#e5ebee',
+        workspace: '#eef2f3'
     };
 
     test.each(Object.entries(EXPECTED))(

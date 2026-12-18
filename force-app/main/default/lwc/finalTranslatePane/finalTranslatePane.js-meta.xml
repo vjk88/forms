@@ -3,5 +3,5 @@
     <apiVersion>66.0</apiVersion>
     <isExposed>false</isExposed>
     <description
-    >The Translate screen in the Studio: languages, the English-versus-translation grid, Done / Missing / Check.</description>
+    >Edit translations, navigate missing labels and preview the current draft in Form Studio.</description>
 </LightningComponentBundle>
