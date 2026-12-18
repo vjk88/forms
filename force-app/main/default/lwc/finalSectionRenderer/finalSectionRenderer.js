@@ -1,6 +1,7 @@
 import { LightningElement, api } from 'lwc';
 import { repeatLimits, isAnswerable } from 'c/finalRepeatGroups';
 import { t, questionText } from 'c/finalTranslate';
+import { sectionIcon } from 'c/finalSectionIcon';
 
 /**
  * finalSectionRenderer — one spec section: header, style treatment, field grid.
@@ -644,7 +645,7 @@ export default class FinalSectionRenderer extends LightningElement {
     get hasHeader() {
         return (
             this.sec.showHeader !== false &&
-            Boolean(this.sec.title || this.sec.description || this.sec.icon)
+            Boolean(this.sec.title || this.sec.description || this.headerIcon)
         );
     }
 
@@ -660,8 +661,10 @@ export default class FinalSectionRenderer extends LightningElement {
             : 'sec-head';
     }
 
+    /** Only an icon the drawn set knows; an old pick ('utility:user') shows
+     *  nothing and no longer keeps an empty header open. */
     get headerIcon() {
-        return this.sec.icon || null;
+        return sectionIcon(this.sec.icon) ? this.sec.icon : null;
     }
 
     // ---- collapsible (legacy parity — initial state from the spec) ----

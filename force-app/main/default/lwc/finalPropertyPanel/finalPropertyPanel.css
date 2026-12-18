@@ -297,6 +297,8 @@
 }
 
 .pp-ic {
+    color: var(--c-studio-text);
+    font-size: var(--c-studio-fs-title);
     display: grid;
     place-items: center;
     padding: var(--c-studio-space-2) 0;
@@ -310,9 +312,20 @@
     background: var(--c-studio-hover);
 }
 
+.pp-ic:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: 1px;
+}
+
+.pp-icnone {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
 .pp-ic.on {
     border-color: var(--c-studio-accent);
     background: var(--c-studio-accent-surface);
+    color: var(--c-studio-accent-text);
 }
 
 /* ---- topic chips (S2c — vocabulary tags on survey questions) ---- */

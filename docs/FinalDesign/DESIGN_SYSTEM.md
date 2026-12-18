@@ -301,7 +301,8 @@ icons and freeforms use teal pencil icons. Keep the type in text as well.
 - **Tones** (`tone=`): `blue` forms and plain fields, `violet` surveys and survey questions, `teal` freeforms and general inputs (also the default), `sand` warnings, `muted` neutral. Name a tone by its colour.
 - **Decoration only:** `aria-hidden`, beside visible text. The button or heading carries the name.
 - **Salesforce icons stay on Salesforce controls:** `lightning-button-icon`, menus, pickers, and status icons with a variant (`utility:error`, `utility:warning`) keep Salesforce's own icons.
-- **Respondent forms** (section-header icons) have their own drawn set, in the same style; see that section when it lands.
+- **Section-header icons (respondent forms)** live in `finalSectionIcon` (`SECTION_ICONS`): same drawing rules, each with a friendly `label` and search `words`. The form draws them in the theme accent, sized in em so they grow with the section title (`--c-section-icon-size`, default 1.15em). The Studio picker shows the label on hover and to screen readers and searches label and words ("money" finds Money and Payment). The saved value is the plain key (`credit_card`); a name the set doesn't know (an old `utility:*` pick) draws nothing. Add an icon by adding a row there; the test checks keys, labels and drawings are all different.
+- **Customer icon packs** are not built yet (owner idea 2026-12-17, DEFERRED). Keys stay plain so a pack can later use `pack:key`.
   Below 860px the same items and actions wrap into cards.
 
 The search and filter controls follow the coordinated query and view state in

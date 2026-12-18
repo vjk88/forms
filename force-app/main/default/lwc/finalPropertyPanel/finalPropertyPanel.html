@@ -1450,16 +1450,21 @@
                                     key={ic.key}
                                     type="button"
                                     class={ic.cls}
-                                    data-icon={ic.name}
-                                    title={ic.name}
+                                    data-icon={ic.key}
+                                    title={ic.label}
+                                    aria-label={ic.label}
+                                    aria-pressed={ic.pressed}
                                     onclick={handleSelectIcon}
                                 >
-                                    <lightning-icon
-                                        icon-name={ic.name}
-                                        size="x-small"
-                                    ></lightning-icon>
+                                    <c-final-section-icon
+                                        name={ic.key}
+                                    ></c-final-section-icon>
                                 </button>
                             </template>
+                            <p lwc:if={noIconMatch} class="pp-hint pp-icnone">
+                                No icon matches. Try a word like person, money
+                                or dates.
+                            </p>
                         </div>
                     </div>
                 </template>

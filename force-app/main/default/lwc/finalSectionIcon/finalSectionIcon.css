@@ -1,0 +1,16 @@
+/* Sized in em so the icon grows with the text beside it; drawn in the
+   current colour so the caller decides it (the theme's accent on a form). */
+:host {
+    display: inline-flex;
+    flex: none;
+    line-height: 1;
+}
+.si {
+    width: var(--c-section-icon-size, 1.15em);
+    height: var(--c-section-icon-size, 1.15em);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

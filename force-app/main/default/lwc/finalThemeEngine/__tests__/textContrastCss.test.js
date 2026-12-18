@@ -186,7 +186,7 @@ const SWAPS = [
     [
         'finalSectionRenderer',
         '.sec-icon',
-        '--slds-c-icon-color-foreground-default',
+        'color',
         'var(--c-accent-mark, var(--c-accent, var(--c-text)))'
     ],
     [

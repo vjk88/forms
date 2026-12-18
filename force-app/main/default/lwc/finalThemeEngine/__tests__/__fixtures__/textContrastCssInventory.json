@@ -199,7 +199,7 @@
     "finalSectionRenderer | .style-card | border: var(--c-section-border, 1px solid color-mix(in srgb, var(--c-text) 12%, transparent))",
     "finalSectionRenderer | .style-boxed | background: var(--c-section-bg, color-mix(in srgb, var(--c-text) 7%, transparent))",
     "finalSectionRenderer | .style-boxed | --c-sec-fill: var(--c-section-bg, color-mix(in srgb, var(--c-text) 7%, transparent))",
-    "finalSectionRenderer | .sec-icon | --slds-c-icon-color-foreground-default: var(--c-accent-mark, var(--c-accent, var(--c-text)))",
+    "finalSectionRenderer | .sec-icon | color: var(--c-accent-mark, var(--c-accent, var(--c-text)))",
     "finalSectionRenderer | .sec-title | color: var(--c-text)",
     "finalSectionRenderer | .sec-fold | --slds-c-icon-color-foreground-default: var(--c-text-weak)",
     "finalSectionRenderer | .sec-fold:hover | --slds-c-icon-color-foreground-default: var(--c-text)",

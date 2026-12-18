@@ -35,6 +35,7 @@ const RESPONDENT = new Set([
     'finalLayoutZones',
     'finalRowDelete',
     'finalSectionRenderer',
+    'finalSectionIcon',
     'finalElementRenderer',
     'finalAfterSubmit',
     'finalGuestHost',
