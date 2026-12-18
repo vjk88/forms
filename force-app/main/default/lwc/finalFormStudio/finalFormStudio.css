@@ -44,6 +44,9 @@
 /* ----- top bar (IA §3: App Builder grammar) ----- */
 .st-bar {
     display: flex;
+    min-height: var(--c-studio-bar-h);
+    box-sizing: border-box;
+    font-size: var(--c-studio-fs-body);
     flex-wrap: wrap;
     align-items: center;
     gap: var(--c-studio-space-4);
@@ -53,6 +56,9 @@
 }
 
 .st-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
     flex: none;
     min-height: var(--c-studio-control-h);
     white-space: nowrap;
@@ -76,6 +82,7 @@
 }
 
 .st-name {
+    min-width: 0;
     max-width: min(220px, 20vw);
     overflow: hidden;
     font-weight: var(--c-studio-fw-strong);
@@ -176,6 +183,7 @@
 
 /* read-only must be legible from the BAR, not just the left notice */
 .st-robadge {
+    gap: var(--c-studio-space-2);
     display: inline-flex;
     align-items: center;
     min-height: 24px;
@@ -211,38 +219,43 @@
     flex: 1;
 }
 
-/* Build/Design: joined pair, current mode filled teal (owner 2026-11-01). */
+/* The three screen modes share one control. The active icon and
+   label stay together when the header wraps in a narrow workspace. */
 .st-modes {
     display: flex;
-    border: 1px solid var(--c-studio-border-strong);
+    max-width: 100%;
+    align-items: stretch;
+    gap: var(--c-studio-space-1);
+    padding: 3px;
+    background: var(--c-studio-workspace);
     border-radius: var(--c-studio-radius-md);
-    overflow: hidden;
+    box-sizing: border-box;
 }
-
 .st-mode {
-    min-height: calc(var(--c-studio-control-h) - 2px);
-    border: 0;
-    background: var(--c-studio-surface);
-    padding: 0 var(--c-studio-space-5);
+    min-width: 0;
+    min-height: 30px;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: transparent;
+    border-radius: var(--c-studio-radius-sm);
+    padding: 0 var(--c-studio-space-4);
     font: inherit;
     font-size: var(--c-studio-fs-body);
     font-weight: var(--c-studio-fw-strong);
     color: var(--c-studio-text-weak);
     cursor: pointer;
 }
-
-.st-mode + .st-mode {
-    border-left: 1px solid var(--c-studio-border-strong);
-}
-
 .st-mode:hover:not(.on):not(:disabled) {
-    background: var(--c-studio-hover);
     color: var(--c-studio-text);
+    background: var(--c-studio-surface);
 }
-
 .st-mode.on {
     background: var(--c-studio-accent);
     color: var(--c-studio-on-accent);
+    box-shadow: var(--c-studio-shadow-1);
 }
 
 /* read-only view: the switch would change nothing — say so visually */
@@ -277,6 +290,10 @@
 }
 
 .st-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    box-shadow: var(--c-studio-shadow-1);
     min-height: var(--c-studio-control-h);
     border: 1px solid var(--c-studio-accent);
     border-radius: var(--c-studio-radius-md);
@@ -944,4 +961,79 @@ button.st-mode.on:focus-visible {
     font-size: var(--c-studio-fs-body);
     border: 1px solid var(--c-studio-border);
     border-radius: var(--c-studio-radius-sm);
+}
+
+/* After a delete that breaks calculated answers (#78): a warning notice
+   (DESIGN_SYSTEM 5.19) with Undo, above the outline. */
+.st-removed {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--c-studio-space-2);
+    margin: var(--c-studio-space-3) var(--c-studio-space-3) 0;
+    padding: var(--c-studio-space-3);
+    border: 1px solid var(--c-studio-warning-border);
+    border-left-width: 3px;
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-warning-surface);
+}
+
+.st-removed-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--c-studio-warning-text);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}
+
+.st-removed-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--c-studio-space-1);
+}
+
+.st-bar--narrow .st-mode {
+    padding: 0 var(--c-studio-space-3);
+}
+.st-bar--narrow .st-mode c-final-studio-icon {
+    display: none;
+}
+.st-bar--narrow {
+    gap: var(--c-studio-space-3);
+}
+.st-bar--narrow .st-settings-menu {
+    max-width: calc(100vw - var(--c-studio-space-7));
+}
+@media (max-width: 520px) {
+    .st-bar {
+        gap: var(--c-studio-space-3);
+        padding-inline: var(--c-studio-space-3);
+    }
+    .st-mode c-final-studio-icon {
+        display: none;
+    }
+    .st-mode {
+        padding-inline: var(--c-studio-space-3);
+    }
+    .st-exit {
+        padding: 0;
+    }
+    .st-primary {
+        padding-inline: var(--c-studio-space-3);
+    }
+}
+@media (pointer: coarse) {
+    .st-mode,
+    .st-exit,
+    .st-primary,
+    .st-icon {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+@media (forced-colors: active) {
+    .st-mode.on {
+        border-color: currentColor;
+    }
 }

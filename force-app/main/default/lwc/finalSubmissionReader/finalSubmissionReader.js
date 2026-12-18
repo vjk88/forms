@@ -1,8 +1,23 @@
 import { LightningElement, api, wire } from 'lwc';
+import LOCALE from '@salesforce/i18n/locale';
 import { NavigationMixin } from 'lightning/navigation';
 import { matrixPoints } from 'c/finalChoiceLook';
-import { EN, localizeSpec } from 'c/finalTranslate';
+import { EN } from 'c/finalTranslate';
+import { formatResult } from 'c/finalFormulaEngine';
 import getSubmission from '@salesforce/apex/FinalSubmissionController.getSubmission';
+
+function languageName(code) {
+    if (!code) return '';
+    try {
+        return (
+            new Intl.DisplayNames(['en'], { type: 'language' }).of(
+                code.replace('_', '-')
+            ) || code
+        );
+    } catch {
+        return code;
+    }
+}
 
 /**
  * Reads one Freeform submission back, in the form's own order (FREEFORM_SPEC §8).
@@ -58,6 +73,7 @@ export default class FinalSubmissionReader extends NavigationMixin(
             submissionNumber: this.data.submissionNumber,
             submittedBy: this.data.submittedBy || 'Someone not signed in',
             submittedDate: this.data.submittedDate,
+            language: languageName(this.data.language),
             versionLabel: this.data.versionNumber
                 ? `Version ${this.data.versionNumber}`
                 : ''
@@ -101,25 +117,41 @@ export default class FinalSubmissionReader extends NavigationMixin(
 
     get _spec() {
         try {
-            const spec = JSON.parse(this.data?.specJson || '{}');
-            return localizeSpec(spec, this.data?.language);
+            // The stored version is already in its default language. A
+            // respondent's selected language is metadata for the header.
+            return JSON.parse(this.data?.specJson || '{}') || {};
         } catch {
             return {};
         }
     }
 
-    // Older matrix versions relied on built-in labels and stored only the score.
-    // Resolve their wording independently of the reader's UI language.
-    _withSubmittedScale(el, defaultLanguage) {
-        if (el.type !== 'matrix' || el.config?.points?.length) return el;
-        const language = this.data.language || defaultLanguage || 'en';
-        const english = /^en(?:[-_]|$)/i.test(language);
-        const label = (name) =>
-            this.data.matrixLabels?.[name] || (english ? EN[name] : '');
-        return {
-            ...el,
-            config: { ...el.config, points: matrixPoints(el.config, label) }
-        };
+    // Legacy versions may omit built-in wording. Resolve that wording
+    // independently of the active preview and the reader's Salesforce locale.
+    _withDefaultLabels(el) {
+        const label = (name) => this.data.defaultLabels?.[name] || EN[name];
+        if (el.type === 'matrix' && !el.config?.points?.length) {
+            return {
+                ...el,
+                config: { ...el.config, points: matrixPoints(el.config, label) }
+            };
+        }
+        if (
+            el.type === 'yesNo' ||
+            el.type === 'consent' ||
+            el.config?.inputType === 'checkbox' ||
+            el.render?.inputType === 'checkbox' ||
+            el.config?.resultType === 'checkbox'
+        ) {
+            return {
+                ...el,
+                config: {
+                    ...el.config,
+                    yesLabel: el.config?.yesLabel || label('Final_Run_Yes'),
+                    noLabel: el.config?.noLabel || label('Final_Run_No')
+                }
+            };
+        }
+        return el;
     }
 
     get _visibility() {
@@ -151,10 +183,7 @@ export default class FinalSubmissionReader extends NavigationMixin(
                 const questions = (section.elements || [])
                     .filter((el) => el?.id && isQuestion(el))
                     .map((el) => ({
-                        el: this._withSubmittedScale(
-                            el,
-                            spec.languages?.default
-                        ),
+                        el: this._withDefaultLabels(el),
                         mine: collectFor(el.id, answers, seen)
                     }));
                 const rows = section.repeat
@@ -386,6 +415,30 @@ function displayValue(a, el) {
     if (a.unparsed) {
         return plain(a.text);
     }
+    // a calculated answer (#78): an error, or a number shown as the form
+    // showed it (currency, percent, decimal places)
+    if (a.error) {
+        return plain('#Error!');
+    }
+    if (
+        el?.type === 'formula' &&
+        a.answerType === 'Number' &&
+        a.number !== null &&
+        a.number !== undefined
+    ) {
+        const cfg = el.config || {};
+        return plain(
+            formatResult(
+                { status: 'value', value: Number(a.number) },
+                {
+                    resultType: cfg.resultType,
+                    decimals: cfg.decimals,
+                    currencyCode: el.render?.currencyCode,
+                    locale: LOCALE
+                }
+            )
+        );
+    }
     if (el?.type === 'matrix' && ['Number', 'Choice'].includes(a.answerType)) {
         const points = matrixPoints(el.config);
         if (a.answerType === 'Choice')
@@ -405,7 +458,11 @@ function displayValue(a, el) {
     }
     switch (a.answerType) {
         case 'Boolean':
-            return plain(a.checked ? 'Yes' : 'No');
+            return plain(
+                a.checked
+                    ? el?.config?.yesLabel || EN.Final_Run_Yes
+                    : el?.config?.noLabel || EN.Final_Run_No
+            );
         case 'Number':
             return plain(
                 a.number === null || a.number === undefined

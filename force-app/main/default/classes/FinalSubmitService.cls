@@ -24,6 +24,8 @@
  * the sharing keyword is moot on that path.
  */
 public inherited sharing class FinalSubmitService {
+    public static final String VERSION_CHANGED = 'This form changed. Reload it before submitting.';
+
     public enum Posture {
         INTERNAL,
         GUEST
@@ -1415,6 +1417,15 @@ public inherited sharing class FinalSubmitService {
                 validTopics,
                 sink
             );
+            appendCalculatedRows(
+                rows,
+                flat,
+                payload,
+                answers,
+                response.Id,
+                validTopics,
+                sink
+            );
             // The budget counts what the groups would write: their answer
             // rows (topics are text on the row, they cost no extra rows).
             // Only countable once the rows exist (each carries the response
@@ -1497,6 +1508,11 @@ public inherited sharing class FinalSubmitService {
         }
         Map<String, Object> meta = asMap(payload.get('meta'));
         String submissionKey = getStr(meta, 'submissionKey');
+        String payloadHash = FinalSubmitReceipt.payloadHash(
+            versionId,
+            payload,
+            mode == Posture.GUEST
+        );
 
         Id formId = formIdOfVersion(versionId);
 
@@ -1504,7 +1520,11 @@ public inherited sharing class FinalSubmitService {
         // browser lost our answer, not its mind. Scoped to THIS form, so a
         // key left over from another form can never be mistaken for a retry
         // and answer this submit with a stranger's submission.
-        SubmitOutcome replayed = existingSubmission(submissionKey, formId);
+        SubmitOutcome replayed = existingSubmission(
+            submissionKey,
+            formId,
+            payloadHash
+        );
         if (replayed != null) {
             return replayed;
         }
@@ -1518,7 +1538,7 @@ public inherited sharing class FinalSubmitService {
         // may have committed meanwhile - possibly taking the last slot. Ask
         // again before judging the cap, or a retry gets told the form is full
         // by its own earlier self.
-        replayed = existingSubmission(submissionKey, formId);
+        replayed = existingSubmission(submissionKey, formId, payloadHash);
         if (replayed != null) {
             return replayed;
         }
@@ -1564,6 +1584,7 @@ public inherited sharing class FinalSubmitService {
         applyUtm(submission, meta);
         if (String.isNotBlank(submissionKey)) {
             submission.Submission_Key__c = submissionKey.abbreviate(64);
+            submission.Payload_Hash__c = payloadHash;
         }
         if (!isAnonymous(spec) && mode == Posture.INTERNAL) {
             submission.Submitted_By__c = UserInfo.getUserId();
@@ -1601,6 +1622,15 @@ public inherited sharing class FinalSubmitService {
                 new Set<Id>(),
                 sink
             );
+            appendCalculatedRows(
+                rows,
+                flat,
+                payload,
+                answers,
+                submission.Id,
+                new Set<Id>(),
+                sink
+            );
             if (!rows.isEmpty()) {
                 insertFenced(rows);
             }
@@ -1622,7 +1652,8 @@ public inherited sharing class FinalSubmitService {
             if (isDuplicateKey(e)) {
                 SubmitOutcome winner = existingSubmission(
                     submissionKey,
-                    formId
+                    formId,
+                    payloadHash
                 );
                 if (winner != null) {
                     return winner;
@@ -1661,13 +1692,14 @@ public inherited sharing class FinalSubmitService {
      */
     public static SubmitOutcome existingSubmission(
         String submissionKey,
-        Id formId
+        Id formId,
+        String payloadHash
     ) {
         if (String.isBlank(submissionKey) || formId == null) {
             return null;
         }
         List<SObject> found = Database.queryWithBinds(
-            'SELECT Id, (SELECT Id FROM Answers__r) FROM Form_Submission__c ' +
+            'SELECT Id, Payload_Hash__c, (SELECT Id FROM Answers__r) FROM Form_Submission__c ' +
             'WHERE Submission_Key__c = :k AND Form__c = :f LIMIT 1',
             new Map<String, Object>{
                 'k' => submissionKey.abbreviate(64),
@@ -1678,6 +1710,10 @@ public inherited sharing class FinalSubmitService {
         if (found.isEmpty()) {
             return null;
         }
+        FinalSubmitReceipt.requireMatch(
+            (String) found[0].get('Payload_Hash__c'),
+            payloadHash
+        );
         SubmitOutcome res = new SubmitOutcome();
         res.recordId = found[0].Id;
         List<SObject> kids = found[0].getSObjects('Answers__r');
@@ -1830,6 +1866,11 @@ public inherited sharing class FinalSubmitService {
             if (answers == null || !answers.containsKey(elId)) {
                 continue;
             }
+            // a calculated answer is the server's to work out, never the
+            // browser's to claim (appendCalculatedRows)
+            if (FinalFormulaSpec.isFormula(el)) {
+                continue;
+            }
             Object raw = answers.get(elId);
             if (isMatrixElement(el) && raw instanceof Map<String, Object>) {
                 appendMatrixAnswerRows(
@@ -1881,6 +1922,107 @@ public inherited sharing class FinalSubmitService {
             }
         }
         return rows;
+    }
+
+    /**
+     * Calculated answers (#78, CALCULATED_ANSWERS_SPEC §10). The server works
+     * out every one the browser says was in play (the keys of the payload's
+     * `calculated` map, C3) from the PUBLISHED formula, in compiled order, and
+     * saves each as an answer row. The browser's values are never read. One
+     * that isn't in play (a rule hid it) reads as blank, as a hidden question
+     * does (C5); one in error makes the answers that read it errors (C6).
+     */
+    private static void appendCalculatedRows(
+        List<SObject> rows,
+        List<Map<String, Object>> flat,
+        Map<String, Object> payload,
+        Map<String, Object> answers,
+        Id parentId,
+        Set<Id> validTopics,
+        AnswerSink sink
+    ) {
+        Map<String, Object> inPlay = asMap(payload.get('calculated'));
+        if (inPlay == null || inPlay.isEmpty()) {
+            return;
+        }
+        Map<String, Object> values = answers == null
+            ? new Map<String, Object>()
+            : new Map<String, Object>(answers);
+        Map<Integer, Map<String, Object>> byOrder = new Map<Integer, Map<String, Object>>();
+        for (Map<String, Object> el : flat) {
+            if (!FinalFormulaSpec.isFormula(el)) {
+                continue;
+            }
+            String id = (String) el.get('id');
+            values.remove(id); // only the server's own result is ever read
+            Map<String, Object> compiled = asMap(el.get('compiled'));
+            Object position = compiled == null ? null : compiled.get('order');
+            if (inPlay.containsKey(id) && position != null) {
+                byOrder.put(Integer.valueOf(position), el);
+            }
+        }
+        List<Integer> order = new List<Integer>(byOrder.keySet());
+        order.sort();
+        for (Integer position : order) {
+            Map<String, Object> el = byOrder.get(position);
+            String id = (String) el.get('id');
+            FinalFormulaService.Result result = FinalFormulaService.evaluate(
+                el,
+                values
+            );
+            if (result.status == 'error') {
+                // what a reader of this answer gets: an error, not a blank
+                values.put(id, new Map<String, Object>{ 'error' => true });
+                sink.addRow(
+                    rows,
+                    calculatedErrorRow(el, result, parentId, sink)
+                );
+                continue;
+            }
+            values.put(id, result.raw);
+            SObject row = answerRow(
+                el,
+                result.value,
+                parentId,
+                null,
+                validTopics,
+                sink
+            );
+            if (row != null) {
+                sink.addRow(rows, row);
+            }
+        }
+    }
+
+    /**
+     * A calculated answer in error (§10.3): no value, the reason in
+     * Value_JSON__c. Readers show #Error!; mapping steps read it as blank.
+     */
+    private static SObject calculatedErrorRow(
+        Map<String, Object> el,
+        FinalFormulaService.Result result,
+        Id parentId,
+        AnswerSink sink
+    ) {
+        SObject row = sink.newRow(parentId);
+        row.put('Element_Key__c', (String) el.get('id'));
+        Object label = el.get('label');
+        if (label instanceof String) {
+            row.put('Label_Snapshot__c', ((String) label).abbreviate(255));
+        }
+        if (sink.writesAnswerType) {
+            row.put('Answer_Type__c', answerTypeOf(el));
+        }
+        row.put(
+            'Value_JSON__c',
+            JSON.serialize(new Map<String, Object>{ 'error' => result.reason })
+        );
+        return row;
+    }
+
+    /** True for the Value_JSON__c of a calculated answer saved in error. */
+    public static Boolean isCalculatedError(String valueJson) {
+        return valueJson != null && valueJson.startsWith('{"error":');
     }
 
     private static Boolean isMatrixElement(Map<String, Object> el) {
@@ -2193,6 +2335,9 @@ public inherited sharing class FinalSubmitService {
     public static String answerTypeOf(Map<String, Object> el) {
         Object t = el.get('type');
         String elType = t instanceof String ? (String) t : '';
+        if (elType == FinalFormulaSpec.FORMULA_TYPE) {
+            return formulaAnswerType(el);
+        }
         if (NUMERIC_TYPES.contains(elType)) {
             return 'Number';
         }
@@ -2250,6 +2395,23 @@ public inherited sharing class FinalSubmitService {
             return multi ? 'Options' : 'Choice';
         }
         return 'Text';
+    }
+
+    /** A calculated answer is typed by its result (CALCULATED_ANSWERS_SPEC §5). */
+    private static String formulaAnswerType(Map<String, Object> el) {
+        Map<String, Object> config = asMap(el.get('config'));
+        Object rt = config == null ? null : config.get('resultType');
+        String resultType = rt instanceof String ? (String) rt : 'number';
+        if (resultType == 'checkbox') {
+            return 'Boolean';
+        }
+        if (resultType == 'date') {
+            return 'Date';
+        }
+        if (resultType == 'text') {
+            return 'Text';
+        }
+        return 'Number';
     }
 
     /** An Address answer: the cleaned parts as JSON, the readable form as text.
@@ -2342,6 +2504,12 @@ public inherited sharing class FinalSubmitService {
         String t = (String) el.get('type');
         if (NUMERIC_TYPES.contains(t)) {
             return 'number';
+        }
+        if (t == FinalFormulaSpec.FORMULA_TYPE) {
+            String answerType = formulaAnswerType(el);
+            return answerType == 'Number'
+                ? 'number'
+                : answerType == 'Date' ? 'date' : 'text';
         }
         Map<String, Object> config = asMap(el.get('config'));
         Object input = config == null ? null : config.get('inputType');

@@ -2,20 +2,25 @@
 @IsTest
 public with sharing class FinalUploadTestData {
     public static Form_Version__c published(Boolean required) {
+        return published(required, 'Form');
+    }
+    public static Form_Version__c published(Boolean required, String formType) {
         FinalGuestTicketTestUtil.ensureKeys(); // upload tokens are signed with these
         insert new Final_Settings__c(Name = 'org', Uploads_Enabled__c = true);
+        Boolean classic = formType == 'Form';
         Form__c f = new Form__c(
             Name = 'Upload test',
             Status__c = 'Published',
             Is_Public__c = true,
-            Primary_Context_Object__c = 'Contact'
+            Form_Type__c = formType,
+            Primary_Context_Object__c = classic ? 'Contact' : null
         );
         insert f;
         Map<String, Object> spec = new Map<String, Object>{
             'specVersion' => 1,
             'form' => new Map<String, Object>{
-                'type' => 'form',
-                'targetObject' => 'Contact'
+                'type' => formType.toLowerCase(),
+                'targetObject' => classic ? 'Contact' : null
             },
             'settings' => new Map<String, Object>{
                 'uploads' => new Map<String, Object>{
@@ -32,10 +37,12 @@ public with sharing class FinalUploadTestData {
                                 new Map<String, Object>{
                                     'id' => 'name',
                                     'type' => 'field',
-                                    'binding' => new Map<String, Object>{
-                                        'object' => 'Contact',
-                                        'field' => 'LastName'
-                                    }
+                                    'binding' => classic
+                                        ? new Map<String, Object>{
+                                              'object' => 'Contact',
+                                              'field' => 'LastName'
+                                          }
+                                        : null
                                 },
                                 new Map<String, Object>{
                                     'id' => 'docs',

@@ -1,8 +1,15 @@
 <template>
     <div class="pp">
-        <header class="pp-head">
-            <h3 class="pp-title">{title}</h3>
-            <p class="pp-sub">{subtitle}</p>
+        <header class="pp-head fw-identity">
+            <c-final-studio-icon
+                aria-hidden="true"
+                name="settings"
+                tone="teal"
+            ></c-final-studio-icon>
+            <div>
+                <h3 class="pp-title">{title}</h3>
+                <p class="pp-sub">{subtitle}</p>
+            </div>
         </header>
 
         <!-- SURVEY QUESTION (scale family — S2b, SURVEY_PLAN §5) -->
@@ -14,6 +21,16 @@
                     value={n.label}
                     onchange={handleLabel}
                 ></lightning-input>
+                <template lwc:if={showFormulaName}>
+                    <lightning-input
+                        class="pp-formula-name"
+                        label="Name in formulas"
+                        value={formulaNameValue}
+                        max-length="40"
+                        field-level-help="Formulas use this name to read the answer. Renaming it doesn't break them."
+                        onchange={handleFormulaName}
+                    ></lightning-input>
+                </template>
 
                 <lightning-input
                     type="toggle"
@@ -409,6 +426,155 @@
             ></c-final-starting-value>
         </template>
 
+        <!-- CALCULATED ANSWER (#78, CALCULATED_ANSWERS_SPEC §11, mock:
+             mocks/formula-editor-mock.html) -->
+        <template lwc:if={isFormula}>
+            <div class="pp-group">
+                <lightning-input
+                    label="Label"
+                    data-prop="label"
+                    value={n.label}
+                    onchange={handleLabel}
+                ></lightning-input>
+                <lightning-input
+                    class="pp-formula-name"
+                    label="Name in formulas"
+                    value={formulaNameValue}
+                    max-length="40"
+                    required
+                    field-level-help="Other formulas use this name to read this answer. Renaming it doesn't break them."
+                    onchange={handleFormulaName}
+                ></lightning-input>
+                <lightning-input
+                    label="Help text"
+                    data-prop="help"
+                    value={n.help}
+                    field-level-help="Shows as an info bubble beside the answer"
+                    onchange={handleHelp}
+                ></lightning-input>
+            </div>
+
+            <div class="pp-group">
+                <h4 class="pp-grouptitle">Formula</h4>
+                <lightning-combobox
+                    label="Result type"
+                    options={resultTypeOptions}
+                    value={cfg.resultType}
+                    onchange={handleResultType}
+                ></lightning-combobox>
+                <template lwc:if={formulaIsNumeric}>
+                    <div class="pp-fld">
+                        <span class="pp-label">Decimal places</span>
+                        <c-final-button-group
+                            stretch
+                            label="Decimal places"
+                            options={decimalSeg.options}
+                            value={decimalSeg.value}
+                            onchange={handleDecimals}
+                        ></c-final-button-group>
+                    </div>
+                </template>
+                <div class="pp-fld">
+                    <span class="pp-label">Formula</span>
+                    <template lwc:if={hasFormulaText}>
+                        <pre class="pp-formula">{formulaText}</pre>
+                    </template>
+                    <p class={formulaStatus.cls} role="status">
+                        {formulaStatus.text}
+                    </p>
+                    <div>
+                        <lightning-button
+                            class="pp-edit-formula"
+                            label="Edit formula"
+                            onclick={handleEditFormula}
+                        ></lightning-button>
+                    </div>
+                </div>
+                <div class="pp-result">
+                    <p class="pp-hint">With the answers in your preview</p>
+                    <p class={previewResultClass}>{previewResult.text}</p>
+                </div>
+            </div>
+
+            <template lwc:if={formulaIsNumeric}>
+                <div class="pp-group">
+                    <h4 class="pp-grouptitle">Blank answers</h4>
+                    <div class="pp-fld">
+                        <c-final-button-group
+                            stretch
+                            label="Blank answers"
+                            options={blanksSeg.options}
+                            value={blanksSeg.value}
+                            onchange={handleBlanks}
+                        ></c-final-button-group>
+                        <p class="pp-hint">
+                            How a blank number answer is read: as 0, or as
+                            blank. Salesforce calls this “Treat blank fields as
+                            zeroes” or “as blanks”.
+                        </p>
+                    </div>
+                </div>
+            </template>
+
+            <div class="pp-group">
+                <h4 class="pp-grouptitle">Respondents</h4>
+                <div class="pp-fld">
+                    <lightning-input
+                        type="toggle"
+                        label="Show on the form"
+                        checked={formulaShown}
+                        message-toggle-active=""
+                        message-toggle-inactive=""
+                        onchange={handleShowOnForm}
+                    ></lightning-input>
+                    <p class="pp-hint">
+                        Off: a behind-the-scenes helper. It’s still worked out
+                        and saved, and rules and other formulas can read it.
+                    </p>
+                </div>
+            </div>
+
+            <template lwc:if={showFormulaScore}>
+                <div class="pp-group">
+                    <h4 class="pp-grouptitle">Score</h4>
+                    <div class="pp-fld">
+                        <lightning-input
+                            type="toggle"
+                            label="Count in score reports"
+                            checked={isScore}
+                            message-toggle-active=""
+                            message-toggle-inactive=""
+                            onchange={handleScoreToggle}
+                        ></lightning-input>
+                        <template lwc:if={isScore}>
+                            <div class="pp-score-bounds">
+                                <lightning-input
+                                    type="number"
+                                    step="any"
+                                    label="Lowest"
+                                    value={scoreLowest}
+                                    data-bound="scaleMin"
+                                    onchange={handleScoreBound}
+                                ></lightning-input>
+                                <lightning-input
+                                    type="number"
+                                    step="any"
+                                    label="Highest"
+                                    value={scoreHighest}
+                                    data-bound="scaleMax"
+                                    onchange={handleScoreBound}
+                                ></lightning-input>
+                            </div>
+                            <p class="pp-hint">
+                                Score reports show each answer from 0 to 100
+                                between these two.
+                            </p>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </template>
+
         <!-- FIELD (BUILDER_SURFACES §2 — the legacy surface, minus prefill) -->
         <template lwc:if={isField}>
             <div class="pp-group">
@@ -418,6 +584,16 @@
                     value={n.label}
                     onchange={handleLabel}
                 ></lightning-input>
+                <template lwc:if={showFormulaName}>
+                    <lightning-input
+                        class="pp-formula-name"
+                        label="Name in formulas"
+                        value={formulaNameValue}
+                        max-length="40"
+                        field-level-help="Formulas use this name to read the answer. Renaming it doesn't break them."
+                        onchange={handleFormulaName}
+                    ></lightning-input>
+                </template>
 
                 <!-- Appearance: one picker for the look (DEFERRED 36,
                      IMPL_PLAN_APPEARANCE_PICKER). Each tile writes renderAs
@@ -1274,16 +1450,21 @@
                                     key={ic.key}
                                     type="button"
                                     class={ic.cls}
-                                    data-icon={ic.name}
-                                    title={ic.name}
+                                    data-icon={ic.key}
+                                    title={ic.label}
+                                    aria-label={ic.label}
+                                    aria-pressed={ic.pressed}
                                     onclick={handleSelectIcon}
                                 >
-                                    <lightning-icon
-                                        icon-name={ic.name}
-                                        size="x-small"
-                                    ></lightning-icon>
+                                    <c-final-section-icon
+                                        name={ic.key}
+                                    ></c-final-section-icon>
                                 </button>
                             </template>
+                            <p lwc:if={noIconMatch} class="pp-hint pp-icnone">
+                                No icon matches. Try a word like person, money
+                                or dates.
+                            </p>
                         </div>
                     </div>
                 </template>
@@ -1594,22 +1775,24 @@
 
         <!-- Visibility renders on EVERY inspector (owner ruling: rules live
              on the properties; the Logic rail is just the index) -->
-        <div class="pp-group">
-            <h4 class="pp-grouptitle">Visibility</h4>
-            <c-final-conditions-summary
-                value={n.visibility}
-                columns="visibility"
-                sources={ruleSources}
-                record-sources={recordRuleSources}
-                record-object={recordRuleObject}
-                is-public={formIsPublic}
-                source-index={ruleIndex}
-                host-repeat-section-id={hostRepeatSectionId}
-                noun={ruleNoun}
-                label={visibilityDialogLabel}
-                description={visibilityDialogDescription}
-                onconditionschange={handleRuleChange}
-            ></c-final-conditions-summary>
-        </div>
+        <template lwc:if={showVisibility}>
+            <div class="pp-group">
+                <h4 class="pp-grouptitle">Visibility</h4>
+                <c-final-conditions-summary
+                    value={n.visibility}
+                    columns="visibility"
+                    sources={ruleSources}
+                    record-sources={recordRuleSources}
+                    record-object={recordRuleObject}
+                    is-public={formIsPublic}
+                    source-index={ruleIndex}
+                    host-repeat-section-id={hostRepeatSectionId}
+                    noun={ruleNoun}
+                    label={visibilityDialogLabel}
+                    description={visibilityDialogDescription}
+                    onconditionschange={handleRuleChange}
+                ></c-final-conditions-summary>
+            </div>
+        </template>
     </div>
 </template>

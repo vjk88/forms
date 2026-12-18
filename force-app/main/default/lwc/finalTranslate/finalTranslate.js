@@ -21,6 +21,14 @@ import Final_Run_UploadStatusFailed from '@salesforce/label/c.Final_Run_UploadSt
  * the English default in ./defaults -> the name itself.
  */
 import { EN } from './defaults';
+import {
+    defaultPoints,
+    inputOf,
+    pointDefault,
+    questionWords,
+    repeatWords,
+    SENTIMENTS
+} from './questionDefaults';
 import guestLabels from '@salesforce/apex/FinalGuestController.runtimeLabels';
 import signedInLabels from '@salesforce/apex/FinalRuntimeController.runtimeLabels';
 import USER_LANG from '@salesforce/i18n/lang';
@@ -374,7 +382,24 @@ function raw(name) {
 
 /** The built-in word `name`, with {0}, {1}… replaced by the arguments. */
 export function t(name, ...args) {
-    const text = raw(name);
+    return formatLabel(raw(name), args);
+}
+
+// Per-form overrides travel with the localized question. They never enter
+// the shared Salesforce label overrides, even in two previews on one page.
+export function questionText(labels, name, ...args) {
+    return formatLabel(labels?.[name] || raw(name), args);
+}
+
+export function agreementPoints(type) {
+    return defaultPoints(type, t);
+}
+
+export function emojiName(labels, index) {
+    return questionText(labels, 'Final_Run_' + SENTIMENTS[index]);
+}
+
+function formatLabel(text, args) {
     if (!args.length) {
         return text;
     }
@@ -449,8 +474,9 @@ export async function loadLanguage(lang) {
  * renderer guard test (rendererTextGuard.test.js) fails when a renderer reads
  * a property that is neither listed here nor known not to be text.
  *
- * Each row is [key, dotted path, kind, rich?]. Paths are read from the spec
- * root, the page, the section or the element. `kind` is the short sentence-case
+ * Each row is [key, dotted path, kind, rich?, buttonLabel?]. Button rows
+ * name a Custom Label so their English source exists even on old specs.
+ * Paths start at the spec root, page, section or element. `kind` is the short
  * label the grid shows; `rich` marks texts rendered as HTML. Never listed:
  * choice/point/row VALUES, ids, URLs, icons, config.accept, schemaOptions
  * (Salesforce's own picklist labels).
@@ -469,13 +495,33 @@ export const TEXT_KEYS = {
             'layout.options.paneHighlight.text',
             'Pane highlight'
         ],
-        ['submit.label', 'submit.label', 'Submit button'],
-        ['submit.nextLabel', 'submit.nextLabel', 'Next button'],
-        ['submit.backLabel', 'submit.backLabel', 'Back button'],
+        [
+            'submit.label',
+            'submit.label',
+            'Submit button',
+            false,
+            'Final_Run_Submit'
+        ],
+        [
+            'submit.nextLabel',
+            'submit.nextLabel',
+            'Next button',
+            false,
+            'Final_Run_Next'
+        ],
+        [
+            'submit.backLabel',
+            'submit.backLabel',
+            'Back button',
+            false,
+            'Final_Run_Back'
+        ],
         [
             'layout.advanceLabel',
             'layout.options.advanceLabel',
-            'Continue button'
+            'Continue button',
+            false,
+            'Final_Run_Continue'
         ],
         ['done.title', 'settings.completion.title', 'Thank-you title'],
         [
@@ -487,7 +533,9 @@ export const TEXT_KEYS = {
         [
             'done.buttonLabel',
             'settings.completion.buttonLabel',
-            'Thank-you button'
+            'Thank-you button',
+            false,
+            'Final_Run_Continue'
         ],
         [
             'closed.message',
@@ -501,8 +549,20 @@ export const TEXT_KEYS = {
     section: [
         ['title', 'title', 'Section title'],
         ['description', 'description', 'Section description'],
-        ['addLabel', 'repeat.addLabel', 'Add button'],
-        ['removeLabel', 'repeat.removeLabel', 'Remove button'],
+        [
+            'addLabel',
+            'repeat.addLabel',
+            'Add button',
+            false,
+            'Final_Run_AddAnother'
+        ],
+        [
+            'removeLabel',
+            'repeat.removeLabel',
+            'Remove button',
+            false,
+            'Final_Run_RemoveEntry'
+        ],
         ['entryLabel', 'repeat.entryLabel', 'Entry name']
     ],
     // key = `el:<id>.<name>`
@@ -628,7 +688,58 @@ function pageLabel(pageNo, pageName) {
         : `Page ${pageNo}`;
 }
 
-function listElementTexts(add, el, elPath, pageNo, pageName) {
+function elementDefault(el, name) {
+    if (el.type === 'yesNo') {
+        if (name === 'yesLabel') return 'Final_Run_Yes';
+        if (name === 'noLabel') return 'Final_Run_No';
+    }
+    if (
+        name === 'placeholder' &&
+        ['reference', 'lookup'].includes(inputOf(el))
+    ) {
+        return 'Final_Run_SearchPlaceholder';
+    }
+    return undefined;
+}
+
+function listItemSource(el, row, item) {
+    if (row.prefix === 'row' && el.type === 'matrix')
+        return EN.Final_Run_Untitled;
+    if (row.prefix !== 'opt') return undefined;
+    if (el.type === 'field') return String(item.value);
+    if (
+        el.type === 'ranking' ||
+        (el.type === 'imageChoice' && !hasText(item.alt))
+    ) {
+        return EN.Final_Run_Untitled;
+    }
+    return undefined;
+}
+
+function addWords(add, path, labels, family, el, group) {
+    for (const [name, label] of Object.entries(labels)) {
+        const defaultLabel = 'Final_Run_' + name;
+        const key = family ? 'question:' + name : 'el:' + el.id + '.ui:' + name;
+        add(key, [...path, 'questionLabels', defaultLabel], {
+            kind: label.button ? label.kind : label,
+            buttonLabel: label.button ? defaultLabel : undefined,
+            advanced: Boolean(family) && !label.button,
+            defaultLabel,
+            shared: Boolean(family),
+            group: family
+                ? { id: 'shared:' + family, title: 'Shared labels · ' + family }
+                : group
+        });
+    }
+}
+
+function listElementTexts(add, el, elPath, pageNo, pageName, fieldDefaults) {
+    const input = inputOf(el);
+    const renderAs = el.config?.renderAs || fieldDefaults?.[input] || 'Default';
+    const dropdown =
+        el.type === 'field' &&
+        (renderAs === 'Dropdown' ||
+            (input === 'picklist' && renderAs === 'Default'));
     const label = hasText(el.label) ? el.label.trim() : 'Untitled question';
     const group = {
         id: `el:${el.id}`,
@@ -638,12 +749,24 @@ function listElementTexts(add, el, elPath, pageNo, pageName) {
         add(`el:${el.id}.${name}`, [...elPath, ...dotted.split('.')], {
             kind,
             rich,
+            defaultLabel: elementDefault(el, name),
+            fallback:
+                name === 'placeholder' && dropdown
+                    ? 'Select an Option'
+                    : undefined,
             group
         })
     );
     TEXT_KEYS.elementLists.forEach((row) => {
         const listPath = row.list.split('.');
-        asArray(getAt(el, listPath)).forEach((item, ii) => {
+        const items = asArray(getAt(el, listPath));
+        const scale =
+            row.prefix === 'point' && ['matrix', 'likert'].includes(el.type);
+        const implicit = scale && !items.length;
+        const points = implicit
+            ? defaultPoints(el.type, (name) => EN[name])
+            : items;
+        points.forEach((item, ii) => {
             const id = itemKeyOf(row, item, ii);
             if (id === undefined || id === null || id === '') {
                 return;
@@ -652,17 +775,45 @@ function listElementTexts(add, el, elPath, pageNo, pageName) {
                 `el:${el.id}.${row.prefix}:${id}`,
                 [...elPath, ...listPath, ii, row.text],
                 {
-                    kind:
-                        row.prefix === 'msg' ? row.kind : `${row.kind} · ${id}`,
+                    kind: scale
+                        ? `${el.type === 'matrix' ? 'Column' : 'Point'} · ${id}`
+                        : row.prefix === 'msg'
+                          ? row.kind
+                          : `${row.kind} · ${id}`,
+                    defaultLabel:
+                        scale && !implicit && hasText(item.label)
+                            ? pointDefault(items.length, ii)
+                            : undefined,
+                    fallback: implicit
+                        ? item.label
+                        : listItemSource(el, row, item),
+                    implicitScale: implicit ? el.type : undefined,
                     rich: false,
                     group
                 }
             );
         });
     });
+    const path = [...elPath, 'config'];
+    questionWords(
+        el,
+        renderAs,
+        (labels) => addWords(add, path, labels, null, el, group),
+        (family, labels) => addWords(add, path, labels, family)
+    );
 }
 
-function listSectionTexts(add, section, secPath, pageNo, pageName) {
+function listSectionTexts(
+    add,
+    section,
+    secPath,
+    pageNo,
+    pageName,
+    fieldDefaults
+) {
+    repeatWords(section, (family, labels) =>
+        addWords(add, [...secPath, 'repeat'], labels, family)
+    );
     if (section.id) {
         const title = hasText(section.title)
             ? section.title.trim()
@@ -671,13 +822,31 @@ function listSectionTexts(add, section, secPath, pageNo, pageName) {
             id: `sec:${section.id}`,
             title: `${pageLabel(pageNo, pageName)} · Section: ${title}`
         };
-        TEXT_KEYS.section.forEach(([name, dotted, kind, rich]) =>
+        TEXT_KEYS.section.forEach(([name, dotted, kind, rich, buttonLabel]) => {
+            // Translating a button must never turn an ordinary section into a repeater.
+            if (dotted.startsWith('repeat.') && !isObject(section.repeat)) {
+                return;
+            }
             add(
                 `sec:${section.id}.${name}`,
                 [...secPath, ...dotted.split('.')],
-                { kind, rich, group }
-            )
-        );
+                {
+                    kind,
+                    rich,
+                    group,
+                    buttonLabel,
+                    advanced:
+                        name === 'entryLabel' &&
+                        (!hasText(section.repeat.entryLabel) ||
+                            section.repeat.entryLabel ===
+                                EN.Final_Run_EntryDefault),
+                    defaultLabel:
+                        name === 'entryLabel'
+                            ? 'Final_Run_EntryDefault'
+                            : undefined
+                }
+            );
+        });
     }
     asArray(section.elements).forEach((el, ei) => {
         if (isObject(el) && el.id) {
@@ -686,17 +855,19 @@ function listSectionTexts(add, section, secPath, pageNo, pageName) {
                 el,
                 [...secPath, 'elements', ei],
                 pageNo,
-                pageName
+                pageName,
+                fieldDefaults
             );
         }
     });
 }
 
 /**
- * Every author text in `spec` as { key, path, text, kind, rich, group } (path
+ * Every text in `spec` as { key, path, text, kind, rich, group, buttonLabel } (path
  * from the root; group = { order, title }). Spec order: the form header, then
- * pages -> sections -> elements, then the buttons, the thank-you page and the
- * closed message. Only texts that exist (non-empty default text) are listed.
+ * pages -> sections -> elements, shared question controls, then buttons,
+ * the thank-you page and the closed message. A shared row has one key
+ * and a list of target paths for the matching controls in the viewer.
  */
 export function listTexts(spec) {
     const out = [];
@@ -704,8 +875,30 @@ export function listTexts(spec) {
         return out;
     }
     const groups = new Map();
-    const add = (key, path, { kind, rich, group }) => {
-        const text = getAt(spec, path);
+    const shared = new Map();
+    const add = (key, path, options) => {
+        const {
+            kind,
+            rich,
+            group,
+            buttonLabel,
+            defaultLabel = buttonLabel,
+            fallback,
+            implicitScale,
+            paths
+        } = options;
+        if (options.shared) {
+            if (!shared.has(group.id)) shared.set(group.id, new Map());
+            const family = shared.get(group.id);
+            if (!family.has(key))
+                family.set(key, { ...options, shared: false, paths: [] });
+            family.get(key).paths.push(path);
+            return;
+        }
+        const stored = getAt(spec, path);
+        // Source and fingerprint must not depend on the last preview language.
+        const source = defaultLabel ? EN[defaultLabel] : fallback;
+        const text = source && !hasText(stored) ? source : stored;
         if (typeof text !== 'string' || text === '') {
             return;
         }
@@ -717,17 +910,24 @@ export function listTexts(spec) {
             path,
             text,
             kind,
+            buttonLabel,
+            advanced: Boolean(options.advanced),
+            defaultLabel,
+            implicitScale,
+            paths,
+            tokens: defaultLabel ? text.match(/\{(?:\d+|index)\}/g) : null,
             rich: Boolean(rich),
             group: groups.get(group.id)
         });
     };
     const addRoot = (wanted) =>
-        TEXT_KEYS.root.forEach(([key, dotted, kind, rich]) => {
+        TEXT_KEYS.root.forEach(([key, dotted, kind, rich, buttonLabel]) => {
             const title = rootGroupOf(key);
             if (wanted(title)) {
                 add(key, dotted.split('.'), {
                     kind,
                     rich,
+                    buttonLabel,
                     group: { id: `root:${title}`, title }
                 });
             }
@@ -754,11 +954,16 @@ export function listTexts(spec) {
                     section,
                     ['pages', pi, 'sections', si],
                     pi + 1,
-                    page.name
+                    page.name,
+                    spec.settings?.fieldDefaults
                 );
             }
         });
     });
+    // Keep each shared family together, even when questions are interleaved.
+    shared.forEach((family) =>
+        family.forEach((options, key) => add(key, options.paths[0], options))
+    );
     addRoot((title) => title !== GROUP_HEADER);
     return out;
 }
@@ -766,6 +971,11 @@ export function listTexts(spec) {
 function setAt(obj, path, value) {
     let cur = obj;
     for (let i = 0; i < path.length - 1; i++) {
+        // Only inventory paths are used here. An existing survey may have
+        // no submit, layout.options or settings.completion object at all.
+        if (!isObject(cur[path[i]])) {
+            cur[path[i]] = {};
+        }
         cur = cur[path[i]];
     }
     cur[path[path.length - 1]] = value;
@@ -834,12 +1044,13 @@ export function pickLanguage({ spec, param, userLang, browserLangs } = {}) {
 /**
  * A copy of `spec` with every inventoried author text replaced from
  * `spec.translations[lang]` (the exact code, else its base language). A key
- * with no translation keeps the default text. Never mutates the input; with
- * no language, the default language or no translations it returns `spec`.
+ * with no translation keeps the default text. Explicitly saved standard
+ * labels also accept the org translation. Only the viewer copy gets the
+ * translated fields.
  */
 export function localizeSpec(spec, lang) {
     const code = normalizeLanguage(lang);
-    if (!spec || !code || !isObject(spec.translations)) {
+    if (!spec || !code) {
         return spec;
     }
     const def = spec.languages && normalizeLanguage(spec.languages.default);
@@ -847,23 +1058,42 @@ export function localizeSpec(spec, lang) {
         return spec;
     }
     const candidates = [
-        spec.translations[code],
-        spec.translations[baseOf(code)]
+        spec.translations?.[code],
+        spec.translations?.[baseOf(code)]
     ];
     const tables = candidates.filter(isObject);
-    if (!tables.length) {
-        return spec;
-    }
-    const copy = JSON.parse(JSON.stringify(spec));
-    for (const { key, path } of listTexts(spec)) {
-        const hit = tables
+    let copy;
+    for (const {
+        key,
+        path,
+        text,
+        defaultLabel,
+        implicitScale,
+        paths,
+        tokens
+    } of listTexts(spec)) {
+        let value = tables
             .map((x) => x[key])
-            .find((v) => typeof v === 'string' && v !== '');
-        if (hit !== undefined) {
-            setAt(copy, path, hit);
+            .find((v) => hasText(v) && keepsTokens(v, tokens));
+        if (value === undefined) {
+            // Forms and Freeforms historically saved the literal "Submit".
+            // Absent labels already fall through to t() in the renderer.
+            if (!defaultLabel || text !== EN[defaultLabel]) continue;
+            const stored = getAt(spec, path);
+            if (!stored) continue;
+            value = t(defaultLabel);
+            if (value === stored) continue;
         }
+        copy = copy || clone(spec);
+        if (implicitScale) {
+            const pointsPath = path.slice(0, -2);
+            if (!asArray(getAt(copy, pointsPath)).length) {
+                setAt(copy, pointsPath, agreementPoints(implicitScale));
+            }
+        }
+        for (const target of paths || [path]) setAt(copy, target, value);
     }
-    return copy;
+    return copy || spec;
 }
 
 // ---------------------------------------------------------------------------
@@ -978,6 +1208,10 @@ function tableOf(spec, block, code) {
     return isObject(all[code]) ? all[code] : {};
 }
 
+function keepsTokens(value, tokens) {
+    return !tokens || tokens.every((token) => value.includes(token));
+}
+
 /**
  * Every listed text with its translation into `lang`:
  * { ...entry, source, translation, status } where status is `done`
@@ -992,15 +1226,19 @@ export function translationStatus(spec, lang) {
         : {};
     return listTexts(spec).map((entry) => {
         const translation = table[entry.key];
+        const invalidTokens =
+            hasText(translation) && !keepsTokens(translation, entry.tokens);
         let status = 'missing';
         if (hasText(translation)) {
             status =
+                !invalidTokens &&
                 sources[entry.key] === textFingerprint(entry.text)
                     ? 'done'
                     : 'changed';
         }
         return {
             ...entry,
+            invalidTokens,
             source: entry.text,
             translation: hasText(translation) ? translation : '',
             status
@@ -1011,7 +1249,10 @@ export function translationStatus(spec, lang) {
 /** { total, done, missing, changed } for one language. */
 export function translationProgress(spec, lang) {
     const out = { total: 0, done: 0, missing: 0, changed: 0 };
-    translationStatus(spec, lang).forEach(({ status }) => {
+    // Optional system overrides remain in the inventory for editing,
+    // localization and pruning, but never affect a language's completion.
+    translationStatus(spec, lang).forEach(({ status, advanced }) => {
+        if (advanced) return;
         out.total += 1;
         out[status] += 1;
     });

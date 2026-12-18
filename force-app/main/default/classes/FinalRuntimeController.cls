@@ -34,7 +34,8 @@ public with sharing class FinalRuntimeController {
         return new Map<String, Object>{
             'versionId' => version.Id,
             'formId' => version.Form__c,
-            'spec' => spec
+            'spec' => FinalFormulaSpec.forBrowser(spec),
+            'timeZone' => UserInfo.getTimeZone().getID()
         };
     }
 

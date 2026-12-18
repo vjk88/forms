@@ -6,7 +6,7 @@ import {
 } from 'c/finalStepFlow';
 import { applyScaleRowLayout } from 'c/finalScaleLayout';
 import { lookOf, optionsFor, matrixPoints } from 'c/finalChoiceLook';
-import { t } from 'c/finalTranslate';
+import { t, agreementPoints, emojiName, questionText } from 'c/finalTranslate';
 
 function sameChoiceValue(left, right) {
     return (
@@ -190,21 +190,17 @@ const CALLOUT_ICONS = {
 // Survey scale family (SURVEY_PLAN §2.2, slice S2): one interaction grammar —
 // an ordered row of ≥44px radio chips; selected = accent fill (catalog law).
 const EMOJI_FACES = ['😠', '😕', '😐', '🙂', '😍'];
-// Screen-reader names for the faces (owner 2026-07-31): emoji scales show NO
-// end labels, so each chip must SAY its sentiment — "3 of 5" alone is
-// meaningless when the meaning lives in a picture you can't see.
-const EMOJI_SENTIMENTS = [
-    'Final_Run_VeryUnhappy',
-    'Final_Run_Unhappy',
-    'Final_Run_Neutral',
-    'Final_Run_Happy',
-    'Final_Run_VeryHappy'
-];
-const sentiment = (i) => t(EMOJI_SENTIMENTS[i]);
 const RATING_GLYPHS = { star: '★', heart: '♥', thumb: '👍' };
 const SCALE_SIZES = [5, 7, 10];
 
 export default class FinalElementRenderer extends LightningElement {
+    get questionLabels() {
+        return this.cfg.questionLabels;
+    }
+    _t(name, ...args) {
+        return questionText(this.questionLabels, name, ...args);
+    }
+
     _element;
     @api
     get element() {
@@ -348,6 +344,25 @@ export default class FinalElementRenderer extends LightningElement {
 
     get isField() {
         return this.el.type === 'field';
+    }
+
+    /** A calculated answer the viewer worked out (`el.calculated`, #78). */
+    get isCalculated() {
+        return this.el.type === 'formula';
+    }
+
+    get calc() {
+        return this.el.calculated || { text: '', blank: true };
+    }
+
+    get showCalcLabel() {
+        return this.el.labelPosition !== 'hidden' && Boolean(this.el.label);
+    }
+
+    get calcValueClass() {
+        return this.calc.error
+            ? 'field-calc-value field-calc-value--error'
+            : 'field-calc-value';
     }
 
     /** Validation failures annotated by the viewer after a blocked advance
@@ -636,27 +651,27 @@ export default class FinalElementRenderer extends LightningElement {
     }
 
     get streetLabel() {
-        return t('Final_Run_AddressStreet');
+        return this._t('Final_Run_AddressStreet');
     }
 
     get cityLabel() {
-        return t('Final_Run_AddressCity');
+        return this._t('Final_Run_AddressCity');
     }
 
     get provinceLabel() {
-        return t('Final_Run_AddressProvince');
+        return this._t('Final_Run_AddressProvince');
     }
 
     get postalCodeLabel() {
-        return t('Final_Run_AddressPostalCode');
+        return this._t('Final_Run_AddressPostalCode');
     }
 
     get countryLabel() {
-        return t('Final_Run_AddressCountry');
+        return this._t('Final_Run_AddressCountry');
     }
 
     get addressSearchLabel() {
-        return t('Final_Run_AddressSearch');
+        return this._t('Final_Run_AddressSearch');
     }
 
     /** The viewer stamps `address` ({ formId, searchable, guest, ticket })
@@ -691,13 +706,14 @@ export default class FinalElementRenderer extends LightningElement {
         }
         return ADDRESS_REQUIRED_PARTS.find(
             ([, label]) =>
-                first === t('Final_Run_AddressPartRequired', t(label))
+                first ===
+                this._t('Final_Run_AddressPartRequired', this._t(label))
         );
     }
 
     _partMissingMessage(label) {
         return this.el.required
-            ? t('Final_Run_AddressPartRequired', t(label))
+            ? this._t('Final_Run_AddressPartRequired', this._t(label))
             : undefined;
     }
 
@@ -785,7 +801,7 @@ export default class FinalElementRenderer extends LightningElement {
             const empty = !String(this.addressParts[key] || '').trim();
             if (partMessage && empty) {
                 input.setCustomValidity(
-                    t('Final_Run_AddressPartRequired', t(label))
+                    this._t('Final_Run_AddressPartRequired', this._t(label))
                 );
                 this._addrMarked = this._addrMarked || new Set();
                 this._addrMarked.add(key);
@@ -925,16 +941,16 @@ export default class FinalElementRenderer extends LightningElement {
             key: `${i}:${f.name}`,
             name: f.name,
             size: formatBytes(b64Bytes(f.base64)),
-            removeLabel: t('Final_Run_RemoveFile', f.name)
+            removeLabel: this._t('Final_Run_RemoveFile', f.name)
         }));
     }
 
     get requiredTitle() {
-        return t('Final_Run_Required');
+        return this._t('Final_Run_Required');
     }
 
     get ownAnswerPlaceholder() {
-        return t('Final_Run_OwnAnswerPlaceholder');
+        return this._t('Final_Run_OwnAnswerPlaceholder');
     }
 
     get unsupportedText() {
@@ -959,15 +975,15 @@ export default class FinalElementRenderer extends LightningElement {
 
     get filePrompt() {
         return this.fileMultiple
-            ? t('Final_Run_AddFiles')
-            : t('Final_Run_AddFile');
+            ? this._t('Final_Run_AddFiles')
+            : this._t('Final_Run_AddFile');
     }
 
     get fileHint() {
-        const cap = t('Final_Run_FileUpTo', formatBytes(MAX_FILE_BYTES));
+        const cap = this._t('Final_Run_FileUpTo', formatBytes(MAX_FILE_BYTES));
         return this.cfg.accept
-            ? t('Final_Run_FileHintAccept', this.cfg.accept, cap)
-            : t('Final_Run_FileHintAny', cap);
+            ? this._t('Final_Run_FileHintAccept', this.cfg.accept, cap)
+            : this._t('Final_Run_FileHintAny', cap);
     }
 
     get fileDropClass() {
@@ -1072,13 +1088,13 @@ export default class FinalElementRenderer extends LightningElement {
             );
         } catch {
             if (generation === this._fileReadGeneration)
-                this.fileError = t('Final_Run_FileReadFailed');
+                this.fileError = this._t('Final_Run_FileReadFailed');
             return;
         }
 
         if (generation !== this._fileReadGeneration) return;
         this.fileError = oversize.length
-            ? t(
+            ? this._t(
                   'Final_Run_FileTooLarge',
                   oversize[0].name,
                   formatBytes(MAX_FILE_BYTES)
@@ -1307,9 +1323,14 @@ export default class FinalElementRenderer extends LightningElement {
                 // one tab stop; arrows move within the group
                 tabIndex: isSel || (sel == null && v === min) ? '0' : '-1',
                 ariaLabel: this.isEmojiScale
-                    ? t('Final_Run_EmojiOf', sentiment(v - min), v, max)
+                    ? this._t(
+                          'Final_Run_EmojiOf',
+                          emojiName(this.questionLabels, v - min),
+                          v,
+                          max
+                      )
                     : this.isRating
-                      ? t('Final_Run_PageOf', v, max)
+                      ? this._t('Final_Run_PageOf', v, max)
                       : String(v)
             });
         }
@@ -1369,9 +1390,9 @@ export default class FinalElementRenderer extends LightningElement {
         if (!left && !right) {
             return this.el.label;
         }
-        const lo = left ? t('Final_Run_ScaleEnd', s.min, left) : s.min;
-        const hi = right ? t('Final_Run_ScaleEnd', s.max, right) : s.max;
-        return t('Final_Run_SliderRange', this.el.label, lo, hi);
+        const lo = left ? this._t('Final_Run_ScaleEnd', s.min, left) : s.min;
+        const hi = right ? this._t('Final_Run_ScaleEnd', s.max, right) : s.max;
+        return this._t('Final_Run_SliderRange', this.el.label, lo, hi);
     }
 
     /** Feeds the track's filled-portion gradient (--sl-pct). */
@@ -1438,7 +1459,7 @@ export default class FinalElementRenderer extends LightningElement {
 
     get hasEndLabels() {
         // Emoji scales never render end labels (owner 2026-07-31) — the faces
-        // carry the meaning visually; screen readers get EMOJI_SENTIMENTS.
+        // carry the meaning visually; screen readers get the localized sentiment.
         if (this.isEmojiScale) {
             return false;
         }
@@ -1468,9 +1489,9 @@ export default class FinalElementRenderer extends LightningElement {
         const { min, max } = this.scaleBounds;
         const left = this.cfg.leftLabel;
         const right = this.cfg.rightLabel;
-        const lo = left ? t('Final_Run_ScaleEnd', min, left) : min;
-        const hi = right ? t('Final_Run_ScaleEnd', max, right) : max;
-        return t('Final_Run_ScaleRange', lo, hi);
+        const lo = left ? this._t('Final_Run_ScaleEnd', min, left) : min;
+        const hi = right ? this._t('Final_Run_ScaleEnd', max, right) : max;
+        return this._t('Final_Run_ScaleRange', lo, hi);
     }
 
     // ---- S4: likert · ranking · matrix (the promoted trio) ----
@@ -1485,13 +1506,7 @@ export default class FinalElementRenderer extends LightningElement {
         if (Array.isArray(authored) && authored.length) {
             return authored;
         }
-        return [
-            { value: 1, label: t('Final_Run_StronglyDisagree') },
-            { value: 2, label: t('Final_Run_Disagree') },
-            { value: 3, label: t('Final_Run_Neutral') },
-            { value: 4, label: t('Final_Run_Agree') },
-            { value: 5, label: t('Final_Run_StronglyAgree') }
-        ];
+        return agreementPoints('likert');
     }
 
     get likertItems() {
@@ -1574,8 +1589,14 @@ export default class FinalElementRenderer extends LightningElement {
                 position: index + 1,
                 upDisabled: index === 0,
                 downDisabled: index === last,
-                upLabel: t('Final_Run_MoveUp', byValue.get(value) || value),
-                downLabel: t('Final_Run_MoveDown', byValue.get(value) || value)
+                upLabel: this._t(
+                    'Final_Run_MoveUp',
+                    byValue.get(value) || value
+                ),
+                downLabel: this._t(
+                    'Final_Run_MoveDown',
+                    byValue.get(value) || value
+                )
             };
         });
     }
@@ -1595,7 +1616,7 @@ export default class FinalElementRenderer extends LightningElement {
         const [moved] = next.splice(from, 1);
         next.splice(to, 0, moved);
         this._commitRank(next);
-        this._rankAnnouncement = t(
+        this._rankAnnouncement = this._t(
             'Final_Run_RankMoved',
             this._rankLabels.get(moved) || moved,
             to + 1,
@@ -1903,8 +1924,8 @@ export default class FinalElementRenderer extends LightningElement {
 
     get yesNoItems() {
         const sel = this.choiceSelectedSet;
-        const yes = this.cfg.yesLabel || t('Final_Run_Yes');
-        const no = this.cfg.noLabel || t('Final_Run_No');
+        const yes = this.cfg.yesLabel || this._t('Final_Run_Yes');
+        const no = this.cfg.noLabel || this._t('Final_Run_No');
         return [
             {
                 value: 'true',
@@ -2008,7 +2029,7 @@ export default class FinalElementRenderer extends LightningElement {
         if (this.cfg.allowOther) {
             items.push({
                 value: '__other__',
-                display: t('Final_Run_Other'),
+                display: this._t('Final_Run_Other'),
                 cls: this._otherOn ? `${base} selected` : base,
                 ariaChecked: this._otherOn ? 'true' : 'false'
             });
@@ -2063,9 +2084,9 @@ export default class FinalElementRenderer extends LightningElement {
     }
 
     get otherAriaLabel() {
-        return t(
+        return this._t(
             'Final_Run_OtherAria',
-            this.el.label || t('Final_Run_ThisQuestion')
+            this.el.label || this._t('Final_Run_ThisQuestion')
         );
     }
 

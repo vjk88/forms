@@ -7,7 +7,11 @@ export function canMoveElement(element, source, target) {
         !source.block &&
         target &&
         !target.block &&
-        !(element.type === 'file' && target.repeat) &&
+        // a file or a calculated answer may never sit in a repeating group
+        !(
+            (element.type === 'file' || element.type === 'formula') &&
+            target.repeat
+        ) &&
         context(source) === context(target)
     );
 }

@@ -84,6 +84,25 @@ if (!match) {
     throw new Error('Cannot find TEXT_KEYS in finalTranslate.');
 }
 const keys = vm.runInNewContext('(' + match[1] + ')');
+// Run the same pure modules as Studio. The inventory slice deliberately
+// excludes the Salesforce imports and runtime language state.
+const defaults = ['defaults', 'questionDefaults']
+    .map((name) =>
+        fs
+            .readFileSync(
+                path.join(metadata, 'lwc/finalTranslate', name + '.js'),
+                'utf8'
+            )
+            .replace(/^export /gm, '')
+    )
+    .join('\n');
+const { EN, WORD_GROUPS, defaultPoints } = vm.runInNewContext(
+    defaults + '\n({ EN, WORD_GROUPS, defaultPoints })'
+);
+function english(name) {
+    if (!EN[name]) throw new Error('Unknown default label ' + name);
+    return EN[name];
+}
 const isHeader = ([key]) => /^(header|pane)\./.test(key);
 const tables = {
     HEADER_KEYS: keys.root.filter(isHeader),
@@ -99,13 +118,14 @@ const tables = {
         kind
     ])
 };
-const generated = Object.entries(tables)
+const fieldsCode = Object.entries(tables)
     .map(([name, rows]) => {
         const declarations = rows.map((row) => {
             const fields =
                 name === 'LIST_KEYS'
                     ? row
                     : [...row.slice(0, 3), String(Boolean(row[3]))];
+            if (name !== 'LIST_KEYS' && row[4]) fields.push(english(row[4]));
             return (
                 '        new List<String>{ ' +
                 fields.map(apexText).join(', ') +
@@ -121,6 +141,57 @@ const generated = Object.entries(tables)
         );
     })
     .join('\n');
+
+// Store the group, key, type of text and source once, in JS insertion order.
+const groups = Object.entries(WORD_GROUPS).map(([group, [family, labels]]) => {
+    const rows = Object.entries(labels).map(([name, label]) => {
+        const fields = [
+            family || '',
+            name,
+            label.kind || label,
+            english('Final_Run_' + name)
+        ];
+        return (
+            '            new List<String>{ ' +
+            fields.map(apexText).join(', ') +
+            ' }'
+        );
+    });
+    return (
+        '        ' +
+        apexText(group) +
+        ' => new List<List<String>>{\n' +
+        rows.join(',\n') +
+        '\n        }'
+    );
+});
+const generated = [
+    fieldsCode,
+    '    // prettier-ignore',
+    '    private static final Map<String, List<List<String>>> WORD_GROUPS = new Map<String, List<List<String>>>{',
+    groups.join(',\n'),
+    '    };',
+    '    // prettier-ignore',
+    '    private static final Map<String, String> DEFAULTS = new Map<String, String>{',
+    mapEntries(
+        ['EntryDefault', 'Yes', 'No', 'Untitled', 'SearchPlaceholder'].map(
+            (name) => [name, english('Final_Run_' + name)]
+        )
+    ),
+    '    };',
+    ...['matrix', 'likert'].map((type) => {
+        const labels = defaultPoints(type, english).map(({ label }) =>
+            apexText(label)
+        );
+        return (
+            '    // prettier-ignore\n    private static final List<String> ' +
+            type.toUpperCase() +
+            '_POINTS = new List<String>{ ' +
+            labels.join(', ') +
+            ' };'
+        );
+    })
+].join('\n');
 
 const translationTarget = path.join(
     metadata,
@@ -147,9 +218,12 @@ if (process.argv.includes('--check')) {
 }
 
 // This fixture is consumed by the Apex and Jest parity tests.
-const inventory = translations
-    .slice(match.index, translations.indexOf('function setAt', match.index))
-    .replace(/^export /gm, '');
+const inventory =
+    defaults +
+    '\n' +
+    translations
+        .slice(match.index, translations.indexOf('function setAt', match.index))
+        .replace(/^export /gm, '');
 const fingerprintStart = translations.indexOf(
     'export function textFingerprint'
 );
@@ -256,6 +330,69 @@ fixture.pages[0].sections[0].elements.push(
         config: { inputType: type }
     }))
 );
+// One mixed draft exercises implicit choices, inherited display modes, and
+// repeated groups of shared controls across sections in both runtimes.
+fixture.settings.fieldDefaults = { number: 'Slider' };
+fixture.pages[0].sections.push(
+    {
+        id: 'sec_table',
+        repeat: { style: 'table', childObject: 'Contact' },
+        elements: [
+            { id: 'yn', type: 'yesNo', required: true },
+            {
+                id: 'service',
+                type: 'matrix',
+                config: { rows: [{ value: 'a' }] },
+                validation: [{ type: 'required' }]
+            },
+            { id: 'opinions', type: 'likert', config: { points: [] } },
+            {
+                id: 'custom',
+                type: 'matrix',
+                config: { points: [{ value: 7, label: 'Always' }] }
+            },
+            {
+                id: 'location',
+                type: 'field',
+                config: { inputType: 'address', addressSearch: true },
+                required: true
+            },
+            { id: 'ref', type: 'field', render: { inputType: 'reference' } },
+            {
+                id: 'fruit',
+                type: 'field',
+                config: {
+                    inputType: 'picklist',
+                    allowOther: true,
+                    options: [{ value: 'apple' }]
+                }
+            },
+            {
+                id: 'pic',
+                type: 'imageChoice',
+                config: { options: [{ value: 'photo' }] }
+            },
+            {
+                id: 'file',
+                type: 'file',
+                config: { multiple: true, accept: '.txt' }
+            },
+            { id: 'otherFile', type: 'file' },
+            {
+                id: 'rank',
+                type: 'ranking',
+                config: { options: [{ value: 'coffee' }] }
+            },
+            { id: 'mood', type: 'emojiScale' },
+            { id: 'points', type: 'rating', config: { leftLabel: 'Never' } }
+        ]
+    },
+    {
+        id: 'read',
+        repeat: { childObject: 'Case', readOnly: true },
+        elements: []
+    }
+);
 const expected = vm.runInNewContext(
     inventory +
         '\n' +
@@ -274,6 +411,13 @@ const changes = [
             'el:el_fixture.msg:0': 'Erreur obligatoire',
             'el:el_fixture.optalt:photo': 'Exemple de photo',
             'sec:sec_fixture.entryLabel': 'Personne {index}',
+            'submit.nextLabel': 'Suivant',
+            'submit.label': 'Envoyer',
+            'el:yn.yesLabel': 'Oui',
+            'el:service.point:2': 'Sans avis',
+            'el:location.ui:AddressCity': 'Ville',
+            'question:Required': 'obligatoire',
+            'question:MoveUp': 'Monter {0}',
             'el:el_copy.html':
                 '<p><img src="https://example.test/demo.png">Bonjour 😀</p>'
         }
@@ -361,15 +505,15 @@ const testData = Object.entries({
     EXPECTED_EDIT: expectedEdit
 })
     .map(([key, value]) => {
-        const lines = JSON.stringify(value, null, 2)
-            .split('\n')
-            .map((line) => line.trim());
+        // Keep each inventory row on one line. A long chain of string
+        // additions makes the Apex syntax tree too deep for PMD.
+        const lines = JSON.stringify(value).split(/(?<=\},)(?=\{")/);
         return (
             '    // prettier-ignore\n    private static final String ' +
             key +
-            ' =\n        ' +
-            lines.map(apexText).join(' +\n        ') +
-            ';'
+            ' = String.join(new List<String>{\n        ' +
+            lines.map(apexText).join(',\n        ') +
+            "\n    }, '');"
         );
     })
     .join('\n');

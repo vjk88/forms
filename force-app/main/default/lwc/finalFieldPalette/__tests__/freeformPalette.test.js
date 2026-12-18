@@ -39,7 +39,7 @@ describe('field palette per form type', () => {
         }
     });
 
-    it('leaves the survey roster as it was, plus Address: 13, ungrouped', () => {
+    it('leaves the survey roster as it was, plus Address and Calculated: 14, ungrouped', () => {
         const el = mount({ formType: 'survey' });
         expect(labels(el)).toEqual([
             'NPS',
@@ -54,7 +54,8 @@ describe('field palette per form type', () => {
             'Short Text',
             'Long Text',
             'Number',
-            'Address'
+            'Address',
+            'Calculated'
         ]);
         expect(el.shadowRoot.querySelectorAll('.fp-group-label').length).toBe(
             0
@@ -64,7 +65,7 @@ describe('field palette per form type', () => {
     it('gives freeform the same widgets plus eight general inputs and Address, grouped', () => {
         const el = mount({ formType: 'freeform' });
         const found = labels(el);
-        expect(found).toHaveLength(21);
+        expect(found).toHaveLength(22);
         // the eight that Survey never offered
         [
             'Email',
@@ -100,6 +101,29 @@ describe('field palette per form type', () => {
         item.click();
         expect(added.mock.calls[0][0].detail).toEqual({
             questionType: 'questionAddress'
+        });
+    });
+
+    it("offers Calculated in Freeform's Questions group, with its hint", () => {
+        const el = mount({ formType: 'freeform' });
+        const item = [...el.shadowRoot.querySelectorAll('.fp-item')].find((b) =>
+            b.textContent.includes('Calculated')
+        );
+        expect(item.dataset.type).toBe('calculated');
+        expect(item.getAttribute('title')).toBe(
+            'An answer worked out from other answers with a formula, like a Salesforce formula field'
+        );
+        expect(
+            item
+                .closest('div')
+                .querySelector('.fp-group-label')
+                .textContent.trim()
+        ).toBe('Questions');
+        const added = jest.fn();
+        el.addEventListener('addquestion', added);
+        item.click();
+        expect(added.mock.calls[0][0].detail).toEqual({
+            questionType: 'calculated'
         });
     });
 

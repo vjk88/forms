@@ -5,7 +5,7 @@
  */
 @SuppressWarnings('PMD.ApexCRUDViolation')
 public without sharing class FinalUploadStore {
-    private static final String ATTEMPT_FIELDS = 'Id, Public_Key__c, Token_Hash__c, Form__c, Form_Version__c, Actor_User__c, Guest_User_Id__c, Public_Host__c, Status__c, Expires_At__c, Files_JSON__c, Submission_Key__c, Result_Record_Id__c, Result_Child_Count__c, Consumed_At__c, Cleanup_After__c';
+    private static final String ATTEMPT_FIELDS = 'Id, Public_Key__c, Token_Hash__c, Form__c, Form_Version__c, Actor_User__c, Guest_User_Id__c, Public_Host__c, Status__c, Expires_At__c, Files_JSON__c, Submission_Key__c, Payload_Hash__c, Result_Record_Id__c, Result_Child_Count__c, Consumed_At__c, Cleanup_After__c';
 
     /** Lock only this operation's attempts. Public keys are lookup hints, never authorization. */
     public static Map<String, Form_Upload__c> lockAttempts(Set<String> keys) {
@@ -81,13 +81,21 @@ public without sharing class FinalUploadStore {
                 form == null ||
                 form.Status__c != 'Published' ||
                 v == null ||
-                v.Status__c != 'Published' ||
                 v.Form__c != form.Id ||
                 (a.Public_Host__c
                     ? !form.Is_Public__c
                     : !accessible.contains(form.Id))
             ) {
                 throw FinalUploadService.refuse(null);
+            }
+            // An optional file can open its session on the first submit.
+            // Only distinguish an archived version after the access checks.
+            if (v.Status__c != 'Published') {
+                throw FinalUploadService.refuse(
+                    v.Status__c == 'Archived'
+                        ? FinalSubmitService.VERSION_CHANGED
+                        : null
+                );
             }
             Map<String, Object> spec = FinalUploadPolicy.mapOf(
                 JSON.deserializeUntyped(FinalSpecStore.read(v))

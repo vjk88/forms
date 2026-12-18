@@ -306,6 +306,73 @@ private with sharing class FinalAiEditTranslationsTest {
         }
     }
 
+    @IsTest
+    static void titleEditPreservesDefaultTranslationsAndFingerprints() {
+        String sourceJson =
+            '{"specVersion":1,"form":{"type":"survey"},"header":{"title":"Before"},' +
+            '"languages":{"default":"en_US","available":["en_US","fr"]},' +
+            '"pages":[{"id":"p","sections":[{"id":"s","elements":[' +
+            '{"id":"q","type":"yesNo","label":"Confirm","required":true},' +
+            '{"id":"service","type":"matrix","config":{"rows":[{"value":"a","label":"Service"}]}}]}]}]}';
+        Map<String, Object> spec = FinalMappingRules.asMap(
+            JSON.deserializeUntyped(sourceJson)
+        );
+        Map<String, String> labels = new Map<String, String>{
+            'el:q.label' => 'Confirmer',
+            'el:q.yesLabel' => 'Oui',
+            'question:Required' => 'obligatoire',
+            'el:service.point:2' => 'Sans avis',
+            'submit.nextLabel' => 'Suivant',
+            'submit.label' => 'Envoyer'
+        };
+        Map<String, String> fingerprints = new Map<String, String>();
+        for (String key : labels.keySet()) {
+            fingerprints.put(key, 'saved-' + key);
+        }
+        spec.put('translations', new Map<String, Object>{ 'fr' => labels });
+        spec.put(
+            'translationSources',
+            new Map<String, Object>{ 'fr' => fingerprints }
+        );
+        Id formId = draft(JSON.serialize(spec));
+        String original = stamp(formId);
+        Test.startTest();
+        FinalAiChangeEngine.EditResult result = FinalAiChangeEngine.apply(
+            formId,
+            original,
+            'look',
+            '[{"op":"setHeader","title":"After"}]'
+        );
+        Test.stopTest();
+        Assert.isTrue(
+            result.ok,
+            result.message ?? 'The header edit must succeed.'
+        );
+        Map<String, Object> saved = read(formId);
+        Assert.areEqual(
+            'After',
+            FinalMappingRules.asMap(saved.get('header')).get('title'),
+            'Only the header changes.'
+        );
+        Assert.areEqual(
+            6,
+            table(saved, 'translations', 'fr').size(),
+            'All six translated labels must survive the edit.'
+        );
+        for (String key : labels.keySet()) {
+            Assert.areEqual(
+                labels.get(key),
+                table(saved, 'translations', 'fr').get(key),
+                key
+            );
+            Assert.areEqual(
+                fingerprints.get(key),
+                table(saved, 'translationSources', 'fr').get(key),
+                key
+            );
+        }
+    }
+
     private static Id draft(String spec) {
         Map<String, Object> created = FinalFormCreateController.createSurveyFromTemplate(
             'blank',

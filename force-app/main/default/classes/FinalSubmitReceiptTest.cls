@@ -61,6 +61,106 @@ private class FinalSubmitReceiptTest {
     }
 
     @IsTest
+    static void confirmationOnlyCannotCreateARecordOnEitherHost() {
+        // No staged upload gate here. Even after a transport change the
+        // confirmation-only flag must independently prevent a new write.
+        Form_Version__c version = publishFixture(false);
+        Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(
+            payload(ANSWER, 'en_US')
+        );
+        ((Map<String, Object>) body.get('meta')).put('confirmOnly', true);
+        String confirmation = JSON.serialize(body);
+        Test.startTest();
+        try {
+            submit(version, confirmation);
+            Assert.fail('A lookup cannot create a signed-in response');
+        } catch (AuraHandledException e) {
+            Assert.areEqual(
+                Label.Final_Run_SaveFailed,
+                e.getMessage(),
+                'Unconfirmed result'
+            );
+        }
+        try {
+            FinalGuestController.submitGuest(
+                version.Form__c,
+                FinalGuestTicketTestUtil.withTicket(
+                    version.Form__c,
+                    confirmation
+                )
+            );
+            Assert.fail('A lookup cannot create a guest response');
+        } catch (AuraHandledException e) {
+            Assert.areEqual(
+                Label.Final_Run_SaveFailed,
+                e.getMessage(),
+                'Unconfirmed result'
+            );
+        }
+        Test.stopTest();
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Contact WHERE LastName = :ANSWER],
+            'No business record'
+        );
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Form_Submit_Receipt__c],
+            'No receipt'
+        );
+    }
+
+    @IsTest
+    static void doesNotConfirmAttemptsSavedBeforeTheFingerprintExisted() {
+        Test.startTest();
+        try {
+            FinalSubmitReceipt.requireMatch(null, 'current');
+            Assert.fail(
+                'A previous response without a hash cannot confirm the current edits'
+            );
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('verify'),
+                'Explain the uncertainty'
+            );
+        }
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void fingerprintsIgnoreTransportChangesAndDetectChangedRepeatRows() {
+        Form_Version__c version = publishFixture(false);
+        Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(
+            payload(ANSWER, 'en_US')
+        );
+        Map<String, Object> row = new Map<String, Object>{ 'amount' => 100 };
+        body.put(
+            'repeats',
+            new Map<String, Object>{ 'expenses' => new List<Object>{ row } }
+        );
+        Test.startTest();
+        String original = FinalSubmitReceipt.payloadHash(
+            version.Id,
+            body,
+            true
+        );
+        Map<String, Object> meta = (Map<String, Object>) body.get('meta');
+        meta.put('tk', 'refreshed');
+        meta.put('submittedAt', 'later');
+        meta.put('lang', 'fr');
+        String same = FinalSubmitReceipt.payloadHash(version.Id, body, true);
+        row.put('amount', 150);
+        String changed = FinalSubmitReceipt.payloadHash(version.Id, body, true);
+        Test.stopTest();
+        Assert.areEqual(
+            original,
+            same,
+            'Timing, language and refreshed tickets can change'
+        );
+        Assert.areNotEqual(original, changed, 'A changed amount is an edit');
+    }
+
+    @IsTest
     static void signedInClassicReturnsOriginalAfterLostReply() {
         Form_Version__c version = publishFixture(false);
         Test.startTest();

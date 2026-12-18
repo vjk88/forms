@@ -1,5 +1,5 @@
 import { LightningElement, api } from 'lwc';
-import { t } from 'c/finalTranslate';
+import { questionText } from 'c/finalTranslate';
 
 /**
  * Native transport with metadata-only simulated selection in Studio.
@@ -12,6 +12,10 @@ import { t } from 'c/finalTranslate';
  * it is never trusted on its own.
  */
 export default class FinalFileUpload extends LightningElement {
+    _t(name, ...args) {
+        return questionText(this.config?.questionLabels, name, ...args);
+    }
+
     @api elementId;
     @api label;
     @api config = {};
@@ -72,7 +76,10 @@ export default class FinalFileUpload extends LightningElement {
     get rows() {
         return this._rows.map((row) => ({
             ...row,
-            removeLabel: t('Final_Run_RemoveFile', row.name || this.label),
+            removeLabel: this._t(
+                'Final_Run_RemoveFile',
+                row.name || this.label
+            ),
             size: row.sizeBytes
                 ? `${(row.sizeBytes / 1048576).toFixed(2)} MiB`
                 : '',
@@ -82,18 +89,18 @@ export default class FinalFileUpload extends LightningElement {
             removeDisabled: this.busy || row.state !== 'ready',
             status:
                 row.state === 'ready'
-                    ? t('Final_Run_UploadReady')
-                    : t('Final_Run_UploadChecking')
+                    ? this._t('Final_Run_UploadReady')
+                    : this._t('Final_Run_UploadChecking')
         }));
     }
     get addLabel() {
-        return t('Final_Run_AddFile');
+        return this._t('Final_Run_AddFile');
     }
     get checkLabel() {
-        return t('Final_Run_Retry');
+        return this._t('Final_Run_Retry');
     }
     get previewText() {
-        return t('Final_Run_UploadPreview');
+        return this._t('Final_Run_UploadPreview');
     }
     get accept() {
         return this.config?.accept || undefined;
@@ -119,7 +126,7 @@ export default class FinalFileUpload extends LightningElement {
         return this.showUploader && !this.grant && !this.error;
     }
     get preparingText() {
-        return t('Final_Run_UploadPreparing');
+        return this._t('Final_Run_UploadPreparing');
     }
     get groupBusy() {
         return this.preparing ? 'true' : 'false';
@@ -154,7 +161,7 @@ export default class FinalFileUpload extends LightningElement {
         const size =
             this.grant?.maxBytes == null
                 ? ''
-                : t(
+                : this._t(
                       'Final_Run_FileUpTo',
                       `${(this.grant.maxBytes / 1048576).toFixed(2)} MiB`
                   );
@@ -195,7 +202,7 @@ export default class FinalFileUpload extends LightningElement {
                 this.error =
                     error?.body?.message ||
                     error?.message ||
-                    t('Final_Run_UploadUnavailable');
+                    this._t('Final_Run_UploadUnavailable');
         }
     }
     handleFinished(event) {
@@ -243,7 +250,8 @@ export default class FinalFileUpload extends LightningElement {
         } catch (error) {
             if (generation === this._generation)
                 this.error =
-                    error?.body?.message || t('Final_Run_UploadStatusFailed');
+                    error?.body?.message ||
+                    this._t('Final_Run_UploadStatusFailed');
         } finally {
             if (generation === this._generation) this.busy = false;
         }
@@ -283,7 +291,8 @@ export default class FinalFileUpload extends LightningElement {
                     })
                 );
                 this.error =
-                    error?.body?.message || t('Final_Run_UploadUnavailable');
+                    error?.body?.message ||
+                    this._t('Final_Run_UploadUnavailable');
             }
         } finally {
             if (generation === this._generation) this.busy = false;
@@ -306,7 +315,7 @@ export default class FinalFileUpload extends LightningElement {
         }));
         const maxBytes = this.config?.maxSizeBytes;
         if (maxBytes && rows.some((row) => row.sizeBytes > maxBytes)) {
-            this.error = t('Final_Run_UploadSize');
+            this.error = this._t('Final_Run_UploadSize');
             return;
         }
         this._emit(this.multiple ? [...this._rows, ...rows] : rows);

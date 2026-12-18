@@ -20,8 +20,8 @@ The source of truth for the rebuild. Three places:
 ## [specs/](./specs/) — contracts you still build against
 
 Studio IA, builder surfaces, canvas rules, keyboard, Design panel layout, layout refinements, preview
-session, record context, survey object, guest/prefill/lookup, hosting adapters, and plans that are
-still open (file upload, guest file upload, record-page edit).
+session, record context, survey object, guest/prefill/lookup, hosting adapters, calculated answers
+(#78), and plans that are still open (file upload, guest file upload, record-page edit).
 
 ## [archive/](./archive/) — done or dead
 

@@ -8,24 +8,43 @@
 
         <template lwc:if={hasData}>
             <div class="slds-p-horizontal_medium sr-head">
-                <p class="sr-form">{header.formName}</p>
-                <p class="sr-meta">
-                    {header.submissionNumber} · {header.submittedBy} ·
-                    <lightning-formatted-date-time
-                        value={header.submittedDate}
-                        year="numeric"
-                        month="short"
-                        day="2-digit"
-                        hour="2-digit"
-                        minute="2-digit"
-                    ></lightning-formatted-date-time>
-                    <template lwc:if={header.versionLabel}>
-                        · {header.versionLabel}
-                    </template>
-                </p>
+                <div class="fw-identity">
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="results"
+                        tone="violet"
+                        size="large"
+                    ></c-final-studio-icon>
+                    <div>
+                        <p class="sr-form">{header.formName}</p>
+                        <!-- A template drops the spaces around text next to a
+                             tag, so each part is its own span and the CSS
+                             draws the " · " between them. -->
+                        <p class="sr-meta">
+                            <span>{header.submissionNumber}</span>
+                            <span>{header.submittedBy}</span>
+                            <span
+                                ><lightning-formatted-date-time
+                                    value={header.submittedDate}
+                                    year="numeric"
+                                    month="short"
+                                    day="2-digit"
+                                    hour="2-digit"
+                                    minute="2-digit"
+                                ></lightning-formatted-date-time
+                            ></span>
+                            <span lwc:if={header.versionLabel}
+                                >{header.versionLabel}</span
+                            >
+                            <span lwc:if={header.language}
+                                >Completed in {header.language}</span
+                            >
+                        </p>
+                    </div>
+                </div>
                 <p class="sr-note">
-                    Shown as this form asked it at the time — later edits to the
-                    form do not change what is here.
+                    Labels use this version’s default language. Written answers
+                    appear as submitted.
                 </p>
             </div>
 
@@ -133,7 +152,15 @@
 
             <template lwc:if={hasFiles}>
                 <section class="sr-section">
-                    <h3 class="sr-section-title">Files</h3>
+                    <h3 class="sr-section-title fw-title">
+                        <c-final-studio-icon
+                            aria-hidden="true"
+                            name="link"
+                            tone="blue"
+                            size="small"
+                        ></c-final-studio-icon>
+                        Files
+                    </h3>
                     <ul class="sr-files">
                         <template for:each={files} for:item="file">
                             <li key={file.id} class="sr-file">

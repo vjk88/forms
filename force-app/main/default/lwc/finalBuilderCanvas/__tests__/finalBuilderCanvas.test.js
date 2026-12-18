@@ -1,8 +1,10 @@
 import { createElement } from 'lwc';
 import FinalBuilderCanvas, {
+    canMoveElement,
     PALETTE_FIELD_MIME,
     PALETTE_EL_MIME,
-    PALETTE_FILE_MIME
+    PALETTE_FILE_MIME,
+    PALETTE_CALC_MIME
 } from 'c/finalBuilderCanvas';
 import { getObjectInfos } from 'lightning/uiObjectInfoApi';
 
@@ -511,6 +513,98 @@ describe('c-final-builder-canvas', () => {
         expect(repeater.classList.contains('bc-drop-on')).toBe(false);
     });
 
+    // ---- calculated answers (#78) ----
+
+    function specWithFormula(config) {
+        const spec = JSON.parse(JSON.stringify(SPEC));
+        spec.pages[0].sections[0].elements = [
+            {
+                id: 'el_f',
+                type: 'formula',
+                label: 'Order total',
+                binding: null,
+                formulaName: 'Order_Total',
+                config: { resultType: 'number', ...config }
+            }
+        ];
+        return spec;
+    }
+
+    const tags = (el) =>
+        [...el.shadowRoot.querySelectorAll('.bc-badge')].map((n) =>
+            n.textContent.replace(/\s+/g, ' ').trim()
+        );
+
+    it('a calculated answer shows its label and a Calculated tag', () => {
+        const el = mount({ spec: specWithFormula({ showOnForm: true }) });
+        const row = el.shadowRoot.querySelector('.bc-row');
+        expect(row.querySelector('.bc-row-label').textContent).toContain(
+            'Order total'
+        );
+        expect(tags(el)).toEqual(['Calculated']);
+    });
+
+    it('a calculated answer not shown on the form wears a second tag', () => {
+        const el = mount({ spec: specWithFormula({ showOnForm: false }) });
+        expect(tags(el)).toEqual(['Calculated', 'Not shown on the form']);
+    });
+
+    it('ordinary questions wear no such tags', () => {
+        expect(tags(mount())).toEqual([]);
+    });
+
+    // the tags must not break the label's if/else: a question row shows its
+    // text, never its raw type key beside it (found on the Studio host)
+    it('no question row shows a type word beside its label', () => {
+        const plain = mount();
+        expect(plain.shadowRoot.querySelectorAll('.bc-ctype')).toHaveLength(0);
+        const calc = mount({ spec: specWithFormula({ showOnForm: true }) });
+        expect(calc.shadowRoot.querySelectorAll('.bc-ctype')).toHaveLength(0);
+    });
+
+    it('focusElement puts focus on that row, or the first row when it is gone', () => {
+        const el = mount({ spec: specWithFormula({ showOnForm: true }) });
+        const rows = [
+            ...el.shadowRoot.querySelectorAll('button[data-kind="element"]')
+        ];
+        const last = rows[rows.length - 1];
+        el.focusElement(last.dataset.id);
+        expect(el.shadowRoot.activeElement).toBe(last);
+        el.focusElement('el_gone');
+        expect(el.shadowRoot.activeElement).toBe(rows[0]);
+    });
+
+    it('a calculated answer is refused over a repeatable section, like a file', () => {
+        const spec = specWithFormula({ showOnForm: true });
+        spec.pages[0].sections.push({
+            id: 'sec_rep',
+            title: 'Line items',
+            repeat: { childObject: 'OrderItem__c' },
+            elements: []
+        });
+        const el = mount({ spec });
+        const dt = makeDataTransfer();
+        el.shadowRoot
+            .querySelector('.bc-row')
+            .dispatchEvent(dragEvent('dragstart', dt));
+        const repeater = el.shadowRoot.querySelectorAll('.bc-section')[1];
+        const over = dragEvent('dragover', dt);
+        const pd = jest.spyOn(over, 'preventDefault');
+        repeater.dispatchEvent(over);
+        expect(pd).not.toHaveBeenCalled();
+        expect(repeater.classList.contains('bc-drop-on')).toBe(false);
+    });
+
+    it('canMoveElement refuses a calculated answer into a repeating group only', () => {
+        const formula = { id: 'f', type: 'formula' };
+        const plain = { id: 'a' };
+        const repeating = { repeat: { childObject: 'X__c' } };
+        expect(canMoveElement(formula, plain, repeating)).toBe(false);
+        expect(canMoveElement(formula, plain, { id: 'other' })).toBe(true);
+        // inside a repeat it can't move to another one either (contexts differ)
+        expect(canMoveElement({ id: 'a' }, plain, plain)).toBe(true);
+    });
+
     // ---- schema §4.1: no file elements inside repeatable sections ----
     //
     // A flat `files` array keyed by elementId can't tell entry 1's file from
@@ -573,6 +667,26 @@ describe('c-final-builder-canvas', () => {
 
         expect(dragOver(gap, dt)).toHaveBeenCalled();
         expect(dt.dropEffect).toBe('copy');
+    });
+
+    it("#78: a Form's calculated answer lands inside a plain section only", () => {
+        const el = mountWithRepeater();
+        const [plain, repeater] = el.shadowRoot.querySelectorAll('.bc-section');
+        const gap = el.shadowRoot.querySelector('.bc-gap');
+        const calc = () => {
+            const dt = makeDataTransfer();
+            dt.types.push(PALETTE_CALC_MIME);
+            return dt;
+        };
+
+        const inPlain = calc();
+        expect(dragOver(plain, inPlain)).toHaveBeenCalled();
+        expect(inPlain.dropEffect).toBe('copy');
+        const inRepeater = calc();
+        expect(dragOver(repeater, inRepeater)).not.toHaveBeenCalled();
+        expect(inRepeater.dropEffect).toBe('none');
+        const inGap = calc();
+        expect(dragOver(gap, inGap)).not.toHaveBeenCalled();
     });
 
     it('§4.1 is scoped to file: other blocks still enter a repeatable section', () => {

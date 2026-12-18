@@ -6159,3 +6159,310 @@ describe('c-final-form-studio narrow Editor / Preview tabs (DEFERRED 49)', () =>
         expect(disconnects.length).toBeGreaterThan(before);
     });
 });
+
+describe('Calculated answers in the Studio (#78)', () => {
+    const calcSpec = (type = 'freeform') => {
+        const spec = JSON.parse(JSON.stringify(SPEC));
+        spec.form = { id: 'a0F1', name: 'Calc', type };
+        spec.pages = [
+            {
+                id: 'pg_1',
+                name: 'One',
+                sections: [
+                    {
+                        id: 'sec_1',
+                        title: 'A',
+                        elements: [
+                            {
+                                id: 'el_a',
+                                type: 'field',
+                                label: 'Ticket type',
+                                config: { inputType: 'text' }
+                            },
+                            {
+                                id: 'el_b',
+                                type: 'yesNo',
+                                label: 'Ticket type',
+                                config: {}
+                            },
+                            {
+                                id: 'el_c',
+                                type: 'field',
+                                label: 'Where',
+                                config: { inputType: 'address' }
+                            },
+                            {
+                                id: 'el_d',
+                                type: 'field',
+                                label: 'Named already',
+                                formulaName: 'Mine',
+                                config: { inputType: 'number' }
+                            }
+                        ]
+                    },
+                    {
+                        id: 'sec_r',
+                        title: 'Rows',
+                        repeat: { childObject: 'Item__c' },
+                        elements: [
+                            {
+                                id: 'el_r',
+                                type: 'field',
+                                label: 'Item',
+                                config: { inputType: 'text' }
+                            }
+                        ]
+                    }
+                ]
+            },
+            { id: 'pg_2', name: 'Two', sections: [] }
+        ];
+        return spec;
+    };
+
+    async function openBuild(spec) {
+        jest.useFakeTimers();
+        loadStudio.mockResolvedValue({
+            name: 'Calc',
+            specJson: JSON.stringify(spec),
+            draftVersionId: 'a0V1',
+            versionNumber: 2,
+            activeVersionNumber: 1
+        });
+        saveDraft.mockResolvedValue(savedDraft('a0V1'));
+        const el = mount();
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await micro(4);
+        el.shadowRoot.querySelectorAll('.st-mode')[0].click(); // Build
+        await Promise.resolve();
+        return el;
+    }
+
+    const addQuestion = (el, questionType) =>
+        el.shadowRoot
+            .querySelector('c-final-field-palette')
+            .dispatchEvent(
+                new CustomEvent('addquestion', { detail: { questionType } })
+            );
+
+    const lastSaved = () => JSON.parse(saveDraft.mock.calls.at(-1)[0].specJson);
+
+    const elementsOf = (spec) =>
+        spec.pages.flatMap((p) =>
+            p.sections.flatMap((s) => s.elements.map((e) => e))
+        );
+
+    afterEach(() => {
+        jest.useRealTimers();
+        saveDraft.mockReset();
+    });
+
+    it('mints a Calculated answer with exactly the spec shape', async () => {
+        const spec = calcSpec();
+        const el = await openBuild(spec);
+        addQuestion(el, 'calculated');
+        jest.advanceTimersByTime(1000);
+        const formula = elementsOf(lastSaved()).find(
+            (e) => e.type === 'formula'
+        );
+        expect(Object.keys(formula).sort()).toEqual(
+            [
+                'binding',
+                'config',
+                'formulaName',
+                'help',
+                'id',
+                'label',
+                'type',
+                'visibility'
+            ].sort()
+        );
+        expect(formula).toMatchObject({
+            binding: null,
+            label: 'Calculated answer',
+            help: null,
+            formulaName: 'Calculated_Answer',
+            visibility: null,
+            config: {
+                resultType: 'number',
+                decimals: 2,
+                blanks: 'zero',
+                formula: '',
+                showOnForm: true
+            }
+        });
+    });
+
+    it('names a new Freeform question from its label, unique', async () => {
+        const el = await openBuild(calcSpec());
+        addQuestion(el, 'surveyShortText'); // "Your answer"
+        addQuestion(el, 'surveyShortText');
+        jest.advanceTimersByTime(1000);
+        const added = elementsOf(lastSaved()).filter(
+            (e) => e.label === 'Your answer'
+        );
+        expect(added.map((e) => e.formulaName)).toEqual([
+            'Your_Answer',
+            'Your_Answer_2'
+        ]);
+    });
+
+    it('leaves a question the formulas cannot read unnamed', async () => {
+        const el = await openBuild(calcSpec());
+        addQuestion(el, 'questionAddress');
+        jest.advanceTimersByTime(1000);
+        const addr = elementsOf(lastSaved()).find(
+            (e) => e.label === 'Your address'
+        );
+        expect(addr.formulaName).toBeUndefined();
+    });
+
+    it('adding a Calculated answer names older questions, in order, outside repeating groups', async () => {
+        const el = await openBuild(calcSpec());
+        addQuestion(el, 'calculated');
+        jest.advanceTimersByTime(1000);
+        const byId = Object.fromEntries(
+            elementsOf(lastSaved()).map((e) => [e.id, e])
+        );
+        expect(byId.el_a.formulaName).toBe('Ticket_Type');
+        expect(byId.el_b.formulaName).toBe('Ticket_Type_2');
+        // not readable, already named, and inside a repeating group
+        expect(byId.el_c.formulaName).toBeUndefined();
+        expect(byId.el_d.formulaName).toBe('Mine');
+        expect(byId.el_r.formulaName).toBeUndefined();
+    });
+
+    it('the add and the names are ONE undo step', async () => {
+        const el = await openBuild(calcSpec());
+        addQuestion(el, 'calculated');
+        jest.advanceTimersByTime(2000);
+        await Promise.resolve();
+        el.shadowRoot.querySelector('.st-undo').click();
+        await Promise.resolve();
+        const after = elementsOf(previewViewer(el).spec);
+        expect(after.some((e) => e.type === 'formula')).toBe(false);
+        expect(after.some((e) => e.formulaName === 'Ticket_Type')).toBe(false);
+        // and nothing earlier to undo
+        expect(el.shadowRoot.querySelector('.st-undo').disabled).toBe(true);
+    });
+
+    it('does not name questions on a Form', async () => {
+        const el = await openBuild(calcSpec('form'));
+        addQuestion(el, 'calculated');
+        jest.advanceTimersByTime(1000);
+        const byId = Object.fromEntries(
+            elementsOf(lastSaved()).map((e) => [e.id, e])
+        );
+        expect(byId.el_a.formulaName).toBeUndefined();
+    });
+
+    it('click-add with a repeating group selected puts the Calculated answer in an ordinary section', async () => {
+        const el = await openBuild(calcSpec());
+        const palette = el.shadowRoot.querySelector('c-final-field-palette');
+        el.shadowRoot.querySelector('c-final-builder-canvas').dispatchEvent(
+            new CustomEvent('select', {
+                detail: { kind: 'section', id: 'sec_r' }
+            })
+        );
+        await Promise.resolve();
+        // the rail stays on screen in the real Studio: add from it
+        palette.dispatchEvent(
+            new CustomEvent('addquestion', {
+                detail: { questionType: 'calculated' }
+            })
+        );
+        jest.advanceTimersByTime(1000);
+        const saved = lastSaved();
+        const rows = saved.pages[0].sections.find((s) => s.id === 'sec_r');
+        expect(rows.elements.map((e) => e.type)).toEqual(['field']);
+        const first = saved.pages[0].sections.find((s) => s.id === 'sec_1');
+        expect(first.elements.at(-1).type).toBe('formula');
+    });
+
+    it('lets rules read a Calculated answer, typed by its result', async () => {
+        const spec = calcSpec();
+        const sec = spec.pages[0].sections[0];
+        const calc = (id, resultType) => ({
+            id,
+            type: 'formula',
+            binding: null,
+            label: `Calc ${id}`,
+            formulaName: `Calc_${id}`,
+            config: { resultType, showOnForm: id === 'el_x1' }
+        });
+        sec.elements.push(
+            calc('el_x1', 'currency'),
+            calc('el_x2', 'date'),
+            calc('el_x3', 'checkbox'),
+            calc('el_x4', 'text'),
+            calc('el_x5', 'percent'),
+            calc('el_x6', 'number')
+        );
+        spec.pages[1].visibility = {
+            action: 'show',
+            logic: 'all',
+            rules: [{ source: 'el_x1', operator: 'isNotBlank', value: null }]
+        };
+        const el = await openBuild(spec);
+        el.shadowRoot.querySelector('c-final-field-palette').dispatchEvent(
+            new CustomEvent('logicjump', {
+                detail: { kind: 'page', id: 'pg_2' }
+            })
+        );
+        await Promise.resolve();
+        const panel = el.shadowRoot.querySelector('c-final-property-panel');
+        const ids = panel.ruleSources.map((s) => s.id);
+        // shown or hidden alike
+        expect(ids).toEqual(
+            expect.arrayContaining([
+                'el_x1',
+                'el_x2',
+                'el_x3',
+                'el_x4',
+                'el_x5',
+                'el_x6'
+            ])
+        );
+        const kind = (id) => panel.ruleIndex.get(id);
+        expect(kind('el_x1')).toEqual({
+            type: 'number',
+            inputType: 'number',
+            repeatSectionId: null
+        });
+        expect(kind('el_x5').type).toBe('number');
+        expect(kind('el_x6').type).toBe('number');
+        expect(kind('el_x2')).toMatchObject({
+            type: 'date',
+            inputType: 'date'
+        });
+        expect(kind('el_x3')).toMatchObject({
+            type: 'checkbox',
+            inputType: 'checkbox'
+        });
+        expect(kind('el_x4')).toMatchObject({
+            type: 'text',
+            inputType: 'text'
+        });
+    });
+
+    it("a Calculated answer's own rule never offers itself", async () => {
+        const spec = calcSpec();
+        spec.pages[0].sections[0].elements.push({
+            id: 'el_x1',
+            type: 'formula',
+            binding: null,
+            label: 'Total',
+            formulaName: 'Total',
+            config: { resultType: 'number', showOnForm: true }
+        });
+        const el = await openBuild(spec);
+        el.shadowRoot.querySelector('c-final-builder-canvas').dispatchEvent(
+            new CustomEvent('select', {
+                detail: { kind: 'element', id: 'el_x1' }
+            })
+        );
+        await Promise.resolve();
+        const panel = el.shadowRoot.querySelector('c-final-property-panel');
+        expect(panel.ruleSources.map((s) => s.id)).not.toContain('el_x1');
+    });
+});

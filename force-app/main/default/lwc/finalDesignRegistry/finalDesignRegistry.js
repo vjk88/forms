@@ -66,7 +66,7 @@ const AREAS = [
     {
         key: 'theme',
         label: 'Theme',
-        icon: 'utility:brush',
+        icon: 'brush',
         groups: [
             {
                 key: 'palette',
@@ -129,7 +129,7 @@ const AREAS = [
     {
         key: 'type',
         label: 'Type',
-        icon: 'utility:text',
+        icon: 'text',
         groups: [
             {
                 key: 'fonts',
@@ -154,7 +154,7 @@ const AREAS = [
     {
         key: 'backdrop',
         label: 'Backdrop',
-        icon: 'utility:image',
+        icon: 'image',
         groups: [
             {
                 key: 'pagebg',
@@ -323,7 +323,7 @@ const AREAS = [
     {
         key: 'layout',
         label: 'Layout',
-        icon: 'utility:layout',
+        icon: 'layout',
         groups: [
             {
                 key: 'frame',
@@ -364,7 +364,7 @@ const AREAS = [
     {
         key: 'paging',
         label: 'Paging',
-        icon: 'utility:forward',
+        icon: 'forward',
         groups: [
             {
                 // SURVEY_PLAN §10 Q4 (ruled 2026-07-27, built 2026-07-31):
@@ -704,7 +704,7 @@ const AREAS = [
     {
         key: 'header',
         label: 'Header',
-        icon: 'utility:textbox',
+        icon: 'textbox',
         groups: [
             {
                 key: 'words',
@@ -909,7 +909,7 @@ const AREAS = [
     {
         key: 'body',
         label: 'Body',
-        icon: 'utility:rows',
+        icon: 'rows',
         groups: [
             {
                 key: 'panel',
@@ -1071,7 +1071,7 @@ const AREAS = [
     {
         key: 'fields',
         label: 'Fields',
-        icon: 'utility:list',
+        icon: 'list',
         groups: [
             {
                 key: 'inputs',
@@ -1178,7 +1178,7 @@ const AREAS = [
     {
         key: 'actions',
         label: 'Actions',
-        icon: 'utility:check',
+        icon: 'check',
         groups: [
             {
                 key: 'buttons',
@@ -1470,7 +1470,7 @@ export const DESIGN_SECTIONS = [
         key: 'brand',
         label: 'Brand & header',
         railLabel: 'Brand',
-        icon: 'utility:text_color',
+        icon: 'text_color',
         groups: [
             {
                 key: 'content',
@@ -1511,7 +1511,7 @@ export const DESIGN_SECTIONS = [
         key: 'page',
         label: 'Page & form',
         railLabel: 'Page',
-        icon: 'utility:layout',
+        icon: 'layout',
         groups: [
             {
                 key: 'frame',
@@ -1571,7 +1571,7 @@ export const DESIGN_SECTIONS = [
         key: 'fields',
         label: 'Fields & sections',
         railLabel: 'Fields',
-        icon: 'utility:textbox',
+        icon: 'textbox',
         groups: [
             {
                 key: 'inputs',
@@ -1607,7 +1607,7 @@ export const DESIGN_SECTIONS = [
         key: 'navigation',
         label: 'Navigation & buttons',
         railLabel: 'Buttons',
-        icon: 'utility:forward',
+        icon: 'forward',
         groups: [
             {
                 key: 'buttons',
@@ -1658,7 +1658,7 @@ export const DESIGN_SECTIONS = [
         key: 'completion',
         label: 'After submit',
         railLabel: 'Finish',
-        icon: 'utility:success',
+        icon: 'success',
         groups: [
             {
                 key: 'confirmation',

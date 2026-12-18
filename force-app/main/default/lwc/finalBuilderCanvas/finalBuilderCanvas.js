@@ -44,6 +44,11 @@ export const PALETTE_CELL_MIME = 'final/palette-cell';
  *  readable mid-drag, so — exactly like Empty space above — it carries its own
  *  typed marker to stay distinguishable at dragover. */
 export const PALETTE_FILE_MIME = 'final/palette-el-file';
+/** A Form's calculated answer (#78, CALCULATED_ANSWERS §11): it sits with the
+ *  blocks in the palette but lands like Empty space, inside a section only
+ *  (a block wrapper would hide it from selection), and never in a repeatable
+ *  section (C12). */
+export const PALETTE_CALC_MIME = 'final/palette-calc';
 
 /** Blueprint labels for content types (schema §4 / BUILDER_SURFACES §1). */
 const BLOCK_LABELS = {
@@ -63,7 +68,8 @@ const BLOCK_LABELS = {
     yesNo: 'Yes / No',
     imageChoice: 'Image choice',
     ranking: 'Ranking',
-    matrix: 'Matrix'
+    matrix: 'Matrix',
+    formula: 'Calculated'
 };
 
 /** Survey question registry keys — field-like on the blueprint: their chip
@@ -85,6 +91,20 @@ const FULL_WIDTH_TYPES = new Set(['divider', 'spacer']);
 
 export default class FinalBuilderCanvas extends LightningElement {
     @api spec;
+
+    /**
+     * Puts keyboard focus on a question's row (the host calls this when a
+     * notice it showed goes away), or on the first row when that question
+     * isn't on the canvas.
+     */
+    @api
+    focusElement(id) {
+        const rows = [
+            ...this.template.querySelectorAll('button[data-kind="element"]')
+        ];
+        const row = rows.find((b) => b.dataset.id === id) || rows[0];
+        if (row) row.focus();
+    }
     /** {kind: 'page'|'section'|'element', id} or null. */
     @api selection;
     /** The page being edited (studio-owned, like the viewer's pageIndex). */
@@ -350,6 +370,9 @@ export default class FinalBuilderCanvas extends LightningElement {
         if (Array.prototype.includes.call(types, PALETTE_REP_MIME)) {
             return 'palette-rep';
         }
+        if (Array.prototype.includes.call(types, PALETTE_CALC_MIME)) {
+            return 'palette-calc';
+        }
         if (Array.prototype.includes.call(types, PALETTE_CELL_MIME)) {
             return 'palette-cell';
         }
@@ -440,6 +463,7 @@ export default class FinalBuilderCanvas extends LightningElement {
                           // (S4 gate finding #5)
                           const isField =
                               el.type === 'field' ||
+                              el.type === 'formula' ||
                               SURVEY_QUESTION_TYPES.has(el.type);
                           const span = FULL_WIDTH_TYPES.has(el.type)
                               ? cols
@@ -455,6 +479,19 @@ export default class FinalBuilderCanvas extends LightningElement {
                               ),
                               removeLabel: `Remove ${this._label('element', el)}`,
                               isField,
+                              // a calculated answer wears a tag, and a
+                              // second one when respondents never see it
+                              isCalculated: el.type === 'formula',
+                              // tags wrap under a long label instead of
+                              // being cut to "…" in the narrow outline
+                              labelCls:
+                                  el.type === 'formula'
+                                      ? 'bc-select bc-row-label bc-row-label--tags'
+                                      : 'bc-select bc-row-label',
+                              hiddenFromRespondents:
+                                  el.type === 'formula' &&
+                                  !!el.config &&
+                                  el.config.showOnForm === false,
                               label: el.label || el.type,
                               typeLabel: BLOCK_LABELS[el.type] || el.type,
                               required: Boolean(el.required),
@@ -522,6 +559,9 @@ export default class FinalBuilderCanvas extends LightningElement {
         // it's an unbound grid filler (BUILDER_SURFACES §1)
         if (kind === 'palette-cell') {
             return true;
+        }
+        if (kind === 'palette-calc') {
+            return !sec.repeat;
         }
         // §1: a palette field never lands in a repeater (child fields come
         // from the repeater's inspector); §2: an element only moves between

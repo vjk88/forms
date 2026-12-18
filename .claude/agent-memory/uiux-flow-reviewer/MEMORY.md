@@ -1,6 +1,8 @@
 # UI/UX Flow Reviewer — Memory Index
 
 - [Final respondent review checks](final-respondent-review-checks.md) — LIVE final* stack: phone nav hides page names, type ladder, heading map, Split pane phantom gaps + phone content gap
+- [Recurring respondent + admin-screen gaps](feedback-recurring-respondent-a11y-gaps.md) — focus ring, group roles, tiny ×, field errors as bottom notices, span group titles, Test-vs-unsaved
+- [Narrow Studio testing](reference-narrow-studio-testing.md) — 1000x900 + body zoom 1.5 fakes a narrow workspace; CSS zoom skips media queries and vh
 - [Design tokens](tokens.md) — OLD BUILD (formDesigner/formPlayer) `--c-*` token set; live final* tokens differ, verify in code
 - [Component map & flow](component-map.md) — OLD BUILD component map (formDesigner/designerCanvas); live stack is final*
 - [Recurring UX issues](recurring-issues.md) — anti-patterns to flag fast (flat property panel, dead component, palette typo, double-submit)

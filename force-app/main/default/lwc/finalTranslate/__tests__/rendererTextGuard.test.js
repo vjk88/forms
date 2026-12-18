@@ -91,6 +91,7 @@ const TRANSLATED = [
 
 /** Properties known NOT to be author text. Alphabetical. */
 const NOT_TEXT = [
+    'questionLabels', // viewer-only overrides for built-in labels, never authored text
     'upload', // viewer-stamped transport/preview context, not author text
     'accept', // file types, not words
     'actionButton', // thank-you button settings object; its words are buttonLabel
@@ -104,9 +105,11 @@ const NOT_TEXT = [
     'binding',
     'buttonGoesTo',
     'buttonUrl',
+    'calculated', // computed answer, not a question label
     'childObject',
     'coloring',
     'countsTowardRepeatMinimum', // guest repeat question eligibility
+    'decimals', // numeric formatting precision
     'dock',
     'disabled',
     'descriptionDisplay', // where the caption sits, not the caption
@@ -150,6 +153,7 @@ const NOT_TEXT = [
     'ratio',
     'readOnly',
     'recordId',
+    'resultType', // calculated answer data type
     'redirectDelay',
     'redirectTo', // address
     'referenceTo',

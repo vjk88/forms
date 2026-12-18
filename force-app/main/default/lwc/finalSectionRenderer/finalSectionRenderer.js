@@ -1,6 +1,7 @@
 import { LightningElement, api } from 'lwc';
 import { repeatLimits, isAnswerable } from 'c/finalRepeatGroups';
-import { t } from 'c/finalTranslate';
+import { t, questionText } from 'c/finalTranslate';
+import { sectionIcon } from 'c/finalSectionIcon';
 
 /**
  * finalSectionRenderer — one spec section: header, style treatment, field grid.
@@ -242,18 +243,22 @@ export default class FinalSectionRenderer extends LightningElement {
     }
 
     /** Built-in words the template shows (Custom Labels). */
+    _t(name, ...args) {
+        return questionText(this.repeatCfg.questionLabels, name, ...args);
+    }
+
     get labels() {
         return {
             expandCollapse: t('Final_Run_ExpandCollapse'),
-            tryAgain: t('Final_Run_TryAgain'),
-            noValue: t('Final_Run_NoValue'),
-            viewAll: t('Final_Run_ViewAll'),
-            row: t('Final_Run_Row'),
-            required: t('Final_Run_Required'),
-            actions: t('Final_Run_Actions'),
-            newTag: t('Final_Run_New'),
-            viewOnly: t('Final_Run_ViewOnly'),
-            open: t('Final_Run_Open')
+            tryAgain: this._t('Final_Run_TryAgain'),
+            noValue: this._t('Final_Run_NoValue'),
+            viewAll: this._t('Final_Run_ViewAll'),
+            row: this._t('Final_Run_Row'),
+            required: this._t('Final_Run_Required'),
+            actions: this._t('Final_Run_Actions'),
+            newTag: this._t('Final_Run_New'),
+            viewOnly: this._t('Final_Run_ViewOnly'),
+            open: this._t('Final_Run_Open')
         };
     }
 
@@ -278,7 +283,7 @@ export default class FinalSectionRenderer extends LightningElement {
             const label = ex
                 ? ex.name
                 : this._hasLoadedRows
-                  ? t('Final_Run_NewEntry', this._entryTitle(thisNew))
+                  ? this._t('Final_Run_NewEntry', this._entryTitle(thisNew))
                   : this._entryTitle(thisNew);
             const rowErrors = (errors.__row || []).slice();
             // The new entry's first question takes the cursor after Add.
@@ -336,7 +341,7 @@ export default class FinalSectionRenderer extends LightningElement {
                     : this._removeName(ex ? i : thisNew, label),
                 viewOnly: Boolean(ex && !editable),
                 viewOnlySr: ex
-                    ? `. ${t('Final_Run_ViewOnlySr', this.entriesNameLabel)}`
+                    ? `. ${this._t('Final_Run_ViewOnlySr', this.entriesNameLabel)}`
                     : '',
                 rowErrors,
                 hasRowErrors: rowErrors.length > 0,
@@ -396,7 +401,7 @@ export default class FinalSectionRenderer extends LightningElement {
     /** Read after a required column's name (a template drops a leading
      *  space, so it is built here). */
     get requiredSr() {
-        return ` ${t('Final_Run_Required')}`;
+        return ` ${this._t('Final_Run_Required')}`;
     }
 
     get _hasLoadedRows() {
@@ -417,12 +422,12 @@ export default class FinalSectionRenderer extends LightningElement {
      *  never an API name like Job_Application__c. */
     _newRowName(i) {
         if (this.sec.listNoun) {
-            return t('Final_Run_NameN', this.sec.listNoun, i + 1);
+            return this._t('Final_Run_NameN', this.sec.listNoun, i + 1);
         }
         if ((this.repeatCfg.entryLabel || '').includes('{index}')) {
             return this._entryTitle(i);
         }
-        return t('Final_Run_RowN', i + 1);
+        return this._t('Final_Run_RowN', i + 1);
     }
 
     /** The Table's first column: just the row number, or wider when saved
@@ -475,7 +480,7 @@ export default class FinalSectionRenderer extends LightningElement {
     /** Read after a link's own words; built here because a template
      *  drops the space at the start of an element's text. */
     get newTabText() {
-        return ` ${t('Final_Run_OpensNewTab')}`;
+        return ` ${this._t('Final_Run_OpensNewTab')}`;
     }
 
     /** The Studio preview's line for a read-only list. */
@@ -640,7 +645,7 @@ export default class FinalSectionRenderer extends LightningElement {
     get hasHeader() {
         return (
             this.sec.showHeader !== false &&
-            Boolean(this.sec.title || this.sec.description || this.sec.icon)
+            Boolean(this.sec.title || this.sec.description || this.headerIcon)
         );
     }
 
@@ -656,8 +661,10 @@ export default class FinalSectionRenderer extends LightningElement {
             : 'sec-head';
     }
 
+    /** Only an icon the drawn set knows; an old pick ('utility:user') shows
+     *  nothing and no longer keeps an empty header open. */
     get headerIcon() {
-        return this.sec.icon || null;
+        return sectionIcon(this.sec.icon) ? this.sec.icon : null;
     }
 
     // ---- collapsible (legacy parity — initial state from the spec) ----

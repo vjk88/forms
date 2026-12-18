@@ -343,35 +343,146 @@ describe('c/finalSubmissionReader', () => {
         ]);
     });
 
-    it('reads an implicit scale in the submission language, falling back to the saved score', async () => {
-        const el = await mount({
-            ...base,
-            language: 'fr',
-            matrixLabels: { Final_Run_Agree: 'D’accord' },
-            specJson: specWith([
+    it('uses English defaults even with a partial French matrix override', async () => {
+        const spec = JSON.parse(
+            specWith([
                 {
                     id: 'm',
                     type: 'matrix',
+                    label: 'Service',
                     config: {
                         rows: [
-                            { value: 'a', label: 'Service' },
-                            { value: 'b', label: 'Contact' }
+                            { value: 'a', label: 'Delivery' },
+                            { value: 'b', label: 'Contact' },
+                            { value: 'c', label: 'Support' }
                         ]
                     }
                 }
-            ]),
-            answers: [
-                answer({ elementKey: 'm:a', answerType: 'Number', number: 3 }),
-                answer({ elementKey: 'm:b', answerType: 'Number', number: 4 })
-            ]
+            ])
+        );
+        spec.languages = { default: 'en_US', available: ['en_US', 'fr'] };
+        spec.translations = {
+            fr: { 'el:m.point:2': 'Sans avis', 'el:m.row:a': 'Livraison' }
+        };
+        const el = await mount({
+            ...base,
+            language: 'fr',
+            specJson: JSON.stringify(spec),
+            answers: ['a', 'b', 'c'].map((id, i) =>
+                answer({
+                    elementKey: 'm:' + id,
+                    answerType: 'Number',
+                    number: i + 2
+                })
+            )
         });
-        expect(matrixLines(el).map((line) => line.value)).toEqual([
-            'D’accord (3)',
-            '4'
+        expect(matrixLines(el)).toEqual([
+            { statement: 'Delivery', value: 'Neutral (2)' },
+            { statement: 'Contact', value: 'Agree (3)' },
+            { statement: 'Support', value: 'Strongly agree (4)' }
         ]);
+        expect(el.shadowRoot.querySelector('.sr-meta').textContent).toContain(
+            'Completed in French'
+        );
+        // each part is its own span (the CSS draws " · " between them), so
+        // a template can never glue a dot to its neighbour again
+        const parts = Array.from(
+            el.shadowRoot.querySelectorAll('.sr-meta > span'),
+            (span) => span.textContent.trim()
+        );
+        expect(parts[parts.length - 1]).toBe('Completed in French');
+        expect(parts.every((part) => !part.includes('·'))).toBe(true);
     });
 
-    it('uses the submitted language for matrix statements and point labels', async () => {
+    it('uses the published non-English defaults even without access to the respondent language', async () => {
+        const spec = JSON.parse(
+            specWith([
+                {
+                    id: 'm',
+                    type: 'matrix',
+                    config: { rows: [{ value: 'a', label: 'Accueil' }] }
+                },
+                { id: 'yn', type: 'yesNo', label: 'Accepter ?' }
+            ])
+        );
+        spec.languages = { default: 'fr', available: ['fr', 'es'] };
+        const el = await mount({
+            ...base,
+            specJson: JSON.stringify(spec),
+            defaultLabels: {
+                Final_Run_Agree: 'D’accord',
+                Final_Run_Yes: 'Oui'
+            },
+            answers: [
+                answer({ elementKey: 'm:a', answerType: 'Number', number: 3 }),
+                answer({
+                    elementKey: 'yn',
+                    answerType: 'Boolean',
+                    checked: true
+                })
+            ]
+        });
+        expect(matrixLines(el)).toEqual([
+            { statement: 'Accueil', value: 'D’accord (3)' }
+        ]);
+        expect(
+            el.shadowRoot.querySelector('.sr-meta').textContent
+        ).not.toContain('Completed in');
+        expect(el.shadowRoot.textContent).toContain('Oui');
+    });
+
+    it('uses original choice labels and leaves the respondent’s words untouched', async () => {
+        const spec = JSON.parse(
+            specWith([
+                {
+                    id: 'q',
+                    type: 'field',
+                    label: 'Plan',
+                    config: { options: [{ value: 'a', label: 'Basic' }] }
+                },
+                {
+                    id: 'bool',
+                    type: 'yesNo',
+                    label: 'Permission',
+                    config: { yesLabel: 'Allowed', noLabel: 'Declined' }
+                },
+                { id: 'note', type: 'field', label: 'Comment' }
+            ])
+        );
+        spec.languages = { default: 'en_US', available: ['en_US', 'fr_CA'] };
+        spec.translations = {
+            fr_CA: {
+                'el:q.label': 'Forfait',
+                'el:q.opt:a': 'Simple',
+                'el:bool.noLabel': 'Refusé',
+                'el:note.label': 'Remarque'
+            }
+        };
+        const el = await mount({
+            ...base,
+            language: 'fr_CA',
+            specJson: JSON.stringify(spec),
+            answers: [
+                answer({ elementKey: 'q', answerType: 'Choice', text: 'a' }),
+                answer({
+                    elementKey: 'bool',
+                    answerType: 'Boolean',
+                    checked: false
+                }),
+                answer({ elementKey: 'note', text: 'Tout va bien !' })
+            ]
+        });
+        expect(rows(el)).toEqual([
+            { label: 'Plan', value: 'Basic' },
+            { label: 'Permission', value: 'Declined' },
+            { label: 'Comment', value: 'Tout va bien !' }
+        ]);
+        expect(el.shadowRoot.querySelector('.sr-meta').textContent).toMatch(
+            /Completed in (Canadian French|French \(Canada\))/
+        );
+    });
+
+    it('reads authored statements and scores from the original published version', async () => {
         const spec = JSON.parse(
             specWith([
                 {
@@ -401,7 +512,7 @@ describe('c/finalSubmissionReader', () => {
             ]
         });
         expect(matrixLines(el)).toEqual([
-            { statement: 'Accueil', value: 'Très satisfait (1)' }
+            { statement: 'Service', value: 'Very satisfied (1)' }
         ]);
     });
 
@@ -637,6 +748,46 @@ describe('c/finalSubmissionReader', () => {
             '1 Market St\nSan Francisco\nCA 94105\nUnited States'
         );
         expect(rows(el)[0].label).toBe('Home address');
+    });
+
+    it('shows a calculated answer as the form showed it, and an error as #Error! (#78)', async () => {
+        const calc = (id, label, resultType, decimals) => ({
+            id,
+            type: 'formula',
+            label,
+            config: { resultType, decimals, formula: '1', showOnForm: true },
+            render: { currencyCode: 'USD' }
+        });
+        const el = await mount({
+            ...base,
+            specJson: specWith([
+                calc('el_total', 'Your total', 'currency', 2),
+                calc('el_share', 'Your share', 'percent', 1),
+                calc('el_avg', 'Average', 'number', 2)
+            ]),
+            answers: [
+                answer({
+                    elementKey: 'el_total',
+                    answerType: 'Number',
+                    number: 396
+                }),
+                answer({
+                    elementKey: 'el_share',
+                    answerType: 'Number',
+                    number: 12.5
+                }),
+                answer({
+                    elementKey: 'el_avg',
+                    answerType: 'Number',
+                    error: true
+                })
+            ]
+        });
+        expect(rows(el)).toEqual([
+            { label: 'Your total', value: '$396.00' },
+            { label: 'Your share', value: '12.5%' },
+            { label: 'Average', value: '#Error!' }
+        ]);
     });
 
     it('reports a load failure instead of rendering nothing', async () => {

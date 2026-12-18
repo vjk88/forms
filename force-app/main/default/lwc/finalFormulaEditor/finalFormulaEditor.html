@@ -1,0 +1,212 @@
+<template>
+    <div class="fe">
+        <div class="fe-main">
+            <div class="fe-bar">
+                <lightning-button-menu
+                    class="fe-insert-question"
+                    label="Insert question"
+                    alternative-text="Insert question"
+                    menu-alignment="left"
+                    disabled={noQuestions}
+                    onselect={handleInsertQuestion}
+                >
+                    <template for:each={questionItems} for:item="q">
+                        <lightning-menu-item
+                            key={q.key}
+                            value={q.value}
+                            label={q.label}
+                        ></lightning-menu-item>
+                    </template>
+                </lightning-button-menu>
+                <lightning-button-menu
+                    class="fe-insert-operator"
+                    label="Insert operator"
+                    alternative-text="Insert operator"
+                    menu-alignment="left"
+                    onselect={handleInsertOperator}
+                >
+                    <template for:each={operatorItems} for:item="o">
+                        <lightning-menu-item
+                            key={o.value}
+                            value={o.value}
+                            label={o.label}
+                        ></lightning-menu-item>
+                    </template>
+                </lightning-button-menu>
+            </div>
+            <label class="fe-label" for="fe-text"
+                >Formula (same syntax as Salesforce formula fields)</label
+            >
+            <!-- Native on purpose: the Insert menus need the cursor position. -->
+            <textarea
+                id="fe-text"
+                lwc:ref="formula"
+                class="slds-textarea fe-text"
+                rows="7"
+                spellcheck="false"
+                aria-describedby="fe-check"
+                oninput={handleInput}
+            ></textarea>
+            <div class="fe-under">
+                <lightning-button
+                    class="fe-check-button"
+                    label="Check syntax"
+                    disabled={checking}
+                    onclick={handleCheck}
+                ></lightning-button>
+                <p id="fe-check" class={checkClass} role="status">
+                    {checkText}
+                </p>
+            </div>
+
+            <section class="fe-group" aria-labelledby="fe-try-title">
+                <h2 id="fe-try-title" class="fe-group-title fw-title">
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="formula"
+                        tone="violet"
+                        size="small"
+                    ></c-final-studio-icon
+                    >Try it
+                </h2>
+                <p class="fe-help">
+                    Test values start from your preview answers. Changing them
+                    here doesn’t change the preview.
+                </p>
+                <template lwc:if={hasTryRows}>
+                    <div class="fe-try-grid">
+                        <template for:each={tryRows} for:item="row">
+                            <div key={row.id} class="fe-try-cell">
+                                <template lwc:if={row.isCalc}>
+                                    <span class="slds-form-element__label"
+                                        >{row.label}</span
+                                    >
+                                    <p class="fe-calc-ref">{row.text}</p>
+                                </template>
+                                <template lwc:elseif={row.isNumber}>
+                                    <lightning-input
+                                        type="number"
+                                        step="any"
+                                        label={row.label}
+                                        value={row.value}
+                                        data-id={row.id}
+                                        data-kind="number"
+                                        onchange={handleTest}
+                                    ></lightning-input>
+                                </template>
+                                <template lwc:elseif={row.isDate}>
+                                    <lightning-input
+                                        type="date"
+                                        label={row.label}
+                                        value={row.value}
+                                        data-id={row.id}
+                                        data-kind="date"
+                                        onchange={handleTest}
+                                    ></lightning-input>
+                                </template>
+                                <template lwc:elseif={row.isCheckbox}>
+                                    <lightning-input
+                                        type="checkbox"
+                                        label={row.label}
+                                        checked={row.checked}
+                                        data-id={row.id}
+                                        data-kind="checkbox"
+                                        onchange={handleTest}
+                                    ></lightning-input>
+                                </template>
+                                <template lwc:elseif={row.isChoice}>
+                                    <lightning-combobox
+                                        label={row.label}
+                                        options={row.options}
+                                        value={row.value}
+                                        data-id={row.id}
+                                        data-kind="choice"
+                                        onchange={handleTest}
+                                    ></lightning-combobox>
+                                </template>
+                                <template lwc:elseif={row.isChoices}>
+                                    <lightning-checkbox-group
+                                        label={row.label}
+                                        options={row.choices}
+                                        value={row.list}
+                                        data-id={row.id}
+                                        data-kind="choices"
+                                        onchange={handleTest}
+                                    ></lightning-checkbox-group>
+                                </template>
+                                <template lwc:else>
+                                    <lightning-input
+                                        label={row.label}
+                                        value={row.value}
+                                        data-id={row.id}
+                                        data-kind="text"
+                                        onchange={handleTest}
+                                    ></lightning-input>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <div class="fe-result" aria-live="polite">
+                    <p class="fe-help">{tryTypeText}</p>
+                    <p class={tryValueClass}>{tryOutcome.text}</p>
+                    <template lwc:if={tryOutcome.note}>
+                        <p class="fe-help">{tryOutcome.note}</p>
+                    </template>
+                </div>
+            </section>
+        </div>
+
+        <aside class="fe-fns" aria-labelledby="fe-fns-title">
+            <h2 id="fe-fns-title" class="fe-group-title fw-title">
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="list"
+                    tone="blue"
+                    size="small"
+                ></c-final-studio-icon
+                >Functions
+            </h2>
+            <lightning-combobox
+                class="fe-category"
+                label="Function category"
+                variant="label-hidden"
+                options={categoryOptions}
+                value={category}
+                onchange={handleCategory}
+            ></lightning-combobox>
+            <div
+                class="fe-fn-list"
+                role="listbox"
+                aria-labelledby="fe-fns-title"
+                onkeydown={handleFunctionKeydown}
+            >
+                <template for:each={functionRows} for:item="fn">
+                    <div
+                        key={fn.name}
+                        class={fn.cls}
+                        role="option"
+                        aria-selected={fn.selected}
+                        tabindex={fn.tabindex}
+                        data-name={fn.name}
+                        onclick={handleFunctionClick}
+                        ondblclick={handleFunctionDoubleClick}
+                    >
+                        {fn.name}
+                    </div>
+                </template>
+            </div>
+            <lightning-button
+                class="fe-insert-function"
+                label="Insert selected function"
+                onclick={handleInsertFunction}
+            ></lightning-button>
+            <template lwc:if={selectedDoc}>
+                <div class="fe-doc">
+                    <p class="fe-syntax">{selectedDoc.syntax}</p>
+                    <p class="fe-help">{selectedDoc.description}</p>
+                </div>
+            </template>
+        </aside>
+    </div>
+</template>

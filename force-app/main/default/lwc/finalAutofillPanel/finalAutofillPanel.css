@@ -266,3 +266,13 @@
     color: var(--c-studio-text-weak);
     line-height: 1.4;
 }
+
+.ap-rule-card:not(.is-disabled) {
+    box-shadow: var(--c-studio-shadow-1);
+}
+.ap-head-title-row {
+    flex-wrap: wrap;
+}
+.ap-card-name {
+    overflow-wrap: anywhere;
+}

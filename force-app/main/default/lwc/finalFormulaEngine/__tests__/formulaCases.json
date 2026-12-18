@@ -1,0 +1,6148 @@
+{
+  "inputs": {
+    "probe": {
+      "Qty": {
+        "kind": "number",
+        "value": 2
+      },
+      "Amt": {
+        "kind": "number",
+        "value": null
+      },
+      "Nm": {
+        "kind": "text",
+        "value": "Sam Lee"
+      },
+      "Txt": {
+        "kind": "text",
+        "value": null
+      },
+      "Dt": {
+        "kind": "date",
+        "value": null
+      },
+      "Chk": {
+        "kind": "checkbox",
+        "value": false
+      }
+    },
+    "spike": {
+      "Quantity": {
+        "kind": "number",
+        "value": 2
+      },
+      "Price": {
+        "kind": "number",
+        "value": 250
+      },
+      "Ticket_Type": {
+        "kind": "text",
+        "value": "VIP"
+      },
+      "Add_ons": {
+        "kind": "text",
+        "value": "Lunch"
+      },
+      "Full_Name": {
+        "kind": "text",
+        "value": "Sam Lee"
+      },
+      "Arrival_Date": {
+        "kind": "date",
+        "value": "2027-06-13"
+      },
+      "Is_Member": {
+        "kind": "checkbox",
+        "value": false
+      }
+    },
+    "x": {
+      "N": {
+        "kind": "number",
+        "value": 7.456
+      },
+      "Z": {
+        "kind": "number",
+        "value": null
+      },
+      "Big": {
+        "kind": "number",
+        "value": 99999999999999
+      },
+      "T": {
+        "kind": "text",
+        "value": "abcabc"
+      },
+      "E": {
+        "kind": "text",
+        "value": null
+      },
+      "Code": {
+        "kind": "text",
+        "value": "12.5"
+      },
+      "P": {
+        "kind": "picklist",
+        "value": "VIP"
+      },
+      "PB": {
+        "kind": "picklist",
+        "value": null
+      },
+      "S": {
+        "kind": "multipicklist",
+        "value": [
+          "Lunch",
+          "Dinner"
+        ]
+      },
+      "SB": {
+        "kind": "multipicklist",
+        "value": []
+      },
+      "B": {
+        "kind": "checkbox",
+        "value": true
+      },
+      "BB": {
+        "kind": "checkbox",
+        "value": null
+      },
+      "D": {
+        "kind": "date",
+        "value": "2027-01-31"
+      },
+      "DB": {
+        "kind": "date",
+        "value": null
+      },
+      "Pct": {
+        "kind": "percent",
+        "value": 10
+      },
+      "Cur": {
+        "kind": "currency",
+        "value": 19.99
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "probe-001",
+      "formula": "{!Amt} + 1",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-002",
+      "formula": "{!Amt} - 1",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-003",
+      "formula": "1 - {!Amt}",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-004",
+      "formula": "{!Amt} * 2",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-005",
+      "formula": "{!Amt} / 2",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-006",
+      "formula": "2 / {!Amt}",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-007",
+      "formula": "{!Amt} ^ 2",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-008",
+      "formula": "-{!Amt}",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-009",
+      "formula": "ABS({!Amt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-010",
+      "formula": "ROUND({!Amt}, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-011",
+      "formula": "CEILING({!Amt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-012",
+      "formula": "FLOOR({!Amt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-013",
+      "formula": "MAX({!Amt}, 5)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-014",
+      "formula": "MIN({!Amt}, 5)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-015",
+      "formula": "MOD({!Amt}, 3)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-016",
+      "formula": "SQRT({!Amt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-017",
+      "formula": "MAX({!Qty}, {!Amt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-018",
+      "formula": "{!Amt} + {!Qty}",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-019",
+      "formula": "VALUE({!Txt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-020",
+      "formula": "{!Qty} / 0",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "DIVIDE_BY_ZERO"
+      }
+    },
+    {
+      "id": "probe-021",
+      "formula": "IF({!Qty} = 2, 0, {!Qty} / 0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "probe-022",
+      "formula": "IF({!Qty} = 0, 0, 10 / {!Qty})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 5
+      }
+    },
+    {
+      "id": "probe-023",
+      "formula": "MOD(5, 0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "DIVIDE_BY_ZERO"
+      }
+    },
+    {
+      "id": "probe-024",
+      "formula": "0 / 0",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "DIVIDE_BY_ZERO"
+      }
+    },
+    {
+      "id": "probe-025",
+      "formula": "SQRT(-1)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-026",
+      "formula": "LN(0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-027",
+      "formula": "EXP(1)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-028",
+      "formula": "ROUND(1.005, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1.01
+      }
+    },
+    {
+      "id": "probe-029",
+      "formula": "ROUND(2.675, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2.68
+      }
+    },
+    {
+      "id": "probe-030",
+      "formula": "ROUND(-1.5, 0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -2
+      }
+    },
+    {
+      "id": "probe-031",
+      "formula": "10 / 3 * 3",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 10
+      }
+    },
+    {
+      "id": "probe-032",
+      "formula": "{!Qty} * 1.1",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2.2
+      }
+    },
+    {
+      "id": "probe-033",
+      "formula": "{!Amt} > 100",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-034",
+      "formula": "{!Amt} < 100",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-035",
+      "formula": "{!Amt} = 0",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-036",
+      "formula": "{!Amt} <> 0",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-037",
+      "formula": "{!Amt} = {!Amt}",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-038",
+      "formula": "{!Txt} = \"\"",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-039",
+      "formula": "{!Txt} = \"x\"",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-040",
+      "formula": "{!Txt} <> \"x\"",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-041",
+      "formula": "{!Nm} = {!Txt}",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-042",
+      "formula": "{!Dt} = DATE(2027, 6, 13)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-043",
+      "formula": "{!Dt} > DATE(2027, 6, 13)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-044",
+      "formula": "{!Amt} >= 0",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-045",
+      "formula": "NOT({!Amt} > 100)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-046",
+      "formula": "AND({!Amt} > 100, TRUE)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-047",
+      "formula": "AND({!Amt} > 100, FALSE)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-048",
+      "formula": "OR({!Amt} > 100, TRUE)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-049",
+      "formula": "OR({!Amt} > 100, FALSE)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-050",
+      "formula": "IF({!Amt} > 100, 1, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "probe-051",
+      "formula": "IF({!Amt} = 0, 1, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "probe-052",
+      "formula": "IF(NOT({!Amt} > 100), 1, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "probe-053",
+      "formula": "({!Amt} > 100) && TRUE",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-054",
+      "formula": "({!Amt} > 100) || TRUE",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-055",
+      "formula": "ISBLANK({!Amt} > 100)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "note": "Salesforce refuses this at Check syntax, so it never reaches a respondent."
+    },
+    {
+      "id": "probe-056",
+      "formula": "IF(ISBLANK({!Amt}), 0, {!Amt} * 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "probe-057",
+      "formula": "IF({!Qty} > 1, {!Amt}, 5)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-058",
+      "formula": "IF({!Qty} > 1, {!Txt}, \"y\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-059",
+      "formula": "CASE({!Amt}, 1, \"one\", \"other\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "other"
+      }
+    },
+    {
+      "id": "probe-060",
+      "formula": "CASE({!Txt}, \"a\", 1, 0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "probe-061",
+      "formula": "CASE({!Qty}, 2, {!Amt}, 7)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-062",
+      "formula": "BLANKVALUE({!Txt}, \"none\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "none"
+      }
+    },
+    {
+      "id": "probe-063",
+      "formula": "BLANKVALUE({!Amt}, {!Qty})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "probe-064",
+      "formula": "NULLVALUE({!Amt}, 3)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 3
+      }
+    },
+    {
+      "id": "probe-065",
+      "formula": "ISNULL({!Amt})",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-066",
+      "formula": "ISNULL({!Txt})",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-067",
+      "formula": "ISBLANK({!Dt})",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-068",
+      "formula": "ISNUMBER({!Txt})",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-069",
+      "formula": "ISNUMBER(\"12\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-070",
+      "formula": "{!Txt} & \"!\"",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "!"
+      }
+    },
+    {
+      "id": "probe-071",
+      "formula": "\"a\" & {!Txt} & \"b\"",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "ab"
+      }
+    },
+    {
+      "id": "probe-072",
+      "formula": "{!Txt} & {!Txt}",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-073",
+      "formula": "{!Txt} + \"!\"",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "!"
+      }
+    },
+    {
+      "id": "probe-074",
+      "formula": "LEN({!Txt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "probe-075",
+      "formula": "UPPER({!Txt})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-076",
+      "formula": "LOWER({!Txt})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-077",
+      "formula": "TRIM({!Txt})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-078",
+      "formula": "LEFT({!Txt}, 2)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-079",
+      "formula": "RIGHT({!Txt}, 2)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-080",
+      "formula": "MID({!Txt}, 1, 2)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-081",
+      "formula": "LEFT({!Nm}, {!Amt})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-082",
+      "formula": "SUBSTITUTE({!Txt}, \"a\", \"b\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-083",
+      "formula": "SUBSTITUTE({!Nm}, \"a\", {!Txt})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Sm Lee"
+      }
+    },
+    {
+      "id": "probe-084",
+      "formula": "CONTAINS({!Txt}, \"a\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-085",
+      "formula": "CONTAINS({!Nm}, {!Txt})",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-086",
+      "formula": "BEGINS({!Txt}, \"a\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-087",
+      "formula": "BEGINS({!Nm}, {!Txt})",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-088",
+      "formula": "FIND(\"a\", {!Txt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "probe-089",
+      "formula": "FIND({!Txt}, {!Nm})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "probe-090",
+      "formula": "LPAD({!Txt}, 3, \"0\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-091",
+      "formula": "RPAD({!Txt}, 3, \"0\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-092",
+      "formula": "TEXT({!Amt})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-093",
+      "formula": "TEXT({!Dt})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-094",
+      "formula": "TEXT({!Qty} * 1.5)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "3"
+      }
+    },
+    {
+      "id": "probe-095",
+      "formula": "TEXT(0.10)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "0.1"
+      }
+    },
+    {
+      "id": "probe-096",
+      "formula": "TEXT({!Amt}) & \"x\"",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "x"
+      }
+    },
+    {
+      "id": "probe-097",
+      "formula": "REGEX({!Txt}, \"a.*\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-098",
+      "formula": "VALUE({!Nm})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "VALUE_NOT_NUMBER"
+      }
+    },
+    {
+      "id": "probe-099",
+      "formula": "VALUE(\" 12 \")",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "VALUE_ONE_QUESTION"
+      }
+    },
+    {
+      "id": "probe-100",
+      "formula": "{!Nm} & TEXT({!Qty})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Sam Lee2"
+      }
+    },
+    {
+      "id": "probe-101",
+      "formula": "TEXT(1 / 3)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "0.333333333333333333333333333333333333333"
+      },
+      "browser": {
+        "value": "0.3333333333333333"
+      },
+      "note": "The browser keeps 16 significant digits; the server keeps more. The saved value is always the server's (spec §10.3)."
+    },
+    {
+      "id": "probe-102",
+      "formula": "{!Dt} + 1",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-103",
+      "formula": "{!Dt} - DATE(2027, 6, 1)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-104",
+      "formula": "DATE(2027, 6, 13) - {!Dt}",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-105",
+      "formula": "YEAR({!Dt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-106",
+      "formula": "MONTH({!Dt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-107",
+      "formula": "DAY({!Dt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-108",
+      "formula": "WEEKDAY({!Dt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-109",
+      "formula": "ADDMONTHS({!Dt}, 1)",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-110",
+      "formula": "DATE(2027, 2, 30)",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "DATE_NOT_REAL"
+      }
+    },
+    {
+      "id": "probe-111",
+      "formula": "DATEVALUE({!Txt})",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-112",
+      "formula": "DATEVALUE(\"not a date\")",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "probe-113",
+      "formula": "ADDMONTHS(DATE(2024, 2, 29), 12)",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2025-02-28"
+      }
+    },
+    {
+      "id": "probe-114",
+      "formula": "ADDMONTHS(DATE(2027, 3, 31), -1)",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-02-28"
+      }
+    },
+    {
+      "id": "probe-115",
+      "formula": "DATE(2027, 6, 13) + 0.5",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-06-13"
+      }
+    },
+    {
+      "id": "probe-116",
+      "formula": "DATE(2027, 3, 1) - DATE(2026, 3, 1)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 365
+      }
+    },
+    {
+      "id": "probe-117",
+      "formula": "{!Chk}",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-118",
+      "formula": "NOT({!Chk})",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-119",
+      "formula": "IF({!Chk}, 1, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "probe-120",
+      "formula": "ISNUMBER(\"1e3\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-121",
+      "formula": "ISNUMBER(\"+5\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-122",
+      "formula": "ISNUMBER(\"-.5\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-123",
+      "formula": "ISNUMBER(\" 12\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-124",
+      "formula": "ISNUMBER(\"12.\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-125",
+      "formula": "ISNUMBER(\"1,000\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-126",
+      "formula": "ISNUMBER(\"abc\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-127",
+      "formula": "VALUE(\"+5\")",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "VALUE_ONE_QUESTION"
+      }
+    },
+    {
+      "id": "probe-128",
+      "formula": "VALUE(\"-.5\")",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "VALUE_ONE_QUESTION"
+      }
+    },
+    {
+      "id": "probe-129",
+      "formula": "VALUE(\"12.\")",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "VALUE_ONE_QUESTION"
+      }
+    },
+    {
+      "id": "probe-130",
+      "formula": "ADDMONTHS(DATE(2027, 2, 28), 1)",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-03-31"
+      }
+    },
+    {
+      "id": "probe-131",
+      "formula": "ADDMONTHS(DATE(2027, 4, 30), 1)",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-05-31"
+      }
+    },
+    {
+      "id": "probe-132",
+      "formula": "ADDMONTHS(DATE(2027, 1, 30), 1)",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-02-28"
+      }
+    },
+    {
+      "id": "probe-133",
+      "formula": "SUBSTITUTE({!Nm}, {!Txt}, \"x\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-134",
+      "formula": "{!Txt} > \"a\"",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-135",
+      "formula": "{!Txt} < \"a\"",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-136",
+      "formula": "LPAD({!Nm}, 9, {!Txt})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "nuSam Lee"
+      }
+    },
+    {
+      "id": "probe-137",
+      "formula": "CASE({!Txt}, \"\", 1, 0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "probe-138",
+      "formula": "{!Txt} = {!Txt}",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-139",
+      "formula": "TEXT(-0.5)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "-0.5"
+      }
+    },
+    {
+      "id": "probe-140",
+      "formula": "TEXT(1234567.891)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "1234567.891"
+      }
+    },
+    {
+      "id": "probe-141",
+      "formula": "ROUND(1.115, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1.12
+      }
+    },
+    {
+      "id": "probe-142",
+      "formula": "ROUND(-2.5, 0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -3
+      }
+    },
+    {
+      "id": "probe-143",
+      "formula": "MAX(1, {!Amt}, 3)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-144",
+      "formula": "AND(FALSE, 1 / 0 > 1)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "probe-145",
+      "formula": "OR(TRUE, 1 / 0 > 1)",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-146",
+      "formula": "IF(1 / 0 > 1, 1, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "DIVIDE_BY_ZERO"
+      }
+    },
+    {
+      "id": "probe-147",
+      "formula": "CASE({!Qty}, 2, 5, 1 / 0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "DIVIDE_BY_ZERO"
+      }
+    },
+    {
+      "id": "probe-148",
+      "formula": "BLANKVALUE({!Qty}, 1 / 0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "DIVIDE_BY_ZERO"
+      }
+    },
+    {
+      "id": "probe-149",
+      "formula": "\"\" & \"\"",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-150",
+      "formula": "ISBLANK(\"\")",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-151",
+      "formula": "TRIM(\"  \")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-152",
+      "formula": "{!Amt} * 0",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-153",
+      "formula": "{!Qty} ^ 0.5",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-154",
+      "formula": "MOD(-7, 3)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -1
+      }
+    },
+    {
+      "id": "probe-155",
+      "formula": "MOD(7, -3)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "probe-156",
+      "formula": "FLOOR(-0.5)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "probe-157",
+      "formula": "VALUE(\"1e3\")",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "VALUE_ONE_QUESTION"
+      }
+    },
+    {
+      "id": "probe-158",
+      "formula": "TEXT(10 ^ 20)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-159",
+      "formula": "1 / 3 + 1 / 3 + 1 / 3",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "probe-160",
+      "formula": "ROUND(1 / 3, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0.33
+      }
+    },
+    {
+      "id": "probe-161",
+      "formula": "TEXT(ROUND(2 / 3, 4))",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "0.6667"
+      }
+    },
+    {
+      "id": "probe-162",
+      "formula": "LEFT({!Nm}, 0)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-163",
+      "formula": "MID({!Nm}, 0, 2)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Sa"
+      }
+    },
+    {
+      "id": "probe-164",
+      "formula": "RIGHT({!Nm}, 99)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Sam Lee"
+      }
+    },
+    {
+      "id": "probe-165",
+      "formula": "-{!Qty}",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -2
+      }
+    },
+    {
+      "id": "probe-166",
+      "formula": "2 * -{!Qty}",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -4
+      }
+    },
+    {
+      "id": "probe-167",
+      "formula": "-({!Qty} + 1)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -3
+      }
+    },
+    {
+      "id": "probe-168",
+      "formula": "-ABS(-3)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -3
+      }
+    },
+    {
+      "id": "probe-169",
+      "formula": "-{!Qty} ^ 2",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-170",
+      "formula": "- 1",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -1
+      }
+    },
+    {
+      "id": "probe-171",
+      "formula": "+{!Qty}",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "probe-172",
+      "formula": "10 - -{!Qty}",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 12
+      }
+    },
+    {
+      "id": "probe-173",
+      "formula": "LPAD({!Nm}, 9)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "  Sam Lee"
+      }
+    },
+    {
+      "id": "probe-174",
+      "formula": "RPAD({!Nm}, 9)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Sam Lee  "
+      }
+    },
+    {
+      "id": "probe-175",
+      "formula": "LPAD({!Nm}, 10, \"xyz\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "xyzSam Lee"
+      }
+    },
+    {
+      "id": "probe-176",
+      "formula": "LPAD({!Nm}, 3, \"x\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Sam"
+      }
+    },
+    {
+      "id": "probe-177",
+      "formula": "SUBSTITUTE({!Nm}, \"e\", \"E\")",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Sam LEE"
+      }
+    },
+    {
+      "id": "probe-178",
+      "formula": "ROUND(1234.5, -2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1200
+      }
+    },
+    {
+      "id": "probe-179",
+      "formula": "MID({!Nm}, 5, 99)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Lee"
+      }
+    },
+    {
+      "id": "probe-180",
+      "formula": "RIGHT({!Nm}, 0)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "probe-181",
+      "formula": "ADDMONTHS(DATE(2027, 1, 31), 13)",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2028-02-29"
+      }
+    },
+    {
+      "id": "probe-182",
+      "formula": "ADDMONTHS(DATE(2027, 3, 31), -13)",
+      "type": "date",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2026-02-28"
+      }
+    },
+    {
+      "id": "probe-183",
+      "formula": "{!Nm} < \"Zed\"",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-184",
+      "formula": "MOD(5.5, 2)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1.5
+      }
+    },
+    {
+      "id": "probe-185",
+      "formula": "ROUND(-0.4, 0)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "probe-186",
+      "formula": "EXP({!Amt})",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-187",
+      "formula": "LOG(100)",
+      "type": "number",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "probe-188",
+      "formula": "TEXT({!Qty} / 4)",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "0.5"
+      }
+    },
+    {
+      "id": "probe-189",
+      "formula": "CONTAINS({!Nm}, \"Lee\") && {!Qty} > 1",
+      "type": "checkbox",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "probe-190",
+      "formula": "IF({!Txt} = \"\", \"none\", {!Txt})",
+      "type": "text",
+      "inputs": "probe",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "none"
+      }
+    },
+    {
+      "id": "spike-001",
+      "formula": "{!Quantity} * {!Price}",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 500
+      }
+    },
+    {
+      "id": "spike-002",
+      "formula": "{!Quantity} * CASE({!Ticket_Type}, \"VIP\", 250, \"Standard\", 120, 0) + IF(CONTAINS({!Add_ons}, \"Lunch\"), 25, 0)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 525
+      }
+    },
+    {
+      "id": "spike-003",
+      "formula": "ROUND({!Price} * 1.0825, 2)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": 19.99
+      },
+      "expect": {
+        "value": 21.64
+      }
+    },
+    {
+      "id": "spike-004",
+      "formula": "ROUND(2.5, 0)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 3
+      }
+    },
+    {
+      "id": "spike-005",
+      "formula": "ROUND(-2.5, 0)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -3
+      }
+    },
+    {
+      "id": "spike-006",
+      "formula": "10 / 4",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2.5
+      }
+    },
+    {
+      "id": "spike-007",
+      "formula": "1 / 3",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0.3333
+      }
+    },
+    {
+      "id": "spike-008",
+      "formula": "{!Quantity} / 3",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0.6667
+      }
+    },
+    {
+      "id": "spike-009",
+      "formula": "MOD(10, 3)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "spike-010",
+      "formula": "2 ^ 10",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "spike-011",
+      "formula": "SQRT(16) + ABS(-3)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "spike-012",
+      "formula": "MAX({!Quantity}, 5) - MIN({!Quantity}, 5)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 3
+      }
+    },
+    {
+      "id": "spike-013",
+      "formula": "CEILING(2.1) + FLOOR(2.9)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 5
+      }
+    },
+    {
+      "id": "spike-014",
+      "formula": "FLOOR(-2.5)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -2
+      }
+    },
+    {
+      "id": "spike-015",
+      "formula": "CEILING(-2.5)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": -3
+      }
+    },
+    {
+      "id": "spike-016",
+      "formula": "{!Quantity} / 0",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "DIVIDE_BY_ZERO"
+      }
+    },
+    {
+      "id": "spike-017",
+      "formula": "0.1 + 0.2",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0.3
+      }
+    },
+    {
+      "id": "spike-018",
+      "formula": "{!Quantity} * {!Price}",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "spike-019",
+      "formula": "{!Quantity} * {!Price}",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "zero",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "spike-020",
+      "formula": "ISBLANK({!Price})",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "spike-021",
+      "formula": "BLANKVALUE({!Price}, 99)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "value": 99
+      }
+    },
+    {
+      "id": "spike-022",
+      "formula": "ISBLANK({!Full_Name})",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Full_Name": null
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "spike-023",
+      "formula": "{!Full_Name} & \"!\"",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Full_Name": null
+      },
+      "expect": {
+        "value": "!"
+      }
+    },
+    {
+      "id": "spike-024",
+      "formula": "IF(ISBLANK({!Price}), 0, {!Price} * 2)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "spike-025",
+      "formula": "BLANKVALUE({!Price}, 0) * {!Quantity}",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "spike-026",
+      "formula": "LEN({!Full_Name})",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Full_Name": null
+      },
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "spike-027",
+      "formula": "TEXT({!Price})",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "spike-028",
+      "formula": "{!Price} > 100",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "spike-029",
+      "formula": "IF({!Price} > 100, \"big\", \"small\")",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "value": "small"
+      }
+    },
+    {
+      "id": "spike-030",
+      "formula": "CASE({!Ticket_Type}, \"VIP\", 1, 0)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Ticket_Type": null
+      },
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "spike-031",
+      "formula": "{!Quantity} + {!Price}",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "zero",
+      "decimals": 4,
+      "values": {
+        "Price": null
+      },
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "spike-032",
+      "formula": "IF({!Quantity} >= 2, \"Pass\", \"Fail\")",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Pass"
+      }
+    },
+    {
+      "id": "spike-033",
+      "formula": "TEXT({!Quantity}) & \" x \" & {!Ticket_Type}",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2 x VIP"
+      }
+    },
+    {
+      "id": "spike-034",
+      "formula": "UPPER(LEFT({!Full_Name}, 3))",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "SAM"
+      }
+    },
+    {
+      "id": "spike-035",
+      "formula": "LEN({!Full_Name})",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 7
+      }
+    },
+    {
+      "id": "spike-036",
+      "formula": "SUBSTITUTE({!Full_Name}, \" \", \"_\")",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Sam_Lee"
+      }
+    },
+    {
+      "id": "spike-037",
+      "formula": "CASE({!Ticket_Type}, \"VIP\", \"Gold\", \"Silver\")",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "Gold"
+      }
+    },
+    {
+      "id": "spike-038",
+      "formula": "\"a\" + \"b\"",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "ab"
+      }
+    },
+    {
+      "id": "spike-039",
+      "formula": "TRIM(\"  hi  \")",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "hi"
+      }
+    },
+    {
+      "id": "spike-040",
+      "formula": "LPAD(TEXT({!Quantity}), 3, \"0\")",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "002"
+      }
+    },
+    {
+      "id": "spike-041",
+      "formula": "TEXT(1234.5)",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "1234.5"
+      }
+    },
+    {
+      "id": "spike-042",
+      "formula": "TEXT({!Price})",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Price": 19.9
+      },
+      "expect": {
+        "value": "19.9"
+      }
+    },
+    {
+      "id": "spike-043",
+      "formula": "VALUE(\"12.5\") + 1",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "VALUE_ONE_QUESTION"
+      }
+    },
+    {
+      "id": "spike-044",
+      "formula": "MID({!Full_Name}, 2, 3)",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "am "
+      }
+    },
+    {
+      "id": "spike-045",
+      "formula": "FIND(\"Lee\", {!Full_Name})",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 5
+      }
+    },
+    {
+      "id": "spike-046",
+      "formula": "CONTAINS({!Add_ons}, \"Lunch\")",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "spike-047",
+      "formula": "AND({!Quantity} >= 10, {!Is_Member})",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "spike-048",
+      "formula": "OR({!Is_Member}, {!Ticket_Type} = \"VIP\")",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "spike-049",
+      "formula": "NOT(ISBLANK({!Full_Name}))",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "spike-050",
+      "formula": "{!Ticket_Type} = \"vip\"",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "spike-051",
+      "formula": "BEGINS({!Full_Name}, \"Sam\")",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "spike-052",
+      "formula": "REGEX({!Full_Name}, \"[A-Z][a-z]+ [A-Z][a-z]+\")",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "spike-053",
+      "formula": "{!Quantity} > 1 && {!Price} < 300",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "spike-054",
+      "formula": "{!Arrival_Date} - DATE(2027, 6, 1)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 12
+      }
+    },
+    {
+      "id": "spike-055",
+      "formula": "ADDMONTHS(DATE(2027, 1, 31), 1)",
+      "type": "date",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-02-28"
+      }
+    },
+    {
+      "id": "spike-056",
+      "formula": "{!Arrival_Date} + 30",
+      "type": "date",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-07-13"
+      }
+    },
+    {
+      "id": "spike-057",
+      "formula": "YEAR({!Arrival_Date}) * 100 + MONTH({!Arrival_Date})",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 202706
+      }
+    },
+    {
+      "id": "spike-058",
+      "formula": "WEEKDAY({!Arrival_Date})",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "spike-059",
+      "formula": "TEXT({!Arrival_Date})",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-06-13"
+      }
+    },
+    {
+      "id": "spike-060",
+      "formula": "DATEVALUE(\"2027-02-03\")",
+      "type": "date",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-02-03"
+      }
+    },
+    {
+      "id": "spike-061",
+      "formula": "TODAY() - TODAY()",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "spike-062",
+      "formula": "ISPICKVAL({!Ticket_Type}, \"VIP\")",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "spike-063",
+      "formula": "INCLUDES({!Add_ons}, \"Lunch\")",
+      "type": "checkbox",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "spike-064",
+      "formula": "{!Quantity} * {!Full_Name}",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "spike-065",
+      "formula": "FOO(1)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "UNKNOWN_FUNCTION"
+      }
+    },
+    {
+      "id": "spike-066",
+      "formula": "IF({!Quantity} > 1, 1)",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "spike-067",
+      "formula": "Quantiy * 2",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "UNKNOWN_NAME"
+      }
+    },
+    {
+      "id": "spike-068",
+      "formula": "\"text\"",
+      "type": "number",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "spike-069",
+      "formula": "IF({!Quantity} > 1, \"a\", 1)",
+      "type": "text",
+      "inputs": "spike",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "note": "Salesforce refuses this at Check syntax, so it never reaches a respondent."
+    },
+    {
+      "id": "guard-left-blank",
+      "formula": "LEFT({!T}, {!Z})",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-left-maxmin-blank",
+      "formula": "LEFT({!T}, MAX(0, MIN(4, {!Z})))",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-right-maxmin-blank",
+      "formula": "RIGHT({!T}, MAX(0, MIN(4, {!Z})))",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-mid-maxmin-blank",
+      "formula": "MID({!T}, MAX(0, MIN(4, {!Z})), 2)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-mid-count-blank",
+      "formula": "MID({!T}, 2, MAX(0, MIN(4, {!Z})))",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-lpad-maxmin-blank",
+      "formula": "LPAD({!T}, MAX(0, MIN(4, {!Z})), \"x\")",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-rpad-maxmin-blank",
+      "formula": "RPAD({!T}, MAX(0, MIN(4, {!Z})), \"x\")",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-find-blank",
+      "formula": "FIND(\"b\", {!T}, {!Z})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-find-maxmin-blank",
+      "formula": "FIND(\"b\", {!T}, MAX(1, {!Z}))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-addmonths-blank",
+      "formula": "ADDMONTHS({!D}, {!Z})",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-addmonths-maxmin-blank",
+      "formula": "ADDMONTHS({!D}, MAX(0, MIN(4, {!Z})))",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-left-3e9",
+      "formula": "LEFT({!T}, 3000000000)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "abcabc"
+      }
+    },
+    {
+      "id": "guard-left-2p31",
+      "formula": "LEFT({!T}, 2147483648)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "abcabc"
+      }
+    },
+    {
+      "id": "guard-right-2p31",
+      "formula": "RIGHT({!T}, 2147483648)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "abcabc"
+      }
+    },
+    {
+      "id": "guard-mid-2p31",
+      "formula": "MID({!T}, 2, 2147483648)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "bcabc"
+      }
+    },
+    {
+      "id": "guard-mid-start-2p31",
+      "formula": "MID({!T}, 2147483648, 2)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-left-fraction",
+      "formula": "LEFT({!T}, {!N})",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "abcabc"
+      }
+    },
+    {
+      "id": "guard-left-negative",
+      "formula": "LEFT({!T}, -1)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-right-negative",
+      "formula": "RIGHT({!T}, -1)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-mid-negative",
+      "formula": "MID({!T}, -5, 2)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "ab"
+      }
+    },
+    {
+      "id": "guard-lpad-negative",
+      "formula": "LPAD({!T}, -1, \"x\")",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-lpad-3e6-len",
+      "formula": "LEN(LPAD({!T}, 3000000, \"x\"))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1000000
+      }
+    },
+    {
+      "id": "guard-lpad-1500-len",
+      "formula": "LEN(LPAD({!T}, 1500, \"x\"))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1500
+      }
+    },
+    {
+      "id": "guard-lpad-cut",
+      "formula": "LEN(LPAD({!T}, 5000, \"x\") & \"\")",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 5000
+      }
+    },
+    {
+      "id": "guard-find-3",
+      "formula": "FIND(\"b\", {!T}, 3)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 5
+      }
+    },
+    {
+      "id": "guard-find-0",
+      "formula": "FIND(\"b\", {!T}, 0)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "guard-find-neg",
+      "formula": "FIND(\"b\", {!T}, -1)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "guard-find-99",
+      "formula": "FIND(\"b\", {!T}, 99)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "guard-find-fraction",
+      "formula": "FIND(\"b\", {!T}, 2.7)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "guard-find-empty",
+      "formula": "FIND(\"\", {!T})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "guard-find-2p31",
+      "formula": "FIND(\"b\", {!T}, 2147483648)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "guard-addmonths-2p31",
+      "formula": "ADDMONTHS({!D}, 2147483648)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "OUT_OF_RANGE"
+      }
+    },
+    {
+      "id": "guard-addmonths-minus-1e6",
+      "formula": "ADDMONTHS({!D}, -1000000)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "OUT_OF_RANGE"
+      }
+    },
+    {
+      "id": "guard-addmonths-fraction",
+      "formula": "ADDMONTHS({!D}, 1.5)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-02-28"
+      }
+    },
+    {
+      "id": "guard-nested",
+      "formula": "LEFT({!T}, FIND(\"c\", {!T}, FIND(\"b\", {!T})))",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "abc"
+      }
+    },
+    {
+      "id": "guard-nested-blank",
+      "formula": "LEFT({!T}, FIND(\"c\", {!T}, {!Z}))",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "guard-in-concat",
+      "formula": "LEFT({!T}, {!Z}) & \"!\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "!"
+      }
+    },
+    {
+      "id": "depth-100",
+      "formula": "(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "depth-101",
+      "formula": "(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "TOO_DEEP"
+      }
+    },
+    {
+      "id": "long-ok",
+      "formula": "1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 961
+      }
+    },
+    {
+      "id": "long-too-long",
+      "formula": "1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "TOO_LONG"
+      }
+    },
+    {
+      "id": "pick-ispickval",
+      "formula": "ISPICKVAL({!P}, \"VIP\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "pick-ispickval-blank",
+      "formula": "ISPICKVAL({!PB}, \"VIP\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "pick-ispickval-case",
+      "formula": "ISPICKVAL({!P}, \"vip\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "pick-ispickval-not-typed",
+      "formula": "ISPICKVAL({!P}, {!T})",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_LITERAL"
+      }
+    },
+    {
+      "id": "pick-case",
+      "formula": "CASE({!P}, \"VIP\", 250, \"Std\", 120, 0)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 250
+      }
+    },
+    {
+      "id": "pick-case-blank",
+      "formula": "CASE({!PB}, \"VIP\", 250, 0)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "pick-text",
+      "formula": "TEXT({!P})",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "VIP"
+      }
+    },
+    {
+      "id": "pick-text-join",
+      "formula": "TEXT({!P}) & \"!\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "VIP!"
+      }
+    },
+    {
+      "id": "pick-isblank-text-blank",
+      "formula": "ISBLANK(TEXT({!PB}))",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "pick-isblank-text",
+      "formula": "ISBLANK(TEXT({!P}))",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "pick-equals",
+      "formula": "{!P} = \"VIP\"",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "pick-isblank",
+      "formula": "ISBLANK({!P})",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "pick-contains",
+      "formula": "CONTAINS({!P}, \"V\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "pick-len",
+      "formula": "LEN({!P})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "pick-join",
+      "formula": "{!P} & \"x\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "pick-value",
+      "formula": "VALUE(TEXT({!P})) + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "P": "12"
+      },
+      "expect": {
+        "value": 13
+      }
+    },
+    {
+      "id": "multi-includes",
+      "formula": "INCLUDES({!S}, \"Lunch\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "multi-includes-exact",
+      "formula": "INCLUDES({!S}, \"Lunchbox\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "multi-includes-part",
+      "formula": "INCLUDES({!S}, \"Lun\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "multi-includes-blank",
+      "formula": "INCLUDES({!SB}, \"Lunch\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "multi-includes-semicolon",
+      "formula": "INCLUDES({!S}, \"Lunch;Dinner\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_LITERAL"
+      }
+    },
+    {
+      "id": "multi-includes-not-typed",
+      "formula": "INCLUDES({!S}, {!T})",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_LITERAL"
+      }
+    },
+    {
+      "id": "multi-isblank",
+      "formula": "ISBLANK({!S})",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "multi-isblank-blank",
+      "formula": "ISBLANK({!SB})",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "multi-equals",
+      "formula": "{!S} = \"Lunch\"",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "multi-contains",
+      "formula": "CONTAINS({!S}, \"Lunch\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "multi-text",
+      "formula": "TEXT({!S})",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "CHOICE_USE"
+      }
+    },
+    {
+      "id": "multi-and-pick",
+      "formula": "INCLUDES({!S}, \"Dinner\") && ISPICKVAL({!P}, \"VIP\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "multi-string-value",
+      "formula": "INCLUDES({!S}, \"Dinner\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "S": "Lunch;Dinner"
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "pct-read",
+      "formula": "{!Pct}",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0.1
+      }
+    },
+    {
+      "id": "pct-result",
+      "formula": "{!Pct} * 2",
+      "type": "percent",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 20
+      }
+    },
+    {
+      "id": "pct-currency",
+      "formula": "{!Cur} * {!Pct}",
+      "type": "currency",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 2,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "pct-one-place",
+      "formula": "0.125",
+      "type": "percent",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 1,
+      "expect": {
+        "value": 12.5
+      }
+    },
+    {
+      "id": "pct-third",
+      "formula": "1 / 3",
+      "type": "percent",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 2,
+      "expect": {
+        "value": 33.33
+      }
+    },
+    {
+      "id": "pct-two-thirds-0",
+      "formula": "2 / 3",
+      "type": "percent",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 0,
+      "expect": {
+        "value": 67
+      }
+    },
+    {
+      "id": "pct-blank-zero",
+      "formula": "{!Pct} + 0",
+      "type": "percent",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "values": {
+        "Pct": null
+      },
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "round-half-up",
+      "formula": "2.5",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 0,
+      "expect": {
+        "value": 3
+      }
+    },
+    {
+      "id": "round-half-down-neg",
+      "formula": "-2.5",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 0,
+      "expect": {
+        "value": -3
+      }
+    },
+    {
+      "id": "round-1005",
+      "formula": "1.005",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 2,
+      "expect": {
+        "value": 1.01
+      }
+    },
+    {
+      "id": "round-2675",
+      "formula": "2.675",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 2,
+      "expect": {
+        "value": 2.68
+      }
+    },
+    {
+      "id": "round-float",
+      "formula": "0.1 + 0.2",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0.3
+      }
+    },
+    {
+      "id": "round-n-2",
+      "formula": "{!N}",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 2,
+      "expect": {
+        "value": 7.46
+      }
+    },
+    {
+      "id": "round-n-0",
+      "formula": "{!N}",
+      "type": "currency",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 0,
+      "expect": {
+        "value": 7
+      }
+    },
+    {
+      "id": "round-third-4",
+      "formula": "1 / 3",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0.3333
+      }
+    },
+    {
+      "id": "range-big-ok",
+      "formula": "{!Big} + 0.4",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 0,
+      "expect": {
+        "value": 99999999999999
+      }
+    },
+    {
+      "id": "range-big-over",
+      "formula": "{!Big} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 0,
+      "expect": {
+        "error": "OUT_OF_RANGE"
+      }
+    },
+    {
+      "id": "range-big-neg",
+      "formula": "{!Big} * -1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 0,
+      "expect": {
+        "value": -99999999999999
+      }
+    },
+    {
+      "id": "range-big-pct",
+      "formula": "{!Big}",
+      "type": "percent",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 0,
+      "expect": {
+        "error": "OUT_OF_RANGE"
+      }
+    },
+    {
+      "id": "range-date-min",
+      "formula": "DATE(1700, 1, 1)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "1700-01-01"
+      }
+    },
+    {
+      "id": "range-date-below",
+      "formula": "DATE(1700, 1, 1) - 1",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "OUT_OF_RANGE"
+      }
+    },
+    {
+      "id": "range-date-max",
+      "formula": "DATE(4000, 12, 31)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "4000-12-31"
+      }
+    },
+    {
+      "id": "range-date-above",
+      "formula": "DATE(4000, 12, 31) + 1",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "OUT_OF_RANGE"
+      }
+    },
+    {
+      "id": "range-date-far",
+      "formula": "{!D} + 1000000",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "OUT_OF_RANGE"
+      }
+    },
+    {
+      "id": "date-refused-1699",
+      "formula": "DATE(1699, 12, 31)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "DATE_NOT_REAL"
+      }
+    },
+    {
+      "id": "date-refused-feb30",
+      "formula": "DATE(2027, 2, 30)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "DATE_NOT_REAL"
+      }
+    },
+    {
+      "id": "date-refused-month13",
+      "formula": "DATE(2027, 13, 1)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "DATE_NOT_REAL"
+      }
+    },
+    {
+      "id": "date-refused-ref",
+      "formula": "DATE({!N}, 1, 1)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "DATE_TYPED"
+      }
+    },
+    {
+      "id": "date-refused-fraction",
+      "formula": "DATE(2027.5, 1, 1)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "DATE_TYPED"
+      }
+    },
+    {
+      "id": "date-refused-sum",
+      "formula": "DATE(2000 + 27, 1, 1)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "DATE_TYPED"
+      }
+    },
+    {
+      "id": "text-cut",
+      "formula": "LPAD(\"x\", 1301, \"y\")",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      }
+    },
+    {
+      "id": "text-cut-len",
+      "formula": "LEN(LPAD(\"x\", 1301, \"y\"))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1301
+      }
+    },
+    {
+      "id": "text-empty",
+      "formula": "\"\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "check-blank",
+      "formula": "{!BB}",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "check-not-blank",
+      "formula": "NOT({!BB})",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "check-if-blank",
+      "formula": "IF({!BB}, TRUE, FALSE)",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "check-true",
+      "formula": "{!B}",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "zero-add",
+      "formula": "{!Z} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "blank-add",
+      "formula": "{!Z} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "zero-isblank",
+      "formula": "ISBLANK({!Z})",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "blank-isblank",
+      "formula": "ISBLANK({!Z})",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "zero-times",
+      "formula": "{!Z} * {!N}",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "zero-max",
+      "formula": "MAX({!Z}, 3)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "value": 3
+      }
+    },
+    {
+      "id": "zero-date",
+      "formula": "{!DB} + 1",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "zero-text",
+      "formula": "TEXT({!Z})",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "value": "0"
+      }
+    },
+    {
+      "id": "zero-value-blank",
+      "formula": "VALUE({!E}) + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "zero-blankvalue",
+      "formula": "BLANKVALUE({!Z}, 5)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "zero-left",
+      "formula": "LEFT({!T}, {!Z})",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "zero-compare",
+      "formula": "{!Z} = 0",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "zero",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "in-1e400-text",
+      "formula": "{!N} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "N": "1e400"
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-1e13-text",
+      "formula": "{!N} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "N": "1e13"
+      },
+      "expect": {
+        "value": 10000000000001
+      }
+    },
+    {
+      "id": "in-space",
+      "formula": "{!N} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "N": " 12"
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-comma",
+      "formula": "{!N} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "N": "1,000"
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-1e14",
+      "formula": "{!N} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "N": 100000000000000
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-1e17",
+      "formula": "{!N} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "N": 100000000000000000
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-under-limit",
+      "formula": "{!N}",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 0,
+      "values": {
+        "N": -99999999999999
+      },
+      "expect": {
+        "value": -99999999999999
+      }
+    },
+    {
+      "id": "in-bool-as-number",
+      "formula": "{!N} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "N": true
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-date-feb30",
+      "formula": "{!D} + 1",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "D": "2027-02-30"
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-date-1699",
+      "formula": "{!D} + 1",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "D": "1699-12-31"
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-date-short",
+      "formula": "{!D} + 1",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "D": "27-01-01"
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-date-4000",
+      "formula": "{!D}",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "D": "4000-12-31"
+      },
+      "expect": {
+        "value": "4000-12-31"
+      }
+    },
+    {
+      "id": "in-check-text",
+      "formula": "IF({!B}, 1, 0)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "B": "yes"
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-text-max",
+      "formula": "LEN({!T})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "T": {
+          "repeat": "a",
+          "times": 32768
+        }
+      },
+      "expect": {
+        "value": 32768
+      }
+    },
+    {
+      "id": "in-text-over",
+      "formula": "LEN({!T})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "T": {
+          "repeat": "a",
+          "times": 32769
+        }
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-multi-number",
+      "formula": "INCLUDES({!S}, \"Lunch\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "S": [
+          "Lunch",
+          5
+        ]
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-text-number",
+      "formula": "LEN({!T})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "T": 5
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "in-error-marker",
+      "formula": "{!N} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "N": {
+          "error": "FAILED"
+        }
+      },
+      "expect": {
+        "error": "BAD_INPUT"
+      }
+    },
+    {
+      "id": "value-ok",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 12.5
+      }
+    },
+    {
+      "id": "value-abc",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Code": "abc"
+      },
+      "expect": {
+        "error": "VALUE_NOT_NUMBER"
+      }
+    },
+    {
+      "id": "value-space",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Code": " 12"
+      },
+      "expect": {
+        "error": "VALUE_NOT_NUMBER"
+      }
+    },
+    {
+      "id": "value-comma",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Code": "1,000"
+      },
+      "expect": {
+        "error": "VALUE_NOT_NUMBER"
+      }
+    },
+    {
+      "id": "value-1e400",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Code": "1e400"
+      },
+      "expect": {
+        "error": "VALUE_NOT_NUMBER"
+      }
+    },
+    {
+      "id": "value-1e13",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Code": "1e13"
+      },
+      "expect": {
+        "value": 10000000000000
+      }
+    },
+    {
+      "id": "value-plus",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Code": "+5"
+      },
+      "expect": {
+        "value": 5
+      }
+    },
+    {
+      "id": "value-dot",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Code": ".5"
+      },
+      "expect": {
+        "value": 0.5
+      }
+    },
+    {
+      "id": "value-trailing-dot",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Code": "5."
+      },
+      "expect": {
+        "value": 5
+      }
+    },
+    {
+      "id": "value-blank",
+      "formula": "VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "Code": null
+      },
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "value-twice",
+      "formula": "VALUE({!Code}) + VALUE({!Code})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 25
+      }
+    },
+    {
+      "id": "value-typed",
+      "formula": "VALUE(\"12\")",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "VALUE_ONE_QUESTION"
+      }
+    },
+    {
+      "id": "value-left",
+      "formula": "VALUE(LEFT({!Code}, 2))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "VALUE_ONE_QUESTION"
+      }
+    },
+    {
+      "id": "value-number",
+      "formula": "VALUE({!N})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "VALUE_ONE_QUESTION"
+      }
+    },
+    {
+      "id": "regex-match",
+      "formula": "REGEX({!T}, \"a.*\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "regex-whole",
+      "formula": "REGEX({!T}, \"b.*\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "regex-group",
+      "formula": "REGEX({!T}, \"(abc)+\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "regex-class",
+      "formula": "REGEX({!T}, \"[a-c]{6}\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "regex-word",
+      "formula": "REGEX({!T}, \"\\\\w+\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "regex-digits",
+      "formula": "REGEX({!T}, \"\\\\d+\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "regex-single-backslash",
+      "formula": "REGEX({!T}, \"\\w+\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "regex-blank",
+      "formula": "REGEX({!E}, \"a*\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "regex-alt",
+      "formula": "REGEX({!T}, \"abcabc|x\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "regex-quote",
+      "formula": "REGEX({!T}, \"a\\\"?bcabc\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "regex-lookahead",
+      "formula": "REGEX({!T}, \"(?=a)abcabc\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "regex-open",
+      "formula": "REGEX({!T}, \"(\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_BAD"
+      }
+    },
+    {
+      "id": "regex-backslash",
+      "formula": "REGEX({!T}, \"\\\\\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_BAD"
+      }
+    },
+    {
+      "id": "regex-open-class",
+      "formula": "REGEX({!T}, \"[a-\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_BAD"
+      }
+    },
+    {
+      "id": "regex-flags",
+      "formula": "REGEX({!T}, \"(?i)ABCABC\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_BAD"
+      }
+    },
+    {
+      "id": "regex-possessive",
+      "formula": "REGEX({!T}, \"a++bcabc\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_BAD"
+      }
+    },
+    {
+      "id": "regex-anchor-a",
+      "formula": "REGEX({!T}, \"\\\\Aabcabc\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_BAD"
+      }
+    },
+    {
+      "id": "regex-posix",
+      "formula": "REGEX({!T}, \"\\\\p{Lower}+\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_BAD"
+      }
+    },
+    {
+      "id": "regex-intersection",
+      "formula": "REGEX({!T}, \"[a-z&&[^d]]+\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_BAD"
+      }
+    },
+    {
+      "id": "regex-named",
+      "formula": "REGEX({!T}, \"(?<x>abc)+\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_BAD"
+      }
+    },
+    {
+      "id": "regex-from-answer",
+      "formula": "REGEX({!T}, {!E})",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_TYPED"
+      }
+    },
+    {
+      "id": "regex-joined",
+      "formula": "REGEX({!T}, \"a\" & \".*\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REGEX_TYPED"
+      }
+    },
+    {
+      "id": "comment-start",
+      "formula": "/* note */ {!N} * 2",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 14.912
+      }
+    },
+    {
+      "id": "comment-middle",
+      "formula": "{!N} /* mid */ + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 8.456
+      }
+    },
+    {
+      "id": "comment-glued",
+      "formula": "{!N}/* x */+1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 8.456
+      }
+    },
+    {
+      "id": "comment-in-text",
+      "formula": "\"a /* b */\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "a /* b */"
+      }
+    },
+    {
+      "id": "comment-markers-joined",
+      "formula": "\"/*\" & \"*/\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "/**/"
+      }
+    },
+    {
+      "id": "comment-unclosed",
+      "formula": "{!N} /* oops",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "UNCLOSED_COMMENT"
+      },
+      "browser": {
+        "refused": "UNCLOSED_COMMENT"
+      }
+    },
+    {
+      "id": "comment-multiline",
+      "formula": "{!N} /* line one\nline two */ + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 8.456
+      }
+    },
+    {
+      "id": "refuse-sqrt",
+      "formula": "SQRT(4)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-ln",
+      "formula": "LN(1)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-log",
+      "formula": "LOG(10)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-exp",
+      "formula": "EXP(1)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-power",
+      "formula": "2 ^ 2",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-now",
+      "formula": "NOW()",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-hour",
+      "formula": "HOUR(TIMENOW())",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-hyperlink",
+      "formula": "HYPERLINK(\"https://x.test\", \"x\")",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-image",
+      "formula": "IMAGE(\"https://x.test/a.png\", \"a\")",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-br",
+      "formula": "\"a\" & BR() & \"b\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-currencyrate",
+      "formula": "CURRENCYRATE(\"USD\")",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "UNKNOWN_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-unknown",
+      "formula": "FOO(1)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "UNKNOWN_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-lowercase-sqrt",
+      "formula": "sqrt(4)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "REFUSED_FUNCTION"
+      }
+    },
+    {
+      "id": "refuse-bare-name",
+      "formula": "Foo + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "UNKNOWN_NAME"
+      }
+    },
+    {
+      "id": "refuse-missing-question",
+      "formula": "{!Missing} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "UNKNOWN_QUESTION"
+      }
+    },
+    {
+      "id": "refuse-bad-reference",
+      "formula": "{!bad ref} + 1",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BAD_REFERENCE"
+      },
+      "browser": {
+        "refused": "BAD_REFERENCE"
+      }
+    },
+    {
+      "id": "refuse-unclosed-text",
+      "formula": "\"abc",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "UNCLOSED_TEXT"
+      },
+      "browser": {
+        "refused": "UNCLOSED_TEXT"
+      }
+    },
+    {
+      "id": "refuse-open-bracket",
+      "formula": "LEFT({!T}, 2",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BRACKETS"
+      }
+    },
+    {
+      "id": "refuse-extra-close",
+      "formula": "1)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BRACKETS"
+      }
+    },
+    {
+      "id": "refuse-comma-group",
+      "formula": "(1, 2)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BRACKETS"
+      }
+    },
+    {
+      "id": "refuse-empty",
+      "formula": "   ",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "EMPTY"
+      }
+    },
+    {
+      "id": "build-number-join",
+      "formula": "{!N} & \"x\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "build-if-types",
+      "formula": "IF({!N} > 1, \"a\", 1)",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "note": "Salesforce refuses this at Check syntax, so it never reaches a respondent."
+    },
+    {
+      "id": "build-text-as-number",
+      "formula": "\"text\"",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "build-number-times-text",
+      "formula": "{!N} * {!T}",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "build-checkbox-number",
+      "formula": "1",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "build-text-of-text",
+      "formula": "TEXT({!T})",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "lowercase-functions",
+      "formula": "if({!N} > 1, left({!T}, 2), \"no\")",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "ab"
+      }
+    },
+    {
+      "id": "true-false-null",
+      "formula": "IF(TRUE, NULL, 1)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "true-lowercase",
+      "formula": "IF(true && NOT(false), 1, 0)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "today-zero",
+      "formula": "TODAY() - TODAY()",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "today-spaced",
+      "formula": "TODAY ( ) - today()",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "today-year",
+      "formula": "YEAR(TODAY()) >= 2026",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "today-after",
+      "formula": "TODAY() > DATE(2026, 1, 1)",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "today-not-blank",
+      "formula": "ISBLANK(TODAY())",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "today-in-text",
+      "formula": "\"TODAY()\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "TODAY()"
+      }
+    },
+    {
+      "id": "num-mod-tiny",
+      "formula": "MOD(99999999999999, 0.0001)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "num-text-big",
+      "formula": "TEXT({!Big})",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "99999999999999"
+      }
+    },
+    {
+      "id": "num-round-2p31",
+      "formula": "ROUND({!N}, 2147483648)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 7.456
+      }
+    },
+    {
+      "id": "num-round-minus-2p31",
+      "formula": "ROUND({!N}, -2147483648)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "num-mceiling",
+      "formula": "MCEILING(-2.5) + MFLOOR(2.5)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "num-abs-blank",
+      "formula": "ABS({!Z})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "date-weekday-min",
+      "formula": "WEEKDAY(DATE(1700, 1, 1))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 6
+      }
+    },
+    {
+      "id": "date-day-max",
+      "formula": "DAY(DATE(4000, 12, 31))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 31
+      }
+    },
+    {
+      "id": "date-datevalue-short",
+      "formula": "DATEVALUE(\"2027-1-1\")",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-01-01"
+      }
+    },
+    {
+      "id": "date-datevalue-1699",
+      "formula": "DATEVALUE(\"1699-12-31\")",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "OUT_OF_RANGE"
+      }
+    },
+    {
+      "id": "date-datevalue-abc",
+      "formula": "DATEVALUE(\"abc\")",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "date-datevalue-feb30",
+      "formula": "DATEVALUE(\"2027-02-30\")",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "date-datevalue-answer",
+      "formula": "DATEVALUE({!T})",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "T": "2027-03-04"
+      },
+      "expect": {
+        "value": "2027-03-04"
+      }
+    },
+    {
+      "id": "date-diff",
+      "formula": "{!D} - DATE(2027, 1, 1)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 30
+      }
+    },
+    {
+      "id": "date-addmonths-end",
+      "formula": "ADDMONTHS({!D}, 1)",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2027-02-28"
+      }
+    },
+    {
+      "id": "text-substitute-empty",
+      "formula": "SUBSTITUTE({!T}, \"a\", \"\")",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "bcbc"
+      }
+    },
+    {
+      "id": "text-upper",
+      "formula": "UPPER({!T})",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "ABCABC"
+      }
+    },
+    {
+      "id": "text-trim-inner",
+      "formula": "TRIM(\"  a  b  \")",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "a  b"
+      }
+    },
+    {
+      "id": "text-len-emoji",
+      "formula": "LEN(\"😀\")",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "text-begins-empty",
+      "formula": "BEGINS({!T}, \"\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "text-contains-empty",
+      "formula": "CONTAINS({!T}, \"\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "text-escaped-quote",
+      "formula": "\"say \\\"hi\\\"\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "say \"hi\""
+      }
+    },
+    {
+      "id": "text-single-quotes",
+      "formula": "'it''s'",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "text-escape-newline",
+      "formula": "LEN(\"a\\nb\")",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 4
+      }
+    },
+    {
+      "id": "text-escape-tab",
+      "formula": "\"a\\tb\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "a\\tb"
+      }
+    },
+    {
+      "id": "text-escape-backslash",
+      "formula": "\"back\\\\slash\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "back\\slash"
+      }
+    },
+    {
+      "id": "text-escape-single",
+      "formula": "'it\\'s'",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "it\\'s"
+      }
+    },
+    {
+      "id": "text-escape-unicode",
+      "formula": "\"\\u0041\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "text-escape-unknown",
+      "formula": "\"\\q\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "regex-alt-whole",
+      "formula": "REGEX({!T}, \"abcabc|x\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "T": "abcabcz"
+      },
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "regex-blank-dot",
+      "formula": "REGEX({!E}, \"a.*\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "regex-escaped-dot",
+      "formula": "REGEX({!T}, \"a\\\\.c\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "T": "a.c"
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "round-1e6",
+      "formula": "ROUND({!N}, 1000000)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 7.456
+      }
+    },
+    {
+      "id": "round-minus-1e6",
+      "formula": "ROUND({!N}, -1000000)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "id": "round-blank-digits",
+      "formula": "ROUND({!N}, {!Z})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "round-maxmin-blank",
+      "formula": "ROUND({!N}, MAX(0, MIN(2, {!Z})))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "blank": true
+      }
+    },
+    {
+      "id": "round-digits-1",
+      "formula": "ROUND({!N}, 1)",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 7.5
+      }
+    },
+    {
+      "id": "date-datevalue-spaces",
+      "formula": "DATEVALUE(\" 2027-01-01\")",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "date-datevalue-slashes",
+      "formula": "DATEVALUE(\"2027/01/01\")",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "date-datevalue-leap",
+      "formula": "DATEVALUE(\"2028-02-29\")",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "2028-02-29"
+      }
+    },
+    {
+      "id": "date-datevalue-not-leap",
+      "formula": "DATEVALUE(\"2027-02-29\")",
+      "type": "date",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "text-esc-single-in-double",
+      "formula": "\"a\\'b\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "a\\'b"
+      }
+    },
+    {
+      "id": "text-esc-double-in-single",
+      "formula": "'a\\\"b'",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "a\"b"
+      }
+    },
+    {
+      "id": "text-esc-return",
+      "formula": "LEN(\"a\\rb\")",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": 4
+      }
+    },
+    {
+      "id": "text-esc-backspace",
+      "formula": "\"a\\bb\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "text-esc-formfeed",
+      "formula": "\"a\\fb\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "refused": "BUILD"
+      },
+      "browser": {
+        "error": "ANY"
+      }
+    },
+    {
+      "id": "text-esc-backslash-quote",
+      "formula": "\"a\\\\\\\"b\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "a\\\"b"
+      }
+    },
+    {
+      "id": "text-esc-backslash-n",
+      "formula": "\"a\\\\nb\"",
+      "type": "text",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "expect": {
+        "value": "a\\nb"
+      }
+    },
+    {
+      "id": "regex-newline-escape",
+      "formula": "REGEX({!T}, \"a\\nb\")",
+      "type": "checkbox",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "T": "a\nb"
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "id": "text-big-join",
+      "formula": "LEN({!T} & {!T})",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "T": {
+          "repeat": "b",
+          "times": 32768
+        }
+      },
+      "expect": {
+        "value": 65536
+      }
+    },
+    {
+      "id": "text-big-substitute",
+      "formula": "LEN(SUBSTITUTE({!T}, \"b\", \"cc\"))",
+      "type": "number",
+      "inputs": "x",
+      "blanks": "blank",
+      "decimals": 4,
+      "values": {
+        "T": {
+          "repeat": "b",
+          "times": 32768
+        }
+      },
+      "expect": {
+        "value": 65536
+      }
+    }
+  ]
+}

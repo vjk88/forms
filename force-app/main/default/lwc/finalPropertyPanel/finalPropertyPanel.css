@@ -10,7 +10,10 @@
 }
 
 .pp-head {
-    padding-bottom: var(--c-studio-space-1);
+    padding: var(--c-studio-space-4);
+    background: var(--c-studio-surface-subtle);
+    border-radius: var(--c-studio-radius-md);
+    gap: var(--c-studio-space-3);
 }
 
 .pp-title {
@@ -294,6 +297,8 @@
 }
 
 .pp-ic {
+    color: var(--c-studio-text);
+    font-size: var(--c-studio-fs-title);
     display: grid;
     place-items: center;
     padding: var(--c-studio-space-2) 0;
@@ -307,9 +312,20 @@
     background: var(--c-studio-hover);
 }
 
+.pp-ic:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: 1px;
+}
+
+.pp-icnone {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
 .pp-ic.on {
     border-color: var(--c-studio-accent);
     background: var(--c-studio-accent-surface);
+    color: var(--c-studio-accent-text);
 }
 
 /* ---- topic chips (S2c — vocabulary tags on survey questions) ---- */
@@ -560,4 +576,71 @@
     font-size: var(--c-studio-fs-small);
     font-weight: var(--c-studio-fw-strong);
     color: var(--c-studio-text-weak);
+}
+
+/* ---- calculated answer (#78, mocks/formula-editor-mock.html) ---- */
+
+/* The formula as written, read-only (5.30 technical text) */
+.pp-formula {
+    margin: 0;
+    padding: var(--c-studio-space-3);
+    background: var(--c-studio-surface-subtle);
+    border: 1px solid var(--c-studio-border-subtle);
+    border-radius: var(--c-studio-radius-md);
+    font-family: var(--c-studio-font-mono);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+    color: var(--c-studio-text);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.pp-formula-status {
+    margin: 0;
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}
+
+.pp-formula-status--ok {
+    color: var(--c-studio-success-text);
+}
+
+.pp-formula-status--bad {
+    color: var(--c-studio-error-text);
+}
+
+/* Plain summary box (5.25) with the preview's result */
+.pp-result {
+    padding: var(--c-studio-space-3) var(--c-studio-space-4);
+    background: var(--c-studio-surface-subtle);
+    border: 1px solid var(--c-studio-border-subtle);
+    border-radius: var(--c-studio-radius-md);
+}
+
+.pp-result-value {
+    margin: var(--c-studio-space-1) 0 0;
+    font-size: var(--c-studio-fs-subhead);
+    font-weight: var(--c-studio-fw-strong);
+    color: var(--c-studio-text);
+    overflow-wrap: anywhere;
+}
+
+.pp-result-value--error {
+    color: var(--c-studio-error-text);
+}
+
+.pp-score-bounds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--c-studio-space-3);
+}
+
+.pp-grouptitle {
+    color: var(--c-studio-text);
+}
+.pp-group:focus-within {
+    border-color: var(--c-studio-accent);
+}
+.pp-sub {
+    overflow-wrap: anywhere;
 }

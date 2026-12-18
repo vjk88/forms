@@ -49,6 +49,110 @@ describe('c-final-forms-library', () => {
         jest.restoreAllMocks();
     });
 
+    it('combines type, name and object filters and clears an empty search', async () => {
+        const el = createElement('c-final-forms-library', {
+            is: FinalFormsLibrary
+        });
+        document.body.appendChild(el);
+        listForms.emit([
+            { id: 'a', name: 'Support intake', objectApi: 'Case' },
+            { id: 'b', name: 'Support survey', formType: 'Survey' },
+            {
+                id: 'c',
+                name: 'Application',
+                formType: 'Freeform',
+                objectApi: 'Contact',
+                objectDisplayLabel: 'Applicant'
+            }
+        ]);
+        await flush();
+        const root = el.shadowRoot;
+        const names = () =>
+            Array.from(root.querySelectorAll('.lib-name'), (c) =>
+                c.textContent.trim()
+            );
+        const filter = (kind) => root.querySelector(`[data-kind="${kind}"]`);
+        const input = root.querySelector('.lib-search');
+        const search = async (value) => {
+            input.value = value;
+            input.dispatchEvent(new CustomEvent('change'));
+            await flush();
+        };
+        expect(names()).toEqual([
+            'Support intake',
+            'Support survey',
+            'Application'
+        ]);
+        // a row with no object marks its Object cell so a narrow card can
+        // drop the "Object · —" line; the wide table still shows the dash
+        const objectCells = Array.from(root.querySelectorAll('.lib-object'));
+        expect(objectCells.map((c) => c.hasAttribute('data-empty'))).toEqual([
+            false,
+            true,
+            false
+        ]);
+        expect(objectCells[1].textContent.trim()).toBe('—');
+        await search(' SuPPoRt ');
+        expect(names()).toEqual(['Support intake', 'Support survey']);
+        expect(filter('Freeform').querySelector('span').textContent).toBe('0');
+        filter('Survey').click();
+        await flush();
+        expect(names()).toEqual(['Support survey']);
+        expect(filter('Survey').getAttribute('aria-pressed')).toBe('true');
+        await search('Case');
+        expect(root.querySelector('.lib-empty h3').textContent).toBe(
+            'No matches'
+        );
+        const focus = jest.spyOn(input, 'focus');
+        root.querySelector('.lib-clear').click();
+        await flush();
+        expect(input.value).toBe('');
+        expect(focus).toHaveBeenCalled();
+        expect(names()).toHaveLength(3);
+        await search('applicant');
+        expect(names()).toEqual(['Application']);
+        await search('case');
+        expect(names()).toEqual(['Support intake']);
+        filter('Form').click();
+        await flush();
+        root.querySelector('.lib-filter').dispatchEvent(
+            new CustomEvent('change', { detail: { value: 'archived' } })
+        );
+        await flush();
+        listForms.emit([
+            {
+                id: 'd',
+                name: 'Old poll',
+                formType: 'Survey',
+                status: 'Archived'
+            }
+        ]);
+        await flush();
+        expect(input.value).toBe('');
+        expect(names()).toEqual(['Old poll']);
+        expect(root.querySelector('.lib-restore')).toBeTruthy();
+    });
+
+    it('states the server limit when searching a full library view', async () => {
+        const el = createElement('c-final-forms-library', {
+            is: FinalFormsLibrary
+        });
+        document.body.appendChild(el);
+        const input = el.shadowRoot.querySelector('.lib-search');
+        input.value = 'Form 199';
+        input.dispatchEvent(new CustomEvent('change'));
+        listForms.emit(
+            Array.from({ length: 200 }, (_, index) => ({
+                id: String(index),
+                name: `Form ${index}`
+            }))
+        );
+        await flush();
+        expect(el.shadowRoot.querySelector('.lib-count').textContent).toBe(
+            'Showing 1 of the 200 most recently modified items'
+        );
+    });
+
     it('lists forms; Open = window.open (the LEX router aloha-wraps ALL nav-service URLs)', async () => {
         const open = jest.spyOn(window, 'open').mockReturnValue(null);
         const el = createElement('c-final-forms-library', {

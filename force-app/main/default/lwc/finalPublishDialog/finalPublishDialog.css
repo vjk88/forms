@@ -3,6 +3,10 @@
 /* The question leads; the warnings are the reason the dialog is wider than
    a plain confirm. */
 .pd-question {
+    padding: var(--c-studio-space-4);
+    border-radius: var(--c-studio-radius-lg);
+    background: var(--c-studio-surface-subtle);
+    font-weight: var(--c-studio-fw-strong);
     font-size: var(--c-studio-fs-title);
     line-height: var(--c-studio-lh-body);
 }
@@ -19,7 +23,7 @@
     margin-top: 0.75rem;
     padding: 0.625rem 0.75rem;
     border: 1px solid var(--c-studio-border);
-    border-radius: var(--c-studio-radius-sm);
+    border-radius: var(--c-studio-radius-md);
 }
 
 .pd-group-head {

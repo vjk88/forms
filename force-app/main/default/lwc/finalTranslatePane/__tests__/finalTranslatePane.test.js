@@ -2,6 +2,7 @@ import { createElement } from 'lwc';
 import FinalTranslatePane from 'c/finalTranslatePane';
 import {
     addLanguage,
+    listTexts,
     setTranslation,
     textFingerprint,
     translationProgress
@@ -84,12 +85,14 @@ const inputOf = (el, key) =>
 const pill = (el, key) =>
     sr(el).querySelector(`[data-row="${key}"] .tr-pill`).textContent;
 const filterBtn = (el, value) =>
-    sr(el)
-        .querySelector('c-final-button-group')
-        .shadowRoot.querySelector(`button[data-value="${value}"]`);
-
+    sr(el).querySelector(`.tr-tab[data-value="${value}"]`);
 function type(input, value) {
-    input.dispatchEvent(new CustomEvent('change', { detail: { value } }));
+    if (['rich', 'long'].includes(input.dataset.field)) {
+        input.dispatchEvent(new CustomEvent('change', { detail: { value } }));
+    } else {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+    }
 }
 
 describe('c-final-translate-pane', () => {
@@ -168,8 +171,8 @@ describe('c-final-translate-pane', () => {
             const el = await mount(twoLangs());
             filterBtn(el, 'all').click();
             await flush();
-            const groups = [...sr(el).querySelectorAll('.tr-group')].map((g) =>
-                g.textContent.trim()
+            const groups = [...sr(el).querySelectorAll('[data-group]')].map(
+                (g) => g.title
             );
             expect(groups).toEqual([
                 'Form header',
@@ -192,14 +195,14 @@ describe('c-final-translate-pane', () => {
             expect(pill(el, 'el:q1.label')).toBe('Done');
             expect(pill(el, 'el:q3.opt:basic')).toBe('Missing');
             expect(inputOf(el, 'el:q3.opt:basic').placeholder).toBe(
-                'Shows the English until translated'
+                'Translate to French'
             );
         });
 
-        it('defaults to Needs work, and All when nothing needs work', async () => {
+        it('defaults to All for partial and completed languages', async () => {
             const el = await mount(twoLangs());
             const keys = rowKeys(el);
-            expect(keys).not.toContain('header.title');
+            expect(keys).toContain('header.title');
             expect(keys).toContain('el:q3.opt:basic');
 
             let done = addLanguage(baseSpec(), 'fr');
@@ -219,11 +222,9 @@ describe('c-final-translate-pane', () => {
             const spec = twoLangs();
             const p = translationProgress(spec, 'fr');
             const el = await mount(spec);
-            const labels = [
-                ...sr(el)
-                    .querySelector('c-final-button-group')
-                    .shadowRoot.querySelectorAll('button')
-            ].map((b) => b.textContent.trim());
+            const labels = [...sr(el).querySelectorAll('.tr-tab')].map((b) =>
+                b.textContent.trim()
+            );
             expect(labels).toEqual([
                 `All ${p.total}`,
                 `Needs work ${p.total - 2}`,
@@ -253,7 +254,7 @@ describe('c-final-translate-pane', () => {
             expect(rowKeys(el)).toEqual(['el:q1.label']);
         });
 
-        it('uses a textarea for long English and lightning-input for short', async () => {
+        it('uses a textarea for long English and a single-line input for short', async () => {
             const el = await mount(twoLangs());
             expect(
                 sr(el).querySelector(
@@ -261,9 +262,7 @@ describe('c-final-translate-pane', () => {
                 )
             ).not.toBeNull();
             expect(
-                sr(el).querySelector(
-                    'lightning-input[data-key="el:q3.opt:pro"]'
-                )
+                sr(el).querySelector('input[data-key="el:q3.opt:pro"]')
             ).not.toBeNull();
         });
 
@@ -286,7 +285,247 @@ describe('c-final-translate-pane', () => {
         });
     });
 
+    describe('optional system labels', () => {
+        const disclosure = (el) => sr(el).querySelector('[data-id="advanced"]');
+        function existing(formType) {
+            const spec = twoLangs();
+            spec.form = { type: formType };
+            spec.pages[0].sections[0].elements.push(
+                { id: 'f', type: 'file', label: 'Proof' },
+                {
+                    id: 'ref',
+                    type: 'field',
+                    config: { inputType: 'reference' }
+                },
+                { id: 'm', type: 'matrix', label: 'Service' }
+            );
+            return setTranslation(
+                setTranslation(spec, 'fr', 'submit.label', 'Envoyer'),
+                'fr',
+                'question:UploadPreparing',
+                'Preparation'
+            );
+        }
+        it.each(['form', 'survey', 'freeform'])(
+            'opens an existing %s with translated buttons visible and system overrides collapsed',
+            async (formType) => {
+                const s = existing(formType);
+                const el = await mount(s);
+                const seen = [];
+                el.addEventListener('specchange', (e) =>
+                    seen.push(e.detail.spec)
+                );
+                const btn = disclosure(el);
+                expect(btn.getAttribute('aria-expanded')).toBe('false');
+                expect(btn.textContent).toContain('Advanced');
+                expect(rowKeys(el)).toEqual(
+                    expect.arrayContaining([
+                        'submit.label',
+                        'question:AddFile',
+                        'question:Retry',
+                        'question:ClearNamed',
+                        'el:m.point:1'
+                    ])
+                );
+                expect(inputOf(el, 'submit.label').value).toBe('Envoyer');
+                expect(rowKeys(el)).not.toContain('question:NoMatches');
+                expect(rowKeys(el)).not.toContain('question:UploadPreparing');
+                const total = rowKeys(el).length;
+                expect(
+                    sr(el).querySelector(
+                        '[data-id="default-language"] .tr-count'
+                    ).textContent
+                ).toBe(total + ' texts');
+                expect(
+                    sr(el).querySelector('[data-code="fr"] .tr-count')
+                        .textContent
+                ).toBe('3 / ' + total);
+                expect(filterBtn(el, 'all').textContent.trim()).toBe(
+                    'All ' + total
+                );
+                expect(filterBtn(el, 'needs').textContent.trim()).toBe(
+                    'Needs work ' + (total - 3)
+                );
+                expect(filterBtn(el, 'done').textContent.trim()).toBe('Done 3');
+                btn.click();
+                await flush();
+                expect(disclosure(el).getAttribute('aria-expanded')).toBe(
+                    'true'
+                );
+                expect(inputOf(el, 'question:UploadPreparing').value).toBe(
+                    'Preparation'
+                );
+                expect(pill(el, 'question:UploadPreparing')).toBe('Custom');
+                expect(pill(el, 'question:NoMatches')).toBe('Default');
+                expect(seen).toHaveLength(0);
+                sr(el).querySelector('.tr-remove').click();
+                await flush();
+                expect(
+                    sr(el).querySelector('[role="alertdialog"]').textContent
+                ).toContain('4 translations');
+            }
+        );
+        it('saves a pending override on collapse and allows clearing it without changing completion', async () => {
+            const el = await mount(existing('survey'));
+            const seen = [];
+            el.addEventListener('specchange', (e) => seen.push(e.detail.spec));
+            const initial =
+                sr(el).querySelector('[data-code="fr"]').textContent;
+            disclosure(el).click();
+            await flush();
+            type(inputOf(el, 'question:NoMatches'), 'Aucun');
+            disclosure(el).click();
+            await flush();
+            expect(seen[0].translations.fr['question:NoMatches']).toBe('Aucun');
+            expect(inputOf(el, 'question:NoMatches')).toBeNull();
+            expect(sr(el).querySelector('[data-code="fr"]').textContent).toBe(
+                initial
+            );
+            disclosure(el).click();
+            await flush();
+            const input = inputOf(el, 'question:NoMatches');
+            expect(input.value).toBe('Aucun');
+            type(input, '');
+            input.dispatchEvent(new CustomEvent('blur'));
+            await flush();
+            expect(
+                seen[1].translations.fr['question:NoMatches']
+            ).toBeUndefined();
+            expect(pill(el, 'question:NoMatches')).toBe('Default');
+            expect(sr(el).querySelector('[data-code="fr"]').textContent).toBe(
+                initial
+            );
+            sr(el).querySelector('[data-code="de"]').click();
+            await flush();
+            expect(disclosure(el).getAttribute('aria-expanded')).toBe('false');
+        });
+        it('shows All done with untouched or changed system labels and keeps them searchable', async () => {
+            let s = existing('freeform');
+            s.translationSources.fr['question:UploadPreparing'] = 'old';
+            for (const row of listTexts(s).filter((r) => !r.advanced)) {
+                s = setTranslation(s, 'fr', row.key, 'FR ' + row.text);
+            }
+            const el = await mount(s);
+            expect(
+                sr(el).querySelector('[data-code="fr"]').textContent
+            ).toContain('All done');
+            expect(filterBtn(el, 'needs').textContent.trim()).toBe(
+                'Needs work 0'
+            );
+            const search = sr(el).querySelector('[data-id="search"]');
+            type(search, 'preparing upload');
+            await flush();
+            expect(sr(el).querySelector('[data-id="no-rows"]')).toBeNull();
+            expect(rowKeys(el)).toEqual(['question:UploadPreparing']);
+            expect(pill(el, 'question:UploadPreparing')).toBe('Check');
+            type(search, '');
+            await flush();
+            expect(disclosure(el).getAttribute('aria-expanded')).toBe('false');
+        });
+        it('omits the Advanced section when there are no system labels', async () => {
+            const el = await mount(twoLangs());
+            expect(disclosure(el)).toBeNull();
+        });
+    });
+
     describe('editing', () => {
+        it.each(['form', 'freeform', 'survey'])(
+            'offers all five buttons on an existing %s without configuring the labels',
+            async (formType) => {
+                const spec = addLanguage(
+                    { form: { type: formType }, pages: [] },
+                    'fr'
+                );
+                if (formType !== 'survey') spec.submit = { label: 'Submit' };
+                const el = await mount(spec);
+                const seen = [];
+                el.addEventListener('specchange', (e) =>
+                    seen.push(e.detail.spec)
+                );
+                const sources = {
+                    'submit.label': 'Submit',
+                    'submit.nextLabel': 'Next',
+                    'submit.backLabel': 'Back',
+                    'layout.advanceLabel': 'Continue',
+                    'done.buttonLabel': 'Continue'
+                };
+                expect(rowKeys(el)).toEqual(Object.keys(sources));
+                for (const [key, source] of Object.entries(sources)) {
+                    const row = sr(el).querySelector(`[data-row="${key}"]`);
+                    expect(
+                        row.querySelector('.tr-src').textContent.trim()
+                    ).toBe(source);
+                    expect(pill(el, key)).toBe('Missing');
+                    expect(inputOf(el, key).value).toBe('');
+                }
+                expect(seen).toHaveLength(0);
+                const input = inputOf(el, 'submit.backLabel');
+                type(input, 'Retour');
+                input.dispatchEvent(new CustomEvent('blur'));
+                expect(seen[0].translations.fr['submit.backLabel']).toBe(
+                    'Retour'
+                );
+                expect(seen[0].translationSources.fr['submit.backLabel']).toBe(
+                    textFingerprint('Back')
+                );
+                expect(seen[0].submit).toEqual(spec.submit);
+            }
+        );
+
+        it('lists the existing matrix headings and explains a missing placeholder without offering Still correct', async () => {
+            const s = twoLangs();
+            s.pages[0].sections[0].elements.push(
+                { id: 'm', label: 'Service', type: 'matrix' },
+                { id: 'r', type: 'ranking', label: 'Priorities' }
+            );
+            const el = await mount(
+                setTranslation(s, 'fr', 'question:MoveUp', 'Monter')
+            );
+            expect(
+                rowKeys(el).filter((k) => k.startsWith('el:m.point:'))
+            ).toEqual([
+                'el:m.point:1',
+                'el:m.point:2',
+                'el:m.point:3',
+                'el:m.point:4'
+            ]);
+            const row = sr(el).querySelector('[data-row="question:MoveUp"]');
+            expect(row.textContent).toContain('Keep {0}');
+            expect(row.querySelector('[role="alert"]').textContent).toContain(
+                'Missing placeholders'
+            );
+            expect(row.querySelector('.tr-still')).toBeNull();
+        });
+
+        it('finds columns by the question title and includes shared controls in button searches', async () => {
+            const s = twoLangs();
+            s.pages[0].sections[0].elements.push(
+                { id: 'm', label: 'Service', type: 'matrix' },
+                { id: 'r', type: 'ranking', label: 'Priorities' }
+            );
+            const el = await mount(s);
+            const search = sr(el).querySelector('[data-id="search"]');
+            type(search, 'service');
+            await flush();
+            expect(rowKeys(el)).toContain('el:m.point:1');
+            type(search, 'buttons');
+            await flush();
+            expect(rowKeys(el)).toContain('question:MoveUp');
+        });
+
+        it('finds every form button by role even when its wording was customized', async () => {
+            const el = await mount(twoLangs());
+            type(sr(el).querySelector('[data-id="search"]'), 'buttons');
+            await flush();
+            expect(rowKeys(el)).toEqual([
+                'submit.label',
+                'submit.nextLabel',
+                'submit.backLabel',
+                'layout.advanceLabel',
+                'done.buttonLabel'
+            ]);
+        });
+
         it('commits on blur with the translation and the English fingerprint', async () => {
             const el = await mount(twoLangs());
             const seen = [];
@@ -352,6 +591,8 @@ describe('c-final-translate-pane', () => {
 
         it('keeps a row on screen after it stops needing work', async () => {
             const el = await mount(twoLangs());
+            filterBtn(el, 'needs').click();
+            await flush();
             const input = inputOf(el, 'el:q3.opt:pro');
             type(input, 'Professionnel');
             let emitted;
@@ -558,6 +799,231 @@ describe('c-final-translate-pane', () => {
                 new CustomEvent('change', { detail: { checked: true } })
             );
             expect(seen[1].languages.showSwitcher).toBe(true);
+        });
+    });
+
+    describe('live translation workspace', () => {
+        it.each(['form', 'survey', 'freeform'])(
+            'renders an edited default matrix heading in the live %s and jumps back from the question',
+            async (formType) => {
+                const spec = twoLangs();
+                spec.specVersion = 1;
+                spec.form = { type: formType, name: 'Guest experience' };
+                spec.layout = { type: 'stepper', options: {} };
+                spec.pages[0].sections[0].elements = [
+                    {
+                        id: 'm',
+                        type: 'matrix',
+                        label: 'Service',
+                        config: {
+                            rows: [
+                                { value: 'welcome', label: 'Welcome quality' }
+                            ]
+                        }
+                    }
+                ];
+                const el = await mount(spec);
+                const view = sr(el).querySelector('c-final-form-viewer');
+                function find(root, selector) {
+                    const match = root.querySelector(selector);
+                    if (match) return match;
+                    for (const node of root.querySelectorAll('*')) {
+                        if (node.shadowRoot) {
+                            const nested = find(node.shadowRoot, selector);
+                            if (nested) return nested;
+                        }
+                    }
+                    return null;
+                }
+                await flush();
+                await flush();
+                const point = () =>
+                    find(view.shadowRoot, 'button[data-value="3"]');
+                expect(point()?.getAttribute('aria-label')).toBe(
+                    'Welcome quality — Agree'
+                );
+                const input = inputOf(el, 'el:m.point:3');
+                type(input, 'D’accord');
+                input.dispatchEvent(new Event('blur'));
+                await flush();
+                await flush();
+                expect(point().getAttribute('aria-label')).toBe(
+                    'Welcome quality — D’accord'
+                );
+                expect(
+                    spec.pages[0].sections[0].elements[0].config.points
+                ).toBeUndefined();
+                find(view.shadowRoot, '[data-el-id="m"]').click();
+                await flush();
+                expect(sr(el).activeElement).toBe(inputOf(el, 'el:m.label'));
+            }
+        );
+
+        it.each(['form', 'survey', 'freeform'])(
+            'previews %s edits using the actual viewer without changing the respondent language menu',
+            async (typeName) => {
+                const spec = twoLangs();
+                spec.form = { type: typeName };
+                const el = await mount(spec);
+                const preview = () =>
+                    sr(el).querySelector('c-final-form-viewer');
+                expect(preview().authoring).toBe(true);
+                expect(preview().preservePreview).toBe(true);
+                expect(preview().previewLanguage).toBe('fr');
+                expect(preview().spec.languages.showSwitcher).toBe(false);
+                const input = inputOf(el, 'el:q1.label');
+                type(input, 'Nom du client');
+                input.dispatchEvent(new Event('blur'));
+                await flush();
+                expect(preview().spec.translations.fr['el:q1.label']).toBe(
+                    'Nom du client'
+                );
+                expect(spec.translations.fr['el:q1.label']).toBe('Votre nom');
+                expect(spec.languages.showSwitcher).not.toBe(false);
+                sr(el).querySelector('[data-device="phone"]').click();
+                await flush();
+                expect(sr(el).querySelector('.tr-screen').dataset.phone).toBe(
+                    'true'
+                );
+                expect(sr(el).querySelector('.tr-langs').hidden).toBe(true);
+                sr(el).querySelector('.tr-picker-button').click();
+                await flush();
+                expect(sr(el).querySelector('.tr-langs').hidden).toBe(false);
+                sr(el).querySelector('[data-code="de"]').click();
+                await flush();
+                expect(preview().previewLanguage).toBe('de');
+                expect(sr(el).querySelector('.tr-langs').hidden).toBe(true);
+            }
+        );
+        it('jumps from a preview selection into a collapsed, filtered question', async () => {
+            const spec = twoLangs();
+            spec.pages[0].sections[0].elements[1].label = 'Your email';
+            const el = await mount(spec);
+            filterBtn(el, 'done').click();
+            await flush();
+            const button = sr(el).querySelector(
+                '[data-group][title$="Your name"]'
+            );
+            button.click();
+            await flush();
+            expect(inputOf(el, 'el:q1.label')).toBeNull();
+            sr(el)
+                .querySelector('c-final-form-viewer')
+                .dispatchEvent(
+                    new CustomEvent('elementselect', {
+                        detail: { elementId: 'q1' }
+                    })
+                );
+            await flush();
+            expect(inputOf(el, 'el:q1.label')).toBe(sr(el).activeElement);
+            sr(el).querySelector('[data-id="next-missing"]').click();
+            await flush();
+            expect(sr(el).activeElement).toBe(inputOf(el, 'el:q2.label'));
+            expect(filterBtn(el, 'all').getAttribute('aria-pressed')).toBe(
+                'true'
+            );
+        });
+        it('commits long answers and exposes changed wording after blanks are filled', async () => {
+            let spec = twoLangs();
+            for (const item of listTexts(spec).filter((r) => !r.advanced)) {
+                spec = setTranslation(spec, 'fr', item.key, 'FR ' + item.text);
+            }
+            spec.pages[0].sections[0].elements[1].label =
+                LONG + ' Please explain.';
+            const el = await mount(spec);
+            const next = sr(el).querySelector('.tr-next');
+            expect(next.textContent).toContain('Next to check');
+            const field = inputOf(el, 'el:q2.label');
+            const focus = jest.spyOn(field, 'focus');
+            next.click();
+            await flush();
+            expect(focus).toHaveBeenCalled();
+            type(field, 'Comment évaluez-vous le service ?');
+            field.dispatchEvent(new Event('blur'));
+            await flush();
+            expect(
+                sr(el).querySelector('c-final-form-viewer').spec.translations
+                    .fr['el:q2.label']
+            ).toBe('Comment évaluez-vous le service ?');
+            expect(next.disabled).toBe(true);
+        });
+        it('returns keyboard focus on Escape from search and language settings', async () => {
+            const el = await mount(twoLangs());
+            const picker = sr(el).querySelector('.tr-picker-button');
+            picker.click();
+            await flush();
+            sr(el)
+                .querySelector('.tr-lang--on')
+                .dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: 'Escape',
+                        bubbles: true
+                    })
+                );
+            await flush();
+            expect(sr(el).activeElement).toBe(picker);
+            const find = sr(el).querySelector('.tr-find');
+            find.click();
+            await flush();
+            const search = sr(el).querySelector('[data-id="search"]');
+            expect(sr(el).activeElement).toBe(search);
+            type(search, 'buttons');
+            await flush();
+            expect(rowKeys(el)).not.toContain('el:q1.label');
+            search.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+            );
+            await flush();
+            expect(sr(el).activeElement).toBe(find);
+            expect(rowKeys(el)).toContain('el:q1.label');
+        });
+        it('keeps the next action and progress independent of system overrides', async () => {
+            let spec = addLanguage(
+                {
+                    pages: [
+                        {
+                            sections: [
+                                {
+                                    id: 's',
+                                    elements: [
+                                        {
+                                            id: 'm',
+                                            type: 'matrix',
+                                            label: 'Service',
+                                            required: true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                'fr'
+            );
+            for (const row of listTexts(spec).filter(
+                (r) => !r.advanced && r.key !== 'el:m.point:2'
+            ))
+                spec = setTranslation(spec, 'fr', row.key, 'FR ' + row.text);
+            const el = await mount(spec);
+            const next = sr(el).querySelector('.tr-next');
+            next.click();
+            await flush();
+            const field = inputOf(el, 'el:m.point:2');
+            expect(sr(el).activeElement).toBe(field);
+            type(field, 'Neutre');
+            field.blur();
+            await flush();
+            expect(next.disabled).toBe(true);
+            expect(
+                sr(el)
+                    .querySelector('[role="progressbar"]')
+                    .getAttribute('aria-valuenow')
+            ).toBe('100');
+            expect(
+                sr(el)
+                    .querySelector('[data-id="advanced"]')
+                    .getAttribute('aria-expanded')
+            ).toBe('false');
         });
     });
 });

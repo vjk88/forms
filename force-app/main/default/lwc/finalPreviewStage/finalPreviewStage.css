@@ -6,6 +6,9 @@
    Design, Translate, history) and auto where the page scrolls instead
    (stacked or narrow Build), where the box's max-height takes over. */
 :host {
+    width: 100%;
+    box-sizing: border-box;
+    container: preview-stage / inline-size;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -186,4 +189,28 @@
 
 .ps-viewport:focus-visible {
     outline-offset: -4px;
+}
+
+.ps-tools {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.ps-frame {
+    min-width: 0;
+}
+.ps-bar {
+    box-shadow: var(--c-studio-shadow-1);
+}
+@container preview-stage (max-width:730px) {
+    .ps-frame .fw-live {
+        display: none;
+    }
+}
+@container preview-stage (max-width:420px) {
+    .ps-bar {
+        padding-inline: var(--c-studio-space-3);
+    }
+    .ps-tools {
+        margin-left: 0;
+    }
 }

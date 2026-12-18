@@ -52,18 +52,18 @@ import {
  */
 // Rail tabs that are not DESIGN_SECTIONS (those carry railLabel + icon).
 // The icons are ones other final* components already show in this org.
-const THEME_TAB = { key: 'theme', label: 'Theme', icon: 'utility:layers' };
+const THEME_TAB = { key: 'theme', label: 'Theme', icon: 'layers' };
 const COLORS_TAB = {
     key: 'colors',
     label: 'Colors',
-    icon: 'utility:brush',
+    icon: 'brush',
     divider: true
 };
 // Simple's three sections, keyed like the Advanced tabs they lead into.
 const SIMPLE_TABS = [
     THEME_TAB,
-    { key: 'brand', label: 'Brand', icon: 'utility:text_color' },
-    { key: 'navigation', label: 'Buttons', icon: 'utility:forward' }
+    { key: 'brand', label: 'Brand', icon: 'text_color' },
+    { key: 'navigation', label: 'Buttons', icon: 'forward' }
 ];
 
 // lightning-combobox treats '' as "nothing picked": the empty option (a

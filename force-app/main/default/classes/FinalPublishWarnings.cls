@@ -231,6 +231,20 @@ public with sharing class FinalPublishWarnings {
             check.items.add(i);
         }
 
+        // Calculated answers (#78 §11): a formula that fails Check syntax, a
+        // loop through formulas and rules, names, limits. Publish refuses
+        // these too (FinalSpecController.publishSpec).
+        for (FinalFormulaSpec.Problem p : FinalFormulaSpec.problems(draft)) {
+            check.blockers.add(p.text);
+            Item i = new Item();
+            i.severity = FinalMappingValidator.BLOCKER;
+            i.area = 'build';
+            i.text = p.text;
+            i.elementId = p.elementId;
+            i.elementLabel = p.label;
+            check.items.add(i);
+        }
+
         // A record lookup that doesn't say what it searches can't be used:
         // signed-in people get an error, guests get nothing, and a required
         // one can never be answered (IMPL_PLAN_F2_AUTOFILL 6.0). Publish

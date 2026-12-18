@@ -384,17 +384,20 @@ describe('c-final-property-panel (the FormStudio port)', () => {
         cols[3].click();
         expect(events.at(-1)).toEqual({ patch: { columns: 4 } });
 
-        // icon picker: search narrows, pick emits utility:name
+        // icon picker: search narrows by friendly words, pick emits the key
         const search = el.shadowRoot.querySelector(
             '.pp-icsearch lightning-input'
         );
-        search.value = 'email';
+        search.value = 'money';
         search.dispatchEvent(new CustomEvent('change'));
         await flush();
         const icons = el.shadowRoot.querySelectorAll('.pp-ic');
-        expect(icons).toHaveLength(1);
+        expect(Array.from(icons, (b) => b.getAttribute('aria-label'))).toEqual([
+            'Payment',
+            'Money'
+        ]);
         icons[0].click();
-        expect(events.at(-1)).toEqual({ patch: { icon: 'utility:email' } });
+        expect(events.at(-1)).toEqual({ patch: { icon: 'credit_card' } });
 
         // header + collapsible toggles
         const toggles = el.shadowRoot.querySelectorAll('.pp-switch');

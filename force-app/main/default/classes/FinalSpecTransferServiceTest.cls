@@ -227,6 +227,97 @@ private class FinalSpecTransferServiceTest {
         );
     }
 
+    // #78 (spec §6): a copied calculated answer must read the copy's fresh ids.
+    @IsTest
+    static void shouldRemapFormulaReads_WhenCloned() {
+        Map<String, Object> spec = baseSpec('form', 'Contact');
+        listAt(firstSection(spec), 'elements')
+            .add(
+                new Map<String, Object>{
+                    'id' => 'el_calc',
+                    'type' => 'formula',
+                    'binding' => null,
+                    'config' => new Map<String, Object>{
+                        'resultType' => 'text',
+                        'formula' => '{!el_source} & "!" /* {!el_source} */ & "{!el_source}"'
+                    },
+                    'render' => new Map<String, Object>{
+                        'formula' => 'forged'
+                    },
+                    'compiled' => new Map<String, Object>{
+                        'formula' => 'forged'
+                    }
+                }
+            );
+
+        Test.startTest();
+        FinalSpecTransferService.PreparedSpec prepared = FinalSpecTransferService.prepareClone(
+            JSON.serialize(spec),
+            'form'
+        );
+        Test.stopTest();
+
+        List<Object> elements = listAt(firstSection(prepared.spec), 'elements');
+        String sourceId = (String) ((Map<String, Object>) elements[0])
+            .get('id');
+        Map<String, Object> calc = (Map<String, Object>) elements[1];
+        Assert.areNotEqual(
+            'el_calc',
+            calc.get('id'),
+            'the copy has a fresh id'
+        );
+        Assert.areEqual(
+            '{!' + sourceId + '} & "!" /* {!el_source} */ & "{!el_source}"',
+            ((Map<String, Object>) calc.get('config')).get('formula'),
+            'the read follows the fresh id; comments and quoted text are left alone'
+        );
+        Assert.isFalse(calc.containsKey('render'), 'publish rebuilds render');
+        Assert.isFalse(
+            calc.containsKey('compiled'),
+            'publish rebuilds compiled'
+        );
+    }
+
+    // #78 C12: no calculated answers inside a repeating group.
+    @IsTest
+    static void shouldRejectFormula_WhenInsideRepeatingGroup() {
+        Map<String, Object> spec = baseSpec('form', 'Account');
+        Map<String, Object> section = firstSection(spec);
+        section.put(
+            'repeat',
+            new Map<String, Object>{
+                'childObject' => 'Contact',
+                'relationshipField' => 'AccountId'
+            }
+        );
+        section.put(
+            'elements',
+            new List<Object>{
+                new Map<String, Object>{
+                    'id' => 'el_calc',
+                    'type' => 'formula',
+                    'binding' => null,
+                    'config' => new Map<String, Object>{
+                        'resultType' => 'number',
+                        'formula' => '1'
+                    }
+                }
+            }
+        );
+
+        Test.startTest();
+        try {
+            FinalSpecTransferService.prepareClone(JSON.serialize(spec), 'form');
+            Assert.fail('A formula inside a repeating group must be refused.');
+        } catch (FinalSpecTransferService.TransferException e) {
+            Assert.isTrue(
+                e.getMessage().contains('repeating group'),
+                'The refusal names the repeating group: ' + e.getMessage()
+            );
+        }
+        Test.stopTest();
+    }
+
     @IsTest
     static void shouldRejectUnknownConnectedObject_WhenSpecIsUntrusted() {
         Map<String, Object> spec = baseSpec('form', 'No_Such_Object__c');

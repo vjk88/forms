@@ -23,7 +23,14 @@
                 onfocus={handleFocusStart}
             ></span>
             <header class="action-header">
-                <h2 id="action-title">{title}</h2>
+                <h2 id="action-title" class="fw-title">
+                    <c-final-studio-icon
+                        aria-hidden="true"
+                        name="info"
+                        tone="blue"
+                    ></c-final-studio-icon
+                    >{title}
+                </h2>
                 <lightning-button-icon
                     data-id="action-close"
                     icon-name="utility:close"

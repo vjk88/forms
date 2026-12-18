@@ -25,11 +25,11 @@
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    min-height: var(--c-studio-control-h);
+    min-height: var(--c-studio-bar-h);
     padding: 0 var(--c-studio-space-5);
-    font-size: var(--c-studio-fs-small);
+    font-size: var(--c-studio-fs-subhead);
     font-weight: var(--c-studio-fw-strong);
-    color: var(--c-studio-text-weak);
+    color: var(--c-studio-text);
     background: var(--c-studio-surface);
     border-bottom: 1px solid var(--c-studio-border);
 }
@@ -97,11 +97,12 @@
 
 .bc-section {
     position: relative;
+    box-shadow: var(--c-studio-shadow-1);
     margin-top: var(--c-studio-space-5);
     /* the strong edge: the soft separator is ~1.2:1 on the grey workspace,
        which would make an unselected section nearly vanish */
     border: 1px solid var(--c-studio-border-strong);
-    border-radius: var(--c-studio-radius-md);
+    border-radius: var(--c-studio-radius-lg);
     background: var(--c-studio-surface-subtle);
     padding: var(--c-studio-space-3) var(--c-studio-space-3)
         var(--c-studio-space-4);
@@ -214,6 +215,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--c-studio-space-3);
+    box-sizing: border-box;
     min-width: 0;
     padding: var(--c-studio-space-3);
     border: 1px dashed var(--c-studio-border-strong);
@@ -254,6 +256,24 @@
 .bc-ctype {
     font-size: var(--c-studio-fs-small);
     font-weight: var(--c-studio-fw-strong);
+    color: var(--c-studio-text-weak);
+}
+
+/* a calculated answer's row: its tags wrap, each one whole */
+.bc-row-label--tags {
+    white-space: normal;
+}
+
+/* badge, DESIGN_SYSTEM 5.22 neutral: a calculated answer's tags */
+.bc-badge {
+    display: inline-block;
+    white-space: nowrap;
+    margin-left: var(--c-studio-space-2);
+    padding: 1px 6px;
+    border-radius: var(--c-studio-radius-sm);
+    font-size: var(--c-studio-fs-caption);
+    font-weight: var(--c-studio-fw-regular);
+    background: var(--c-studio-workspace);
     color: var(--c-studio-text-weak);
 }
 
@@ -397,4 +417,25 @@
     color: var(--c-studio-text-weak);
     min-width: 24px;
     min-height: 24px;
+}
+
+.bc-chips {
+    border-bottom: 1px solid var(--c-studio-border);
+    background: var(--c-studio-surface-subtle);
+}
+.bc-row:not(.selected):hover {
+    border-color: var(--c-studio-accent);
+    background: var(--c-studio-accent-surface);
+}
+.bc-section-head {
+    padding-bottom: var(--c-studio-space-2);
+}
+.bc-section.selected .bc-section-head {
+    color: var(--c-studio-accent-text);
+}
+.bc-ctype {
+    color: var(--c-studio-info-text);
+    background: var(--c-studio-info-surface);
+    border-radius: var(--c-studio-radius-sm);
+    padding-inline: var(--c-studio-space-2);
 }

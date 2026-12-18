@@ -1,7 +1,14 @@
 <template>
     <template lwc:if={isConnection}>
         <div class="sp-section-intro">
-            <h2 class="sp-title">Connected object</h2>
+            <h2 class="sp-title fw-title">
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="data_mapping"
+                    tone="blue"
+                ></c-final-studio-icon
+                >Connected object
+            </h2>
             <p class="sp-description">
                 Choose the Salesforce object used by field mapping, prefill, and
                 record-based rules.
@@ -25,7 +32,14 @@
 
     <template lwc:elseif={isAvailability}>
         <div class="sp-section-intro">
-            <h2 class="sp-title">Availability</h2>
+            <h2 class="sp-title fw-title">
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="clock"
+                    tone="teal"
+                ></c-final-studio-icon
+                >Availability
+            </h2>
             <p class="sp-description">
                 Control when this form accepts responses. These rules are
                 enforced by the submission service.
@@ -90,7 +104,14 @@
 
     <template lwc:elseif={isAccess}>
         <div class="sp-section-intro">
-            <h2 class="sp-title">Access &amp; invitations</h2>
+            <h2 class="sp-title fw-title">
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="access"
+                    tone="violet"
+                ></c-final-studio-icon
+                >Access &amp; invitations
+            </h2>
             <p class="sp-description">
                 Control public guest access and create record-scoped links from
                 one place.

@@ -1,6 +1,7 @@
 <template>
     <div class="ps-bar">
         <div class="ps-frame">
+            <span class="fw-live">Live preview</span>
             <c-final-button-group
                 data-group="devices"
                 label="Preview device"
@@ -83,6 +84,7 @@
                         preview-language={previewLanguage}
                         embedded
                         onelementselect={handleElementSelect}
+                        onpreviewvalues={handlePreviewValues}
                     ></c-final-form-viewer>
                 </template>
             </div>

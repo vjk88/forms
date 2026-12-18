@@ -501,6 +501,89 @@ private class FinalFreeformSubmitTest {
     }
 
     @IsTest
+    static void signedInRetryAfterRepublishOnlyConfirmsOriginalAttempt() {
+        Map<String, Object> spec = makeForm(
+            new List<Object>{ question('el_t', 'field', 'Anything', null) },
+            null
+        );
+        update new Form__c(Id = formId, Status__c = 'Published');
+        String original = JSON.serialize(
+            payload(new Map<String, Object>{ 'el_t' => 'March' }, 'retry')
+        );
+        Test.startTest();
+        Id saved = FinalSubmitController.submitForm(formId, versionId, original)
+            .recordId;
+        update new Form_Version__c(Id = versionId, Status__c = 'Archived');
+        insert new Form_Version__c(
+            Form__c = formId,
+            Version_Number__c = 2,
+            Status__c = 'Published',
+            Spec_JSON__c = JSON.serialize(spec),
+            Engine_Version__c = 1
+        );
+        Id confirmed = FinalSubmitController.submitForm(
+                formId,
+                versionId,
+                original
+            )
+            .recordId;
+        Boolean refused = false;
+        try {
+            FinalSubmitController.submitForm(
+                formId,
+                versionId,
+                original.replace('retry', 'fresh')
+            );
+        } catch (AuraHandledException e) {
+            refused = true;
+        }
+        Test.stopTest();
+        Assert.isNotNull(saved, 'The first submit saved a response');
+        Assert.areEqual(saved, confirmed, 'Confirm the original after publish');
+        Assert.isTrue(refused, 'A new attempt cannot use the archived version');
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM Form_Submission__c WHERE Form__c = :formId],
+            'Exactly one response'
+        );
+    }
+
+    @IsTest
+    static void editsAfterLostConfirmationAreNotAcknowledged() {
+        Map<String, Object> spec = makeForm(
+            new List<Object>{ question('el_t', 'field', 'Anything', null) },
+            null
+        );
+        Test.startTest();
+        FinalSubmitService.run(
+            spec,
+            payload(new Map<String, Object>{ 'el_t' => 'March' }, 'retry'),
+            versionId,
+            FinalSubmitService.Posture.INTERNAL
+        );
+        try {
+            FinalSubmitService.run(
+                spec,
+                payload(new Map<String, Object>{ 'el_t' => 'April' }, 'retry'),
+                versionId,
+                FinalSubmitService.Posture.INTERNAL
+            );
+            Assert.fail('An edited retry cannot confirm April');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('already saved'),
+                'Explain the earlier save'
+            );
+        }
+        Test.stopTest();
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM Form_Submission__c WHERE Form__c = :formId],
+            'No duplicate'
+        );
+    }
+
+    @IsTest
     static void aFreshFormGetsItsOwnSubmission() {
         Map<String, Object> spec = makeForm(
             new List<Object>{ question('el_t', 'field', 'Anything', null) },
@@ -514,14 +597,14 @@ private class FinalFreeformSubmitTest {
         );
         FinalSubmitService.run(
             spec,
-            payload(new Map<String, Object>{ 'el_t' => 'two' }, 'k-2'),
+            payload(new Map<String, Object>{ 'el_t' => 'one' }, 'k-2'),
             versionId,
             FinalSubmitService.Posture.INTERNAL
         );
         Assert.areEqual(
             2,
             [SELECT COUNT() FROM Form_Submission__c WHERE Form__c = :formId],
-            'different keys, different submissions'
+            'Identical answers with different keys are independent submissions'
         );
     }
 
