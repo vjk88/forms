@@ -109,6 +109,8 @@ export default class FinalFormsLibrary extends NavigationMixin(
                             ? `v${row.activeVersion} · Published`
                             : '—',
                 objectLabel: row.objectApi || '—',
+                // a row with no object drops the line on narrow cards
+                noObject: row.objectApi ? undefined : 'true',
                 typeLabel: row.formType || 'Form',
                 tone:
                     row.formType === 'Survey'

@@ -401,6 +401,9 @@
     .lib-object::before {
         content: attr(data-label) ' · ';
     }
+    .lib-table .lib-object[data-empty] {
+        display: none;
+    }
     .lib-table tr:not(.lib-entry),
     .lib-table .lib-result-cell {
         display: block;

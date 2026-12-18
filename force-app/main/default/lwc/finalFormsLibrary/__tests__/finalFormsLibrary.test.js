@@ -83,6 +83,15 @@ describe('c-final-forms-library', () => {
             'Support survey',
             'Application'
         ]);
+        // a row with no object marks its Object cell so a narrow card can
+        // drop the "Object · —" line; the wide table still shows the dash
+        const objectCells = Array.from(root.querySelectorAll('.lib-object'));
+        expect(objectCells.map((c) => c.hasAttribute('data-empty'))).toEqual([
+            false,
+            true,
+            false
+        ]);
+        expect(objectCells[1].textContent.trim()).toBe('—');
         await search(' SuPPoRt ');
         expect(names()).toEqual(['Support intake', 'Support survey']);
         expect(filter('Freeform').querySelector('span').textContent).toBe('0');

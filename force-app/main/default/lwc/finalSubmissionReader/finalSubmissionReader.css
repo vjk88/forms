@@ -21,6 +21,10 @@
     font-size: var(--c-studio-fs-body);
     color: var(--c-studio-text);
 }
+.sr-meta > span + span::before {
+    content: ' · ';
+    white-space: pre;
+}
 .sr-note {
     margin-top: 0.35rem;
     font-size: var(--c-studio-fs-small);

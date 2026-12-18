@@ -17,22 +17,28 @@
                     ></c-final-studio-icon>
                     <div>
                         <p class="sr-form">{header.formName}</p>
+                        <!-- A template drops the spaces around text next to a
+                             tag, so each part is its own span and the CSS
+                             draws the " · " between them. -->
                         <p class="sr-meta">
-                            {header.submissionNumber} · {header.submittedBy} ·
-                            <lightning-formatted-date-time
-                                value={header.submittedDate}
-                                year="numeric"
-                                month="short"
-                                day="2-digit"
-                                hour="2-digit"
-                                minute="2-digit"
-                            ></lightning-formatted-date-time>
-                            <template lwc:if={header.versionLabel}>
-                                · {header.versionLabel}
-                            </template>
-                            <template lwc:if={header.language}>
-                                · Completed in {header.language}
-                            </template>
+                            <span>{header.submissionNumber}</span>
+                            <span>{header.submittedBy}</span>
+                            <span
+                                ><lightning-formatted-date-time
+                                    value={header.submittedDate}
+                                    year="numeric"
+                                    month="short"
+                                    day="2-digit"
+                                    hour="2-digit"
+                                    minute="2-digit"
+                                ></lightning-formatted-date-time
+                            ></span>
+                            <span lwc:if={header.versionLabel}
+                                >{header.versionLabel}</span
+                            >
+                            <span lwc:if={header.language}
+                                >Completed in {header.language}</span
+                            >
                         </p>
                     </div>
                 </div>
