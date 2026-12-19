@@ -1,0 +1,3880 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Advanced Design — interactive prototype</title>
+        <style>
+            :root {
+                color-scheme: light;
+                --ink: #182c46;
+                --muted: #718096;
+                --line: #e1e7ed;
+                --teal: #087b80;
+                --pale: #e6f5f4;
+                --canvas: #f2f5f8;
+                font:
+                    14px/1.45 -apple-system,
+                    BlinkMacSystemFont,
+                    'Segoe UI',
+                    sans-serif;
+                color: var(--ink);
+                background: #fff;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+            }
+            button,
+            input,
+            select,
+            textarea {
+                font: inherit;
+                color: inherit;
+            }
+            button {
+                cursor: pointer;
+                background: #fff;
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                padding: 8px 12px;
+            }
+            button:hover {
+                background: #f3f7f8;
+            }
+            button:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+            button:focus-visible,
+            a:focus-visible,
+            input:focus-visible,
+            select:focus-visible,
+            textarea:focus-visible {
+                outline: 3px solid #71c5c8;
+                outline-offset: 2px;
+            }
+            .primary {
+                background: var(--teal);
+                color: white;
+                border-color: var(--teal);
+            }
+            .primary:hover {
+                background: #09676b;
+            }
+            .ghost {
+                border: 0;
+                background: transparent;
+            }
+            .link {
+                border: 0;
+                background: none;
+                color: var(--teal);
+                padding: 3px 0;
+                font-size: 12px;
+            }
+            .muted {
+                color: var(--muted);
+            }
+            .small {
+                font-size: 12px;
+            }
+            .spacer {
+                flex: 1;
+            }
+            .topbar {
+                height: 64px;
+                padding: 0 24px;
+                display: flex;
+                align-items: center;
+                gap: 18px;
+                border-bottom: 1px solid var(--line);
+            }
+            .brand {
+                font-weight: 650;
+                font-size: 17px;
+                white-space: nowrap;
+            }
+            .badge {
+                font-size: 11px;
+                padding: 4px 8px;
+                background: #edf1f6;
+                border-radius: 5px;
+                color: #536578;
+                white-space: nowrap;
+            }
+            .mode-tabs {
+                display: flex;
+                align-self: stretch;
+                margin-left: 30px;
+            }
+            .mode-tabs button {
+                border: 0;
+                border-bottom: 3px solid transparent;
+                border-radius: 0;
+                padding: 0 24px;
+            }
+            .mode-tabs button.active {
+                border-bottom-color: var(--teal);
+                color: var(--teal);
+                font-weight: 650;
+            }
+            .status {
+                font-size: 12px;
+                color: #57777b;
+                white-space: nowrap;
+            }
+            .toolbar {
+                min-height: 66px;
+                display: flex;
+                align-items: center;
+                gap: 22px;
+                padding: 12px 24px;
+                border-bottom: 1px solid var(--line);
+            }
+            .seg {
+                display: inline-flex;
+                border: 1px solid #ccd8df;
+                border-radius: 6px;
+                overflow: hidden;
+            }
+            .seg button {
+                border: 0;
+                border-radius: 0;
+                padding: 8px 14px;
+            }
+            .seg button + button {
+                border-left: 1px solid #ccd8df;
+            }
+            .seg button.active {
+                background: var(--pale);
+                color: #086f74;
+                box-shadow: inset 0 0 0 1px #79c3c6;
+            }
+            .toolbar-control {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .toolbar select {
+                width: 132px;
+            }
+            .swatches {
+                display: inline-flex;
+                gap: 5px;
+            }
+            .swatches i {
+                width: 17px;
+                height: 17px;
+                display: block;
+                border-radius: 50%;
+                border: 1px solid #c6d0d7;
+            }
+            .search {
+                position: relative;
+                flex: 1;
+                max-width: 360px;
+            }
+            .search input {
+                width: 100%;
+                padding-left: 34px;
+            }
+            .search > span {
+                position: absolute;
+                left: 12px;
+                top: 8px;
+                color: var(--muted);
+            }
+            .search-results {
+                position: absolute;
+                top: 44px;
+                left: 0;
+                right: 0;
+                z-index: 10;
+                background: white;
+                box-shadow: 0 12px 40px #172f4a26;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                max-height: 420px;
+                overflow: auto;
+                padding: 6px;
+            }
+            .search-results button {
+                display: block;
+                width: 100%;
+                text-align: left;
+                border: 0;
+            }
+            .search-results small {
+                display: block;
+                color: var(--muted);
+                font-size: 11px;
+            }
+            .scope {
+                font-size: 11px;
+                color: var(--muted);
+                margin-left: auto;
+                white-space: nowrap;
+            }
+            .workspace {
+                display: grid;
+                grid-template-columns: 230px 326px minmax(0, 1fr);
+                height: calc(100vh - 164px);
+                min-height: 600px;
+            }
+            .categories {
+                border-right: 1px solid var(--line);
+                padding: 20px 12px;
+                overflow: auto;
+            }
+            .context {
+                padding: 0 10px 18px;
+                margin-bottom: 12px;
+                border-bottom: 1px solid var(--line);
+            }
+            .context-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin: 0 0 8px;
+            }
+            .context-row strong {
+                font-size: 12px;
+                width: 44px;
+            }
+            .context-row select {
+                min-width: 0;
+                flex: 1;
+                font-size: 12px;
+            }
+            .categories nav {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+            .category {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                border: 0;
+                text-align: left;
+                padding: 13px 12px;
+                position: relative;
+            }
+            .category svg {
+                width: 18px;
+                height: 18px;
+                flex: none;
+            }
+            .category.active {
+                background: var(--pale);
+                color: #08757a;
+                font-weight: 650;
+            }
+            .category.active:before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 9px;
+                bottom: 9px;
+                width: 3px;
+                border-radius: 2px;
+                background: var(--teal);
+            }
+            .category-label {
+                flex: 1;
+            }
+            .changed-dot {
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: var(--teal);
+            }
+            .settings {
+                border-right: 1px solid var(--line);
+                overflow: auto;
+                padding: 23px 22px;
+                scroll-behavior: smooth;
+            }
+            .settings h1 {
+                font-size: 20px;
+                line-height: 1.25;
+                margin: 0 0 5px;
+                letter-spacing: -0.4px;
+            }
+            .settings-intro {
+                font-size: 12px;
+                color: var(--muted);
+                margin-bottom: 24px;
+            }
+            .setting-group {
+                padding: 19px 0;
+                border-top: 1px solid var(--line);
+            }
+            .setting-group h2 {
+                font-size: 13px;
+                margin: 0 0 18px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .setting {
+                margin: 0 0 20px;
+            }
+            .setting:last-child {
+                margin-bottom: 0;
+            }
+            .label-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-bottom: 7px;
+            }
+            .label-row label {
+                font-size: 12px;
+                font-weight: 500;
+            }
+            .setting .hint {
+                font-size: 11px;
+                color: var(--muted);
+                margin: 7px 0 0;
+                line-height: 1.5;
+            }
+            input:not([type='checkbox']):not([type='range']):not(
+                    [type='color']
+                ),
+            select,
+            textarea {
+                border: 1px solid #d1dce5;
+                border-radius: 5px;
+                padding: 8px 10px;
+                background: white;
+                width: 100%;
+                min-height: 36px;
+            }
+            textarea {
+                resize: vertical;
+                min-height: 75px;
+            }
+            input[type='range'] {
+                accent-color: var(--teal);
+                width: 100%;
+            }
+            .switch {
+                appearance: none;
+                width: 38px;
+                height: 22px;
+                border-radius: 15px;
+                background: #b9c4cf;
+                position: relative;
+                cursor: pointer;
+                flex: none;
+                margin: 0;
+            }
+            .switch:checked {
+                background: var(--teal);
+            }
+            .switch:before {
+                content: '';
+                width: 16px;
+                height: 16px;
+                position: absolute;
+                left: 3px;
+                top: 3px;
+                background: white;
+                border-radius: 50%;
+                transition: transform 0.15s;
+            }
+            .switch:checked:before {
+                transform: translateX(16px);
+            }
+            .toggle-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+            }
+            .toggle-row label {
+                font-size: 12px;
+            }
+            .color-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                border: 1px solid #d1dce5;
+                border-radius: 5px;
+                padding: 6px 9px;
+            }
+            .color-row input[type='color'] {
+                border: 0;
+                padding: 0;
+                width: 25px;
+                height: 25px;
+                background: transparent;
+                cursor: pointer;
+            }
+            .color-row span {
+                font-size: 12px;
+                flex: 1;
+            }
+            .mini-reset {
+                border: 0;
+                padding: 2px 4px;
+                font-size: 13px;
+                color: #81919f;
+            }
+            .range-value {
+                font-size: 11px;
+                color: var(--muted);
+            }
+            .surface-modes {
+                display: flex;
+                gap: 7px;
+                margin-bottom: 8px;
+            }
+            .surface-modes button {
+                padding: 4px 10px;
+                font-size: 11px;
+            }
+            .surface-modes button.active {
+                background: var(--pale);
+                color: var(--teal);
+            }
+            .gradient-extra {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                margin-top: 10px;
+            }
+            .gradient-extra label {
+                font-size: 11px;
+                display: grid;
+                gap: 5px;
+            }
+            .setting.flash {
+                background: #e6f5f4;
+                box-shadow: 0 0 0 8px #e6f5f4;
+                border-radius: 3px;
+            }
+            .empty-note {
+                background: #f3f6fa;
+                padding: 12px;
+                border-radius: 6px;
+                font-size: 12px;
+                color: #5d6f83;
+            }
+            .preview-pane {
+                background: var(--canvas);
+                padding: 18px;
+                min-width: 0;
+                overflow: auto;
+            }
+            .preview-chrome {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                background: white;
+                padding: 9px;
+                border: 1px solid var(--line);
+                border-radius: 7px;
+                margin-bottom: 18px;
+            }
+            .preview-chrome button {
+                font-size: 11px;
+                padding: 7px 10px;
+            }
+            .preview-chrome .seg {
+                border: 0;
+            }
+            .preview-chrome .seg button {
+                border: 0;
+            }
+            .preview-chrome .active {
+                background: var(--pale);
+                color: var(--teal);
+            }
+            .preview-viewport {
+                display: flex;
+                justify-content: center;
+                min-height: calc(100% - 83px);
+                align-items: flex-start;
+            }
+            .scene {
+                --accent: #087b80;
+                --text: #21344e;
+                --weak: #718096;
+                --page: #eaf0f3;
+                --panel: #fff;
+                --header: #09646b;
+                --label: #273b52;
+                display: flex;
+                min-height: 565px;
+                width: 100%;
+                background: var(--page);
+                border: 1px solid #dfe6ec;
+                border-radius: 8px;
+                overflow: hidden;
+                color: var(--text);
+                transition: max-width 0.2s;
+            }
+            .hero {
+                width: 33.333%;
+                flex: none;
+                background: var(--header);
+                color: #fff;
+                padding: 38px 28px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                position: relative;
+                min-height: 560px;
+            }
+            .hero-brand {
+                font-size: 10px;
+                letter-spacing: 1.5px;
+                font-weight: 650;
+                position: absolute;
+                top: 35px;
+                left: 28px;
+                right: 20px;
+            }
+            .hero h2 {
+                font-size: 29px;
+                letter-spacing: -0.7px;
+                line-height: 1.15;
+                margin: 0 0 18px;
+            }
+            .hero p {
+                font-size: 13px;
+                line-height: 1.7;
+                margin: 0;
+                opacity: 0.8;
+            }
+            .hero-dots {
+                position: absolute;
+                bottom: 36px;
+                left: 28px;
+                display: flex;
+                gap: 10px;
+            }
+            .hero-dots i {
+                width: 6px;
+                height: 6px;
+                background: #ffffff50;
+                border-radius: 50%;
+            }
+            .hero-dots i:first-child {
+                background: white;
+            }
+            .form-wrap {
+                padding: 36px 28px;
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .form-card {
+                background: var(--panel);
+                width: 100%;
+                max-width: 480px;
+                padding: 30px;
+                border-radius: 8px;
+                box-shadow: 0 6px 26px #25394d0a;
+            }
+            .form-card h2 {
+                font-size: 24px;
+                letter-spacing: -0.7px;
+                margin: 0 0 25px;
+                line-height: 1.2;
+            }
+            .form-card p {
+                font-size: 12px;
+                color: var(--weak);
+            }
+            .preview-field {
+                margin-bottom: 22px;
+            }
+            .preview-field label {
+                display: block;
+                font-size: 12px;
+                color: var(--label);
+                margin: 0 0 7px;
+            }
+            .form-card input,
+            .form-card select,
+            .form-card textarea {
+                font: 12px/1.5 inherit;
+                color: var(--text);
+                background: var(--field-bg, #fff);
+                border-color: var(--field-border, #cdd8e1);
+            }
+            .form-card textarea {
+                min-height: 105px;
+            }
+            .form-actions {
+                display: flex;
+                justify-content: flex-start;
+                gap: 10px;
+            }
+            .form-actions button {
+                background: var(--accent);
+                color: var(--button-text, #fff);
+                border: 0;
+                padding: 11px 25px;
+                font-size: 12px;
+            }
+            .preview-caption {
+                font-size: 11px;
+                color: var(--muted);
+                padding: 12px 3px;
+            }
+            .scene.reverse {
+                flex-direction: row-reverse;
+            }
+            .scene.single .hero {
+                display: none;
+            }
+            .scene.single .form-wrap {
+                padding: 40px;
+            }
+            .scene.single .form-card {
+                max-width: 510px;
+            }
+            .scene.mobile {
+                flex-direction: column !important;
+            }
+            .scene.mobile .hero {
+                width: 100% !important;
+                min-height: 210px;
+                padding: 65px 24px 35px;
+            }
+            .scene.mobile .hero h2 {
+                font-size: 23px;
+            }
+            .scene.mobile .hero-brand {
+                top: 20px;
+                left: 24px;
+            }
+            .scene.mobile .hero-dots {
+                bottom: 15px;
+                left: auto;
+                right: 24px;
+            }
+            .scene.mobile .form-wrap {
+                padding: 20px;
+            }
+            .scene.mobile .form-card {
+                padding: 20px;
+            }
+            .preview-nav {
+                display: flex;
+                gap: 8px;
+                margin-bottom: 20px;
+                color: var(--accent);
+                font-size: 11px;
+                flex-wrap: wrap;
+            }
+            .preview-nav span {
+                padding: 5px 7px;
+                border-bottom: 2px solid var(--accent);
+            }
+            .app-footer {
+                height: 34px;
+                padding: 0 18px;
+                border-top: 1px solid var(--line);
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                font-size: 11px;
+                color: var(--muted);
+                background: white;
+            }
+            .app-footer strong {
+                font-weight: 500;
+                color: #526c7c;
+            }
+            dialog {
+                border: 1px solid var(--line);
+                padding: 0;
+                border-radius: 12px;
+                width: 520px;
+                max-width: calc(100vw - 30px);
+                max-height: 85vh;
+                box-shadow: 0 20px 80px #14283e30;
+            }
+            dialog::backdrop {
+                background: #172b4540;
+                backdrop-filter: blur(3px);
+            }
+            .dialog-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 18px 22px;
+                border-bottom: 1px solid var(--line);
+            }
+            .dialog-head h2 {
+                font-size: 18px;
+                margin: 0;
+            }
+            .dialog-body {
+                padding: 20px 24px;
+                max-height: 65vh;
+                overflow: auto;
+            }
+            .dialog-body .setting-group:first-child {
+                border-top: 0;
+                padding-top: 0;
+            }
+            .theme-choice {
+                display: flex;
+                align-items: center;
+                gap: 13px;
+                width: 100%;
+                margin-bottom: 10px;
+                text-align: left;
+                padding: 15px;
+            }
+            .theme-choice small {
+                display: block;
+                color: var(--muted);
+            }
+            .theme-choice .swatches {
+                margin-left: auto;
+            }
+            .toast {
+                position: fixed;
+                bottom: 48px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #17394a;
+                color: white;
+                padding: 10px 18px;
+                border-radius: 7px;
+                font-size: 12px;
+                z-index: 50;
+                box-shadow: 0 5px 20px #162b4433;
+            }
+            .build-layout {
+                grid-template-columns: 230px 310px minmax(0, 1fr);
+            }
+            .structure {
+                padding: 20px;
+                background: #f5f8fa;
+                border-right: 1px solid var(--line);
+            }
+            .structure h2 {
+                font-size: 14px;
+            }
+            .structure-list {
+                border: 1px solid #ccd9e1;
+                border-radius: 7px;
+                padding: 14px;
+                margin-top: 22px;
+            }
+            .structure-item {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                background: white;
+                padding: 13px;
+                margin: 10px 0;
+                font-size: 12px;
+            }
+            .field-palette button {
+                width: 100%;
+                display: block;
+                text-align: left;
+                margin: 10px 0;
+            }
+            .build-layout .settings {
+                display: none;
+            }
+            .build-layout .categories nav {
+                display: none;
+            }
+            .build-tools-title {
+                font-size: 15px;
+                margin: 5px 0 16px;
+            }
+            .expanded .categories,
+            .expanded .settings,
+            .expanded .structure {
+                display: none;
+            }
+            .expanded .workspace {
+                grid-template-columns: 1fr;
+            }
+            .mobile-category {
+                display: none;
+            }
+            .key-hint {
+                border: 1px solid var(--line);
+                border-radius: 3px;
+                padding: 1px 4px;
+                font-size: 10px;
+                margin-left: auto;
+            }
+            .image-thumb {
+                width: 100%;
+                max-height: 70px;
+                object-fit: cover;
+                margin-top: 8px;
+                border-radius: 4px;
+            }
+            input[type='file'] {
+                font-size: 11px;
+                width: 100%;
+            }
+            .upload-actions {
+                display: flex;
+                gap: 5px;
+                align-items: center;
+            }
+            .upload-actions button {
+                font-size: 11px;
+                padding: 4px;
+            }
+            .modal-note {
+                font-size: 12px;
+                color: var(--muted);
+                margin: 0 0 16px;
+            }
+            @media (min-width: 1650px) {
+                .workspace {
+                    grid-template-columns: 260px 360px minmax(0, 1fr);
+                }
+                .hero {
+                    padding: 44px 35px;
+                }
+                .hero h2 {
+                    font-size: 36px;
+                }
+                .form-card {
+                    padding: 38px;
+                }
+                .form-wrap {
+                    padding: 48px 38px;
+                }
+            }
+            @media (max-width: 1150px) {
+                .workspace {
+                    grid-template-columns: 190px 280px minmax(0, 1fr);
+                }
+                .topbar {
+                    gap: 10px;
+                    padding: 0 15px;
+                }
+                .mode-tabs {
+                    margin-left: 0;
+                }
+                .topbar .status {
+                    display: none;
+                }
+                .toolbar {
+                    gap: 12px;
+                    padding: 12px 15px;
+                }
+                .toolbar .scope {
+                    display: none;
+                }
+                .toolbar-control {
+                    gap: 6px;
+                }
+                .toolbar-control select {
+                    width: 110px;
+                }
+                .hero {
+                    padding: 30px 18px;
+                }
+                .hero h2 {
+                    font-size: 24px;
+                }
+                .hero-brand {
+                    left: 18px;
+                    font-size: 9px;
+                }
+                .form-wrap {
+                    padding: 25px 15px;
+                }
+                .form-card {
+                    padding: 22px;
+                }
+                .preview-pane {
+                    padding: 12px;
+                }
+                .preview-chrome {
+                    flex-wrap: wrap;
+                }
+                .settings {
+                    padding: 20px 17px;
+                }
+                .category {
+                    padding: 12px 9px;
+                    font-size: 12px;
+                }
+            }
+            @media (max-width: 900px) {
+                .workspace {
+                    grid-template-columns: 280px minmax(0, 1fr);
+                    height: calc(100vh - 180px);
+                }
+                .categories {
+                    display: none;
+                }
+                .mobile-category {
+                    display: block;
+                    margin-bottom: 22px;
+                }
+                .toolbar {
+                    flex-wrap: wrap;
+                    gap: 10px;
+                }
+                .search {
+                    max-width: none;
+                    min-width: 160px;
+                }
+                .topbar .badge,
+                .topbar .back-link,
+                .toolbar-control > label {
+                    display: none;
+                }
+                .topbar {
+                    height: 58px;
+                }
+                .mode-tabs button {
+                    padding: 0 16px;
+                }
+                .hero {
+                    display: none;
+                }
+                .scene .form-wrap {
+                    padding: 20px;
+                }
+                .build-layout {
+                    grid-template-columns: 230px 1fr;
+                }
+                .build-layout .structure {
+                    display: block;
+                }
+                .build-layout .categories {
+                    display: none;
+                }
+            }
+            @media (max-width: 620px) {
+                .workspace {
+                    display: block;
+                    height: auto;
+                    min-height: 0;
+                }
+                .settings {
+                    max-height: 500px;
+                    border-right: 0;
+                    border-bottom: 1px solid var(--line);
+                }
+                .preview-pane {
+                    min-height: 520px;
+                }
+                .scene {
+                    min-height: 440px;
+                }
+                .form-wrap {
+                    padding: 20px;
+                }
+                .form-card {
+                    padding: 22px;
+                }
+                .toolbar-control {
+                    font-size: 12px;
+                }
+                .toolbar .search {
+                    flex-basis: 100%;
+                }
+                .topbar {
+                    flex-wrap: wrap;
+                    height: auto;
+                    min-height: 65px;
+                    padding: 9px 12px;
+                    gap: 6px;
+                }
+                .topbar .spacer,
+                .topbar .undo-group {
+                    display: none;
+                }
+                .mode-tabs {
+                    height: 42px;
+                    margin-left: auto;
+                }
+                .topbar .primary {
+                    display: none;
+                }
+                .toolbar {
+                    padding: 10px 12px;
+                }
+                .app-footer {
+                    height: auto;
+                    min-height: 34px;
+                    flex-wrap: wrap;
+                    padding: 8px 12px;
+                }
+                .scene .hero {
+                    display: none;
+                }
+                .build-layout .structure {
+                    min-height: 250px;
+                }
+                .scope {
+                    display: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header class="topbar">
+            <span class="muted back-link small">← Back to forms</span
+            ><span class="brand">Case intake</span
+            ><span class="badge">v1 · Draft</span>
+            <div class="mode-tabs" aria-label="Workspace">
+                <button data-mode="build">Build</button
+                ><button data-mode="design" class="active" aria-pressed="true">
+                    Design
+                </button>
+            </div>
+            <span class="spacer"></span
+            ><span class="status" id="save-status" role="status"
+                >✓ Ready to explore</span
+            >
+            <div class="undo-group">
+                <button
+                    class="ghost"
+                    id="undo"
+                    title="Undo last setting change"
+                    aria-label="Undo"
+                >
+                    ↶</button
+                ><button class="ghost" id="redo" title="Redo" aria-label="Redo">
+                    ↷
+                </button>
+            </div>
+            <button id="reset-all">Reset demo</button
+            ><button
+                class="primary"
+                disabled
+                title="Publishing is unavailable in this standalone prototype"
+            >
+                Publish
+            </button>
+        </header>
+        <div class="toolbar" id="design-toolbar">
+            <div class="seg" aria-label="Design mode">
+                <button data-lens="simple">Simple</button
+                ><button
+                    data-lens="advanced"
+                    class="active"
+                    aria-pressed="true"
+                >
+                    Advanced design
+                </button>
+            </div>
+            <div class="toolbar-control">
+                <label for="quick-font">Font pairing</label
+                ><select
+                    id="quick-font"
+                    aria-label="Form font pairing"
+                ></select>
+            </div>
+            <button id="colors" class="toolbar-control">
+                Colors <span class="swatches" id="toolbar-swatches"></span>
+            </button>
+            <div class="search">
+                <span aria-hidden="true">⌕</span
+                ><input
+                    id="search"
+                    type="search"
+                    placeholder="Find setting…"
+                    aria-label="Find setting"
+                    autocomplete="off"
+                />
+                <div class="search-results" id="search-results" hidden></div>
+            </div>
+            <span class="scope">Form-wide design ⓘ</span>
+        </div>
+        <main class="workspace" id="workspace">
+            <aside class="categories" aria-label="Design categories">
+                <div class="context">
+                    <div class="context-row">
+                        <strong>Theme</strong
+                        ><span id="theme-name" class="small">Clean</span
+                        ><span class="spacer"></span
+                        ><button class="link" id="change-theme">Change…</button>
+                    </div>
+                    <button class="link" id="edit-theme">Edit theme…</button>
+                </div>
+                <div class="context">
+                    <div class="context-row">
+                        <strong><label for="layout">Layout</label></strong
+                        ><select id="layout"></select>
+                    </div>
+                </div>
+                <nav id="category-nav"></nav>
+                <div class="field-palette" id="field-palette" hidden></div>
+            </aside>
+            <section
+                class="settings"
+                id="settings"
+                aria-label="Design settings"
+            ></section>
+            <section class="structure" id="structure" hidden>
+                <h2>Structure</h2>
+                <div class="seg">
+                    <button class="active">Page 1 · Details</button>
+                </div>
+                <div class="structure-list">
+                    <strong class="small">CASE DETAILS</strong>
+                    <div id="structure-items"></div>
+                </div>
+                <p class="muted small">
+                    Build retains its separate tools, Structure pane, and live
+                    preview.
+                </p>
+            </section>
+            <section class="preview-pane" aria-label="Live preview">
+                <div class="preview-chrome">
+                    <div class="seg" aria-label="Preview device">
+                        <button data-device="desktop" class="active">
+                            ▣ Desktop</button
+                        ><button data-device="tablet">▯ Tablet</button
+                        ><button data-device="mobile">▯ Mobile</button>
+                    </div>
+                    <span class="spacer"></span
+                    ><button
+                        class="ghost"
+                        id="restart-preview"
+                        title="Restart preview"
+                    >
+                        ↻ Reset preview</button
+                    ><button id="expand-preview">⛶ Expand preview</button>
+                </div>
+                <div class="preview-viewport">
+                    <div id="scene" class="scene"></div>
+                </div>
+                <div class="preview-caption" id="preview-caption">
+                    Split Hero · Desktop
+                </div>
+            </section>
+        </main>
+        <footer class="app-footer">
+            <strong>Interactive design prototype</strong
+            ><span>Changes affect this preview only.</span
+            ><span class="spacer"></span
+            ><span id="edit-count">No customizations</span
+            ><a href="ADVANCED_DESIGN_CURRENT_INVENTORY.md" class="link"
+                >Settings inventory ↗</a
+            >
+        </footer>
+        <dialog id="dialog">
+            <div class="dialog-head">
+                <h2 id="dialog-title"></h2>
+                <button
+                    id="close-dialog"
+                    class="ghost"
+                    aria-label="Close dialog"
+                >
+                    ✕
+                </button>
+            </div>
+            <div id="dialog-body" class="dialog-body"></div>
+        </dialog>
+        <div id="toast" class="toast" role="status" hidden></div>
+        <script id="registry-data" type="application/json">
+            {
+                "controls": [
+                    {
+                        "area": "theme",
+                        "group": "palette",
+                        "control": {
+                            "key": "accent",
+                            "label": "Accent",
+                            "type": "color",
+                            "themePath": "palette.accent",
+                            "simple": true,
+                            "fallbackToken": "--c-accent",
+                            "contrastToken": "--c-on-accent",
+                            "subject": "Button labels",
+                            "hint": "Your brand color. Buttons, the glow when you click into a field, active steps and progress bars all use it unless you override them."
+                        }
+                    },
+                    {
+                        "area": "theme",
+                        "group": "palette",
+                        "control": {
+                            "key": "onAccent",
+                            "label": "Text on accent",
+                            "type": "color",
+                            "themePath": "palette.onAccent",
+                            "fallbackToken": "--c-on-accent",
+                            "hint": "Text on accent-colored highlights and progress indicators. Button labels have their own color under Navigation & buttons."
+                        }
+                    },
+                    {
+                        "area": "theme",
+                        "group": "palette",
+                        "control": {
+                            "key": "text",
+                            "label": "Text",
+                            "type": "color",
+                            "themePath": "palette.text",
+                            "fallbackToken": "--c-text",
+                            "contrastToken": "--c-content-bg",
+                            "subject": "Body text",
+                            "hint": "The main text color — answers people type, section titles, most words on the form. Other text colors copy it unless you set them."
+                        }
+                    },
+                    {
+                        "area": "theme",
+                        "group": "palette",
+                        "control": {
+                            "key": "textWeak",
+                            "label": "Muted text",
+                            "type": "color",
+                            "themePath": "palette.textWeak",
+                            "fallbackToken": "--c-text-weak",
+                            "contrastToken": "--c-content-bg",
+                            "subject": "Muted text",
+                            "hint": "Color of the secondary text — example text inside empty inputs, section descriptions, “Step 2 of 5”, inactive tabs and steps, Back buttons."
+                        }
+                    },
+                    {
+                        "area": "type",
+                        "group": "fonts",
+                        "control": {
+                            "key": "typography",
+                            "label": "Font pairing",
+                            "type": "select",
+                            "themePath": "typography",
+                            "dynamicOptions": "fonts",
+                            "options": [
+                                { "value": "system", "label": "System" },
+                                {
+                                    "value": "editorial",
+                                    "label": "Editorial (serif display)"
+                                },
+                                { "value": "mono", "label": "Mono" },
+                                { "value": "geometric", "label": "Geometric" },
+                                { "value": "humanist", "label": "Humanist" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "pagebg",
+                        "control": {
+                            "key": "pageBg",
+                            "label": "Fill",
+                            "type": "gradientSurface",
+                            "themePath": "palette.pageBg",
+                            "gradientPath": "palette.pageBgGradient"
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "pagebg",
+                        "control": {
+                            "key": "pageBgOpacity",
+                            "label": "Fill opacity",
+                            "type": "range",
+                            "themePath": "palette.pageBgOpacity",
+                            "min": 0,
+                            "max": 100,
+                            "fallback": 100
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "pagebg",
+                        "control": {
+                            "key": "pageImage",
+                            "label": "Image",
+                            "type": "image",
+                            "themePath": "pageImage.url",
+                            "versionPath": "pageImage.versionId"
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "pagebg",
+                        "control": {
+                            "key": "pageFit",
+                            "label": "Image fit",
+                            "type": "select",
+                            "themePath": "pageImage.fit",
+                            "needsImage": true,
+                            "options": [
+                                { "value": "cover", "label": "Cover" },
+                                { "value": "contain", "label": "Contain" },
+                                { "value": "tile", "label": "Tile" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "pagebg",
+                        "control": {
+                            "key": "pageScrim",
+                            "label": "Scrim",
+                            "type": "range",
+                            "hint": "A dark veil over the background image — raise it to keep content readable on busy photos.",
+                            "themePath": "pageImage.scrim",
+                            "needsImage": true,
+                            "min": 0,
+                            "max": 80
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "pagebg",
+                        "control": {
+                            "key": "pageImageOpacity",
+                            "label": "Image opacity",
+                            "type": "range",
+                            "hint": "Lower fades the image into the page fill color rather than making it see-through.",
+                            "themePath": "pageImage.opacity",
+                            "needsImage": true,
+                            "min": 0,
+                            "max": 100,
+                            "fallback": 100
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "pagebg",
+                        "control": {
+                            "key": "pageRadius",
+                            "label": "Corner rounding (embedded)",
+                            "type": "select",
+                            "hint": "Rounds the whole scene where the form renders inside Salesforce; full-page and public hosts stay square.",
+                            "themePath": "pageRadius",
+                            "emptyAsNull": true,
+                            "options": [
+                                { "value": "", "label": "Square" },
+                                { "value": "xs", "label": "Crisp" },
+                                { "value": "soft", "label": "Soft" },
+                                { "value": "md", "label": "Rounded" },
+                                { "value": "round", "label": "Round" },
+                                { "value": "lg", "label": "Extra round" },
+                                { "value": "xl", "label": "Curvy" },
+                                { "value": "pill", "label": "Pill" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "atmosphere",
+                        "control": {
+                            "key": "mesh",
+                            "label": "Mesh",
+                            "type": "select",
+                            "themePath": "effects.mesh",
+                            "emptyAsNull": true,
+                            "options": [
+                                { "value": "", "label": "None" },
+                                { "value": "aurora", "label": "Aurora" },
+                                { "value": "dusk", "label": "Dusk" },
+                                { "value": "neon", "label": "Neon" },
+                                { "value": "custom", "label": "Custom colors" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "atmosphere",
+                        "control": {
+                            "key": "meshColors",
+                            "label": "Blob colors",
+                            "type": "meshColors",
+                            "themePath": "effects.meshColors",
+                            "needsEffect": "mesh"
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "atmosphere",
+                        "control": {
+                            "key": "meshIntensity",
+                            "label": "Mesh intensity",
+                            "type": "select",
+                            "themePath": "effects.meshIntensity",
+                            "needsEffect": "mesh",
+                            "options": [
+                                { "value": "subtle", "label": "Subtle" },
+                                { "value": "medium", "label": "Medium" },
+                                { "value": "strong", "label": "Strong" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "atmosphere",
+                        "control": {
+                            "key": "meshAnimate",
+                            "label": "Float animation",
+                            "type": "toggle",
+                            "themePath": "effects.meshAnimate",
+                            "needsEffect": "mesh"
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "atmosphere",
+                        "control": {
+                            "key": "texture",
+                            "label": "Texture",
+                            "type": "select",
+                            "themePath": "effects.texture",
+                            "emptyAsNull": true,
+                            "options": [
+                                { "value": "", "label": "None" },
+                                { "value": "dots", "label": "Dots" },
+                                { "value": "grid", "label": "Grid" },
+                                { "value": "grain", "label": "Grain" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "atmosphere",
+                        "control": {
+                            "key": "textureIntensity",
+                            "label": "Texture intensity",
+                            "type": "select",
+                            "themePath": "effects.textureIntensity",
+                            "needsEffect": "texture",
+                            "options": [
+                                { "value": "subtle", "label": "Subtle" },
+                                { "value": "medium", "label": "Medium" },
+                                { "value": "strong", "label": "Strong" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "backdrop",
+                        "group": "atmosphere",
+                        "control": {
+                            "key": "glass",
+                            "label": "Glass blur",
+                            "type": "select",
+                            "themePath": "effects.glass",
+                            "emptyAsNull": true,
+                            "valueMap": { "true": "14", "false": "" },
+                            "options": [
+                                { "value": "", "label": "Off" },
+                                { "value": "8", "label": "Subtle" },
+                                { "value": "14", "label": "Standard" },
+                                { "value": "26", "label": "Deep" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "layout",
+                        "group": "frame",
+                        "control": {
+                            "key": "maxWidth",
+                            "label": "Max content width",
+                            "type": "select",
+                            "hint": "Layout default lets each layout pick its own comfortable width.",
+                            "path": "layout.maxWidth",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Layout default" },
+                                { "value": "narrow", "label": "Narrow" },
+                                { "value": "medium", "label": "Medium" },
+                                { "value": "wide", "label": "Wide" },
+                                { "value": "full", "label": "Full" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "layout",
+                        "group": "frame",
+                        "control": {
+                            "key": "density",
+                            "label": "Density",
+                            "type": "select",
+                            "themePath": "density",
+                            "options": [
+                                {
+                                    "value": "comfortable",
+                                    "label": "Comfortable"
+                                },
+                                { "value": "compact", "label": "Compact" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "survey",
+                        "groupAppliesTo": {
+                            "formTypes": ["survey"],
+                            "paginated": true
+                        },
+                        "control": {
+                            "key": "onePerScreen",
+                            "label": "One question per page",
+                            "type": "toggle",
+                            "hint": "Shows each question on its own screen when someone fills this out. Your sections in Build stay exactly as they are.",
+                            "path": "settings.onePerScreen",
+                            "fallback": false,
+                            "simple": false
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "flow",
+                        "groupAppliesTo": { "layouts": ["scroll"] },
+                        "control": {
+                            "key": "showDividers",
+                            "label": "Page dividers",
+                            "type": "toggle",
+                            "path": "layout.options.showDividers",
+                            "fallback": false
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "panes",
+                        "groupAppliesTo": { "layouts": ["splitHero"] },
+                        "control": {
+                            "key": "fullBleed",
+                            "label": "Immersive full-bleed",
+                            "type": "toggle",
+                            "hint": "On: the split owns the whole screen and the form floats as a card. Off: a regular carded pane inside the page.",
+                            "path": "layout.options.fullBleed",
+                            "fallback": true
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "panes",
+                        "groupAppliesTo": { "layouts": ["splitHero"] },
+                        "control": {
+                            "key": "paneFlow",
+                            "label": "Flow",
+                            "type": "select",
+                            "path": "layout.options.paneFlow",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "All fields together" },
+                                {
+                                    "value": "oneAtATime",
+                                    "label": "One section at a time"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "panes",
+                        "groupAppliesTo": { "layouts": ["splitHero"] },
+                        "control": {
+                            "key": "heroProgress",
+                            "label": "Progress (brand pane)",
+                            "type": "select",
+                            "path": "layout.options.progressStyle",
+                            "fallback": "default",
+                            "options": [
+                                { "value": "default", "label": "Step dots" },
+                                {
+                                    "value": "horizontal",
+                                    "label": "Progress bar"
+                                },
+                                { "value": "none", "label": "None" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "panes",
+                        "groupAppliesTo": { "layouts": ["splitHero"] },
+                        "control": {
+                            "key": "paneSide",
+                            "label": "Pane side",
+                            "type": "select",
+                            "hint": "Which side the brand pane sits on. The form takes the other side.",
+                            "path": "layout.options.side",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Left" },
+                                { "value": "right", "label": "Right" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "panes",
+                        "groupAppliesTo": { "layouts": ["splitHero"] },
+                        "control": {
+                            "key": "paneRatio",
+                            "label": "Pane width",
+                            "type": "select",
+                            "hint": "Half = pane and form split evenly. One-third = smaller pane, more room for the form.",
+                            "path": "layout.options.ratio",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Half" },
+                                { "value": "third", "label": "One-third" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "steps",
+                        "groupAppliesTo": { "layouts": ["stepper"] },
+                        "control": {
+                            "key": "stepperMode",
+                            "label": "Progress indicator",
+                            "type": "select",
+                            "path": "layout.options.mode",
+                            "fallback": "numbered",
+                            "options": [
+                                {
+                                    "value": "numbered",
+                                    "label": "Numbered steps"
+                                },
+                                { "value": "dots", "label": "Dots" },
+                                {
+                                    "value": "progressBar",
+                                    "label": "Progress bar"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "steps",
+                        "groupAppliesTo": { "layouts": ["stepper"] },
+                        "control": {
+                            "key": "stepperNarrow",
+                            "label": "Small screens",
+                            "type": "select",
+                            "hint": "What the steps collapse into when they don’t fit — small screens, or many long step names.",
+                            "path": "layout.options.narrowMode",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Dots" },
+                                {
+                                    "value": "progressBar",
+                                    "label": "Progress bar"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "steps",
+                        "groupAppliesTo": { "layouts": ["stepper"] },
+                        "control": {
+                            "key": "stepperNavigation",
+                            "label": "Step access",
+                            "type": "select",
+                            "path": "layout.options.navigation",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Unlock in order" },
+                                { "value": "free", "label": "Jump to any step" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "steps",
+                        "groupAppliesTo": { "layouts": ["stepper"] },
+                        "control": {
+                            "key": "stepperCount",
+                            "label": "“Step 2 of 5” text",
+                            "type": "toggle",
+                            "path": "layout.options.showStepCount",
+                            "fallback": false
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "tabstrip",
+                        "groupAppliesTo": { "layouts": ["tabs"] },
+                        "control": {
+                            "key": "tabStyle",
+                            "label": "Style",
+                            "type": "select",
+                            "path": "layout.options.tabStyle",
+                            "fallback": "underline",
+                            "options": [
+                                { "value": "underline", "label": "Underline" },
+                                { "value": "pills", "label": "Pills" },
+                                { "value": "enclosed", "label": "Enclosed" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "tabstrip",
+                        "groupAppliesTo": { "layouts": ["tabs"] },
+                        "control": {
+                            "key": "tabAlignment",
+                            "label": "Alignment",
+                            "type": "select",
+                            "path": "layout.options.tabAlignment",
+                            "fallback": "left",
+                            "options": [
+                                { "value": "left", "label": "Left" },
+                                { "value": "center", "label": "Centered" },
+                                {
+                                    "value": "fullWidth",
+                                    "label": "Stretch across"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "sideRail",
+                        "groupAppliesTo": { "layouts": ["rail"] },
+                        "control": {
+                            "key": "railSide",
+                            "label": "Side",
+                            "type": "select",
+                            "path": "layout.options.side",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Left" },
+                                { "value": "right", "label": "Right" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "sideRail",
+                        "groupAppliesTo": { "layouts": ["rail"] },
+                        "control": {
+                            "key": "railWidth",
+                            "label": "Rail width",
+                            "type": "select",
+                            "path": "layout.options.railWidth",
+                            "fallback": "",
+                            "options": [
+                                { "value": "narrow", "label": "Narrow" },
+                                { "value": "", "label": "Standard" },
+                                { "value": "wide", "label": "Wide" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "sideRail",
+                        "groupAppliesTo": { "layouts": ["rail"] },
+                        "control": {
+                            "key": "railContent",
+                            "label": "Rail shows",
+                            "type": "select",
+                            "path": "layout.options.railContent",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Page links" },
+                                { "value": "both", "label": "Links + progress" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "sideRail",
+                        "groupAppliesTo": { "layouts": ["rail"] },
+                        "control": {
+                            "key": "railNavigation",
+                            "label": "Step access",
+                            "type": "select",
+                            "path": "layout.options.navigation",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Jump to any page" },
+                                { "value": "gated", "label": "Unlock in order" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "sideRail",
+                        "groupAppliesTo": { "layouts": ["rail"] },
+                        "control": {
+                            "key": "railNarrow",
+                            "label": "Small screens",
+                            "type": "select",
+                            "path": "layout.options.narrowBehavior",
+                            "fallback": "",
+                            "options": [
+                                {
+                                    "value": "",
+                                    "label": "Chips across the top"
+                                },
+                                {
+                                    "value": "drawer",
+                                    "label": "Collapse into a menu"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "sectionFlow",
+                        "groupAppliesTo": { "layouts": ["oneAtATime"] },
+                        "control": {
+                            "key": "oaatBleed",
+                            "label": "Immersive full-bleed",
+                            "type": "toggle",
+                            "hint": "On: the question sits straight on the page, like a conversation. Off: sections advance inside a card.",
+                            "path": "layout.options.fullBleed",
+                            "fallback": true
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "sectionFlow",
+                        "groupAppliesTo": { "layouts": ["oneAtATime"] },
+                        "control": {
+                            "key": "oaatProgress",
+                            "label": "Progress bar",
+                            "type": "toggle",
+                            "path": "layout.options.showProgressBar",
+                            "fallback": true
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "sectionFlow",
+                        "groupAppliesTo": { "layouts": ["oneAtATime"] },
+                        "control": {
+                            "key": "advanceTrigger",
+                            "label": "Advance with",
+                            "type": "select",
+                            "path": "layout.options.advanceTrigger",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Button click" },
+                                {
+                                    "value": "keyboard",
+                                    "label": "Button or Return key"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "accordionPanels",
+                        "groupAppliesTo": { "layouts": ["accordion"] },
+                        "control": {
+                            "key": "allowMultiple",
+                            "label": "Open several at once",
+                            "type": "toggle",
+                            "hint": "Off = opening a section closes the previous one.",
+                            "path": "layout.options.allowMultiple",
+                            "fallback": false
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "accordionPanels",
+                        "groupAppliesTo": { "layouts": ["accordion"] },
+                        "control": {
+                            "key": "firstPanelOpen",
+                            "label": "First section starts open",
+                            "type": "toggle",
+                            "hint": "Off = every section starts closed.",
+                            "path": "layout.options.firstPanelOpen",
+                            "fallback": true
+                        }
+                    },
+                    {
+                        "area": "paging",
+                        "group": "accordionPanels",
+                        "groupAppliesTo": { "layouts": ["accordion"] },
+                        "control": {
+                            "key": "iconPosition",
+                            "label": "Arrow side",
+                            "type": "select",
+                            "hint": "Which side of the section title the open/close arrow sits on.",
+                            "path": "layout.options.iconPosition",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Left" },
+                                { "value": "trailing", "label": "Right" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "words",
+                        "control": {
+                            "key": "headerStyle",
+                            "label": "Header",
+                            "type": "select",
+                            "hint": "Hidden removes the whole header band from the form.",
+                            "path": "header.style",
+                            "fallback": "standard",
+                            "appliesTo": { "notLayouts": ["splitHero"] },
+                            "options": [
+                                { "value": "standard", "label": "Shown" },
+                                { "value": "none", "label": "Hidden" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "words",
+                        "control": {
+                            "key": "headerArrangement",
+                            "label": "Arrangement",
+                            "type": "select",
+                            "path": "header.arrangement",
+                            "fallback": "stacked",
+                            "appliesTo": { "notLayouts": ["splitHero"] },
+                            "options": [
+                                { "value": "stacked", "label": "Stacked" },
+                                {
+                                    "value": "logoBeside",
+                                    "label": "Logo beside text"
+                                },
+                                {
+                                    "value": "inline",
+                                    "label": "Inline (one row)"
+                                },
+                                { "value": "centered", "label": "Centered" },
+                                { "value": "textOnly", "label": "Text only" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "words",
+                        "control": {
+                            "key": "brandName",
+                            "label": "Brand name",
+                            "type": "richtext",
+                            "path": "header.brandName"
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "words",
+                        "control": {
+                            "key": "logo",
+                            "label": "Logo",
+                            "type": "image",
+                            "path": "header.logo.url",
+                            "versionPath": "header.logo.versionId",
+                            "simple": true
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "words",
+                        "control": {
+                            "key": "title",
+                            "label": "Title",
+                            "type": "richtext",
+                            "path": "header.title",
+                            "simple": true
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "words",
+                        "control": {
+                            "key": "description",
+                            "label": "Description",
+                            "type": "richtext",
+                            "path": "header.description",
+                            "simple": true
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "words",
+                        "control": {
+                            "key": "highlight",
+                            "label": "Highlight message",
+                            "type": "text",
+                            "path": "header.highlight.text",
+                            "fallback": "",
+                            "placeholder": "Optional announcement line"
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "words",
+                        "control": {
+                            "key": "highlightPlacement",
+                            "label": "Highlight position",
+                            "type": "select",
+                            "path": "header.highlight.placement",
+                            "fallback": "",
+                            "appliesTo": { "layouts": ["splitHero"] },
+                            "needsValue": [
+                                { "key": "highlight", "notEquals": "" }
+                            ],
+                            "options": [
+                                { "value": "", "label": "Pane bottom" },
+                                {
+                                    "value": "aboveTitle",
+                                    "label": "Above title"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "surface",
+                        "control": {
+                            "key": "headerBg",
+                            "label": "Fill",
+                            "type": "gradientSurface",
+                            "themePath": "palette.headerBg",
+                            "gradientPath": "palette.headerBgGradient"
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "surface",
+                        "control": {
+                            "key": "headerBgOpacity",
+                            "label": "Fill opacity",
+                            "type": "range",
+                            "themePath": "palette.headerBgOpacity",
+                            "min": 0,
+                            "max": 100,
+                            "fallback": 100
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "surface",
+                        "control": {
+                            "key": "bannerImage",
+                            "label": "Banner image",
+                            "type": "image",
+                            "path": "header.bgImage.url",
+                            "versionPath": "header.bgImage.versionId"
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "surface",
+                        "control": {
+                            "key": "bannerOpacity",
+                            "label": "Image opacity",
+                            "type": "range",
+                            "hint": "Lower fades the banner into the header fill color.",
+                            "path": "header.bgImage.opacity",
+                            "needsValueOf": "bannerImage",
+                            "min": 0,
+                            "max": 100,
+                            "fallback": 100
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "surface",
+                        "control": {
+                            "key": "headerText",
+                            "label": "Header text",
+                            "type": "color",
+                            "themePath": "palette.headerText",
+                            "fallbackToken": "--c-header-text",
+                            "contrastToken": "--c-header-bg",
+                            "subject": "Header text",
+                            "hint": "Color of the title and brand name in the header (and Split Hero’s left pane). Empty = same as Text."
+                        }
+                    },
+                    {
+                        "area": "header",
+                        "group": "surface",
+                        "control": {
+                            "key": "headerTextWeak",
+                            "label": "Subtitle color",
+                            "type": "color",
+                            "themePath": "palette.headerTextWeak",
+                            "fallbackToken": "--c-header-text-weak",
+                            "contrastToken": "--c-header-bg",
+                            "subject": "Subtitle",
+                            "hint": "Color of the subtitle line in the header. Empty = same as Muted text."
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "panel",
+                        "control": {
+                            "key": "contentBg",
+                            "label": "Fill",
+                            "type": "gradientSurface",
+                            "themePath": "palette.contentBg",
+                            "gradientPath": "palette.contentBgGradient"
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "panel",
+                        "control": {
+                            "key": "contentBgOpacity",
+                            "label": "Fill opacity",
+                            "type": "range",
+                            "hint": "Below 100 the panel goes see-through — pair with Glass blur for the frosted look.",
+                            "themePath": "palette.contentBgOpacity",
+                            "min": 0,
+                            "max": 100,
+                            "fallback": 100
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "panel",
+                        "control": {
+                            "key": "shadow",
+                            "label": "Shadow",
+                            "type": "select",
+                            "themePath": "effects.shadow",
+                            "options": [
+                                { "value": "none", "label": "None" },
+                                { "value": "soft", "label": "Soft" },
+                                { "value": "medium", "label": "Medium" },
+                                { "value": "floating", "label": "Floating" },
+                                { "value": "brutal", "label": "Hard offset" },
+                                {
+                                    "value": "deep",
+                                    "label": "Deep (dark pages)"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "panel",
+                        "control": {
+                            "key": "radius",
+                            "label": "Corner rounding",
+                            "type": "select",
+                            "themePath": "radius",
+                            "options": [
+                                { "value": "sharp", "label": "Sharp" },
+                                { "value": "xs", "label": "Crisp" },
+                                { "value": "soft", "label": "Soft" },
+                                { "value": "md", "label": "Rounded" },
+                                { "value": "round", "label": "Round" },
+                                { "value": "lg", "label": "Extra round" },
+                                { "value": "xl", "label": "Curvy" },
+                                { "value": "pill", "label": "Pill" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "panel",
+                        "control": {
+                            "key": "border",
+                            "label": "Border weight",
+                            "type": "select",
+                            "themePath": "border",
+                            "options": [
+                                { "value": "hairline", "label": "Hairline" },
+                                { "value": "bold", "label": "Bold" },
+                                { "value": "none", "label": "None" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "panel",
+                        "control": {
+                            "key": "borderColor",
+                            "label": "Border color",
+                            "type": "color",
+                            "themePath": "palette.borderColor",
+                            "fallbackToken": "--c-border-color",
+                            "needsValue": [
+                                { "key": "border", "notEquals": "none" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "sections",
+                        "control": {
+                            "key": "sectionHeaders",
+                            "label": "Section headers",
+                            "type": "select",
+                            "hint": "Hides the title row on every section. Want to hide just one? Leave that section’s title empty in Build.",
+                            "themePath": "sectionHeaders",
+                            "emptyAsNull": true,
+                            "options": [
+                                { "value": "", "label": "Show" },
+                                { "value": "hidden", "label": "Hide" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "sections",
+                        "control": {
+                            "key": "sectionStyle",
+                            "label": "Section style",
+                            "type": "select",
+                            "hint": "Default lets each section keep its own style; picking one forces it on every section.",
+                            "themePath": "sectionStyle",
+                            "emptyAsNull": true,
+                            "options": [
+                                { "value": "", "label": "Default (Card)" },
+                                { "value": "plain", "label": "Plain" },
+                                { "value": "card", "label": "Card" },
+                                { "value": "boxed", "label": "Boxed" },
+                                { "value": "outline", "label": "Outline" },
+                                { "value": "subtle", "label": "Subtle" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "sections",
+                        "control": {
+                            "key": "sectionBg",
+                            "label": "Fill",
+                            "type": "color",
+                            "hint": "Tints every section, replacing the fill its style would use.",
+                            "themePath": "palette.sectionBg",
+                            "fallbackToken": "--c-section-bg-swatch",
+                            "contrastToken": "--c-text",
+                            "subject": "Section content"
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "sections",
+                        "control": {
+                            "key": "sectionBgOpacity",
+                            "label": "Fill opacity",
+                            "type": "range",
+                            "themePath": "palette.sectionBgOpacity",
+                            "min": 0,
+                            "max": 100,
+                            "fallback": 100
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "sections",
+                        "control": {
+                            "key": "sectionBorder",
+                            "label": "Border",
+                            "type": "select",
+                            "themePath": "sectionBorder",
+                            "emptyAsNull": true,
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Style default" },
+                                { "value": "none", "label": "Hidden" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "body",
+                        "group": "sections",
+                        "control": {
+                            "key": "sectionBorderColor",
+                            "label": "Border color",
+                            "type": "color",
+                            "themePath": "palette.sectionBorderColor",
+                            "fallbackToken": "--c-section-border-swatch",
+                            "needsValue": [
+                                { "key": "sectionBorder", "equals": "" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "fields",
+                        "group": "inputs",
+                        "control": {
+                            "key": "inputStyle",
+                            "label": "Input style",
+                            "type": "select",
+                            "themePath": "fieldStyle",
+                            "options": [
+                                {
+                                    "value": "outline",
+                                    "label": "Standard outline"
+                                },
+                                {
+                                    "value": "underline",
+                                    "label": "Boutique underline"
+                                },
+                                { "value": "filled", "label": "Flat filled" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "fields",
+                        "group": "inputs",
+                        "control": {
+                            "key": "fieldBg",
+                            "label": "Input fill",
+                            "type": "color",
+                            "hint": "Paints the inside of every input box. Empty = the Input style decides (underline stays transparent).",
+                            "themePath": "palette.fieldBg",
+                            "fallbackToken": "--c-input-bg-swatch",
+                            "contrastToken": "--c-text",
+                            "subject": "Input text"
+                        }
+                    },
+                    {
+                        "area": "fields",
+                        "group": "inputs",
+                        "control": {
+                            "key": "fieldBorderColor",
+                            "label": "Input border",
+                            "type": "color",
+                            "themePath": "palette.fieldBorderColor",
+                            "fallbackToken": "--c-field-border"
+                        }
+                    },
+                    {
+                        "area": "fields",
+                        "group": "inputs",
+                        "control": {
+                            "key": "error",
+                            "label": "Error color",
+                            "type": "color",
+                            "themePath": "fieldStates.error",
+                            "fallback": "#b42318"
+                        }
+                    },
+                    {
+                        "area": "fields",
+                        "group": "inputs",
+                        "control": {
+                            "key": "required",
+                            "label": "Required marker",
+                            "type": "color",
+                            "themePath": "fieldStates.required",
+                            "fallback": "#b42318"
+                        }
+                    },
+                    {
+                        "area": "fields",
+                        "group": "labels",
+                        "control": {
+                            "key": "labelPosition",
+                            "label": "Label position",
+                            "type": "select",
+                            "themePath": "labelPosition",
+                            "appliesTo": { "notFormTypes": ["survey"] },
+                            "options": [
+                                { "value": "top", "label": "Top" },
+                                { "value": "left", "label": "Left" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "fields",
+                        "group": "labels",
+                        "control": {
+                            "key": "labelColor",
+                            "label": "Label color",
+                            "type": "color",
+                            "hint": "Color of the small captions above inputs (like FIRST NAME). Empty = the Label style decides.",
+                            "themePath": "palette.labelColor",
+                            "fallbackToken": "--c-label-color",
+                            "contrastToken": "--c-content-bg",
+                            "subject": "Field labels"
+                        }
+                    },
+                    {
+                        "area": "fields",
+                        "group": "labels",
+                        "control": {
+                            "key": "labelStyle",
+                            "label": "Label style",
+                            "type": "select",
+                            "themePath": "labelStyle",
+                            "options": [
+                                { "value": "default", "label": "Default" },
+                                {
+                                    "value": "monoCaps",
+                                    "label": "Uppercase mono"
+                                },
+                                { "value": "caps", "label": "Uppercase small" },
+                                { "value": "mutedSm", "label": "Muted small" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "buttons",
+                        "control": {
+                            "key": "submitLabel",
+                            "label": "Submit label",
+                            "type": "text",
+                            "path": "submit.label",
+                            "simple": true
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "buttons",
+                        "control": {
+                            "key": "nextLabel",
+                            "label": "Next label",
+                            "type": "text",
+                            "path": "submit.nextLabel",
+                            "simple": true,
+                            "placeholder": "Next",
+                            "appliesTo": {
+                                "paginated": true,
+                                "sharedNext": true
+                            }
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "buttons",
+                        "control": {
+                            "key": "backLabel",
+                            "label": "Back label",
+                            "type": "text",
+                            "path": "submit.backLabel",
+                            "simple": true,
+                            "placeholder": "Back",
+                            "appliesTo": { "paginated": true }
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "buttons",
+                        "control": {
+                            "key": "advanceLabel",
+                            "label": "Continue button label",
+                            "type": "text",
+                            "path": "layout.options.advanceLabel",
+                            "simple": true,
+                            "appliesTo": { "ownsAdvance": true },
+                            "placeholder": "Continue"
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "buttons",
+                        "control": {
+                            "key": "buttonArrangement",
+                            "label": "Arrangement",
+                            "type": "select",
+                            "hint": "How Back / Next / Submit line up. Layout default = each layout’s own arrangement.",
+                            "path": "submit.buttonArrangement",
+                            "fallback": "",
+                            "options": [
+                                { "value": "", "label": "Layout default" },
+                                {
+                                    "value": "together-left",
+                                    "label": "Together · left"
+                                },
+                                {
+                                    "value": "together-right",
+                                    "label": "Together · right"
+                                },
+                                { "value": "split", "label": "Split" },
+                                { "value": "stretch", "label": "Stretch" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "buttons",
+                        "control": {
+                            "key": "submitBg",
+                            "label": "Button fill",
+                            "type": "color",
+                            "hint": "Empty = buttons wear the Accent color.",
+                            "themePath": "palette.submitBg",
+                            "fallbackToken": "--c-submit-bg",
+                            "contrastToken": "--c-submit-text",
+                            "subject": "Button labels"
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "buttons",
+                        "control": {
+                            "key": "submitText",
+                            "label": "Button label color",
+                            "type": "color",
+                            "hint": "Empty = auto-picks a readable dark or light for the button fill.",
+                            "themePath": "palette.submitText",
+                            "fallbackToken": "--c-submit-text"
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asMode",
+                            "label": "After submit",
+                            "type": "tiles",
+                            "path": "settings.completion.mode",
+                            "fallback": "screen",
+                            "options": [
+                                {
+                                    "value": "screen",
+                                    "label": "Completion screen",
+                                    "hint": "Show a thank-you page"
+                                },
+                                {
+                                    "value": "toast",
+                                    "label": "Toast & go",
+                                    "hint": "Pop a toast, jump to record / URL"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asTitle",
+                            "label": "Confirmation title",
+                            "type": "text",
+                            "path": "settings.completion.title",
+                            "placeholder": "Optional title",
+                            "simple": true,
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asMessage",
+                            "label": "Thank-you message",
+                            "type": "richtext",
+                            "path": "settings.completion.message",
+                            "simple": true,
+                            "placeholder": "Thank you! Your response has been recorded.",
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asAutoRedirect",
+                            "label": "Auto-redirect",
+                            "type": "toggle",
+                            "path": "settings.completion.autoRedirect",
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asRedirectTo",
+                            "label": "Redirect to",
+                            "type": "select",
+                            "path": "settings.completion.redirectTo",
+                            "fallback": "record",
+                            "options": [
+                                {
+                                    "value": "record",
+                                    "label": "The new / updated record"
+                                },
+                                { "value": "url", "label": "Custom URL" }
+                            ],
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" },
+                                { "key": "asAutoRedirect", "equals": true }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asRedirectUrl",
+                            "label": "Redirect URL",
+                            "type": "text",
+                            "path": "settings.completion.redirectUrl",
+                            "placeholder": "https://…",
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" },
+                                { "key": "asAutoRedirect", "equals": true },
+                                { "key": "asRedirectTo", "equals": "url" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asRedirectDelay",
+                            "label": "Redirect delay (seconds)",
+                            "type": "number",
+                            "path": "settings.completion.redirectDelay",
+                            "fallback": 5,
+                            "min": 0,
+                            "max": 60,
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" },
+                                { "key": "asAutoRedirect", "equals": true }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asActionButton",
+                            "label": "Action button",
+                            "type": "toggle",
+                            "path": "settings.completion.actionButton",
+                            "fallback": true,
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asButtonLabel",
+                            "label": "Button label",
+                            "type": "text",
+                            "path": "settings.completion.buttonLabel",
+                            "placeholder": "Continue",
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" },
+                                { "key": "asActionButton", "equals": true }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asButtonGoesTo",
+                            "label": "Goes to",
+                            "type": "select",
+                            "path": "settings.completion.buttonGoesTo",
+                            "fallback": "record",
+                            "options": [
+                                {
+                                    "value": "record",
+                                    "label": "The new / updated record"
+                                },
+                                { "value": "url", "label": "Custom URL" }
+                            ],
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" },
+                                { "key": "asActionButton", "equals": true }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asButtonUrl",
+                            "label": "Button URL",
+                            "type": "text",
+                            "path": "settings.completion.buttonUrl",
+                            "placeholder": "https://…",
+                            "needsValue": [
+                                { "key": "asMode", "equals": "screen" },
+                                { "key": "asActionButton", "equals": true },
+                                { "key": "asButtonGoesTo", "equals": "url" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asToastGoTo",
+                            "label": "Go to",
+                            "type": "select",
+                            "path": "settings.completion.redirectTo",
+                            "fallback": "record",
+                            "options": [
+                                {
+                                    "value": "record",
+                                    "label": "The new / updated record"
+                                },
+                                { "value": "url", "label": "Custom URL" }
+                            ],
+                            "needsValue": [
+                                { "key": "asMode", "equals": "toast" }
+                            ]
+                        }
+                    },
+                    {
+                        "area": "actions",
+                        "group": "afterSubmit",
+                        "control": {
+                            "key": "asToastUrl",
+                            "label": "URL",
+                            "type": "text",
+                            "path": "settings.completion.redirectUrl",
+                            "placeholder": "https://…",
+                            "needsValue": [
+                                { "key": "asMode", "equals": "toast" },
+                                { "key": "asToastGoTo", "equals": "url" }
+                            ]
+                        }
+                    }
+                ]
+            }
+        </script>
+        <script>
+            (() => {
+                'use strict';
+                const $ = (id) => document.getElementById(id),
+                    data = JSON.parse($('registry-data').textContent),
+                    defs = new Map(
+                        data.controls.map((e) => [e.control.key, e])
+                    );
+                const E = (s) =>
+                    String(s ?? '').replace(
+                        /[&<>"']/g,
+                        (c) =>
+                            ({
+                                '&': '&amp;',
+                                '<': '&lt;',
+                                '>': '&gt;',
+                                '"': '&quot;',
+                                "'": '&#39;'
+                            })[c]
+                    );
+                const group = (label, keys) => ({
+                    label,
+                    keys: keys.split(' ')
+                });
+                const cats = [
+                    {
+                        id: 'theme',
+                        name: 'Theme & typography',
+                        icon: 'type',
+                        groups: [
+                            group('Typography', 'typography'),
+                            group(
+                                'Base colors',
+                                'accent onAccent text textWeak'
+                            )
+                        ]
+                    },
+                    {
+                        id: 'header',
+                        name: 'Header & branding',
+                        icon: 'image',
+                        groups: [
+                            group(
+                                'Content & logo',
+                                'logo title description brandName highlight highlightPlacement'
+                            ),
+                            group(
+                                'Visibility & arrangement',
+                                'headerStyle headerArrangement'
+                            ),
+                            group(
+                                'Background & banner',
+                                'headerBg headerBgOpacity bannerImage bannerOpacity'
+                            ),
+                            group('Text colors', 'headerText headerTextWeak')
+                        ]
+                    },
+                    {
+                        id: 'page',
+                        name: 'Page background',
+                        icon: 'square',
+                        groups: [
+                            group(
+                                'Fill & image',
+                                'pageBg pageBgOpacity pageImage pageFit pageScrim pageImageOpacity'
+                            ),
+                            group('Embedded page corners', 'pageRadius'),
+                            group(
+                                'Mesh',
+                                'mesh meshColors meshIntensity meshAnimate'
+                            ),
+                            group('Texture', 'texture textureIntensity')
+                        ]
+                    },
+                    {
+                        id: 'form',
+                        name: 'Form container',
+                        icon: 'panel',
+                        groups: [
+                            group('Size & spacing', 'maxWidth density'),
+                            group('Fill', 'contentBg contentBgOpacity'),
+                            group(
+                                'Edges & depth',
+                                'radius border borderColor shadow glass'
+                            )
+                        ]
+                    },
+                    {
+                        id: 'fields',
+                        name: 'Fields & sections',
+                        icon: 'list',
+                        groups: [
+                            group(
+                                'Inputs',
+                                'inputStyle fieldBg fieldBorderColor'
+                            ),
+                            group('Field states', 'error required'),
+                            group(
+                                'Labels',
+                                'labelPosition labelColor labelStyle'
+                            ),
+                            group(
+                                'Sections',
+                                'sectionHeaders sectionStyle sectionBg sectionBgOpacity sectionBorder sectionBorderColor'
+                            )
+                        ]
+                    },
+                    {
+                        id: 'layout',
+                        name: 'Layout & navigation',
+                        icon: 'grid',
+                        groups: [
+                            group('Survey paging', 'onePerScreen'),
+                            group('Scroll', 'showDividers'),
+                            group(
+                                'Stepper',
+                                'stepperMode stepperNarrow stepperNavigation stepperCount'
+                            ),
+                            group('Pane', 'fullBleed paneSide paneRatio'),
+                            group('Flow', 'paneFlow'),
+                            group('Progress', 'heroProgress'),
+                            group(
+                                'Side Nav',
+                                'railSide railWidth railContent railNavigation railNarrow'
+                            ),
+                            group(
+                                'One at a Time',
+                                'oaatBleed advanceTrigger oaatProgress'
+                            ),
+                            group('Tabbed', 'tabStyle tabAlignment'),
+                            group(
+                                'Accordion',
+                                'iconPosition allowMultiple firstPanelOpen'
+                            )
+                        ]
+                    },
+                    {
+                        id: 'buttons',
+                        name: 'Buttons',
+                        icon: 'pointer',
+                        groups: [
+                            group(
+                                'Labels',
+                                'submitLabel nextLabel backLabel advanceLabel'
+                            ),
+                            group('Arrangement', 'buttonArrangement'),
+                            group('Colors', 'submitBg submitText')
+                        ]
+                    },
+                    {
+                        id: 'after',
+                        name: 'After submit',
+                        icon: 'send',
+                        groups: [
+                            group('Choose what happens', 'asMode'),
+                            group('Completion screen', 'asTitle asMessage'),
+                            group(
+                                'Action button',
+                                'asActionButton asButtonLabel asButtonGoesTo asButtonUrl'
+                            ),
+                            group(
+                                'Automatic redirect',
+                                'asAutoRedirect asRedirectTo asRedirectUrl asRedirectDelay'
+                            ),
+                            group('Toast & go', 'asToastGoTo asToastUrl')
+                        ]
+                    }
+                ];
+                const labels = {
+                    pageBg: 'Page fill',
+                    pageBgOpacity: 'Page fill opacity',
+                    headerBg: 'Header fill',
+                    headerBgOpacity: 'Header fill opacity',
+                    contentBg: 'Form fill',
+                    contentBgOpacity: 'Form fill opacity',
+                    sectionBg: 'Section fill',
+                    sectionBgOpacity: 'Section fill opacity',
+                    pageScrim: 'Image darkening',
+                    headerStyle: 'Show header',
+                    headerArrangement: 'Header arrangement',
+                    paneFlow: 'Show fields',
+                    heroProgress: 'Progress in brand pane',
+                    required: 'Required marker color',
+                    tabStyle: 'Tab style',
+                    tabAlignment: 'Tab alignment',
+                    railSide: 'Navigation side',
+                    bannerOpacity: 'Banner image opacity',
+                    radius: 'Form corner rounding'
+                };
+                const title = (k) =>
+                    labels[k] || defs.get(k)?.control.label || k;
+                const layouts = {
+                    scroll: 'Scroll',
+                    stepper: 'Stepper',
+                    splitHero: 'Split Hero',
+                    rail: 'Side Nav',
+                    oneAtATime: 'One at a Time',
+                    tabs: 'Tabbed',
+                    accordion: 'Accordion'
+                };
+                const icons = {
+                    type: 'M4 5h16M12 5v15M8 20h8',
+                    image: 'M3 4h18v16H3zM3 16l5-5 4 4 3-5 6 7M7 8h.01',
+                    square: 'M4 3h16v18H4z',
+                    panel: 'M3 4h18v16H3zM3 9h18',
+                    list: 'M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01',
+                    grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+                    pointer: 'M5 3l14 10-7 1-3 7z',
+                    send: 'M3 10L21 3l-7 18-3-8zM11 13L21 3'
+                };
+                const icon = (k) =>
+                    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[k]}"></path></svg>`;
+                let baseline = {},
+                    values = {},
+                    gradients = {},
+                    theme = 'Clean',
+                    active = 'layout',
+                    layout = 'splitHero',
+                    device = 'desktop',
+                    mode = 'design',
+                    lens = 'advanced',
+                    history = [],
+                    future = [],
+                    dialogMode = '',
+                    submitted = false,
+                    step = 0;
+                const answers = {
+                        Subject: '',
+                        Description: '',
+                        'Case Type': ''
+                    },
+                    scrolls = {};
+                const simpleKeys = [
+                    'logo',
+                    'title',
+                    'description',
+                    'accent',
+                    'submitLabel',
+                    'asMessage',
+                    'onePerScreen'
+                ];
+                function initial() {
+                    const a = {};
+                    for (const { control: c } of data.controls) {
+                        a[c.key] =
+                            c.fallback ??
+                            (c.type === 'toggle'
+                                ? false
+                                : (c.options?.[0]?.value ??
+                                  (c.type === 'range' ? c.max : '')));
+                    }
+                    return {
+                        ...a,
+                        accent: '#087b80',
+                        onAccent: '#ffffff',
+                        text: '#21344e',
+                        textWeak: '#718096',
+                        headerBg: '#09646b',
+                        headerText: '#ffffff',
+                        headerTextWeak: '#d9efee',
+                        pageBg: '#eaf0f3',
+                        contentBg: '#ffffff',
+                        fieldBg: '#ffffff',
+                        fieldBorderColor: '#cdd8e1',
+                        labelColor: '#273b52',
+                        sectionBg: '#ffffff',
+                        borderColor: '#e1e7ed',
+                        sectionBorderColor: '#dce5eb',
+                        submitBg: '#087b80',
+                        submitText: '#ffffff',
+                        error: '#c83a42',
+                        required: '#c83a42',
+                        typography: 'system',
+                        density: 'comfortable',
+                        radius: 'soft',
+                        shadow: 'soft',
+                        border: 'hairline',
+                        headerStyle: 'standard',
+                        headerArrangement: 'stacked',
+                        title: 'How can we help?',
+                        description: 'Tell us about your request.',
+                        brandName: 'ACME SUPPORT',
+                        highlight: '',
+                        logo: '',
+                        pageImage: '',
+                        bannerImage: '',
+                        fullBleed: true,
+                        oaatBleed: true,
+                        paneSide: '',
+                        paneRatio: 'third',
+                        paneFlow: '',
+                        heroProgress: 'default',
+                        asMode: 'screen',
+                        asTitle: 'Thank you!',
+                        asMessage:
+                            'Your request has been received. We’ll be in touch shortly.',
+                        submitLabel: 'Submit',
+                        nextLabel: 'Next',
+                        backLabel: 'Back',
+                        advanceLabel: 'Continue',
+                        buttonArrangement: 'together-left',
+                        labelStyle: 'default',
+                        sectionStyle: '',
+                        mesh: '',
+                        texture: '',
+                        glass: '',
+                        headerBgOpacity: 100,
+                        contentBgOpacity: 100,
+                        pageBgOpacity: 100,
+                        sectionBgOpacity: 100,
+                        pageImageOpacity: 100,
+                        bannerOpacity: 100,
+                        meshColors: ['#b7e4df', '#d4d3f6', '#f0c8dc'],
+                        sectionHeaders: ''
+                    };
+                }
+                function owns() {
+                    return (
+                        layout === 'oneAtATime' ||
+                        (layout === 'splitHero' &&
+                            values.paneFlow === 'oneAtATime')
+                    );
+                }
+                function passes(g) {
+                    if (!g) return true;
+                    if (g.layouts && !g.layouts.includes(layout)) return false;
+                    if (g.notLayouts?.includes(layout)) return false;
+                    if (
+                        g.paginated &&
+                        ![
+                            'stepper',
+                            'tabs',
+                            'rail',
+                            'oneAtATime',
+                            'splitHero'
+                        ].includes(layout)
+                    )
+                        return false;
+                    if (g.ownsAdvance && !owns()) return false;
+                    if (g.sharedNext && owns()) return false;
+                    if (g.formTypes && !g.formTypes.includes('form'))
+                        return false;
+                    if (g.notFormTypes?.includes('form')) return false;
+                    return true;
+                }
+                function visible(k) {
+                    const e = defs.get(k),
+                        c = e.control;
+                    return (
+                        passes(e.groupAppliesTo) &&
+                        passes(c.appliesTo) &&
+                        (!c.needsImage || !!values.pageImage) &&
+                        (!c.needsEffect || !!values[c.needsEffect]) &&
+                        (!c.needsValueOf || !!values[c.needsValueOf]) &&
+                        (!c.needsValue ||
+                            c.needsValue.every((g) =>
+                                g.notEquals !== undefined
+                                    ? values[g.key] !== g.notEquals
+                                    : values[g.key] === g.equals
+                            ))
+                    );
+                }
+                function changed(k) {
+                    return (
+                        JSON.stringify(values[k]) !==
+                            JSON.stringify(baseline[k]) || !!gradients[k]
+                    );
+                }
+                function snapshot() {
+                    return JSON.stringify({
+                        values,
+                        gradients,
+                        layout,
+                        theme,
+                        baseline
+                    });
+                }
+                function remember() {
+                    history.push(snapshot());
+                    if (history.length > 50) history.shift();
+                    future = [];
+                }
+                function notify(text) {
+                    $('toast').textContent = text;
+                    $('toast').hidden = false;
+                    clearTimeout(notify.timer);
+                    notify.timer = setTimeout(
+                        () => ($('toast').hidden = true),
+                        2600
+                    );
+                }
+                function status() {
+                    const n = [...defs.keys()].filter(changed).length;
+                    $('edit-count').textContent = n
+                        ? `${n} customization${n === 1 ? '' : 's'}`
+                        : 'No customizations';
+                    $('save-status').textContent = '✓ Preview updated';
+                    $('undo').disabled = !history.length;
+                    $('redo').disabled = !future.length;
+                }
+                function set(k, v) {
+                    remember();
+                    values[k] = v;
+                    submitted = false;
+                    step = 0;
+                    render();
+                }
+                function reset(keys) {
+                    remember();
+                    for (const k of keys) {
+                        values[k] = structuredClone(baseline[k]);
+                        delete gradients[k];
+                    }
+                    render();
+                }
+                function colorControl(k, v, extra = '') {
+                    return `<div class="color-row"><input type="color" aria-label="${E(title(k))}" data-key="${k}" value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}" ${extra}><span>${E(v)}</span>${changed(k) ? `<button class="mini-reset" data-reset="${k}" aria-label="Reset ${E(title(k))}" title="Reset to theme">↶</button>` : ''}</div>`;
+                }
+                function control(k, prefix = 'main') {
+                    const c = defs.get(k).control,
+                        v = values[k],
+                        id = `${prefix}-${k}`,
+                        mark = changed(k)
+                            ? '<span class="changed-dot" title="Customized"></span>'
+                            : '';
+                    let html = '';
+                    if (c.type === 'toggle')
+                        html = `<div class="toggle-row"><label for="${id}">${E(title(k))}</label><input class="switch" id="${id}" type="checkbox" data-key="${k}" ${v ? 'checked' : ''}></div>`;
+                    else {
+                        html = `<div class="label-row"><label for="${id}">${E(title(k))}</label>${mark}</div>`;
+                        if (c.type === 'select' || c.type === 'tiles')
+                            html += `<select id="${id}" data-key="${k}">${c.options.map((o) => `<option value="${E(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${E(o.label)}</option>`).join('')}</select>`;
+                        else if (
+                            c.type === 'color' ||
+                            c.type === 'gradientSurface'
+                        ) {
+                            if (c.type === 'gradientSurface')
+                                html += `<div class="surface-modes"><button class="${!gradients[k] ? 'active' : ''}" data-fill="${k}" data-fill-mode="solid">Solid</button><button class="${gradients[k] ? 'active' : ''}" data-fill="${k}" data-fill-mode="gradient">Gradient</button></div>`;
+                            html += colorControl(k, v, `id="${id}"`);
+                            if (gradients[k])
+                                html += `<div class="gradient-extra"><label>End color<input type="color" data-gradient="${k}" data-part="end" value="${gradients[k].end}"></label><label>Type<select data-gradient="${k}" data-part="type"><option ${gradients[k].type === 'linear' ? 'selected' : ''}>linear</option><option ${gradients[k].type === 'radial' ? 'selected' : ''}>radial</option></select></label>${gradients[k].type === 'linear' ? `<label>Angle<input type="range" min="0" max="360" value="${gradients[k].angle}" data-gradient="${k}" data-part="angle"></label>` : ''}</div>`;
+                        } else if (c.type === 'range')
+                            html += `<div class="label-row"><input id="${id}" data-key="${k}" type="range" min="${c.min}" max="${c.max}" value="${v}"><output class="range-value">${v}</output></div>`;
+                        else if (c.type === 'image')
+                            html += `<div class="upload-actions"><input id="${id}" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-upload="${k}" aria-label="${E(title(k))}">${v ? `<button data-remove-image="${k}">Remove</button>` : ''}</div>${v ? `<img class="image-thumb" alt="${E(title(k))} preview" src="${E(v)}">` : ''}`;
+                        else if (c.type === 'meshColors')
+                            html += (Array.isArray(v) ? v : [])
+                                .map(
+                                    (x, i) =>
+                                        `<div class="color-row"><label for="${id}-${i}">Blob ${i + 1}</label><input type="color" id="${id}-${i}" data-blob="${i}" value="${x}"></div>`
+                                )
+                                .join('');
+                        else if (c.type === 'richtext')
+                            html += `<textarea id="${id}" data-key="${k}" rows="3">${E(v)}</textarea>`;
+                        else
+                            html += `<input id="${id}" data-key="${k}" type="${c.type === 'number' ? 'number' : 'text'}" ${c.min !== undefined ? `min="${c.min}" max="${c.max}"` : ''} value="${E(v === '‘' ? '' : v)}" placeholder="${E(c.placeholder || '')}">`;
+                    }
+                    return `<div class="setting" data-setting="${k}">${html}${c.hint ? `<p class="hint">${E(c.hint)}</p>` : ''}</div>`;
+                }
+                function nav() {
+                    const c = cats.find((x) => x.id === active);
+                    $('category-nav').innerHTML = cats
+                        .map(
+                            (x) =>
+                                `<button class="category ${active === x.id ? 'active' : ''}" data-category="${x.id}" aria-current="${active === x.id ? 'page' : 'false'}">${icon(x.icon)}<span class="category-label">${x.name}</span>${x.groups.some((g) => g.keys.some(changed)) ? '<span class="changed-dot"></span>' : ''}</button>`
+                        )
+                        .join('');
+                    let s = `<div class="mobile-category"><label for="category-select" class="small">Category</label><select id="category-select">${cats.map((x) => `<option value="${x.id}" ${x.id === active ? 'selected' : ''}>${x.name}</option>`).join('')}</select><label for="mobile-layout" class="small">Layout</label><select id="mobile-layout">${layoutOptions()}</select></div><h1>${lens === 'simple' ? 'Simple design' : c.name}</h1><div class="settings-intro">${active === 'layout' ? layouts[layout] : 'Applies across this form'}</div>`;
+                    const groups =
+                        lens === 'simple'
+                            ? [
+                                  group(
+                                      'Brand & content',
+                                      'logo title description'
+                                  ),
+                                  group('Appearance', 'accent typography'),
+                                  group('Completion', 'submitLabel asMessage')
+                              ]
+                            : c.groups;
+                    for (const g of groups) {
+                        const keys = g.keys.filter(visible);
+                        if (!keys.length) continue;
+                        s += `<section class="setting-group"><h2>${g.label}${keys.some(changed) ? `<button class="link" data-reset-group="${keys.join(',')}">Reset</button>` : ''}</h2>${keys.map((k) => control(k)).join('')}</section>`;
+                    }
+                    if (active === 'layout' && lens === 'advanced')
+                        s += `<div class="empty-note">ⓘ These settings apply to the ${layouts[layout]} layout.</div>`;
+                    $('settings').innerHTML = s;
+                    $('layout').value = layout;
+                    $('theme-name').textContent = theme;
+                    $('quick-font').innerHTML = defs
+                        .get('typography')
+                        .control.options.map(
+                            (o) =>
+                                `<option value="${o.value}" ${o.value === values.typography ? 'selected' : ''}>${o.label}</option>`
+                        )
+                        .join('');
+                    $('toolbar-swatches').innerHTML = [
+                        'accent',
+                        'pageBg',
+                        'contentBg',
+                        'text'
+                    ]
+                        .map((k) => `<i style="background:${values[k]}"></i>`)
+                        .join('');
+                }
+                function fill(k) {
+                    const g = gradients[k];
+                    return g
+                        ? g.type === 'radial'
+                            ? `radial-gradient(circle, ${values[k]}, ${g.end})`
+                            : `linear-gradient(${g.angle}deg, ${values[k]}, ${g.end})`
+                        : values[k];
+                }
+                function preview() {
+                    const s = $('scene'),
+                        v = values;
+                    const mobile = device === 'mobile';
+                    s.className = `scene ${layout !== 'splitHero' ? 'single' : ''} ${v.paneSide === 'right' ? 'reverse' : ''} ${mobile ? 'mobile' : ''}`;
+                    s.style.maxWidth =
+                        device === 'mobile'
+                            ? '390px'
+                            : device === 'tablet'
+                              ? '760px'
+                              : 'none';
+                    const css = {
+                        '--accent': v.submitBg,
+                        '--text': v.text,
+                        '--weak': v.textWeak,
+                        '--page': v.pageBg,
+                        '--panel': v.contentBg,
+                        '--header': v.headerBg,
+                        '--label': v.labelColor,
+                        '--field-bg': v.fieldBg,
+                        '--field-border': v.fieldBorderColor,
+                        '--button-text': v.submitText
+                    };
+                    for (const [k, x] of Object.entries(css))
+                        s.style.setProperty(k, x);
+                    s.style.fontFamily = {
+                        system: '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',
+                        editorial: 'Georgia,serif',
+                        mono: '"Courier New",monospace',
+                        geometric: 'Trebuchet MS,sans-serif',
+                        humanist: 'Verdana,sans-serif'
+                    }[v.typography];
+                    s.style.background = fill('pageBg');
+                    if (v.pageImage)
+                        s.style.backgroundImage = `linear-gradient(#000000${Math.round(
+                            (v.pageScrim || 0) * 2.55
+                        )
+                            .toString(16)
+                            .padStart(2, '0')},#000000${Math.round(
+                            (v.pageScrim || 0) * 2.55
+                        )
+                            .toString(16)
+                            .padStart(2, '0')}),url("${v.pageImage}")`;
+                    s.style.backgroundSize =
+                        v.pageFit === 'tile'
+                            ? '180px'
+                            : v.pageFit === 'contain'
+                              ? 'contain'
+                              : 'cover';
+                    if (v.mesh && !v.pageImage) {
+                        const m = Array.isArray(v.meshColors)
+                            ? v.meshColors
+                            : ['#b7e4df', '#d4d3f6', '#f0c8dc'];
+                        s.style.background = `radial-gradient(at 0% 0%,${m[0]},transparent 65%),radial-gradient(at 90% 40%,${m[1]},transparent 65%),${v.pageBg}`;
+                    }
+                    if (v.texture && !v.pageImage && !v.mesh)
+                        s.style.backgroundImage =
+                            v.texture === 'grid'
+                                ? 'linear-gradient(#18324b0b 1px,transparent 1px),linear-gradient(90deg,#18324b0b 1px,transparent 1px)'
+                                : 'radial-gradient(#18324b18 1px,transparent 1px)';
+                    if (v.texture && !v.pageImage)
+                        s.style.backgroundSize = '18px 18px';
+                    const hero = `<div class="hero" style="width:${v.paneRatio === 'third' ? '33.333%' : '50%'};background:${fill('headerBg')}"><div class="hero-brand">${v.logo ? `<img alt="Brand logo" src="${E(v.logo)}" style="max-width:90px;max-height:40px;display:block;margin-bottom:12px">` : ''}${E(v.brandName)}</div><h2 style="color:${v.headerText}">${E(v.title)}</h2><p style="color:${v.headerTextWeak}">${E(v.description)}</p>${v.highlight ? `<p style="margin-top:20px">${E(v.highlight)}</p>` : ''}${v.heroProgress !== 'none' ? `<div class="hero-dots">${v.heroProgress === 'horizontal' ? '<span style="height:3px;width:70px;background:#ffffff66"></span>' : '<i></i><i></i><i></i>'}</div>` : ''}</div>`;
+                    const fields = ['Subject', 'Case Type', 'Description'];
+                    const paged = owns();
+                    let shown = paged ? [fields[Math.min(step, 2)]] : fields;
+                    let fieldHTML = shown
+                        .map(
+                            (name) =>
+                                `<div class="preview-field"><label for="preview-${name.replaceAll(' ', '-')}">${name}</label>${name === 'Description' ? `<textarea id="preview-Description" data-answer="Description">${E(answers[name])}</textarea>` : name === 'Case Type' ? `<select id="preview-Case-Type" data-answer="Case Type"><option value="">Select a case type</option>${['Electrical', 'Electronic', 'Structural', 'Other'].map((x) => `<option ${answers[name] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : `<input id="preview-Subject" data-answer="Subject" value="${E(answers[name])}">`}</div>`
+                        )
+                        .join('');
+                    let navHTML = ['stepper', 'tabs', 'rail'].includes(layout)
+                        ? `<div class="preview-nav"><span>${layout === 'stepper' ? '1 · ' : ''}Case details</span><span>${layout === 'stepper' ? '2 · ' : ''}Contact</span><span>${layout === 'stepper' ? '3 · ' : ''}Review</span></div>`
+                        : '';
+                    const heading =
+                        layout === 'splitHero' ? 'Case details' : v.title;
+                    let form = `${navHTML}<h2>${E(heading)}</h2>${layout !== 'splitHero' ? `<p style="margin-top:-14px;margin-bottom:24px">${E(v.description)}</p>` : ''}${fieldHTML}<div class="form-actions">${paged && step > 0 ? `<button data-back-preview style="background:transparent;color:var(--text)">${E(v.backLabel)}</button>` : ''}<button data-submit-preview>${E(paged && step < 2 ? v.advanceLabel : v.submitLabel || 'Submit')}</button></div>`;
+                    if (submitted)
+                        form = `<div style="padding:30px 0;text-align:center"><span style="display:block;font-size:34px;color:var(--accent);margin-bottom:20px">✓</span><h2>${E(v.asTitle || 'Thank you!')}</h2><p>${E(v.asMessage)}</p>${v.asActionButton ? `<button class="primary" data-completion-preview>${E(v.asButtonLabel || 'Continue')}</button>` : ''}<p class="small" style="margin-top:24px">Preview only · no response was submitted</p><button class="link" data-restart>Restart preview</button></div>`;
+                    s.innerHTML =
+                        hero +
+                        `<div class="form-wrap"><form class="form-card" onsubmit="return false">${form}</form></div>`;
+                    const card = s.querySelector('.form-card');
+                    card.style.background = fill('contentBg');
+                    card.style.borderRadius =
+                        {
+                            sharp: 0,
+                            xs: 3,
+                            soft: 8,
+                            md: 12,
+                            round: 16,
+                            lg: 20,
+                            xl: 26,
+                            pill: 32
+                        }[v.radius] + 'px';
+                    card.style.border =
+                        v.border === 'none'
+                            ? 'none'
+                            : `${v.border === 'bold' ? 2 : 1}px solid ${v.borderColor}`;
+                    card.style.padding =
+                        v.density === 'compact' ? '20px' : '30px';
+                    card.style.boxShadow =
+                        {
+                            none: 'none',
+                            soft: '0 5px 24px #25394d0a',
+                            medium: '0 8px 30px #25394d22',
+                            floating: '0 20px 40px #25394d30',
+                            brutal: `6px 6px 0 ${v.text}`
+                        }[v.shadow] || '0 15px 35px #0005';
+                    const panelAlpha = Number(v.contentBgOpacity) / 100;
+                    if (
+                        !gradients.contentBg &&
+                        /^#[0-9a-f]{6}$/i.test(v.contentBg)
+                    )
+                        card.style.background =
+                            v.contentBg +
+                            Math.round(panelAlpha * 255)
+                                .toString(16)
+                                .padStart(2, '0');
+                    card.style.backdropFilter = v.glass
+                        ? `blur(${v.glass}px)`
+                        : 'none';
+                    for (const field of s.querySelectorAll('.preview-field')) {
+                        field.style.marginBottom =
+                            v.density === 'compact' ? '13px' : '22px';
+                        if (v.labelPosition === 'left' && !mobile) {
+                            field.style.display = 'grid';
+                            field.style.gridTemplateColumns = '95px 1fr';
+                            field.style.alignItems = 'center';
+                        }
+                        const l = field.querySelector('label');
+                        if (['caps', 'monoCaps'].includes(v.labelStyle))
+                            l.style.textTransform = 'uppercase';
+                        if (v.labelStyle === 'monoCaps')
+                            l.style.fontFamily = 'monospace';
+                        if (v.labelStyle === 'mutedSm') {
+                            l.style.color = v.textWeak;
+                            l.style.fontSize = '11px';
+                        }
+                    }
+                    for (const input of s.querySelectorAll(
+                        'input,textarea,select'
+                    )) {
+                        if (v.inputStyle === 'underline') {
+                            input.style.borderWidth = '0 0 1px';
+                            input.style.borderRadius = 0;
+                            input.style.background = 'transparent';
+                        }
+                        if (v.inputStyle === 'filled')
+                            input.style.borderColor = 'transparent';
+                    }
+                    const actions = s.querySelector('.form-actions');
+                    if (actions) {
+                        const arrangement = v.buttonArrangement;
+                        actions.style.justifyContent =
+                            arrangement === 'together-right'
+                                ? 'flex-end'
+                                : arrangement === 'split'
+                                  ? 'space-between'
+                                  : 'flex-start';
+                        if (arrangement === 'stretch')
+                            actions
+                                .querySelectorAll('button')
+                                .forEach((b) => (b.style.flex = 1));
+                    }
+                    const immersive =
+                        layout === 'splitHero'
+                            ? v.fullBleed
+                            : layout === 'oneAtATime'
+                              ? v.oaatBleed
+                              : true;
+                    s.style.padding = immersive ? '0' : '18px';
+                    s.style.gap = immersive ? '0' : '10px';
+                    const heroEl = s.querySelector('.hero');
+                    if (heroEl) {
+                        heroEl.style.borderRadius = immersive ? '0' : '8px';
+                        if (v.bannerImage) {
+                            heroEl.style.backgroundImage =
+                                'url("' + v.bannerImage + '")';
+                            heroEl.style.backgroundSize = 'cover';
+                        }
+                        heroEl.style.opacity = Number(v.headerBgOpacity) / 100;
+                    }
+                    const widths = {
+                        narrow: '340px',
+                        medium: '430px',
+                        wide: '580px',
+                        full: 'none'
+                    };
+                    if (widths[v.maxWidth])
+                        card.style.maxWidth = widths[v.maxWidth];
+                    if (layout !== 'splitHero' && v.headerStyle === 'none') {
+                        card.querySelector('h2')?.remove();
+                    }
+                    if (
+                        v.headerArrangement === 'centered' &&
+                        layout !== 'splitHero'
+                    ) {
+                        const h = card.querySelector('h2');
+                        if (h) h.style.textAlign = 'center';
+                    }
+                    if (
+                        v.sectionHeaders === 'hidden' &&
+                        layout === 'splitHero' &&
+                        !submitted
+                    )
+                        card.querySelector('h2')?.remove();
+                    if (v.sectionStyle !== '') {
+                        card.style.borderColor = v.sectionBorderColor;
+                        if (v.sectionStyle === 'plain') {
+                            card.style.boxShadow = 'none';
+                            card.style.border = 'none';
+                        } else if (v.sectionStyle === 'outline') {
+                            card.style.background = 'transparent';
+                            card.style.boxShadow = 'none';
+                        } else card.style.background = v.sectionBg;
+                    }
+                    if (layout === 'tabs') {
+                        const n = card.querySelector('.preview-nav');
+                        if (n) {
+                            n.style.justifyContent =
+                                v.tabAlignment === 'center'
+                                    ? 'center'
+                                    : v.tabAlignment === 'fullWidth'
+                                      ? 'space-between'
+                                      : 'flex-start';
+                            n.querySelectorAll('span').forEach((x) => {
+                                if (v.tabStyle === 'pills') {
+                                    x.style.border = 'none';
+                                    x.style.borderRadius = '12px';
+                                    x.style.background = v.accent + '15';
+                                }
+                                if (v.tabStyle === 'enclosed')
+                                    x.style.border = '1px solid ' + v.accent;
+                            });
+                        }
+                    }
+                    $('preview-caption').textContent =
+                        `${layouts[layout]} · ${device[0].toUpperCase() + device.slice(1)} · Illustrative preview`;
+                }
+                function render() {
+                    const y = $('settings').scrollTop;
+                    nav();
+                    $('settings').scrollTop = y;
+                    preview();
+                    status();
+                    if ($('dialog').open && dialogMode === 'colors')
+                        renderColors();
+                }
+                function chooseCategory(id) {
+                    scrolls[active] = $('settings').scrollTop;
+                    active = id;
+                    lens = 'advanced';
+                    document.querySelectorAll('[data-lens]').forEach((b) => {
+                        b.classList.toggle('active', b.dataset.lens === lens);
+                        b.setAttribute('aria-pressed', b.dataset.lens === lens);
+                    });
+                    nav();
+                    $('settings').scrollTop = scrolls[id] || 0;
+                }
+                function layoutOptions() {
+                    return Object.entries(layouts)
+                        .map(
+                            ([k, n]) =>
+                                `<option value="${k}" ${k === layout ? 'selected' : ''}>${n}</option>`
+                        )
+                        .join('');
+                }
+                function changeLayout(v) {
+                    remember();
+                    layout = v;
+                    submitted = false;
+                    step = 0;
+                    active = 'layout';
+                    render();
+                }
+                function openDialog(title, body, which) {
+                    dialogMode = which;
+                    $('dialog-title').textContent = title;
+                    $('dialog-body').innerHTML = body;
+                    if (!$('dialog').open) $('dialog').showModal();
+                }
+                function renderColors() {
+                    const y = $('dialog-body').scrollTop;
+                    $('dialog-body').innerHTML =
+                        '<p class="modal-note">Shortcuts to the same settings. Each color names the part of the form it changes.</p>' +
+                        cats
+                            .filter(
+                                (c) => c.id !== 'layout' && c.id !== 'after'
+                            )
+                            .map((c) => {
+                                const keys = c.groups
+                                    .flatMap((g) => g.keys)
+                                    .filter(
+                                        (k) =>
+                                            [
+                                                'color',
+                                                'gradientSurface'
+                                            ].includes(
+                                                defs.get(k).control.type
+                                            ) && visible(k)
+                                    );
+                                return keys.length
+                                    ? `<section class="setting-group"><h2>${c.name}</h2>${keys.map((k) => control(k, 'color')).join('')}</section>`
+                                    : '';
+                            })
+                            .join('');
+                    $('dialog-body').scrollTop = y;
+                }
+                function search() {
+                    const q = $('search').value.trim().toLowerCase();
+                    if (!q) {
+                        $('search-results').hidden = true;
+                        return;
+                    }
+                    const matches = cats
+                        .flatMap((c) =>
+                            c.groups.flatMap((g) =>
+                                g.keys.map((k) => ({ c, g, k }))
+                            )
+                        )
+                        .filter((x) =>
+                            (title(x.k) + ' ' + x.c.name + ' ' + x.g.label)
+                                .toLowerCase()
+                                .includes(q)
+                        );
+                    $('search-results').innerHTML =
+                        matches
+                            .slice(0, 30)
+                            .map(
+                                (x) =>
+                                    `<button data-search-key="${x.k}" data-search-category="${x.c.id}"><strong class="small">${E(title(x.k))}</strong><small>${x.c.name} › ${x.g.label}${visible(x.k) ? '' : ' · Not available in this layout or state'}</small></button>`
+                            )
+                            .join('') ||
+                        '<p class="small muted" style="padding:8px">No matching settings.</p>';
+                    $('search-results').hidden = false;
+                }
+                document.addEventListener('click', (e) => {
+                    const b = e.target.closest('button');
+                    if (!b) return;
+                    if (b.dataset.category) chooseCategory(b.dataset.category);
+                    if (b.dataset.reset) reset([b.dataset.reset]);
+                    if (b.dataset.resetGroup)
+                        reset(b.dataset.resetGroup.split(','));
+                    if (b.dataset.fill) {
+                        remember();
+                        const k = b.dataset.fill;
+                        if (b.dataset.fillMode === 'gradient')
+                            gradients[k] = {
+                                type: 'linear',
+                                angle: 135,
+                                end: '#c5dfed'
+                            };
+                        else delete gradients[k];
+                        render();
+                    }
+                    if (b.dataset.removeImage) set(b.dataset.removeImage, '');
+                    if (b.dataset.searchKey) {
+                        const k = b.dataset.searchKey;
+                        chooseCategory(b.dataset.searchCategory);
+                        $('search-results').hidden = true;
+                        if (!visible(k)) {
+                            notify(
+                                'This setting depends on another layout or an enabled option.'
+                            );
+                            return;
+                        }
+                        const el = $('settings').querySelector(
+                            `[data-setting="${k}"]`
+                        );
+                        el?.scrollIntoView({
+                            block: 'center',
+                            behavior: 'smooth'
+                        });
+                        el?.classList.add('flash');
+                        setTimeout(() => el?.classList.remove('flash'), 1800);
+                    }
+                    if (b.dataset.device) {
+                        device = b.dataset.device;
+                        document
+                            .querySelectorAll('[data-device]')
+                            .forEach((x) =>
+                                x.classList.toggle('active', x === b)
+                            );
+                        preview();
+                    }
+                    if (b.hasAttribute('data-submit-preview')) {
+                        if (owns() && step < 2) step++;
+                        else submitted = true;
+                        preview();
+                    }
+                    if (b.hasAttribute('data-back-preview')) {
+                        step = Math.max(0, step - 1);
+                        preview();
+                    }
+                    if (b.hasAttribute('data-restart')) {
+                        submitted = false;
+                        step = 0;
+                        preview();
+                    }
+                    if (b.hasAttribute('data-completion-preview'))
+                        notify(
+                            'Destination links are preview-only; no navigation was performed.'
+                        );
+                    if (b.dataset.lens) {
+                        lens = b.dataset.lens;
+                        document
+                            .querySelectorAll('[data-lens]')
+                            .forEach((x) => {
+                                x.classList.toggle('active', x === b);
+                                x.setAttribute('aria-pressed', x === b);
+                            });
+                        nav();
+                    }
+                    if (b.dataset.mode) {
+                        mode = b.dataset.mode;
+                        document
+                            .querySelectorAll('[data-mode]')
+                            .forEach((x) => {
+                                x.classList.toggle('active', x === b);
+                                x.setAttribute('aria-pressed', x === b);
+                            });
+                        $('design-toolbar').hidden = mode === 'build';
+                        $('design-toolbar').style.display =
+                            mode === 'build' ? 'none' : '';
+                        $('workspace').classList.toggle(
+                            'build-layout',
+                            mode === 'build'
+                        );
+                        $('structure').hidden = mode !== 'build';
+                        $('field-palette').hidden = mode !== 'build';
+                        $('category-nav').style.display =
+                            mode === 'build' ? 'none' : '';
+                    }
+                    if (b.dataset.theme) {
+                        remember();
+                        theme = b.dataset.theme;
+                        const themes = {
+                            Clean: {
+                                accent: '#087b80',
+                                headerBg: '#09646b',
+                                pageBg: '#eaf0f3',
+                                contentBg: '#ffffff',
+                                text: '#21344e'
+                            },
+                            Editorial: {
+                                accent: '#56615e',
+                                headerBg: '#3d4f49',
+                                pageBg: '#eeece4',
+                                contentBg: '#fffcf4',
+                                text: '#343c37',
+                                typography: 'editorial'
+                            },
+                            Indigo: {
+                                accent: '#5854b8',
+                                headerBg: '#393777',
+                                pageBg: '#efeff8',
+                                contentBg: '#ffffff',
+                                text: '#292944'
+                            }
+                        };
+                        baseline = { ...initial(), ...themes[theme] };
+                        baseline.submitBg = baseline.accent;
+                        values = structuredClone(baseline);
+                        gradients = {};
+                        $('dialog').close();
+                        render();
+                    }
+                });
+                document.addEventListener('change', (e) => {
+                    const t = e.target;
+                    if (t.dataset.answer) {
+                        answers[t.dataset.answer] = t.value;
+                        return;
+                    }
+                    if (t.dataset.key) {
+                        const c = defs.get(t.dataset.key).control;
+                        set(
+                            t.dataset.key,
+                            c.type === 'toggle'
+                                ? t.checked
+                                : ['range', 'number'].includes(c.type)
+                                  ? Number(t.value)
+                                  : t.value
+                        );
+                    }
+                    if (t.dataset.gradient) {
+                        remember();
+                        gradients[t.dataset.gradient][t.dataset.part] = t.value;
+                        render();
+                    }
+                    if (t.dataset.blob !== undefined) {
+                        const v = [...values.meshColors];
+                        v[Number(t.dataset.blob)] = t.value;
+                        set('meshColors', v);
+                    }
+                    if (t.dataset.upload && t.files[0]) {
+                        const file = t.files[0];
+                        if (file.size > 5000000) {
+                            notify(
+                                'Choose an image under 5 MB for this prototype.'
+                            );
+                            return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = () =>
+                            set(t.dataset.upload, reader.result);
+                        reader.readAsDataURL(file);
+                    }
+                    if (t.id === 'layout' || t.id === 'mobile-layout')
+                        changeLayout(t.value);
+                    if (t.id === 'category-select') chooseCategory(t.value);
+                });
+                document.addEventListener('input', (e) => {
+                    if (e.target.type === 'range' && e.target.dataset.key) {
+                        const out =
+                            e.target.parentElement.querySelector('output');
+                        if (out) out.textContent = e.target.value;
+                    }
+                    if (e.target.dataset.answer)
+                        answers[e.target.dataset.answer] = e.target.value;
+                });
+                $('quick-font').onchange = (e) =>
+                    set('typography', e.target.value);
+                $('search').oninput = search;
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') $('search-results').hidden = true;
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                        e.preventDefault();
+                        $('search').focus();
+                    }
+                });
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('.search'))
+                        $('search-results').hidden = true;
+                });
+                $('colors').onclick = () => {
+                    openDialog('Form colors', '', 'colors');
+                    renderColors();
+                };
+                $('close-dialog').onclick = () => $('dialog').close();
+                $('dialog').addEventListener('click', (e) => {
+                    if (e.target === $('dialog')) $('dialog').close();
+                });
+                $('change-theme').onclick = () =>
+                    openDialog(
+                        'Choose a demo theme',
+                        '<p class="modal-note">These sample themes reset the preview’s style controls.</p>' +
+                            ['Clean', 'Editorial', 'Indigo']
+                                .map(
+                                    (t, i) =>
+                                        `<button class="theme-choice" data-theme="${t}"><span><strong>${t}</strong><small>${['Fresh, clear and understated', 'Warm surfaces and serif headings', 'Cool tones and a strong accent'][i]}</small></span><span class="swatches"><i style="background:${['#087b80', '#56615e', '#5854b8'][i]}"></i><i style="background:${['#eaf0f3', '#eeece4', '#efeff8'][i]}"></i></span></button>`
+                                )
+                                .join(''),
+                        'theme'
+                    );
+                $('edit-theme').onclick = () =>
+                    openDialog(
+                        'Reusable theme editor',
+                        '<p class="modal-note">In the product, this opens the existing reusable-theme editor. This standalone prototype explores the Advanced Design organization.</p><p class="small">Use the <strong>Colors</strong> shortcut or <strong>Theme & typography</strong> category to try form-wide styling here.</p>',
+                        'info'
+                    );
+                $('expand-preview').onclick = () => {
+                    document.body.classList.toggle('expanded');
+                    $('expand-preview').textContent =
+                        document.body.classList.contains('expanded')
+                            ? '↙ Back to settings'
+                            : '⛶ Expand preview';
+                };
+                $('restart-preview').onclick = () => {
+                    submitted = false;
+                    step = 0;
+                    preview();
+                };
+                $('reset-all').onclick = () => {
+                    remember();
+                    baseline = initial();
+                    values = structuredClone(baseline);
+                    gradients = {};
+                    theme = 'Clean';
+                    layout = 'splitHero';
+                    submitted = false;
+                    step = 0;
+                    render();
+                    notify('Demo reset.');
+                };
+                function travel(from, to) {
+                    if (!from.length) return;
+                    to.push(snapshot());
+                    const state = JSON.parse(from.pop());
+                    ({ values, gradients, layout, theme, baseline } = state);
+                    render();
+                }
+                $('undo').onclick = () => travel(history, future);
+                $('redo').onclick = () => travel(future, history);
+                $('field-palette').innerHTML =
+                    '<h2 class="build-tools-title">Add fields</h2><p class="small muted">Build workspace reference</p>' +
+                    ['Subject', 'Case Type', 'Description', 'Priority']
+                        .map((x) => `<button disabled>${x}</button>`)
+                        .join('');
+                $('structure-items').innerHTML = [
+                    'Subject',
+                    'Case Type',
+                    'Description'
+                ]
+                    .map(
+                        (x) =>
+                            `<div class="structure-item"><span class="muted">⠿</span>${x}</div>`
+                    )
+                    .join('');
+                baseline = initial();
+                values = structuredClone(baseline);
+                $('layout').innerHTML = layoutOptions();
+                render();
+            })();
+        </script>
+    </body>
+</html>

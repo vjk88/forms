@@ -1,0 +1,156 @@
+# Advanced Design settings
+
+These are the settings we have today, grouped by where they currently appear.
+
+**Section → Group → Setting**
+
+- **Brand & header**
+  - **Content & logo**
+    - Logo
+    - Title
+    - Description
+    - Brand name
+    - Highlight message
+    - Highlight position
+  - **Colors**
+    - Accent
+    - Text on accent
+    - Text
+    - Muted text
+  - **Typography**
+    - Font pairing
+  - **Header appearance**
+    - Header
+    - Arrangement
+    - Fill
+    - Fill opacity
+    - Banner image
+    - Image opacity
+    - Header text
+    - Subtitle color
+- **Page & form**
+  - **Size & spacing**
+    - Max content width
+    - Density
+    - Immersive full-bleed (Split Hero)
+    - Immersive full-bleed (One at a Time)
+    - Pane side (Split Hero)
+    - Pane width (Split Hero)
+    - Side (Side Nav)
+    - Rail width
+  - **Page background**
+    - Fill
+    - Fill opacity
+    - Image
+    - Image fit
+    - Scrim
+    - Image opacity
+    - Corner rounding (embedded)
+  - **Form appearance**
+    - Fill
+    - Fill opacity
+    - Corner rounding
+    - Border weight
+    - Border color
+    - Shadow
+    - Glass blur
+  - **Background effects**
+    - Mesh
+    - Blob colors
+    - Mesh intensity
+    - Float animation
+    - Texture
+    - Texture intensity
+- **Fields & sections**
+  - **Fields**
+    - Input style
+    - Input fill
+    - Input border
+    - Error color
+    - Required marker
+  - **Labels**
+    - Label position
+    - Label color
+    - Label style
+  - **Sections**
+    - Section headers
+    - Section style
+    - Fill
+    - Fill opacity
+    - Border
+    - Border color
+- **Navigation & buttons**
+  - **Buttons**
+    - Submit label
+    - Next label
+    - Back label
+    - Continue button label
+    - Arrangement
+    - Button fill
+    - Button label color
+  - **Progress & navigation**
+    - Progress indicator (Stepper)
+    - Small screens (Stepper)
+    - Step access (Stepper)
+    - “Step 2 of 5” text
+    - Style
+    - Alignment
+    - Rail shows
+    - Step access (Side Nav)
+    - Small screens (Side Nav)
+    - Progress bar
+    - Progress (brand pane)
+    - Arrow side
+  - **Page behavior**
+    - One question per page
+    - Flow
+    - Advance with
+    - Page dividers
+    - Open several at once
+    - First section starts open
+- **After submit**
+  - **Confirmation**
+    - After submit
+    - Confirmation title
+    - Thank-you message
+    - Action button
+    - Button label
+    - Goes to
+    - Button URL
+  - **Redirect**
+    - Auto-redirect
+    - Redirect to
+    - Redirect URL
+    - Redirect delay (seconds)
+    - Go to
+    - URL
+
+## Edit theme dialog
+
+- Theme identity
+  - Theme name
+  - Start from *(creating only)*
+- Colors
+  - Accent
+  - Button text
+  - Text
+  - Muted text
+  - Page fill
+  - Panel fill
+  - Header fill
+  - Focus color
+  - Error color
+  - Required marker
+- Shape & type
+  - Font pairing
+  - Corner rounding
+  - Border weight
+  - Density
+  - Shadow
+  - Texture
+  - Mesh
+  - Glass blur
+- Actions
+  - Save as new
+  - Save / Create theme
+  - Cancel / Close

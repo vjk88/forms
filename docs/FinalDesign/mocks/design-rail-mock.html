@@ -1,0 +1,1757 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Design Rail Mock</title>
+        <style>
+            :root {
+                --surface: #ffffff;
+                --surface-subtle: #f8fafc;
+                --workspace: #f1f5f9;
+                --hover: #eef2f6;
+                --text: #1f2937;
+                --text-weak: #526071;
+                --border: #dce2e9;
+                --border-subtle: #e8edf2;
+                --border-strong: #7c8999;
+                --accent: #0f766e;
+                --accent-hover: #115e59;
+                --accent-text: #115e59;
+                --accent-surface: #e8f5f2;
+                --on-accent: #ffffff;
+                --form-accent: #4f46e5;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+            }
+            body {
+                background: var(--workspace);
+                color: var(--text);
+                font:
+                    13px/1.4 -apple-system,
+                    'Segoe UI',
+                    Roboto,
+                    Helvetica,
+                    Arial,
+                    sans-serif;
+                display: flex;
+                flex-direction: column;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+            }
+
+            /* ---------- top bar (unchanged Studio chrome) ---------- */
+            .top {
+                height: 52px;
+                flex: none;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                padding: 0 16px;
+                background: var(--surface);
+                border-bottom: 1px solid var(--border);
+            }
+            .back {
+                border: 0;
+                background: none;
+                color: var(--text-weak);
+                cursor: pointer;
+                padding: 6px 8px;
+                border-radius: 6px;
+            }
+            .back:hover {
+                background: var(--hover);
+            }
+            .fname {
+                font-weight: 700;
+                font-size: 14px;
+            }
+            .fstatus {
+                font-size: 11px;
+                color: var(--text-weak);
+            }
+            .modes {
+                margin: 0 auto;
+                display: flex;
+                background: var(--workspace);
+                border-radius: 8px;
+                padding: 3px;
+            }
+            .modes button {
+                border: 0;
+                background: none;
+                padding: 5px 16px;
+                border-radius: 6px;
+                font-weight: 600;
+                color: var(--text-weak);
+                cursor: pointer;
+            }
+            .modes button.on {
+                background: var(--surface);
+                color: var(--text);
+                box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+            }
+            .tbtn {
+                border: 1px solid var(--border-strong);
+                background: var(--surface);
+                padding: 6px 12px;
+                border-radius: 6px;
+                cursor: pointer;
+            }
+            .tbtn.primary {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: var(--on-accent);
+                font-weight: 600;
+            }
+
+            /* ---------- Option A: today's toolbar strip, full width ---------- */
+            .dtbar {
+                position: relative;
+                flex: none;
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 14px;
+                padding: 10px 14px;
+                background: var(--surface);
+                border-bottom: 1px solid var(--border);
+            }
+            .dtbar[hidden] {
+                display: none;
+            }
+            .dt-font {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .dt-font select {
+                padding: 6px 8px;
+                border: 1px solid var(--border-strong);
+                border-radius: 6px;
+                font: inherit;
+                font-weight: 400;
+                background: var(--surface);
+            }
+            .dt-button {
+                border: 1px solid var(--border-strong);
+                background: var(--surface);
+                padding: 6px 12px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 12px;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .dt-button[aria-expanded='true'] {
+                background: var(--accent-surface);
+                border-color: var(--accent);
+                color: var(--accent-text);
+            }
+            .dt-button .dots {
+                display: inline-flex;
+            }
+            .dt-button .dots i {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                border: 1px solid #fff;
+                margin-left: -3px;
+            }
+            .dt-button .dots i:first-child {
+                margin-left: 0;
+            }
+            .dt-scope {
+                margin-left: auto;
+                font-size: 12px;
+                color: var(--text-weak);
+            }
+
+            /* ---------- search (same dropdown in every option) ---------- */
+            .sbox {
+                position: relative;
+                flex: 1;
+                min-width: 200px;
+            }
+            .dtbar .sbox {
+                flex: 0 1 340px;
+            }
+            .search {
+                width: 100%;
+                padding: 6px 10px 6px 28px;
+                border: 1px solid var(--border-strong);
+                border-radius: 6px;
+                font: inherit;
+                font-size: 12px;
+                background: var(--surface)
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23526071' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='M9.5 9.5 13 13'/%3E%3C/svg%3E")
+                    no-repeat 9px center;
+            }
+            .search:focus {
+                outline: 2px solid var(--accent);
+                outline-offset: 1px;
+            }
+            .results {
+                position: absolute;
+                z-index: 30;
+                top: calc(100% + 6px);
+                left: 0;
+                right: 0;
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                box-shadow: 0 8px 24px rgb(0 0 0 / 13%);
+                max-height: 55vh;
+                overflow: auto;
+            }
+            .results[hidden] {
+                display: none;
+            }
+            .results p {
+                margin: 0;
+                padding: 10px 12px;
+                font-size: 12px;
+                color: var(--text-weak);
+            }
+            .results ul {
+                list-style: none;
+                margin: 0;
+                padding: 4px;
+            }
+            .result {
+                width: 100%;
+                text-align: left;
+                border: 0;
+                background: none;
+                border-radius: 6px;
+                padding: 8px 10px;
+                cursor: pointer;
+                display: flex;
+                flex-direction: column;
+            }
+            .result:hover {
+                background: var(--hover);
+            }
+            .result strong {
+                font-size: 12.5px;
+            }
+            .result span {
+                font-size: 11px;
+                color: var(--text-weak);
+            }
+
+            /* ---------- body ---------- */
+            .body {
+                position: relative;
+                flex: 1;
+                min-height: 0;
+                display: flex;
+            }
+
+            /* the Design pane: same grammar as Build's finalFieldPalette */
+            .dp {
+                position: relative;
+                width: 400px;
+                flex: none;
+                display: flex;
+                background: var(--surface);
+                border-right: 1px solid var(--border);
+            }
+            .rail {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                padding: 10px 6px;
+                border-right: 1px solid var(--border);
+                flex: none;
+            }
+            .tab {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 3px;
+                width: 58px;
+                border: 0;
+                border-radius: 8px;
+                background: none;
+                font-size: 9.5px;
+                font-weight: 600;
+                color: var(--text-weak);
+                padding: 8px 2px;
+                cursor: pointer;
+            }
+            .tab svg {
+                width: 16px;
+                height: 16px;
+                stroke: currentColor;
+                fill: none;
+                stroke-width: 1.8;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+            }
+            .tab.on {
+                color: var(--accent-text);
+                background: var(--accent-surface);
+            }
+            .tab:hover:not(.on) {
+                background: var(--hover);
+            }
+            .tab .dot {
+                position: absolute;
+                top: 6px;
+                right: 12px;
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--accent);
+            }
+            .rail-sep {
+                height: 1px;
+                background: var(--border);
+                margin: 4px 6px;
+            }
+
+            .main {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+            }
+            .mhead {
+                padding: 10px 12px;
+                border-bottom: 1px solid var(--border-subtle);
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .mhead .sbox[hidden],
+            .pane-tools[hidden] {
+                display: none;
+            }
+            .pane-tools {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .pane-tools select {
+                flex: 1;
+                min-width: 0;
+                padding: 6px 8px;
+                border: 1px solid var(--border-strong);
+                border-radius: 6px;
+                font: inherit;
+                font-size: 12px;
+                background: var(--surface);
+            }
+            .lens {
+                display: flex;
+                background: var(--workspace);
+                border-radius: 7px;
+                padding: 2px;
+            }
+            .lens button {
+                flex: 1;
+                border: 0;
+                background: none;
+                padding: 4px 0;
+                border-radius: 5px;
+                font-size: 11.5px;
+                font-weight: 600;
+                color: var(--text-weak);
+                cursor: pointer;
+            }
+            .lens button.on {
+                background: var(--surface);
+                color: var(--text);
+                box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+            }
+            .scroll {
+                flex: 1;
+                overflow: auto;
+            }
+            .phead {
+                padding: 12px 12px 4px;
+                display: flex;
+                align-items: baseline;
+                gap: 8px;
+            }
+            .phead-label {
+                font-size: 13px;
+                font-weight: 700;
+            }
+            .phead-sub {
+                font-size: 10.5px;
+                color: var(--text-weak);
+            }
+
+            .grp {
+                border-top: 1px solid var(--border-subtle);
+            }
+            .grp:first-of-type {
+                border-top: 0;
+            }
+            .ghead {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                border: 0;
+                background: none;
+                cursor: pointer;
+                padding: 10px 12px 6px;
+                font-size: 10.5px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                color: var(--text-weak);
+            }
+            .ghead .chev {
+                margin-left: auto;
+                transition: transform 0.15s;
+            }
+            .grp.closed .chev {
+                transform: rotate(-90deg);
+            }
+            .grp.closed .gbody {
+                display: none;
+            }
+            .gbody {
+                padding: 0 12px 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .flash {
+                animation: flash 1.4s ease-out;
+                border-radius: 6px;
+            }
+            @keyframes flash {
+                0%,
+                40% {
+                    background: #fff1b8;
+                    box-shadow: 0 0 0 6px #fff1b8;
+                }
+                100% {
+                    background: transparent;
+                    box-shadow: none;
+                }
+            }
+
+            .ctl .lbl {
+                display: block;
+                font-size: 11.5px;
+                font-weight: 600;
+                margin-bottom: 4px;
+            }
+            .inp,
+            select.inp {
+                width: 100%;
+                padding: 6px 8px;
+                border: 1px solid var(--border-strong);
+                border-radius: 6px;
+                font: inherit;
+                font-size: 12px;
+                background: var(--surface);
+            }
+            textarea.inp {
+                resize: vertical;
+                min-height: 48px;
+            }
+            .seg {
+                display: flex;
+                border: 1px solid var(--border-strong);
+                border-radius: 6px;
+                overflow: hidden;
+            }
+            .seg button {
+                flex: 1;
+                border: 0;
+                border-left: 1px solid var(--border);
+                background: var(--surface);
+                padding: 5px 0;
+                font-size: 11.5px;
+                cursor: pointer;
+            }
+            .seg button:first-child {
+                border-left: 0;
+            }
+            .seg button.on {
+                background: var(--accent-surface);
+                color: var(--accent-text);
+                font-weight: 700;
+            }
+            .swatches {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .sw {
+                width: 24px;
+                height: 24px;
+                border-radius: 50%;
+                border: 2px solid var(--surface);
+                box-shadow: 0 0 0 1px var(--border);
+                cursor: pointer;
+            }
+            .sw.on {
+                box-shadow: 0 0 0 2px var(--text);
+            }
+            .colorrow {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .chip {
+                width: 22px;
+                height: 22px;
+                border-radius: 5px;
+                border: 1px solid var(--border);
+                flex: none;
+            }
+            .colorrow .inp {
+                flex: 1;
+                font-family: ui-monospace, Consolas, monospace;
+            }
+            .range {
+                width: 100%;
+                accent-color: var(--accent);
+            }
+            .tiles {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 6px;
+            }
+            .tile {
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface-subtle);
+                padding: 8px;
+                font-size: 10.5px;
+                text-align: center;
+                cursor: pointer;
+            }
+            .tile i {
+                display: block;
+                height: 26px;
+                border-radius: 4px;
+                margin-bottom: 4px;
+                background: var(--workspace);
+            }
+            .tile.on {
+                border-color: var(--accent);
+                background: var(--accent-surface);
+                color: var(--accent-text);
+                font-weight: 700;
+            }
+            .upload {
+                border: 1px dashed var(--border-strong);
+                border-radius: 8px;
+                padding: 12px;
+                text-align: center;
+                color: var(--text-weak);
+                font-size: 11.5px;
+            }
+            .check {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 12px;
+            }
+            .check input {
+                accent-color: var(--accent);
+            }
+
+            .card {
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 8px;
+            }
+            .thumb {
+                width: 64px;
+                height: 44px;
+                border-radius: 6px;
+                flex: none;
+            }
+            .card .cn {
+                font-weight: 700;
+                font-size: 12.5px;
+            }
+            .card .acts {
+                margin-left: auto;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                align-items: flex-end;
+            }
+            .link {
+                border: 0;
+                background: none;
+                color: var(--accent-text);
+                font-weight: 600;
+                font-size: 11.5px;
+                cursor: pointer;
+                padding: 2px 0;
+            }
+
+            /* ---------- the Colors view (A: wide popover, B: over the pane, C: rail tab) ---------- */
+            .colors-pop {
+                position: absolute;
+                z-index: 25;
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                box-shadow: 0 8px 24px rgb(0 0 0 / 13%);
+                overflow: auto;
+            }
+            .colors-pop[hidden] {
+                display: none;
+            }
+            .colors-pop.wide {
+                top: 6px;
+                left: 14px;
+                right: 14px;
+                max-height: 70vh;
+            }
+            .colors-pop.inpane {
+                top: 0;
+                left: 71px;
+                width: 329px;
+                bottom: 0;
+                border-radius: 0;
+                border-width: 0 0 0 1px;
+                box-shadow: 6px 0 18px rgb(0 0 0 / 8%);
+            }
+            .colors-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 14px 18px 0;
+                position: sticky;
+                top: 0;
+                background: var(--surface);
+                padding-bottom: 10px;
+                border-bottom: 1px solid var(--border-subtle);
+            }
+            .colors-head h2 {
+                margin: 0;
+                font-size: 15px;
+            }
+            .colors-head p {
+                margin: 2px 0 0;
+                font-size: 12px;
+                color: var(--text-weak);
+            }
+            .cgrid {
+                display: grid;
+                gap: 18px 20px;
+                padding: 14px 18px 18px;
+            }
+            .colors-pop.wide .cgrid {
+                grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            }
+            .cgroup h3 {
+                margin: 0 0 8px;
+                font-size: 12.5px;
+            }
+            .cgroup .ctl + .ctl {
+                margin-top: 8px;
+            }
+            .ctab .cgrid {
+                padding: 4px 12px 14px;
+            }
+
+            /* ---------- preview stage ---------- */
+            .stage {
+                flex: 1;
+                min-width: 0;
+                overflow: auto;
+                padding: 28px;
+                display: flex;
+                justify-content: center;
+            }
+            .form {
+                width: 100%;
+                max-width: var(--fw, 620px);
+                background: #fff;
+                border-radius: 14px;
+                box-shadow:
+                    0 1px 3px rgb(0 0 0 / 8%),
+                    0 8px 24px rgb(0 0 0 / 6%);
+                overflow: hidden;
+                align-self: flex-start;
+            }
+            .fh {
+                background: var(--form-accent);
+                color: #fff;
+                padding: 28px 32px;
+            }
+            .fh small {
+                opacity: 0.8;
+                font-weight: 600;
+                letter-spacing: 0.05em;
+                text-transform: uppercase;
+                font-size: 11px;
+            }
+            .fh h1 {
+                margin: 6px 0 4px;
+                font-size: 24px;
+            }
+            .fh p {
+                margin: 0;
+                opacity: 0.9;
+            }
+            .fb {
+                padding: 24px 32px 28px;
+                display: grid;
+                gap: var(--gap, 16px);
+            }
+            .fl {
+                font-weight: 600;
+                font-size: 13px;
+                margin-bottom: 6px;
+                display: block;
+            }
+            .fi {
+                height: 38px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+            }
+            .fi.tall {
+                height: 76px;
+            }
+            .frow {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+            .fbtn {
+                justify-self: start;
+                background: var(--form-accent);
+                color: #fff;
+                border: 0;
+                border-radius: 8px;
+                padding: 10px 22px;
+                font-weight: 700;
+            }
+            .lbl-left .fq {
+                display: grid;
+                grid-template-columns: 120px 1fr;
+                align-items: center;
+            }
+            .lbl-left .fl {
+                margin: 0;
+            }
+
+            /* ---------- mock-only: option switcher + notes ---------- */
+            .optbar {
+                position: fixed;
+                left: 50%;
+                bottom: 16px;
+                transform: translateX(-50%);
+                z-index: 50;
+                display: flex;
+                gap: 4px;
+                align-items: center;
+                background: #111827;
+                color: #e5e7eb;
+                border-radius: 999px;
+                padding: 5px 6px 5px 14px;
+                box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+            }
+            .optbar span {
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.05em;
+                text-transform: uppercase;
+                margin-right: 6px;
+                color: #9ca3af;
+            }
+            .optbar button {
+                border: 0;
+                background: none;
+                color: #e5e7eb;
+                border-radius: 999px;
+                padding: 7px 14px;
+                font-weight: 600;
+                font-size: 12px;
+                cursor: pointer;
+            }
+            .optbar button.on {
+                background: #fff;
+                color: #111827;
+            }
+            .notes-btn {
+                position: fixed;
+                right: 16px;
+                bottom: 16px;
+                z-index: 50;
+                border: 0;
+                background: #111827;
+                color: #fff;
+                border-radius: 999px;
+                padding: 8px 14px;
+                font-weight: 600;
+                cursor: pointer;
+                box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+            }
+            .notes {
+                position: fixed;
+                right: 16px;
+                bottom: 60px;
+                z-index: 50;
+                width: 360px;
+                background: #111827;
+                color: #e5e7eb;
+                border-radius: 12px;
+                padding: 14px 16px;
+                font-size: 12px;
+                line-height: 1.5;
+                box-shadow: 0 10px 30px rgb(0 0 0 / 30%);
+            }
+            .notes h2 {
+                margin: 0 0 6px;
+                color: #fff;
+                font-size: 13px;
+            }
+            .notes ol {
+                margin: 0;
+                padding-left: 18px;
+            }
+            .notes[hidden] {
+                display: none;
+            }
+        </style>
+    </head>
+    <body>
+        <header class="top">
+            <button class="back">‹ Back to forms</button>
+            <div>
+                <div class="fname">Volunteer Sign-up</div>
+                <div class="fstatus">Draft · saved</div>
+            </div>
+            <div class="modes">
+                <button>Build</button><button class="on">Design</button>
+            </div>
+            <button class="tbtn">Preview</button>
+            <button class="tbtn">Settings</button>
+            <button class="tbtn primary">Publish</button>
+        </header>
+
+        <!-- Option A: today's toolbar, exactly where it lives now (Advanced only) -->
+        <section
+            class="dtbar"
+            id="dtbar"
+            aria-label="Advanced design shortcuts"
+        >
+            <div class="dt-font">
+                <label for="dtFont">Font pairing</label
+                ><select id="dtFont" data-font></select>
+            </div>
+            <button class="dt-button" data-colors aria-expanded="false">
+                <span class="dots" data-dots></span>Colors
+            </button>
+            <div class="sbox" data-sbox></div>
+            <span class="dt-scope">Form-wide design</span>
+        </section>
+
+        <div class="body" id="body">
+            <aside class="dp" id="dp">
+                <nav class="rail" id="rail" aria-label="Design areas"></nav>
+                <div class="main">
+                    <div class="mhead">
+                        <div class="lens" role="group" aria-label="Design mode">
+                            <button data-lens="simple">Simple</button>
+                            <button data-lens="advanced" class="on">
+                                Advanced design
+                            </button>
+                        </div>
+                        <!-- Option B: the whole toolbar moves in here -->
+                        <div class="pane-tools" id="paneTools">
+                            <select
+                                data-font
+                                aria-label="Font pairing"
+                            ></select>
+                            <button
+                                class="dt-button"
+                                data-colors
+                                aria-expanded="false"
+                            >
+                                <span class="dots" data-dots></span>Colors
+                            </button>
+                        </div>
+                        <div class="sbox" id="paneSearch" data-sbox></div>
+                    </div>
+                    <div class="scroll" id="panel"></div>
+                </div>
+            </aside>
+
+            <main class="stage">
+                <div class="form" id="form">
+                    <div class="fh">
+                        <small>Riverside Food Bank</small>
+                        <h1 id="ftitle">Volunteer Sign-up</h1>
+                        <p id="fdesc">
+                            Tell us when you can help and we'll find you a
+                            shift.
+                        </p>
+                    </div>
+                    <div class="fb">
+                        <div class="frow">
+                            <div class="fq">
+                                <span class="fl">First name</span>
+                                <div class="fi"></div>
+                            </div>
+                            <div class="fq">
+                                <span class="fl">Last name</span>
+                                <div class="fi"></div>
+                            </div>
+                        </div>
+                        <div class="fq">
+                            <span class="fl">Email</span>
+                            <div class="fi"></div>
+                        </div>
+                        <div class="fq">
+                            <span class="fl">Anything we should know?</span>
+                            <div class="fi tall"></div>
+                        </div>
+                        <button class="fbtn">Sign me up</button>
+                    </div>
+                </div>
+            </main>
+
+            <section
+                class="colors-pop"
+                id="colorsPop"
+                aria-label="Form colors"
+                hidden
+            ></section>
+        </div>
+
+        <div class="optbar" role="group" aria-label="Toolbar option">
+            <span>Toolbar</span>
+            <button data-opt="A" class="on">A · Keep as is</button>
+            <button data-opt="B">B · Move into pane</button>
+            <button data-opt="C">C · Colors tab</button>
+        </div>
+
+        <button class="notes-btn" id="notesBtn">What's this option?</button>
+        <div class="notes" id="notes" hidden></div>
+
+        <script>
+            const ICONS = {
+                theme: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.6-9-7.6Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>',
+                brand: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 13h6M7 16h4"/></svg>',
+                page: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>',
+                fields: '<svg viewBox="0 0 24 24"><path d="M4 6h7"/><rect x="4" y="9" width="16" height="4" rx="1"/><path d="M4 16h5"/><rect x="4" y="18" width="10" height="2" rx="1"/></svg>',
+                buttons:
+                    '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="m14 10 2 2-2 2"/></svg>',
+                finish: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+                colors: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>'
+            };
+
+            const ACCENTS = [
+                '#4f46e5',
+                '#0f766e',
+                '#be123c',
+                '#c2410c',
+                '#0369a1',
+                '#7c3aed',
+                '#1f2937'
+            ];
+            const FONTS = [
+                'System · clean',
+                'Inter + Fraunces',
+                'Manrope + Lora',
+                'Space Grotesk'
+            ];
+
+            // Every color control in the registry, grouped the way the real Colors menu groups them.
+            const COLOR_GROUPS = [
+                [
+                    'Brand & header › Colors',
+                    [
+                        ['Accent', '#4f46e5', 'accent'],
+                        ['Text on accent', '#ffffff'],
+                        ['Text', '#1f2937'],
+                        ['Muted text', '#526071']
+                    ]
+                ],
+                [
+                    'Brand & header › Header appearance',
+                    [
+                        ['Fill', '#4f46e5'],
+                        ['Header text', '#ffffff'],
+                        ['Subtitle color', '#e0e7ff']
+                    ]
+                ],
+                ['Page & form › Page background', [['Fill', '#f1f5f9']]],
+                [
+                    'Page & form › Form appearance',
+                    [
+                        ['Fill', '#ffffff'],
+                        ['Border color', '#e2e8f0']
+                    ]
+                ],
+                [
+                    'Page & form › Background effects',
+                    [['Blob colors', '#a5b4fc']]
+                ],
+                [
+                    'Fields & sections › Fields',
+                    [
+                        ['Input fill', '#ffffff'],
+                        ['Input border', '#cbd5e1'],
+                        ['Error color', '#b42318'],
+                        ['Required marker', '#b42318']
+                    ]
+                ],
+                ['Fields & sections › Labels', [['Label color', '#1f2937']]],
+                [
+                    'Fields & sections › Sections',
+                    [
+                        ['Fill', '#ffffff'],
+                        ['Border color', '#e2e8f0']
+                    ]
+                ],
+                [
+                    'Navigation & buttons › Buttons',
+                    [
+                        ['Button fill', '#4f46e5'],
+                        ['Button label color', '#ffffff']
+                    ]
+                ]
+            ];
+
+            // controls: [type, label, extra, 'adv' = Advanced only]
+            const AREAS = [
+                {
+                    key: 'theme',
+                    label: 'Theme',
+                    sub: 'look & layout',
+                    simple: true,
+                    groups: [
+                        {
+                            label: 'Theme',
+                            simple: true,
+                            controls: [['themecard', 'Theme']]
+                        },
+                        {
+                            label: 'Layout',
+                            simple: true,
+                            controls: [['layoutcard', 'Layout']]
+                        },
+                        {
+                            label: 'Accent',
+                            simpleOnly: true,
+                            controls: [['accent', 'Accent color']]
+                        }
+                    ]
+                },
+                {
+                    key: 'brand',
+                    label: 'Brand',
+                    sub: 'header, colors, type',
+                    simple: true,
+                    groups: [
+                        {
+                            label: 'Content & logo',
+                            simple: true,
+                            controls: [
+                                ['upload', 'Logo'],
+                                ['title', 'Title'],
+                                ['desc', 'Description'],
+                                [
+                                    'text',
+                                    'Brand name',
+                                    'Riverside Food Bank',
+                                    'adv'
+                                ]
+                            ]
+                        },
+                        {
+                            label: 'Colors',
+                            controls: [
+                                ['accent', 'Accent'],
+                                ['color', 'Text on accent', '#ffffff'],
+                                ['color', 'Text', '#1f2937'],
+                                ['color', 'Muted text', '#526071']
+                            ]
+                        },
+                        {
+                            label: 'Typography',
+                            controls: [['select', 'Font pairing', FONTS]]
+                        },
+                        {
+                            label: 'Header appearance',
+                            controls: [
+                                [
+                                    'tiles',
+                                    'Header',
+                                    ['Solid', 'Banner', 'Minimal']
+                                ],
+                                [
+                                    'seg',
+                                    'Arrangement',
+                                    ['Stacked', 'Logo beside text']
+                                ],
+                                ['color', 'Fill', '#4f46e5'],
+                                ['upload', 'Banner image'],
+                                ['range', 'Banner opacity'],
+                                ['color', 'Header text', '#ffffff'],
+                                ['color', 'Subtitle color', '#e0e7ff']
+                            ]
+                        }
+                    ]
+                },
+                {
+                    key: 'page',
+                    label: 'Page',
+                    sub: 'size, spacing, background',
+                    groups: [
+                        {
+                            label: 'Size & spacing',
+                            controls: [
+                                ['width', 'Max content width'],
+                                ['density', 'Density']
+                            ]
+                        },
+                        {
+                            label: 'Page background',
+                            controls: [
+                                ['color', 'Fill', '#f1f5f9'],
+                                ['upload', 'Background image']
+                            ]
+                        },
+                        {
+                            label: 'Form appearance',
+                            controls: [
+                                [
+                                    'tiles',
+                                    'Form surface',
+                                    ['Card', 'Flat', 'Glass']
+                                ],
+                                ['color', 'Fill', '#ffffff'],
+                                ['color', 'Border color', '#e2e8f0'],
+                                ['range', 'Corner radius']
+                            ]
+                        },
+                        {
+                            label: 'Background effects',
+                            controls: [
+                                ['check', 'Animated mesh'],
+                                ['color', 'Blob colors', '#a5b4fc']
+                            ]
+                        }
+                    ]
+                },
+                {
+                    key: 'fields',
+                    label: 'Fields',
+                    sub: 'inputs, labels, sections',
+                    groups: [
+                        {
+                            label: 'Fields',
+                            controls: [
+                                [
+                                    'tiles',
+                                    'Input style',
+                                    ['Outlined', 'Filled', 'Underline']
+                                ],
+                                ['color', 'Input fill', '#ffffff'],
+                                ['color', 'Input border', '#cbd5e1'],
+                                ['color', 'Error color', '#b42318'],
+                                ['color', 'Required marker', '#b42318']
+                            ]
+                        },
+                        {
+                            label: 'Labels',
+                            controls: [
+                                ['labelpos', 'Label position'],
+                                ['color', 'Label color', '#1f2937'],
+                                [
+                                    'seg',
+                                    'Label style',
+                                    ['Normal', 'Bold', 'Caps']
+                                ]
+                            ]
+                        },
+                        {
+                            label: 'Sections',
+                            controls: [
+                                [
+                                    'tiles',
+                                    'Section style',
+                                    ['Plain', 'Card', 'Divider']
+                                ],
+                                ['color', 'Fill', '#ffffff'],
+                                ['color', 'Border color', '#e2e8f0']
+                            ]
+                        }
+                    ]
+                },
+                {
+                    key: 'buttons',
+                    label: 'Buttons',
+                    sub: 'buttons, progress, paging',
+                    simple: true,
+                    groups: [
+                        {
+                            label: 'Button labels',
+                            simpleOnly: true,
+                            controls: [['text', 'Submit button', 'Sign me up']]
+                        },
+                        {
+                            label: 'Confirmation',
+                            simpleOnly: true,
+                            controls: [
+                                [
+                                    'text',
+                                    'Confirmation title',
+                                    'Thanks — you’re in!'
+                                ],
+                                [
+                                    'area',
+                                    'Confirmation message',
+                                    'We’ll email your shift details shortly.'
+                                ]
+                            ]
+                        },
+                        {
+                            label: 'Buttons',
+                            controls: [
+                                ['text', 'Submit button', 'Sign me up'],
+                                [
+                                    'seg',
+                                    'Button arrangement',
+                                    ['Left', 'Split', 'Full width']
+                                ],
+                                ['color', 'Button fill', '#4f46e5'],
+                                ['color', 'Button label color', '#ffffff']
+                            ]
+                        },
+                        {
+                            label: 'Progress & navigation',
+                            controls: [
+                                [
+                                    'select',
+                                    'Progress indicator',
+                                    ['None', 'Progress bar', 'Steps']
+                                ]
+                            ]
+                        },
+                        {
+                            label: 'Page behavior',
+                            controls: [
+                                ['check', 'Page dividers'],
+                                [
+                                    'select',
+                                    'Next page on',
+                                    ['Button click', 'Button or Return key']
+                                ]
+                            ]
+                        }
+                    ]
+                },
+                {
+                    key: 'finish',
+                    label: 'Finish',
+                    sub: 'after submit',
+                    groups: [
+                        {
+                            label: 'Confirmation',
+                            controls: [
+                                [
+                                    'text',
+                                    'Confirmation title',
+                                    'Thanks — you’re in!'
+                                ],
+                                [
+                                    'area',
+                                    'Confirmation message',
+                                    'We’ll email your shift details shortly.'
+                                ]
+                            ]
+                        },
+                        {
+                            label: 'Redirect',
+                            controls: [
+                                [
+                                    'select',
+                                    'Redirect to',
+                                    ['Stay on page', 'URL']
+                                ],
+                                ['text', 'Redirect URL', ''],
+                                ['text', 'Redirect delay (seconds)', '3']
+                            ]
+                        }
+                    ]
+                }
+            ];
+            const COLORS_AREA = {
+                key: 'colors',
+                label: 'Colors',
+                sub: 'every color in the form'
+            };
+
+            const NOTES = {
+                A: [
+                    'Option A: keep the toolbar as is',
+                    [
+                        'The toolbar strip above the pane and preview stays exactly as it is today: Font pairing, Colors, search, "Form-wide design".',
+                        'Only the left pane changes: it gets the icon rail.',
+                        'Like today, the strip only shows in Advanced. Switch to Simple and it disappears.',
+                        'Cost: the preview keeps losing about 50px of height to the strip, and search lives in two places conceptually (strip vs rail).'
+                    ]
+                ],
+                B: [
+                    'Option B: move it into the pane',
+                    [
+                        'All three toolbar features, nothing dropped: Font pairing + Colors on one row, search under them, all at the top of the Design pane.',
+                        'Colors opens over the pane (rail stays visible), single column, with every color in the form. Done closes it.',
+                        'The strip above the preview is gone, so the preview gets its full height back.',
+                        'Shows in Advanced only, like today.'
+                    ]
+                ],
+                C: [
+                    'Option C: Colors becomes a rail tab',
+                    [
+                        'Search sits at the top of the pane.',
+                        'A 7th rail tab, Colors, under a divider, shows every color in the form in one list (the old Colors menu’s job, but it stays open and doesn’t cover anything).',
+                        'Font pairing is not duplicated: it lives in Brand › Typography only.',
+                        'Each color still also appears in its own tab (same setting, two doors), so changing it in either place changes both.'
+                    ]
+                ]
+            };
+
+            const state = {
+                opt: 'A',
+                lens: 'advanced',
+                area: 'theme',
+                accent: '#4f46e5',
+                colorsOpen: false,
+                closed: new Set(),
+                edited: new Set(),
+                q: '',
+                flash: null
+            };
+            const $ = (s, r = document) => r.querySelector(s);
+            const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+            const rail = $('#rail');
+            const panel = $('#panel');
+            const form = $('#form');
+            const pop = $('#colorsPop');
+
+            function esc(s) {
+                return String(s).replace(
+                    /[&<>"]/g,
+                    (c) =>
+                        ({
+                            '&': '&amp;',
+                            '<': '&lt;',
+                            '>': '&gt;',
+                            '"': '&quot;'
+                        })[c]
+                );
+            }
+
+            function visibleAreas() {
+                const list = AREAS.filter(
+                    (a) => state.lens === 'advanced' || a.simple
+                );
+                return state.opt === 'C' && state.lens === 'advanced'
+                    ? [...list, COLORS_AREA]
+                    : list;
+            }
+            function visibleGroups(a) {
+                const adv = state.lens === 'advanced';
+                return a.groups
+                    .filter((g) =>
+                        adv ? !g.simpleOnly : g.simple || g.simpleOnly
+                    )
+                    .map((g) =>
+                        adv
+                            ? g
+                            : {
+                                  ...g,
+                                  controls: g.controls.filter(
+                                      (c) => c[3] !== 'adv'
+                                  )
+                              }
+                    );
+            }
+
+            function renderRail() {
+                rail.innerHTML = visibleAreas()
+                    .map(
+                        (a) => `
+        ${a.key === 'colors' ? '<div class="rail-sep" aria-hidden="true"></div>' : ''}
+        <button class="tab${a.key === state.area ? ' on' : ''}" data-area="${a.key}" title="${a.label}">
+            ${state.edited.has(a.key) ? '<span class="dot" title="Customized"></span>' : ''}
+            ${ICONS[a.key]}<span>${a.label}</span>
+        </button>`
+                    )
+                    .join('');
+            }
+
+            function colorCtl(label, value, areaKey, accent) {
+                if (accent) return ctl(['accent', label], areaKey);
+                return `<div class="ctl"><span class="lbl">${esc(label)}</span><div class="colorrow"><span class="chip" style="background:${value}"></span><input class="inp" value="${value}" data-a="${areaKey}"></div></div>`;
+            }
+
+            function ctl([type, label, extra], areaKey) {
+                const L = label ? `<span class="lbl">${esc(label)}</span>` : '';
+                const wrap = (html) =>
+                    `<div class="ctl${state.flash === label ? ' flash' : ''}">${html}</div>`;
+                switch (type) {
+                    case 'themecard':
+                        return `<div class="card"><div class="thumb" style="background:linear-gradient(135deg,${state.accent},#a5b4fc)"></div><div><div class="cn">Harbor · Indigo</div></div><div class="acts"><button class="link">Change…</button>${state.lens === 'advanced' ? '<button class="link">Edit theme…</button>' : ''}</div></div>`;
+                    case 'layoutcard':
+                        return `<div class="card"><div class="thumb" style="background:repeating-linear-gradient(#fff 0 6px,#e2e8f0 6px 9px);border:1px solid var(--border)"></div><div><div class="cn">Scroll</div></div><div class="acts"><button class="link">Change…</button></div></div>`;
+                    case 'accent':
+                        return wrap(
+                            `${L}<div class="swatches">${ACCENTS.map((c) => `<button class="sw${c === state.accent ? ' on' : ''}" style="background:${c}" data-accent="${c}" data-a="${areaKey}" aria-label="${c}"></button>`).join('')}</div>`
+                        );
+                    case 'upload':
+                        return wrap(
+                            `${L}<div class="upload">Drop an image or <button class="link">browse</button></div>`
+                        );
+                    case 'title':
+                        return wrap(
+                            `${L}<input class="inp" data-bind="ftitle" data-a="${areaKey}" value="${esc($('#ftitle').textContent)}">`
+                        );
+                    case 'desc':
+                        return wrap(
+                            `${L}<textarea class="inp" data-bind="fdesc" data-a="${areaKey}">${esc($('#fdesc').textContent)}</textarea>`
+                        );
+                    case 'text':
+                        return wrap(
+                            `${L}<input class="inp" value="${esc(extra)}" data-a="${areaKey}">`
+                        );
+                    case 'area':
+                        return wrap(
+                            `${L}<textarea class="inp" data-a="${areaKey}">${esc(extra)}</textarea>`
+                        );
+                    case 'color':
+                        return wrap(
+                            `${L}<div class="colorrow"><span class="chip" style="background:${extra}"></span><input class="inp" value="${extra}" data-a="${areaKey}"></div>`
+                        );
+                    case 'select':
+                        return wrap(
+                            `${L}<select class="inp" data-a="${areaKey}">${extra.map((o) => `<option>${esc(o)}</option>`).join('')}</select>`
+                        );
+                    case 'seg':
+                        return wrap(
+                            `${L}<div class="seg">${extra.map((o, i) => `<button class="${i === 0 ? 'on' : ''}" data-seg data-a="${areaKey}">${esc(o)}</button>`).join('')}</div>`
+                        );
+                    case 'tiles':
+                        return wrap(
+                            `${L}<div class="tiles">${extra.map((o, i) => `<button class="tile${i === 0 ? ' on' : ''}" data-tile data-a="${areaKey}"><i></i>${esc(o)}</button>`).join('')}</div>`
+                        );
+                    case 'range':
+                        return wrap(
+                            `${L}<input type="range" class="range" data-a="${areaKey}">`
+                        );
+                    case 'width':
+                        return wrap(
+                            `${L}<input type="range" class="range" min="420" max="900" value="620" data-width data-a="${areaKey}">`
+                        );
+                    case 'density':
+                        return wrap(
+                            `${L}<div class="seg">${['Compact', 'Comfortable', 'Roomy'].map((o, i) => `<button class="${i === 1 ? 'on' : ''}" data-seg data-gap="${[10, 16, 24][i]}" data-a="${areaKey}">${o}</button>`).join('')}</div>`
+                        );
+                    case 'labelpos':
+                        return wrap(
+                            `${L}<div class="seg">${['Top', 'Left'].map((o, i) => `<button class="${i === 0 ? 'on' : ''}" data-seg data-labelpos="${o}" data-a="${areaKey}">${o}</button>`).join('')}</div>`
+                        );
+                    case 'check':
+                        return `<label class="check${state.flash === label ? ' flash' : ''}"><input type="checkbox" data-a="${areaKey}"> ${esc(label)}</label>`;
+                }
+                return '';
+            }
+
+            function colorGridHtml() {
+                return `<div class="cgrid">${COLOR_GROUPS.map(
+                    ([label, list]) => `
+        <section class="cgroup"><h3>${esc(label)}</h3>
+        ${list.map(([l, v, kind]) => colorCtl(l, v, 'colors', kind === 'accent')).join('')}
+        </section>`
+                ).join('')}</div>`;
+            }
+
+            function renderPanel() {
+                if (state.area === 'colors') {
+                    panel.innerHTML = `<div class="phead"><span class="phead-label">Colors</span><span class="phead-sub">${COLORS_AREA.sub}</span></div><div class="ctab">${colorGridHtml()}</div>`;
+                    return;
+                }
+                const a = AREAS.find((x) => x.key === state.area);
+                panel.innerHTML =
+                    `<div class="phead"><span class="phead-label">${a.label}</span><span class="phead-sub">${a.sub}</span></div>` +
+                    visibleGroups(a)
+                        .map((g) => {
+                            const id = a.key + '/' + g.label;
+                            const closed = state.closed.has(id);
+                            return `<section class="grp${closed ? ' closed' : ''}">
+                <button class="ghead" data-group="${esc(id)}" aria-expanded="${!closed}">${esc(g.label)}<span class="chev">▾</span></button>
+                <div class="gbody">${g.controls.map((c) => ctl(c, a.key)).join('')}</div>
+            </section>`;
+                        })
+                        .join('');
+            }
+
+            function renderPop() {
+                const adv = state.lens === 'advanced';
+                const show = state.colorsOpen && adv && state.opt !== 'C';
+                pop.hidden = !show;
+                if (!show) return;
+                pop.className =
+                    'colors-pop ' + (state.opt === 'A' ? 'wide' : 'inpane');
+                pop.innerHTML = `<header class="colors-head"><div><h2>Form colors</h2><p>Changes apply immediately to this form.</p></div><button class="dt-button" data-colors-done>Done</button></header>${colorGridHtml()}`;
+            }
+
+            function renderChrome() {
+                const adv = state.lens === 'advanced';
+                $('#dtbar').hidden = !(state.opt === 'A' && adv);
+                $('#paneTools').hidden = !(state.opt === 'B' && adv);
+                // search: A keeps it in the strip (Advanced only); B and C put it in the pane
+                $('#paneSearch').hidden =
+                    state.opt === 'A' || (state.opt === 'B' && !adv);
+                $$('[data-colors]').forEach((b) =>
+                    b.setAttribute('aria-expanded', String(state.colorsOpen))
+                );
+                $$('[data-dots]').forEach((d) => {
+                    d.innerHTML = [state.accent, '#1f2937', '#f1f5f9']
+                        .map((c) => `<i style="background:${c}"></i>`)
+                        .join('');
+                });
+                $$('.optbar button').forEach((b) =>
+                    b.classList.toggle('on', b.dataset.opt === state.opt)
+                );
+                const [title, items] = NOTES[state.opt];
+                $('#notes').innerHTML =
+                    `<h2>${title}</h2><ol>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ol>`;
+            }
+
+            function render() {
+                renderChrome();
+                renderRail();
+                renderPanel();
+                renderPop();
+            }
+
+            // ----- search: the real toolbar's dropdown, wherever it lives -----
+            const INDEX = AREAS.flatMap((a) =>
+                a.groups
+                    .filter((g) => !g.simpleOnly)
+                    .flatMap((g) =>
+                        g.controls.map((c) => ({
+                            area: a.key,
+                            label: c[1] || g.label,
+                            path: `${a.label} › ${g.label}`
+                        }))
+                    )
+            );
+            $$('[data-sbox]').forEach((box) => {
+                box.innerHTML = `<input class="search" type="search" placeholder="Find a design setting…" autocomplete="off"><div class="results" hidden></div>`;
+                const input = $('input', box),
+                    out = $('.results', box);
+                const draw = () => {
+                    const q = input.value.trim().toLowerCase();
+                    if (!q) {
+                        out.hidden = true;
+                        return;
+                    }
+                    const hits = INDEX.filter((e) =>
+                        `${e.label} ${e.path}`.toLowerCase().includes(q)
+                    );
+                    out.hidden = false;
+                    out.innerHTML =
+                        `<p>${hits.length} matching setting${hits.length === 1 ? '' : 's'}.</p>` +
+                        (hits.length
+                            ? `<ul>${hits
+                                  .slice(0, 12)
+                                  .map(
+                                      (h) =>
+                                          `<li><button class="result" data-area="${h.area}" data-label="${esc(h.label)}"><strong>${esc(h.label)}</strong><span>${esc(h.path)}</span></button></li>`
+                                  )
+                                  .join('')}</ul>`
+                            : '<p>Try “font”, “border”, “background”, or “button”.</p>');
+                };
+                input.addEventListener('input', draw);
+                input.addEventListener('focus', draw);
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') out.hidden = true;
+                });
+                box.addEventListener('focusout', (e) => {
+                    if (!box.contains(e.relatedTarget)) out.hidden = true;
+                });
+                out.addEventListener('click', (e) => {
+                    const r = e.target.closest('.result');
+                    if (!r) return;
+                    state.lens = 'advanced';
+                    state.area = r.dataset.area;
+                    state.flash = r.dataset.label;
+                    state.colorsOpen = false;
+                    $$('.lens button').forEach((x) =>
+                        x.classList.toggle('on', x.dataset.lens === 'advanced')
+                    );
+                    input.value = '';
+                    out.hidden = true;
+                    render();
+                    $('.flash', panel)?.scrollIntoView({ block: 'center' });
+                    state.flash = null;
+                });
+            });
+
+            $$('[data-font]').forEach((s) => {
+                s.innerHTML = FONTS.map((f) => `<option>${f}</option>`).join(
+                    ''
+                );
+                s.addEventListener('change', () => {
+                    $$('[data-font]').forEach((o) => {
+                        o.value = s.value;
+                    });
+                    markEdited('brand');
+                });
+            });
+
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('[data-colors]')) {
+                    state.colorsOpen = !state.colorsOpen;
+                    renderChrome();
+                    renderPop();
+                    return;
+                }
+                if (e.target.closest('[data-colors-done]')) {
+                    state.colorsOpen = false;
+                    renderChrome();
+                    renderPop();
+                    return;
+                }
+                const o = e.target.closest('.optbar button');
+                if (o) {
+                    state.opt = o.dataset.opt;
+                    state.colorsOpen = false;
+                    if (state.area === 'colors' && state.opt !== 'C')
+                        state.area = 'theme';
+                    render();
+                }
+            });
+
+            rail.addEventListener('click', (e) => {
+                const t = e.target.closest('.tab');
+                if (!t) return;
+                state.area = t.dataset.area;
+                state.colorsOpen = false;
+                render();
+            });
+
+            document.querySelector('.lens').addEventListener('click', (e) => {
+                const b = e.target.closest('button');
+                if (!b) return;
+                state.lens = b.dataset.lens;
+                state.colorsOpen = false;
+                $$('.lens button').forEach((x) =>
+                    x.classList.toggle('on', x === b)
+                );
+                if (!visibleAreas().some((a) => a.key === state.area))
+                    state.area = 'theme';
+                render();
+            });
+
+            function markEdited(areaKey) {
+                if (!areaKey || state.edited.has(areaKey)) return;
+                state.edited.add(areaKey);
+                renderRail();
+            }
+            function setAccent(c) {
+                state.accent = c;
+                document.documentElement.style.setProperty('--form-accent', c);
+            }
+
+            function onClickControls(e) {
+                const gh = e.target.closest('.ghead');
+                if (gh) {
+                    const id = gh.dataset.group;
+                    state.closed.has(id)
+                        ? state.closed.delete(id)
+                        : state.closed.add(id);
+                    renderPanel();
+                    return;
+                }
+                const sw = e.target.closest('[data-accent]');
+                if (sw) {
+                    setAccent(sw.dataset.accent);
+                    markEdited(
+                        sw.dataset.a === 'colors' ? 'brand' : sw.dataset.a
+                    );
+                    renderPanel();
+                    renderPop();
+                    renderChrome();
+                    return;
+                }
+                const sg = e.target.closest('[data-seg]');
+                if (sg) {
+                    sg.parentElement
+                        .querySelectorAll('button')
+                        .forEach((x) => x.classList.toggle('on', x === sg));
+                    if (sg.dataset.gap)
+                        form.style.setProperty('--gap', sg.dataset.gap + 'px');
+                    if (sg.dataset.labelpos)
+                        form.classList.toggle(
+                            'lbl-left',
+                            sg.dataset.labelpos === 'Left'
+                        );
+                    markEdited(sg.dataset.a);
+                    return;
+                }
+                const tl = e.target.closest('[data-tile]');
+                if (tl) {
+                    tl.parentElement
+                        .querySelectorAll('.tile')
+                        .forEach((x) => x.classList.toggle('on', x === tl));
+                    markEdited(tl.dataset.a);
+                }
+            }
+            function onInputControls(e) {
+                const el = e.target;
+                if (el.dataset.bind)
+                    $('#' + el.dataset.bind).textContent = el.value;
+                if (el.dataset.width !== undefined)
+                    form.style.setProperty('--fw', el.value + 'px');
+                if (el.closest('.colorrow') && /^#[0-9a-f]{6}$/i.test(el.value))
+                    el.previousElementSibling.style.background = el.value;
+                if (el.dataset.a)
+                    markEdited(
+                        el.dataset.a === 'colors' ? 'colors' : el.dataset.a
+                    );
+            }
+            [panel, pop].forEach((n) => {
+                n.addEventListener('click', onClickControls);
+                n.addEventListener('input', onInputControls);
+            });
+
+            $('#notesBtn').addEventListener('click', () => {
+                $('#notes').hidden = !$('#notes').hidden;
+            });
+
+            render();
+        </script>
+    </body>
+</html>

@@ -1,0 +1,2483 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Formwork — a fourth Studio direction</title>
+        <style>
+            :root {
+                --ink: #22332f;
+                --muted: #5c6b66;
+                --accent: #0f766e;
+                --accent-dark: #115e59;
+                --wash: #e8f5f2;
+                --line: #dee5e1;
+                --edge: #7c8999;
+                --paper: #fff;
+                --canvas: #f1f4f2;
+                --subtle: #f7f9f8;
+                --error: #b42318;
+                --error-bg: #fff2ef;
+                --radius: 7px;
+                --font:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: #e8eeeb;
+                color: var(--ink);
+                font: 13px/1.45 var(--font);
+            }
+            button,
+            input,
+            select,
+            textarea {
+                font: inherit;
+                color: inherit;
+            }
+            button {
+                cursor: pointer;
+            }
+            button:disabled {
+                cursor: default;
+                color: #63706b;
+                background: #edf0ee;
+                border-color: #bac4bf;
+            }
+            button,
+            input,
+            select,
+            textarea {
+                accent-color: var(--accent);
+            }
+            button:focus-visible,
+            a:focus-visible,
+            input:focus-visible,
+            select:focus-visible,
+            textarea:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 3px;
+            }
+            button svg {
+                pointer-events: none;
+            }
+            svg.i {
+                width: 18px;
+                height: 18px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.6;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                flex: none;
+            }
+            h1,
+            h2,
+            h3,
+            p {
+                margin: 0;
+            }
+            h1,
+            h2,
+            h3,
+            strong,
+            b {
+                font-weight: 600;
+            }
+            h2 {
+                font-size: 16px;
+            }
+            h3 {
+                font-size: 14px;
+            }
+            a {
+                color: var(--accent-dark);
+            }
+            [hidden] {
+                display: none !important;
+            }
+            .muted {
+                color: var(--muted);
+            }
+            .small {
+                font-size: 12px;
+            }
+            .mono {
+                font-family: ui-monospace, Consolas, monospace;
+                font-size: 12px;
+            }
+            .grow {
+                flex: 1;
+            }
+            .inline {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .between {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            .dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--accent);
+                display: inline-block;
+            }
+            .sr {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+            }
+            .proposal {
+                padding: 22px 30px 18px;
+                display: flex;
+                align-items: center;
+                gap: 20px;
+                max-width: 1680px;
+                margin: auto;
+            }
+            .proposal h1 {
+                font-size: 20px;
+                letter-spacing: -0.5px;
+            }
+            .proposal p {
+                color: var(--muted);
+                font-size: 12px;
+                margin-top: 3px;
+            }
+            .direction {
+                font-size: 12px;
+                border-left: 1px solid #a9b9af;
+                padding-left: 20px;
+                max-width: 530px;
+            }
+            .proposal-nav {
+                margin-left: auto;
+                display: flex;
+                gap: 4px;
+                flex-wrap: wrap;
+            }
+            .proposal-nav button {
+                padding: 7px 12px;
+                border: 0;
+                border-radius: 6px;
+                background: transparent;
+                font-size: 12px;
+            }
+            .proposal-nav button[aria-pressed='true'] {
+                background: #fff;
+                color: var(--accent-dark);
+            }
+            .app {
+                max-width: 1620px;
+                margin: 0 20px;
+                border: 1px solid #c3cec7;
+                border-radius: 12px;
+                overflow: hidden;
+                background: white;
+            }
+            .topbar {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                padding: 0 18px;
+                height: 64px;
+                border-bottom: 1px solid var(--line);
+                background: white;
+            }
+            .logo {
+                width: 30px;
+                height: 30px;
+                display: grid;
+                place-items: center;
+                background: var(--ink);
+                border-radius: 7px;
+                color: white;
+            }
+            .logo svg {
+                width: 20px;
+                height: 20px;
+            }
+            .back {
+                color: var(--muted);
+                padding-right: 14px;
+                border-right: 1px solid var(--line);
+            }
+            .form-identity {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                min-width: 0;
+            }
+            .form-identity strong {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .version {
+                color: var(--muted);
+                font-size: 11px;
+                border: 1px solid var(--line);
+                padding: 2px 6px;
+                border-radius: 4px;
+                white-space: nowrap;
+            }
+            .mode-switch {
+                display: flex;
+                align-self: stretch;
+                margin-left: 28px;
+                gap: 20px;
+            }
+            .mode-switch button {
+                border: 0;
+                border-bottom: 2px solid transparent;
+                background: none;
+                padding: 0 3px;
+                position: relative;
+                color: var(--muted);
+            }
+            .mode-switch button[aria-pressed='true'] {
+                color: var(--accent-dark);
+                border-bottom-color: var(--accent);
+                font-weight: 600;
+            }
+            .save-status {
+                color: var(--muted);
+                font-size: 12px;
+                white-space: nowrap;
+            }
+            .save-status .dot {
+                margin-right: 5px;
+            }
+            .btn {
+                min-height: 32px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                border: 1px solid var(--edge);
+                background: white;
+                padding: 5px 12px;
+                border-radius: var(--radius);
+                white-space: nowrap;
+            }
+            .btn.primary {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: white;
+            }
+            .btn.primary:hover {
+                background: var(--accent-dark);
+            }
+            .btn.quiet {
+                border-color: transparent;
+                background: transparent;
+                color: var(--accent-dark);
+            }
+            .btn:hover:not(:disabled):not(.primary) {
+                background: var(--subtle);
+            }
+            .btn.danger {
+                color: var(--error);
+                border-color: var(--error);
+            }
+            .icon-btn {
+                width: 32px;
+                height: 32px;
+                display: inline-grid;
+                place-items: center;
+                border: 1px solid transparent;
+                background: transparent;
+                border-radius: 6px;
+                padding: 0;
+                color: var(--muted);
+            }
+            .icon-btn:hover {
+                background: var(--subtle);
+                color: var(--ink);
+            }
+            .workspace {
+                display: grid;
+                grid-template-columns: 68px 284px 258px minmax(0, 1fr);
+                height: 700px;
+                min-height: 600px;
+            }
+            .rail {
+                border-right: 1px solid var(--line);
+                padding: 14px 5px;
+                background: var(--subtle);
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+            .rail button {
+                position: relative;
+                min-height: 58px;
+                border: 0;
+                border-radius: 6px;
+                background: transparent;
+                color: var(--muted);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+                font-size: 12px;
+                padding: 7px 1px;
+            }
+            .rail button svg {
+                width: 20px;
+                height: 20px;
+            }
+            .rail button[aria-pressed='true'] {
+                background: var(--wash);
+                color: var(--accent-dark);
+            }
+            .rail button[aria-pressed='true']:before {
+                content: '';
+                position: absolute;
+                left: -5px;
+                top: 14px;
+                bottom: 14px;
+                width: 3px;
+                background: var(--accent);
+                border-radius: 0 2px 2px 0;
+            }
+            .rail-divider {
+                height: 1px;
+                background: var(--line);
+                margin: 8px 9px;
+            }
+            .rail .rail-bottom {
+                margin-top: auto;
+            }
+            .inspector {
+                border-right: 1px solid var(--line);
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+            .pane-head {
+                min-height: 65px;
+                padding: 13px 18px;
+                border-bottom: 1px solid var(--line);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .eyebrow {
+                font-size: 11px;
+                color: var(--muted);
+                margin-bottom: 2px;
+            }
+            .pane-head h2 {
+                font-size: 14px;
+            }
+            .type-mark {
+                height: 30px;
+                width: 30px;
+                display: grid;
+                place-items: center;
+                border: 1px solid var(--line);
+                border-radius: 5px;
+                color: var(--muted);
+            }
+            .pane-body {
+                padding: 20px 18px;
+                overflow: auto;
+                min-height: 0;
+                flex: 1;
+            }
+            .group + .group {
+                margin-top: 26px;
+            }
+            .group-title {
+                font-size: 13px;
+                font-weight: 600;
+                margin-bottom: 14px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .group-title .number {
+                font-size: 11px;
+                color: var(--muted);
+                font-weight: 400;
+                min-width: 16px;
+            }
+            .group-title .rule {
+                height: 1px;
+                background: var(--line);
+                flex: 1;
+            }
+            .field {
+                display: grid;
+                gap: 5px;
+                margin-top: 14px;
+            }
+            .field:first-child {
+                margin-top: 0;
+            }
+            .field label {
+                font-size: 13px;
+            }
+            .ctl {
+                width: 100%;
+                min-width: 0;
+                min-height: 34px;
+                border: 1px solid var(--edge);
+                border-radius: var(--radius);
+                background: white;
+                padding: 6px 10px;
+            }
+            .ctl:hover:not(:disabled) {
+                border-color: #536d61;
+            }
+            .ctl:disabled {
+                background: var(--subtle);
+                color: var(--muted);
+            }
+            textarea.ctl {
+                resize: vertical;
+                min-height: 62px;
+            }
+            .help {
+                font-size: 12px;
+                color: var(--muted);
+                line-height: 1.5;
+            }
+            .toggle-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 3px 0;
+            }
+            .switch {
+                appearance: none;
+                width: 30px;
+                height: 18px;
+                border: 1px solid #7c8999;
+                border-radius: 12px;
+                background: #dce3df;
+                cursor: pointer;
+                position: relative;
+                margin: 0;
+                flex: none;
+            }
+            .switch:before {
+                content: '';
+                position: absolute;
+                left: 2px;
+                top: 2px;
+                width: 12px;
+                height: 12px;
+                background: white;
+                border-radius: 50%;
+                box-shadow: 0 1px 2px #0002;
+            }
+            .switch:checked {
+                background: var(--accent);
+                border-color: var(--accent);
+            }
+            .switch:checked:before {
+                left: 14px;
+            }
+            .seg {
+                display: flex;
+                gap: 2px;
+                background: #edf1ef;
+                border: 1px solid #d5ddd8;
+                padding: 2px;
+                border-radius: 6px;
+            }
+            .seg button {
+                flex: 1;
+                min-height: 28px;
+                background: transparent;
+                border: 1px solid transparent;
+                border-radius: 4px;
+                padding: 3px 10px;
+                color: var(--muted);
+                white-space: nowrap;
+            }
+            .seg button[aria-pressed='true'] {
+                background: white;
+                border-color: #b6c7bf;
+                color: var(--accent-dark);
+            }
+            .property-footer {
+                padding: 12px 18px;
+                border-top: 1px solid var(--line);
+                background: var(--subtle);
+                font-size: 12px;
+                color: var(--muted);
+            }
+            .hint-box {
+                border-left: 2px solid #bdcec5;
+                padding-left: 10px;
+                color: var(--muted);
+                font-size: 12px;
+                margin-top: 12px;
+            }
+            .error {
+                color: var(--error);
+                font-size: 12px;
+            }
+            .invalid {
+                border-color: var(--error);
+                background: var(--error-bg);
+            }
+            .structure {
+                background: #f7f9f8;
+                border-right: 1px solid var(--line);
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+            .structure .pane-head {
+                padding-left: 16px;
+            }
+            .outline {
+                padding: 18px 12px;
+                overflow: auto;
+                flex: 1;
+            }
+            .page-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 0 4px 18px;
+            }
+            .page-row strong {
+                font-size: 13px;
+            }
+            .page-index {
+                font-size: 11px;
+                width: 23px;
+                height: 23px;
+                border: 1px solid #bac9c1;
+                border-radius: 5px;
+                display: grid;
+                place-items: center;
+            }
+            .section-row {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                color: var(--muted);
+                font-size: 12px;
+                padding: 12px 7px 8px;
+            }
+            .outline-item {
+                position: relative;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                width: 100%;
+                padding: 12px 10px;
+                border: 1px solid transparent;
+                border-radius: 6px;
+                text-align: left;
+                background: transparent;
+                color: var(--ink);
+                margin: 2px 0;
+            }
+            .outline-item > svg {
+                color: var(--muted);
+                width: 16px;
+            }
+            .outline-item .item-copy {
+                flex: 1;
+                min-width: 0;
+            }
+            .outline-item .item-copy span {
+                display: block;
+                font-size: 11px;
+                color: var(--muted);
+                margin-top: 3px;
+            }
+            .outline-item[aria-pressed='true'] {
+                background: white;
+                border-color: #86b4a8;
+                box-shadow: inset 3px 0 var(--accent);
+            }
+            .outline-item[aria-pressed='true'] > svg {
+                color: var(--accent);
+            }
+            .outline-item:not([aria-pressed='true']):hover {
+                background: #ebf0ed;
+            }
+            .outline-add {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                border: 1px dashed #98afa2;
+                background: transparent;
+                color: var(--accent-dark);
+                width: 100%;
+                border-radius: 6px;
+                padding: 9px 10px;
+                margin-top: 12px;
+            }
+            .structure-footer {
+                padding: 14px 16px;
+                border-top: 1px solid var(--line);
+                font-size: 12px;
+                color: var(--muted);
+            }
+            .preview {
+                background: var(--canvas);
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                overflow: hidden;
+            }
+            .preview-toolbar {
+                min-height: 65px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 10px 18px;
+                border-bottom: 1px solid var(--line);
+                background: var(--subtle);
+            }
+            .preview-toolbar > .small {
+                margin-right: auto;
+            }
+            .device-button span {
+                display: none;
+            }
+            .preview-scroll {
+                padding: 30px 30px 40px;
+                overflow: auto;
+                flex: 1;
+            }
+            .preview-sheet {
+                width: 100%;
+                max-width: 610px;
+                min-height: 570px;
+                margin: 0 auto;
+                background: #fffefb;
+                border: 1px solid #d8ddd5;
+                border-radius: 2px;
+                padding: 32px 34px;
+                color: #303d34;
+                --form-accent: #3f6656;
+                transition: max-width 0.15s;
+            }
+            .form-brand {
+                font-size: 12px;
+                letter-spacing: 0.2px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 30px;
+            }
+            .brand-symbol {
+                display: grid;
+                place-items: center;
+                width: 25px;
+                height: 25px;
+                border: 1px solid #8a9d8c;
+                border-radius: 50%;
+                font-family: Georgia, serif;
+                font-size: 17px;
+            }
+            .preview-sheet h2 {
+                font:
+                    400 30px/1.15 Georgia,
+                    serif;
+                letter-spacing: -0.5px;
+                margin-bottom: 12px;
+            }
+            .form-intro {
+                font-size: 14px;
+                line-height: 1.6;
+                color: #687365;
+                max-width: 380px;
+            }
+            .form-progress {
+                margin: 25px 0 22px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                color: #687365;
+                font-size: 12px;
+            }
+            .form-progress .track {
+                height: 2px;
+                background: #dbe3d9;
+                flex: 1;
+            }
+            .form-progress .track i {
+                display: block;
+                width: 50%;
+                height: 100%;
+                background: var(--form-accent);
+            }
+            .preview-field {
+                position: relative;
+                padding: 11px 9px;
+                margin: 4px -10px;
+                border: 1px solid transparent;
+                border-radius: 5px;
+            }
+            .preview-field.selected {
+                border-color: #76ad9c;
+                background: #f5faf6;
+            }
+            .preview-field .select-label {
+                position: absolute;
+                right: 7px;
+                top: -10px;
+                background: var(--accent);
+                color: white;
+                font-size: 11px;
+                padding: 1px 6px;
+                border-radius: 3px;
+            }
+            .preview-field label {
+                display: block;
+                font-size: 14px;
+                margin-bottom: 6px;
+            }
+            .form-input {
+                border: 1px solid #85978b;
+                border-radius: 4px;
+                height: 38px;
+                background: white;
+                width: 100%;
+                padding: 8px 10px;
+                font-size: 14px;
+                color: #303d34;
+            }
+            .form-help {
+                font-size: 12px;
+                color: #687365;
+                margin-top: 6px;
+            }
+            .form-required {
+                color: var(--form-accent);
+                margin-left: 3px;
+            }
+            .form-button {
+                background: var(--form-accent);
+                border: 0;
+                border-radius: 4px;
+                color: white;
+                font-size: 14px;
+                padding: 10px 18px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-top: 24px;
+            }
+            .form-note {
+                font-size: 11px;
+                color: #687365;
+                margin-top: 18px;
+            }
+            .preview-footer {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                justify-content: center;
+                margin-top: 20px;
+                color: var(--muted);
+                font-size: 11px;
+            }
+            .mobile-preview .preview-sheet {
+                max-width: 360px;
+                padding: 26px 22px;
+            }
+            .design-mode .workspace {
+                grid-template-columns: 68px 320px minmax(0, 1fr);
+            }
+            .design-mode .structure {
+                display: none;
+            }
+            .design-mode .preview-sheet {
+                max-width: 630px;
+            }
+            .expanded .workspace {
+                grid-template-columns: 1fr;
+            }
+            .expanded .rail,
+            .expanded .inspector,
+            .expanded .structure {
+                display: none;
+            }
+            .expanded .preview-sheet {
+                max-width: 660px;
+            }
+            .theme-choice {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                background: white;
+                border: 1px solid var(--edge);
+                padding: 10px;
+                border-radius: 7px;
+                text-align: left;
+                margin-bottom: 10px;
+            }
+            .theme-choice[aria-pressed='true'] {
+                border-color: var(--accent);
+                box-shadow: inset 3px 0 var(--accent);
+            }
+            .theme-art {
+                width: 46px;
+                height: 50px;
+                flex: none;
+                background: #f1eee6;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 5px;
+                padding: 8px;
+            }
+            .theme-art i {
+                height: 3px;
+                background: #a2b3a3;
+                width: 100%;
+            }
+            .theme-art i:first-child {
+                height: 5px;
+                width: 70%;
+                background: #3f6656;
+            }
+            .theme-art.dark {
+                background: #22332f;
+            }
+            .theme-art.dark i {
+                background: #71897b;
+            }
+            .theme-art.dark i:first-child {
+                background: #d8b878;
+            }
+            .swatch-input {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .color-input {
+                width: 34px;
+                height: 34px;
+                padding: 3px;
+                border: 1px solid var(--edge);
+                background: white;
+                border-radius: 6px;
+            }
+            .font-sample {
+                padding: 15px 0;
+                border-bottom: 1px solid var(--line);
+                margin-top: 8px;
+            }
+            .font-sample strong {
+                display: block;
+                font:
+                    24px/1.4 Georgia,
+                    serif;
+                margin-bottom: 6px;
+            }
+            .theme-tokens {
+                display: flex;
+                gap: 5px;
+                margin-top: 6px;
+            }
+            .theme-tokens i {
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                border: 1px solid #0002;
+            }
+            .rationale {
+                max-width: 1620px;
+                margin: 0 20px;
+                padding: 18px 10px 26px;
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 26px;
+            }
+            .rationale p {
+                font-size: 12px;
+                color: var(--muted);
+                max-width: 420px;
+                margin-top: 4px;
+            }
+            .rationale h3 {
+                font-size: 13px;
+            }
+            .rationale span {
+                color: var(--accent);
+                margin-right: 7px;
+            }
+            .concept-note {
+                font-size: 11px;
+                color: var(--muted);
+                padding: 0 30px 20px;
+            }
+            .notice {
+                position: fixed;
+                bottom: 24px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: var(--ink);
+                color: white;
+                padding: 12px 18px;
+                border-radius: 8px;
+                z-index: 20;
+                max-width: calc(100vw - 32px);
+                box-shadow: 0 5px 20px #0002;
+            }
+            dialog {
+                border: 1px solid #acbeb3;
+                border-radius: 12px;
+                padding: 0;
+                color: var(--ink);
+                width: min(1120px, calc(100vw - 48px));
+                max-height: calc(100vh - 48px);
+                box-shadow: 0 24px 80px #12271d33;
+            }
+            dialog::backdrop {
+                background: #18302566;
+                backdrop-filter: blur(2px);
+            }
+            .dialog-head {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                border-bottom: 1px solid var(--line);
+                padding: 20px 24px;
+            }
+            .dialog-head .dialog-symbol {
+                width: 38px;
+                height: 38px;
+                background: var(--wash);
+                color: var(--accent-dark);
+                border-radius: 8px;
+                display: grid;
+                place-items: center;
+            }
+            .dialog-footer {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                border-top: 1px solid var(--line);
+                padding: 16px 24px;
+                background: var(--subtle);
+            }
+            .mapping-body {
+                display: grid;
+                grid-template-columns: 220px minmax(0, 1fr);
+                min-height: 410px;
+            }
+            .record-list {
+                padding: 20px 14px;
+                background: var(--subtle);
+                border-right: 1px solid var(--line);
+            }
+            .record-step {
+                display: flex;
+                gap: 10px;
+                width: 100%;
+                background: white;
+                border: 1px solid #86b4a8;
+                box-shadow: inset 3px 0 var(--accent);
+                border-radius: 6px;
+                padding: 12px;
+                text-align: left;
+                margin: 16px 0;
+            }
+            .record-number {
+                width: 22px;
+                height: 22px;
+                border: 1px solid #c0d1c7;
+                display: grid;
+                place-items: center;
+                border-radius: 4px;
+                font-size: 11px;
+            }
+            .mapping-detail {
+                padding: 24px;
+                min-width: 0;
+            }
+            .flow-caption {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin: 0 0 20px;
+                font-size: 12px;
+                color: var(--muted);
+            }
+            .flow-caption .flow-line {
+                height: 1px;
+                background: var(--line);
+                flex: 1;
+                max-width: 90px;
+            }
+            .mapping-table {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;
+            }
+            .mapping-table th {
+                font-size: 12px;
+                color: var(--muted);
+                font-weight: 400;
+                text-align: left;
+                padding: 10px 8px;
+                border-bottom: 1px solid var(--line);
+            }
+            .mapping-table th:first-child {
+                width: 43%;
+            }
+            .mapping-table td {
+                padding: 15px 8px;
+                vertical-align: middle;
+                border-bottom: 1px solid var(--line);
+                overflow-wrap: anywhere;
+            }
+            .mapping-table .arrow-cell {
+                width: 32px;
+                color: var(--muted);
+            }
+            .mapping-source {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .mapping-source svg {
+                color: var(--muted);
+                width: 16px;
+            }
+            .mapping-table .mono {
+                display: block;
+                color: var(--muted);
+                font-size: 11px;
+                margin-top: 4px;
+            }
+            .mapping-note {
+                background: var(--wash);
+                padding: 11px 12px;
+                border-radius: 6px;
+                color: var(--accent-dark);
+                font-size: 12px;
+                margin-top: 20px;
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .confirm-body {
+                padding: 24px;
+            }
+            .confirm-dialog {
+                max-width: 440px;
+            }
+            .control-view {
+                padding: 24px;
+                background: var(--canvas);
+                min-height: 700px;
+            }
+            .control-header {
+                max-width: 1050px;
+                margin: 0 auto 24px;
+            }
+            .control-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 24px;
+                max-width: 1050px;
+                margin: auto;
+            }
+            .control-block {
+                padding: 20px;
+                background: white;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                min-width: 0;
+            }
+            .control-block h3 {
+                margin-bottom: 18px;
+            }
+            .control-block .btn {
+                margin: 0 6px 8px 0;
+            }
+            .control-block .field {
+                margin: 14px 0;
+            }
+            .focus-demo {
+                outline: 2px solid var(--accent);
+                outline-offset: 3px;
+            }
+            .busy-icon {
+                width: 14px;
+                height: 14px;
+                border: 2px solid currentColor;
+                border-right-color: transparent;
+                border-radius: 50%;
+                display: inline-block;
+                animation: spin 1s linear infinite;
+            }
+            .callout {
+                border-left: 2px solid var(--accent);
+                padding: 10px 12px;
+                background: var(--wash);
+                font-size: 12px;
+                margin-top: 12px;
+            }
+            .callout.failure {
+                border-color: var(--error);
+                background: var(--error-bg);
+                color: var(--error);
+            }
+            .mobile-pane-tabs {
+                display: none;
+            }
+            .dark-form {
+                background: #263c33;
+                color: #f5f0dc;
+            }
+            .dark-form .form-intro,
+            .dark-form .form-help,
+            .dark-form .form-progress,
+            .dark-form .form-note {
+                color: #d2ddcf;
+            }
+            .dark-form .preview-field.selected {
+                background: #314e41;
+            }
+            .dark-form .form-button {
+                background: #d8b878;
+                color: #263c33;
+            }
+            .dark-form .form-brand {
+                color: #f5f0dc;
+            }
+            .palette-list {
+                display: grid;
+                gap: 8px;
+            }
+            .palette-list button {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                border: 1px solid var(--line);
+                background: white;
+                padding: 12px;
+                border-radius: 6px;
+                text-align: left;
+            }
+            .palette-list button:hover {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+            .inspector,
+            .structure,
+            .preview,
+            .preview-scroll {
+                min-height: 0;
+            }
+            .pane-head,
+            .property-footer,
+            .structure-footer,
+            .preview-toolbar {
+                flex-shrink: 0;
+            }
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+            @media (min-width: 1660px) {
+                .app,
+                .rationale {
+                    margin-left: auto;
+                    margin-right: auto;
+                }
+            }
+            @media (max-width: 1180px) {
+                .workspace {
+                    grid-template-columns: 62px 260px 220px minmax(0, 1fr);
+                }
+                .topbar {
+                    gap: 8px;
+                }
+                .mode-switch {
+                    margin-left: 12px;
+                }
+                .save-status {
+                    display: none;
+                }
+                .preview-scroll {
+                    padding: 24px 18px;
+                }
+                .preview-sheet {
+                    padding: 26px 22px;
+                }
+                .topbar .history-actions {
+                    display: none;
+                }
+                .proposal {
+                    padding: 18px 22px;
+                }
+                .direction {
+                    max-width: 380px;
+                }
+                .preview-toolbar {
+                    padding: 10px;
+                    gap: 4px;
+                }
+            }
+            @media (max-width: 980px) {
+                .workspace {
+                    grid-template-columns: 62px 264px minmax(0, 1fr);
+                }
+                .structure {
+                    display: none;
+                }
+                .direction {
+                    display: none;
+                }
+                .form-identity {
+                    max-width: 210px;
+                }
+                .rationale {
+                    gap: 16px;
+                }
+                .control-grid {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+            }
+            @media (max-width: 700px) {
+                .proposal {
+                    padding: 16px;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                }
+                .proposal-nav {
+                    margin-left: auto;
+                }
+                .app {
+                    margin: 0 8px;
+                }
+                .topbar {
+                    height: auto;
+                    min-height: 92px;
+                    padding: 10px;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                }
+                .logo,
+                .back,
+                .version {
+                    display: none;
+                }
+                .form-identity {
+                    max-width: none;
+                    width: calc(100% - 110px);
+                }
+                .topbar > .grow {
+                    display: none;
+                }
+                .mode-switch {
+                    height: 34px;
+                    margin-left: 0;
+                    order: 3;
+                    flex: 1;
+                }
+                .topbar > .primary {
+                    margin-left: auto;
+                }
+                .topbar > .icon-btn {
+                    order: 4;
+                }
+                .workspace,
+                .design-mode .workspace {
+                    grid-template-columns: 58px minmax(0, 1fr);
+                    height: 650px;
+                    min-height: 0;
+                }
+                .preview {
+                    display: none;
+                }
+                .inspector {
+                    border-right: 0;
+                }
+                .mobile-pane-tabs {
+                    display: flex;
+                    padding: 8px;
+                    border-bottom: 1px solid var(--line);
+                    gap: 8px;
+                }
+                .mobile-pane-tabs .btn {
+                    flex: 1;
+                }
+                .mobile-preview-view .workspace {
+                    grid-template-columns: 1fr;
+                }
+                .mobile-preview-view .inspector,
+                .mobile-preview-view .rail {
+                    display: none;
+                }
+                .mobile-preview-view .preview {
+                    display: flex;
+                }
+                .expanded .preview {
+                    display: flex;
+                }
+                .rationale {
+                    grid-template-columns: 1fr;
+                    margin: 0 8px;
+                    padding: 20px 10px;
+                    gap: 16px;
+                }
+                .concept-note {
+                    padding: 0 18px 20px;
+                }
+                .mapping-body {
+                    grid-template-columns: 1fr;
+                }
+                .record-list {
+                    border-right: 0;
+                    border-bottom: 1px solid var(--line);
+                    padding: 14px 18px;
+                }
+                .record-list .help,
+                .record-list > .eyebrow {
+                    display: none;
+                }
+                .record-step {
+                    margin: 0;
+                }
+                .mapping-detail {
+                    padding: 16px;
+                }
+                .dialog-head {
+                    padding: 16px;
+                }
+                .dialog-footer {
+                    padding: 12px 16px;
+                    flex-wrap: wrap;
+                }
+                .dialog-footer > .help {
+                    width: 100%;
+                }
+                dialog {
+                    width: calc(100vw - 20px);
+                    max-height: calc(100vh - 24px);
+                }
+                .mapping-table th:first-child {
+                    width: 38%;
+                }
+                .mapping-table td {
+                    padding: 12px 4px;
+                }
+                .mapping-source svg {
+                    display: none;
+                }
+                .mapping-table .ctl {
+                    padding: 6px;
+                    font-size: 12px;
+                }
+                .control-view {
+                    padding: 18px;
+                }
+                .control-grid {
+                    grid-template-columns: 1fr;
+                }
+                .preview-toolbar .preview-caption {
+                    display: none;
+                }
+                .proposal-nav button {
+                    padding: 6px 9px;
+                }
+                .mapping-table .mono {
+                    overflow-wrap: anywhere;
+                }
+                .form-identity strong {
+                    font-size: 13px;
+                }
+            }
+            @media (pointer: coarse) {
+                .btn,
+                .icon-btn,
+                .seg button,
+                .ctl {
+                    min-height: 44px;
+                }
+                .icon-btn {
+                    width: 44px;
+                }
+                .toggle-row {
+                    min-height: 44px;
+                }
+                .outline-item {
+                    min-height: 48px;
+                }
+                .switch {
+                    width: 38px;
+                    height: 24px;
+                }
+                .switch:before {
+                    width: 18px;
+                    height: 18px;
+                }
+                .switch:checked:before {
+                    left: 16px;
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                * {
+                    animation: none !important;
+                    transition: none !important;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <svg
+            aria-hidden="true"
+            style="position: absolute; width: 0; height: 0; overflow: hidden"
+        >
+            <defs>
+                <symbol id="i-grid" viewBox="0 0 24 24">
+                    <rect x="4" y="4" width="6" height="6" rx="1" />
+                    <rect x="14" y="4" width="6" height="6" rx="1" />
+                    <rect x="4" y="14" width="6" height="6" rx="1" />
+                    <rect x="14" y="14" width="6" height="6" rx="1" />
+                </symbol>
+                <symbol id="i-text" viewBox="0 0 24 24">
+                    <path d="M4 6h16M12 6v13M8 19h8M4 6v3M20 6v3" />
+                </symbol>
+                <symbol id="i-list" viewBox="0 0 24 24">
+                    <path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1" />
+                </symbol>
+                <symbol id="i-map" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="6" height="5" rx="1" />
+                    <rect x="15" y="16" width="6" height="5" rx="1" />
+                    <path d="M6 8v7a3 3 0 0 0 3 3h6M12 5h6v7m-3-3 3 3 3-3" />
+                </symbol>
+                <symbol id="i-logic" viewBox="0 0 24 24">
+                    <path d="M12 3 5 10l7 7 7-7-7-7ZM12 17v4M5 10H2m17 0h3" />
+                </symbol>
+                <symbol id="i-spark" viewBox="0 0 24 24">
+                    <path
+                        d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"
+                    />
+                </symbol>
+                <symbol id="i-arrow" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-6-6 6 6-6 6" />
+                </symbol>
+                <symbol id="i-back" viewBox="0 0 24 24">
+                    <path d="M20 12H4m6-6-6 6 6 6" />
+                </symbol>
+                <symbol id="i-check" viewBox="0 0 24 24">
+                    <path d="m5 12 4 4L19 6" />
+                </symbol>
+                <symbol id="i-close" viewBox="0 0 24 24">
+                    <path d="m6 6 12 12M18 6 6 18" />
+                </symbol>
+                <symbol id="i-plus" viewBox="0 0 24 24">
+                    <path d="M12 5v14M5 12h14" />
+                </symbol>
+                <symbol id="i-mail" viewBox="0 0 24 24">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m3 6 9 7 9-7" />
+                </symbol>
+                <symbol id="i-phone" viewBox="0 0 24 24">
+                    <rect x="7" y="2" width="10" height="20" rx="2" />
+                    <path d="M10 18h4" />
+                </symbol>
+                <symbol id="i-monitor" viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="13" rx="2" />
+                    <path d="M12 17v4M8 21h8" />
+                </symbol>
+                <symbol id="i-expand" viewBox="0 0 24 24">
+                    <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
+                </symbol>
+                <symbol id="i-chevron" viewBox="0 0 24 24">
+                    <path d="m8 5 7 7-7 7" />
+                </symbol>
+                <symbol id="i-settings" viewBox="0 0 24 24">
+                    <path d="M4 6h16M4 12h16M4 18h16" />
+                    <circle cx="8" cy="6" r="2" fill="white" />
+                    <circle cx="16" cy="12" r="2" fill="white" />
+                    <circle cx="10" cy="18" r="2" fill="white" />
+                </symbol>
+                <symbol id="i-undo" viewBox="0 0 24 24">
+                    <path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 6 6v3" />
+                </symbol>
+                <symbol id="i-palette" viewBox="0 0 24 24">
+                    <path
+                        d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a4 4 0 0 0 4-4c0-4-5-6-9-6Z"
+                    />
+                    <path
+                        d="M7 9h.01M11 6h.01M16 7h.01M6 14h.01"
+                        stroke-width="3"
+                    />
+                </symbol>
+            </defs>
+        </svg>
+        <header class="proposal">
+            <div>
+                <h1>Formwork</h1>
+                <p>A connected Studio workspace</p>
+            </div>
+            <p class="direction">
+                One visual language for the tools. A distinct canvas for the
+                form.
+            </p>
+            <nav class="proposal-nav" aria-label="Explore the concept">
+                <button data-demo="build" aria-pressed="true">Workspace</button
+                ><button data-demo="mapping" aria-pressed="false">
+                    Mapping</button
+                ><button data-demo="controls" aria-pressed="false">
+                    Control system
+                </button>
+            </nav>
+        </header>
+        <main class="app" id="app">
+            <header class="topbar">
+                <div class="logo" aria-hidden="true">
+                    <svg class="i"><use href="#i-grid" /></svg>
+                </div>
+                <button
+                    class="icon-btn back"
+                    aria-label="Back to forms"
+                    data-action="back"
+                >
+                    <svg class="i"><use href="#i-back" /></svg>
+                </button>
+                <div class="form-identity">
+                    <strong>New client intake</strong
+                    ><span class="version">v3 · Draft</span>
+                </div>
+                <nav class="mode-switch" aria-label="Studio mode">
+                    <button data-mode="build" aria-pressed="true">Build</button
+                    ><button data-mode="design" aria-pressed="false">
+                        Design
+                    </button>
+                </nav>
+                <div class="grow"></div>
+                <span class="save-status" id="saveStatus"
+                    ><span class="dot"></span>Draft saved</span
+                >
+                <div class="inline history-actions">
+                    <button
+                        class="icon-btn"
+                        data-action="reset"
+                        aria-label="Reset demo edits"
+                    >
+                        <svg class="i"><use href="#i-undo" /></svg></button
+                    ><span
+                        style="height: 22px; border-left: 1px solid var(--line)"
+                    ></span>
+                </div>
+                <button
+                    class="icon-btn"
+                    data-action="settings"
+                    aria-label="Form settings"
+                >
+                    <svg class="i"><use href="#i-settings" /></svg></button
+                ><button class="btn primary" data-action="publish">
+                    Publish <svg class="i"><use href="#i-arrow" /></svg>
+                </button>
+            </header>
+            <div class="mobile-pane-tabs">
+                <button class="btn" data-action="show-editor">Editor</button
+                ><button class="btn" data-action="show-preview">Preview</button>
+            </div>
+            <div class="workspace" id="workspace">
+                <nav class="rail" id="rail" aria-label="Build tools"></nav>
+                <aside
+                    class="inspector"
+                    id="inspector"
+                    aria-label="Properties"
+                ></aside>
+                <section class="structure" aria-label="Form structure">
+                    <header class="pane-head">
+                        <div>
+                            <p class="eyebrow">Form structure</p>
+                            <h2>Two pages. One flow.</h2>
+                        </div>
+                        <span class="small muted">6 fields</span>
+                    </header>
+                    <div class="outline" id="outline"></div>
+                    <footer class="structure-footer">
+                        <span class="inline"
+                            ><svg class="i"><use href="#i-list" /></svg
+                            >Structure, independent of theme</span
+                        >
+                    </footer>
+                </section>
+                <section class="preview" aria-label="Form preview">
+                    <header class="preview-toolbar">
+                        <span class="small muted preview-caption"
+                            >Live preview</span
+                        >
+                        <div class="seg" aria-label="Preview device">
+                            <button
+                                data-device="desktop"
+                                aria-pressed="true"
+                                class="device-button"
+                                aria-label="Desktop preview"
+                            >
+                                <svg class="i">
+                                    <use href="#i-monitor" />
+                                </svg></button
+                            ><button
+                                data-device="mobile"
+                                aria-pressed="false"
+                                class="device-button"
+                                aria-label="Phone preview"
+                            >
+                                <svg class="i"><use href="#i-phone" /></svg>
+                            </button>
+                        </div>
+                        <div class="grow"></div>
+                        <span class="small muted">Fit</span
+                        ><button
+                            class="icon-btn"
+                            id="expand"
+                            data-action="expand"
+                            aria-label="Expand preview"
+                        >
+                            <svg class="i"><use href="#i-expand" /></svg>
+                        </button>
+                    </header>
+                    <div class="preview-scroll">
+                        <div class="preview-sheet" id="formPreview"></div>
+                        <p class="preview-footer">
+                            <svg class="i"><use href="#i-check" /></svg>Test
+                            answers stay in this preview
+                        </p>
+                    </div>
+                </section>
+            </div>
+            <section
+                class="control-view"
+                id="controls"
+                hidden
+                aria-label="Control system"
+            ></section>
+        </main>
+        <section
+            class="rationale"
+            aria-label="What makes this direction different"
+        >
+            <div>
+                <h3><span>01</span>Selection creates the connection</h3>
+                <p>
+                    The same quiet teal edge identifies the field in structure
+                    and preview. The inspector always names what you are
+                    changing.
+                </p>
+            </div>
+            <div>
+                <h3><span>02</span>Structure has a rhythm</h3>
+                <p>
+                    Aligned headers, numbered setting groups and consistent
+                    controls replace stacks of competing cards and pills.
+                </p>
+            </div>
+            <div>
+                <h3><span>03</span>The form gets its own personality</h3>
+                <p>
+                    Warm editorial typography belongs to this sample form.
+                    Build, Design and Mapping keep the same restrained tools.
+                </p>
+            </div>
+        </section>
+        <p class="concept-note">
+            Interactive design proposal for final components. Local sample data
+            only. Spatial and interaction ideas here are proposals, not changes
+            to the approved Studio contract.
+            <a href="studio-directions-mock.html"
+                >Compare the original three directions</a
+            >.
+        </p>
+        <div class="notice" id="notice" role="status" hidden></div>
+        <dialog id="mappingDialog" aria-labelledby="mappingTitle"></dialog>
+        <dialog
+            id="confirmDialog"
+            class="confirm-dialog"
+            aria-labelledby="confirmTitle"
+        ></dialog>
+        <script>
+            const $ = (s) => document.querySelector(s);
+            const icon = (name) =>
+                `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+            const esc = (v) =>
+                String(v).replace(
+                    /[&<>"']/g,
+                    (c) =>
+                        ({
+                            '&': '&amp;',
+                            '<': '&lt;',
+                            '>': '&gt;',
+                            '"': '&quot;',
+                            "'": '&#39;'
+                        })[c]
+                );
+            const initialFields = () => [
+                {
+                    id: 'first',
+                    label: 'First name',
+                    help: '',
+                    placeholder: 'e.g. Ada',
+                    required: true,
+                    icon: 'text',
+                    type: 'Short text',
+                    width: 'full',
+                    max: 80
+                },
+                {
+                    id: 'last',
+                    label: 'Last name',
+                    help: 'As it appears on your ID.',
+                    placeholder: 'e.g. Lovelace',
+                    required: true,
+                    icon: 'text',
+                    type: 'Short text',
+                    width: 'full',
+                    max: 80
+                },
+                {
+                    id: 'email',
+                    label: 'Work email',
+                    help: 'We’ll send your welcome pack here.',
+                    placeholder: 'you@company.com',
+                    required: true,
+                    icon: 'mail',
+                    type: 'Email',
+                    width: 'full',
+                    max: 255
+                },
+                {
+                    id: 'phone',
+                    label: 'Phone number',
+                    help: 'Optional. Include your country code.',
+                    placeholder: '+1',
+                    required: false,
+                    icon: 'phone',
+                    type: 'Phone',
+                    width: 'full',
+                    max: 40
+                }
+            ];
+            let fields = initialFields(),
+                selected = 'last',
+                mode = 'build',
+                area = 'fields',
+                designArea = 'theme',
+                theme = 'ivory',
+                answers = {},
+                timer;
+            const design = {
+                brandName: 'Northline',
+                formTitle: 'Let’s get acquainted.',
+                fontChoice: 'editorial',
+                accentColor: '#3f6656',
+                surfaceColor: '',
+                continueLabel: 'Continue',
+                contentWidth: '610',
+                inputCorners: '4',
+                thanksTitle: 'You’re all set.',
+                thanksMessage: 'We’ll be in touch within two business days.'
+            };
+            const current = () => fields.find((f) => f.id === selected);
+            function notify(message) {
+                $('#notice').textContent = message;
+                $('#notice').hidden = false;
+                clearTimeout(timer);
+                timer = setTimeout(() => ($('#notice').hidden = true), 3500);
+            }
+            function markSaved() {
+                $('#saveStatus').innerHTML =
+                    '<span class="dot"></span>Draft saved';
+            }
+            function rail() {
+                const items =
+                    mode === 'build'
+                        ? [
+                              ['fields', 'text', 'Fields'],
+                              ['blocks', 'grid', 'Blocks'],
+                              ['logic', 'logic', 'Logic'],
+                              ['autofill', 'spark', 'Autofill'],
+                              ['mapping', 'map', 'Mapping']
+                          ]
+                        : [
+                              ['theme', 'palette', 'Theme'],
+                              ['brand', 'text', 'Brand'],
+                              ['page', 'grid', 'Page'],
+                              ['fields', 'list', 'Fields'],
+                              ['buttons', 'arrow', 'Buttons'],
+                              ['finish', 'check', 'Finish'],
+                              ['colors', 'palette', 'Colors']
+                          ];
+                $('#rail').setAttribute(
+                    'aria-label',
+                    mode === 'build' ? 'Build tools' : 'Design areas'
+                );
+                $('#rail').innerHTML = items
+                    .map(
+                        ([key, i, label]) =>
+                            `<button data-area="${key}" aria-pressed="${key === (mode === 'build' ? area : designArea)}">${icon(i)}${label}</button>`
+                    )
+                    .join('');
+            }
+            function outline() {
+                $('#outline').innerHTML =
+                    `<div class="page-row"><span class="page-index">1</span><strong>Your details</strong><span class="grow"></span>${icon('chevron')}</div><div class="section-row">${icon('list')}Personal information</div>${fields.map((f) => `<button class="outline-item" data-field="${f.id}" aria-pressed="${f.id === selected}">${icon(f.icon)}<span class="item-copy">${esc(f.label)}<span>${esc(f.type)}${f.required ? ' · Required' : ''}</span></span>${f.id === selected ? '<span class="dot"></span>' : ''}</button>`).join('')}<button class="outline-add" data-action="add-field">${icon('plus')}Add a field</button><div class="page-row" style="margin-top:32px;padding-top:20px;border-top:1px solid var(--line)"><span class="page-index">2</span><strong>Your business</strong><span class="grow"></span><span class="muted small">2 fields</span></div>`;
+            }
+            function group(number, title, body) {
+                return `<section class="group"><h3 class="group-title"><span class="number">${number}</span>${title}<span class="rule"></span></h3>${body}</section>`;
+            }
+            function field(label, id, control, help = '') {
+                return `<div class="field"><label for="${id}">${label}</label>${control}${help ? `<p class="help">${help}</p>` : ''}</div>`;
+            }
+            function inspector() {
+                const f = current();
+                let title = f.label,
+                    sub = 'Your details / Personal information',
+                    body = '';
+                if (mode === 'build') {
+                    body =
+                        group(
+                            '01',
+                            'Question',
+                            field(
+                                'Label',
+                                'propLabel',
+                                `<input class="ctl" id="propLabel" data-prop="label" value="${esc(f.label)}">`
+                            ) +
+                                field(
+                                    'Help text',
+                                    'propHelp',
+                                    `<textarea class="ctl" id="propHelp" data-prop="help">${esc(f.help)}</textarea>`
+                                ) +
+                                field(
+                                    'Placeholder',
+                                    'propPlaceholder',
+                                    `<input class="ctl" id="propPlaceholder" data-prop="placeholder" value="${esc(f.placeholder)}">`
+                                )
+                        ) +
+                        group(
+                            '02',
+                            'Answer',
+                            `<div class="toggle-row"><label for="required">Required answer</label><input class="switch" type="checkbox" id="required" data-prop="required" ${f.required ? 'checked' : ''}></div><div class="field"><span id="widthLabel">Field width</span><div class="seg" aria-labelledby="widthLabel"><button data-width="half" aria-pressed="${f.width === 'half'}">Half</button><button data-width="full" aria-pressed="${f.width === 'full'}">Full</button></div></div>` +
+                                field(
+                                    'Maximum length',
+                                    'propMax',
+                                    `<input class="ctl" type="number" min="1" max="255" id="propMax" data-prop="max" value="${f.max}" aria-describedby="maxError"><p class="error" id="maxError" role="alert" hidden>Enter a number from 1 to 255.</p>`
+                                )
+                        ) +
+                        group(
+                            '03',
+                            'Visibility',
+                            `<p class="help">Shown to everyone.</p><button class="btn quiet" style="padding-left:0;margin-top:6px" data-action="conditions">${icon('plus')}Add a condition</button>`
+                        );
+                } else {
+                    sub = 'Advanced design';
+                    title = {
+                        theme: 'Theme & layout',
+                        brand: 'Brand & type',
+                        page: 'Page & form',
+                        fields: 'Fields & sections',
+                        buttons: 'Navigation & buttons',
+                        finish: 'After submit',
+                        colors: 'All colors'
+                    }[designArea];
+                    if (designArea === 'theme')
+                        body =
+                            group(
+                                '01',
+                                'Theme',
+                                `<button class="theme-choice" data-theme="ivory" aria-pressed="${theme === 'ivory'}"><span class="theme-art"><i></i><i></i><i></i></span><span class="grow"><strong>Editorial ivory</strong><span class="help" style="display:block;margin-top:4px">Warm, considered, open</span></span>${theme === 'ivory' ? icon('check') : ''}</button><button class="theme-choice" data-theme="forest" aria-pressed="${theme === 'forest'}"><span class="theme-art dark"><i></i><i></i><i></i></span><span class="grow"><strong>Evergreen</strong><span class="help" style="display:block;margin-top:4px">Rich, grounded, quiet</span></span>${theme === 'forest' ? icon('check') : ''}</button><p class="hint-box">Your questions stay the same. Only the form’s appearance changes.</p>`
+                            ) +
+                            group(
+                                '02',
+                                'Layout',
+                                field(
+                                    'Presentation',
+                                    'layoutChoice',
+                                    '<select class="ctl" id="layoutChoice"><option>One page at a time</option><option>Continuous scroll</option></select>',
+                                    'Layout and theme are independent.'
+                                )
+                            );
+                    else if (designArea === 'brand')
+                        body =
+                            group(
+                                '01',
+                                'Identity',
+                                field(
+                                    'Brand name',
+                                    'brandName',
+                                    '<input class="ctl" id="brandName" value="Northline">'
+                                ) +
+                                    field(
+                                        'Form title',
+                                        'formTitle',
+                                        '<input class="ctl" id="formTitle" value="Let’s get acquainted.">'
+                                    )
+                            ) +
+                            group(
+                                '02',
+                                'Typography',
+                                field(
+                                    'Font pairing',
+                                    'fontChoice',
+                                    '<select class="ctl" id="fontChoice"><option value="editorial">Editorial · Serif + system</option><option value="system">Modern · System + system</option></select>'
+                                ) +
+                                    '<div class="font-sample"><strong>A thoughtful first impression.</strong><span class="help">Clear questions. Comfortable answers.</span></div>'
+                            );
+                    else if (designArea === 'colors')
+                        body = group(
+                            '01',
+                            'Form colors',
+                            field(
+                                'Accent',
+                                'accentColor',
+                                '<div class="swatch-input"><input type="color" id="accentColor" class="color-input" value="#3f6656"><span class="mono" id="accentValue">#3f6656</span></div>',
+                                'The Studio accent stays teal.'
+                            ) +
+                                field(
+                                    'Page surface',
+                                    'surfaceColor',
+                                    '<input type="color" id="surfaceColor" class="color-input" value="#fffefb">'
+                                )
+                        );
+                    else if (designArea === 'page')
+                        body = group(
+                            '01',
+                            'Form surface',
+                            field(
+                                'Page background',
+                                'surfaceColor',
+                                '<input type="color" id="surfaceColor" class="color-input" value="#fffefb">'
+                            ) +
+                                field(
+                                    'Content width',
+                                    'contentWidth',
+                                    '<select class="ctl" id="contentWidth"><option value="610">Comfortable</option><option value="510">Narrow</option><option value="710">Wide</option></select>'
+                                )
+                        );
+                    else if (designArea === 'fields')
+                        body = group(
+                            '01',
+                            'Appearance',
+                            field(
+                                'Input corners',
+                                'inputCorners',
+                                '<select class="ctl" id="inputCorners"><option value="4">Soft</option><option value="0">Square</option><option value="14">Rounded</option></select>'
+                            ) +
+                                '<p class="hint-box">Global field appearance applies to the form. Question content stays in Build.</p>'
+                        );
+                    else if (designArea === 'buttons')
+                        body = group(
+                            '01',
+                            'Button labels',
+                            field(
+                                'Continue label',
+                                'continueLabel',
+                                '<input class="ctl" id="continueLabel" value="Continue">'
+                            )
+                        );
+                    else
+                        body = group(
+                            '01',
+                            'Confirmation',
+                            field(
+                                'Title',
+                                'thanksTitle',
+                                '<input class="ctl" id="thanksTitle" value="You’re all set.">'
+                            ) +
+                                field(
+                                    'Message',
+                                    'thanksMessage',
+                                    '<textarea class="ctl" id="thanksMessage">We’ll be in touch within two business days.</textarea>'
+                                ) +
+                                '<button class="btn" style="margin-top:16px" data-action="thanks">Preview confirmation</button>'
+                        );
+                }
+                $('#inspector').innerHTML =
+                    `<header class="pane-head"><div><p class="eyebrow">${esc(sub)}</p><h2 id="inspectorTitle">${esc(title)}</h2></div><span class="type-mark">${icon(mode === 'build' ? f.icon : 'palette')}</span></header><div class="pane-body">${body}</div><footer class="property-footer"><span class="inline">${icon('check')}${mode === 'build' ? 'Editing this question' : 'Changes apply to this form'}</span></footer>`;
+                if (mode === 'design')
+                    Object.entries(design).forEach(([key, value]) => {
+                        const input = $('#' + key);
+                        if (input && value) input.value = value;
+                    });
+            }
+            function preview() {
+                $('#formPreview').classList.toggle(
+                    'dark-form',
+                    theme === 'forest'
+                );
+                $('#formPreview').innerHTML =
+                    `<div class="form-brand"><span class="brand-symbol">n</span><strong id="previewBrand">Northline</strong></div><h2 id="previewTitle">Let’s get acquainted.</h2><p class="form-intro">A little about you and your business, so we can start with what matters.</p><div class="form-progress"><span>01 / 02</span><span class="track"><i></i></span><span>Your details</span></div>${fields.map((f) => `<div class="preview-field ${mode === 'build' && f.id === selected ? 'selected' : ''}" data-preview-field="${f.id}" style="${f.width === 'half' ? 'max-width:55%' : ''}">${mode === 'build' && f.id === selected ? '<span class="select-label">Editing</span>' : ''}<label for="answer-${f.id}">${esc(f.label)}${f.required ? '<span class="form-required">*</span>' : ''}</label><input id="answer-${f.id}" class="form-input" data-answer="${f.id}" value="${esc(answers[f.id] || '')}" placeholder="${esc(f.placeholder)}" ${f.required ? 'required' : ''} ${f.type === 'Email' ? 'type="email"' : ''}>${f.help ? `<p class="form-help">${esc(f.help)}</p>` : ''}</div>`).join('')}<button class="form-button" data-action="continue"><span id="continueText">Continue</span>${icon('arrow')}</button><p class="form-note">Your information is only shared with the Northline team.</p>`;
+            }
+            function render() {
+                rail();
+                inspector();
+                outline();
+                preview();
+                $('#app').classList.toggle('design-mode', mode === 'design');
+                document
+                    .querySelectorAll('[data-mode]')
+                    .forEach((b) =>
+                        b.setAttribute('aria-pressed', b.dataset.mode === mode)
+                    );
+            }
+            const renderPreview = preview;
+            preview = function () {
+                renderPreview();
+                $('#previewBrand').textContent = design.brandName;
+                $('#previewTitle').textContent = design.formTitle;
+                $('#previewTitle').style.fontFamily =
+                    design.fontChoice === 'system'
+                        ? 'var(--font)'
+                        : 'Georgia,serif';
+                $('#continueText').textContent = design.continueLabel;
+                $('#formPreview').style.setProperty(
+                    '--form-accent',
+                    design.accentColor
+                );
+                $('#formPreview').style.backgroundColor = design.surfaceColor;
+                $('#formPreview').style.maxWidth = $('#app').classList.contains(
+                    'mobile-preview'
+                )
+                    ? '360px'
+                    : design.contentWidth + 'px';
+                document
+                    .querySelectorAll('.form-input')
+                    .forEach(
+                        (f) =>
+                            (f.style.borderRadius = design.inputCorners + 'px')
+                    );
+            };
+            function showWorkspace() {
+                $('#workspace').hidden = false;
+                $('#controls').hidden = true;
+                document
+                    .querySelectorAll('[data-demo]')
+                    .forEach((b) =>
+                        b.setAttribute(
+                            'aria-pressed',
+                            b.dataset.demo === 'build'
+                        )
+                    );
+            }
+            function setMode(next) {
+                mode = next;
+                showWorkspace();
+                render();
+            }
+            function selectField(id) {
+                selected = id;
+                area = 'fields';
+                mode = 'build';
+                rail();
+                inspector();
+                outline();
+                preview();
+            }
+            function confirm(title, body, actionLabel, onConfirm) {
+                const d = $('#confirmDialog');
+                d.innerHTML = `<header class="dialog-head"><h2 id="confirmTitle">${title}</h2><span class="grow"></span><button class="icon-btn" data-close="confirmDialog" aria-label="Close">${icon('close')}</button></header><div class="confirm-body">${body}</div><footer class="dialog-footer"><span class="grow"></span><button class="btn" data-close="confirmDialog">Cancel</button><button class="btn primary" id="confirmAction">${actionLabel}</button></footer>`;
+                d.showModal();
+                $('#confirmAction').onclick = () => {
+                    if (onConfirm() !== false) d.close();
+                };
+            }
+            function openMapping() {
+                const d = $('#mappingDialog');
+                d.innerHTML = `<header class="dialog-head"><span class="dialog-symbol">${icon('map')}</span><div><p class="eyebrow">Answers → Salesforce records</p><h2 id="mappingTitle">Mapping</h2></div><span class="grow"></span><button class="icon-btn" data-close="mappingDialog" aria-label="Close mapping">${icon('close')}</button></header><div class="mapping-body"><aside class="record-list"><p class="eyebrow">Records created</p><button class="record-step" aria-pressed="true"><span class="record-number">1</span><span><strong>Contact</strong><span class="help" style="display:block;margin-top:4px">Create a new record</span></span></button><p class="help">Records run in order. A later record can use an earlier one.</p></aside><section class="mapping-detail"><div class="between" style="margin-bottom:18px"><h3>Contact fields</h3><span class="small muted">4 answers connected</span></div><div class="flow-caption"><span>Your form</span><span class="flow-line"></span>${icon('arrow')}<span class="flow-line"></span><span>Salesforce</span></div><table class="mapping-table"><thead><tr><th scope="col">Answer</th><th class="arrow-cell"><span class="sr">maps to</span></th><th scope="col">Contact field</th></tr></thead><tbody>${fields
+                    .slice(0, 4)
+                    .map(
+                        (f, i) =>
+                            `<tr><td><span class="mapping-source">${icon(f.icon)}<span>${esc(f.label)}</span></span></td><td class="arrow-cell">${icon('arrow')}</td><td><select class="ctl" aria-label="Salesforce field for ${esc(f.label)}">${['First name', 'Last name', 'Email', 'Phone'].map((n, j) => `<option ${i === j ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="mono">${['FirstName', 'LastName', 'Email', 'Phone'][i]}</span></td></tr>`
+                    )
+                    .join(
+                        ''
+                    )}</tbody></table><p class="mapping-note">${icon('check')}Required Contact fields are connected.</p></section></div><footer class="dialog-footer"><span class="help">Apply changes to the draft. Publish when you’re ready.</span><span class="grow"></span><button class="btn" data-close="mappingDialog">Cancel</button><button class="btn primary" data-action="apply-mapping">Apply mapping ${icon('check')}</button></footer>`;
+                d.showModal();
+            }
+            function controlSheet() {
+                $('#workspace').hidden = true;
+                $('#controls').hidden = false;
+                $('#controls').innerHTML =
+                    `<header class="control-header"><p class="eyebrow">Formwork / Shared patterns</p><h2>One system. Every state.</h2><p class="muted small" style="margin-top:6px">34px controls · 7px corners · 13px body · 12px help · 16px panel titles</p></header><div class="control-grid">
+ <section class="control-block"><h3>Actions</h3><button class="btn primary" data-action="publish">Publish ${icon('arrow')}</button><button class="btn" data-demo="build">Preview</button><button class="btn quiet" data-action="reset">Reset</button><button class="btn danger" data-action="delete">Delete</button><div style="margin-top:16px"><button class="btn" disabled>Unavailable</button><button class="btn primary" disabled aria-busy="true"><span class="busy-icon"></span>Publishing</button></div><p class="help">One primary action. Labels stay visible while busy.</p></section>
+ <section class="control-block"><h3>Fields</h3>${field('Default', 'sampleDefault', '<input class="ctl" id="sampleDefault" value="Ada Lovelace">')}${field('Keyboard focus treatment', 'sampleFocus', '<input class="ctl focus-demo" id="sampleFocus" value="Ada Lovelace">')}${field('Invalid', 'sampleError', '<input class="ctl invalid" id="sampleError" value="ada@" aria-invalid="true" aria-describedby="sampleErr"><span class="error" id="sampleErr">Enter a complete email address.</span>')}</section>
+ <section class="control-block"><h3>Choices</h3><div class="field"><span>Field width</span><div class="seg" data-sample-seg><button aria-pressed="false">Half</button><button aria-pressed="true">Full</button></div></div><label class="toggle-row" style="margin-top:20px">Required answer<input type="checkbox" class="switch" checked></label>${field('Unavailable', 'sampleDisabled', '<input class="ctl" id="sampleDisabled" value="Contact" disabled>', 'The connected object is fixed for this example.')}</section>
+ <section class="control-block"><h3>Feedback</h3><div class="callout">${icon('check')} Changes applied to the draft.</div><div class="callout failure"><strong>We couldn’t save your changes.</strong><p style="margin-top:5px">Your edits are still here.</p><button class="btn quiet" style="margin-top:8px" data-action="retry">Retry save</button></div></section>
+ <section class="control-block"><h3>Empty and loading</h3><div class="inline muted"><span class="busy-icon"></span>Loading Salesforce fields…</div><div style="margin-top:24px"><strong>No conditions yet</strong><p class="help" style="margin:6px 0 12px">This question is shown to everyone.</p><button class="btn" data-action="conditions">${icon('plus')}Add a condition</button></div></section>
+ <section class="control-block"><h3>Selection and focus</h3><button class="outline-item" aria-pressed="true">${icon('text')}Last name<span class="grow"></span><span class="dot"></span></button><button class="outline-item focus-demo" style="margin-top:18px" aria-pressed="false">${icon('mail')}Work email</button><p class="help" style="margin-top:18px">The inset edge marks selection. The outside ring marks keyboard focus.</p></section></div>`;
+                document
+                    .querySelectorAll('[data-demo]')
+                    .forEach((b) =>
+                        b.setAttribute(
+                            'aria-pressed',
+                            b.dataset.demo === 'controls'
+                        )
+                    );
+            }
+            document.addEventListener('click', (e) => {
+                const b = e.target.closest('button');
+                if (!b || b.disabled) return;
+                if (b.dataset.close) {
+                    $('#' + b.dataset.close).close();
+                    return;
+                }
+                if (b.dataset.mode) {
+                    setMode(b.dataset.mode);
+                    return;
+                }
+                if (b.dataset.demo) {
+                    if (b.dataset.demo === 'mapping') openMapping();
+                    else if (b.dataset.demo === 'controls') controlSheet();
+                    else showWorkspace();
+                    return;
+                }
+                if (b.dataset.field) {
+                    selectField(b.dataset.field);
+                    return;
+                }
+                if (b.dataset.device) {
+                    $('#app').classList.toggle(
+                        'mobile-preview',
+                        b.dataset.device === 'mobile'
+                    );
+                    document
+                        .querySelectorAll('[data-device]')
+                        .forEach((x) =>
+                            x.setAttribute('aria-pressed', x === b)
+                        );
+                    preview();
+                    return;
+                }
+                if (b.dataset.theme) {
+                    theme = b.dataset.theme;
+                    inspector();
+                    preview();
+                    return;
+                }
+                if (b.dataset.width) {
+                    current().width = b.dataset.width;
+                    inspector();
+                    preview();
+                    return;
+                }
+                if (b.closest('[data-sample-seg]')) {
+                    b.parentElement
+                        .querySelectorAll('button')
+                        .forEach((x) =>
+                            x.setAttribute('aria-pressed', x === b)
+                        );
+                    return;
+                }
+                if (b.dataset.area) {
+                    if (mode === 'design') {
+                        designArea = b.dataset.area;
+                        rail();
+                        inspector();
+                        return;
+                    }
+                    if (b.dataset.area === 'mapping') {
+                        openMapping();
+                        return;
+                    }
+                    if (b.dataset.area === 'fields') {
+                        area = 'fields';
+                        rail();
+                        inspector();
+                        return;
+                    }
+                    if (b.dataset.area === 'blocks') {
+                        area = 'blocks';
+                        rail();
+                        $('#inspector').innerHTML =
+                            `<header class="pane-head"><h2>Content blocks</h2></header><div class="pane-body"><p class="help" style="margin-bottom:18px">Add context between your questions.</p><div class="palette-list"><button data-action="add-note">${icon('text')}Display text</button><button data-action="add-divider">${icon('list')}Divider</button></div></div>`;
+                        return;
+                    }
+                    if (b.dataset.area === 'logic') {
+                        confirm(
+                            'Question visibility',
+                            '<p class="help">This sample form shows every question. Add a condition from a question’s inspector to explore the shared dialog treatment.</p>',
+                            'Back to question',
+                            () => {
+                                area = 'fields';
+                                render();
+                            }
+                        );
+                        return;
+                    }
+                    if (b.dataset.area === 'autofill') {
+                        confirm(
+                            'Autofill',
+                            '<p>Start answers with values from Salesforce.</p><div class="field"><label for="autofillSource">Source object</label><select id="autofillSource" class="ctl"><option>Contact</option><option>Account</option></select></div><p class="help" style="margin-top:12px">A local concept example. No records are queried.</p>',
+                            'Use source',
+                            () => notify('Sample Autofill source selected.')
+                        );
+                        return;
+                    }
+                }
+                const a = b.dataset.action;
+                if (a === 'expand') {
+                    $('#app').classList.toggle('expanded');
+                    b.setAttribute(
+                        'aria-label',
+                        $('#app').classList.contains('expanded')
+                            ? 'Collapse preview'
+                            : 'Expand preview'
+                    );
+                }
+                if (a === 'show-editor')
+                    $('#app').classList.remove(
+                        'mobile-preview-view',
+                        'expanded'
+                    );
+                if (a === 'show-preview')
+                    $('#app').classList.add('mobile-preview-view');
+                if (a === 'reset') {
+                    fields = initialFields();
+                    selected = 'last';
+                    answers = {};
+                    theme = 'ivory';
+                    render();
+                    notify('Sample edits reset.');
+                }
+                if (a === 'back')
+                    confirm(
+                        'Forms',
+                        '<p>You’re exploring the Studio concept for <strong>New client intake</strong>.</p><p class="help" style="margin-top:12px">The library is outside this prototype.</p>',
+                        'Return to Studio',
+                        () => {}
+                    );
+                if (a === 'settings')
+                    confirm(
+                        'Form settings',
+                        field(
+                            'Form name',
+                            'settingsName',
+                            '<input class="ctl" id="settingsName" value="New client intake">'
+                        ) +
+                            '<p class="help" style="margin-top:12px">Changes here affect this local sample only.</p>',
+                        'Apply',
+                        () => {
+                            $('.form-identity strong').textContent =
+                                $('#settingsName').value;
+                            notify('Sample form name updated.');
+                        }
+                    );
+                if (a === 'publish')
+                    confirm(
+                        'Publish this draft?',
+                        '<p>Make the current version available to respondents.</p><p class="help" style="margin-top:12px">Prototype only. This action simulates publishing and never contacts Salesforce.</p>',
+                        'Simulate publish',
+                        () =>
+                            notify(
+                                'Publication simulated. No Salesforce data changed.'
+                            )
+                    );
+                if (a === 'apply-mapping') {
+                    $('#mappingDialog').close();
+                    notify('Sample mapping applied to the draft.');
+                }
+                if (a === 'conditions')
+                    confirm(
+                        'Show this question when',
+                        field(
+                            'Question',
+                            'conditionField',
+                            '<select class="ctl" id="conditionField"><option>Work email</option><option>First name</option></select>'
+                        ) +
+                            field(
+                                'Condition',
+                                'conditionOperator',
+                                '<select class="ctl" id="conditionOperator"><option>Has a value</option><option>Is blank</option></select>'
+                            ) +
+                            '<p class="help" style="margin-top:12px">This demonstrates the editor; it does not evaluate visibility rules.</p>',
+                        'Apply condition',
+                        () => notify('Sample condition applied.')
+                    );
+                if (a === 'add-field') {
+                    const n = fields.length + 1;
+                    fields.push({
+                        id: 'extra' + n,
+                        label: 'Additional information',
+                        help: '',
+                        placeholder: '',
+                        required: false,
+                        icon: 'text',
+                        type: 'Short text',
+                        width: 'full',
+                        max: 255
+                    });
+                    selected = 'extra' + n;
+                    render();
+                    notify('Sample field added.');
+                }
+                if (a === 'add-note') {
+                    $('#formPreview').insertAdjacentHTML(
+                        'beforeend',
+                        '<p class="form-help" style="margin-top:16px">We’re looking forward to working with you.</p>'
+                    );
+                    notify('Sample display text added to the preview.');
+                }
+                if (a === 'add-divider')
+                    $('#formPreview').insertAdjacentHTML(
+                        'beforeend',
+                        '<hr style="border:0;border-top:1px solid #85978b;margin-top:24px">'
+                    );
+                if (a === 'continue')
+                    confirm(
+                        'Your business',
+                        '<p>Next, we’d ask about your organization.</p><p class="help" style="margin-top:12px">Your sample answers are preserved when you return.</p>',
+                        'Return to preview',
+                        () => {}
+                    );
+                if (a === 'thanks')
+                    confirm(
+                        esc($('#thanksTitle').value),
+                        `<p>${esc($('#thanksMessage').value)}</p>`,
+                        'Back to editor',
+                        () => {}
+                    );
+                if (a === 'delete')
+                    confirm(
+                        'Delete this sample?',
+                        '<p>This will reset the sample edits. No Salesforce data is involved.</p>',
+                        'Reset sample',
+                        () => {
+                            fields = initialFields();
+                            answers = {};
+                            notify('Sample reset.');
+                        }
+                    );
+                if (a === 'retry') notify('Sample draft saved.');
+            });
+            document.addEventListener('input', (e) => {
+                const el = e.target;
+                if (Object.hasOwn(design, el.id)) design[el.id] = el.value;
+                if (el.dataset.answer) {
+                    answers[el.dataset.answer] = el.value;
+                    return;
+                }
+                if (el.dataset.prop) {
+                    const f = current();
+                    if (el.dataset.prop === 'required') f.required = el.checked;
+                    else if (el.dataset.prop === 'max') {
+                        const valid =
+                            el.value !== '' &&
+                            Number.isInteger(Number(el.value)) &&
+                            Number(el.value) > 0 &&
+                            Number(el.value) <= 255;
+                        el.classList.toggle('invalid', !valid);
+                        el.setAttribute('aria-invalid', String(!valid));
+                        $('#maxError').hidden = valid;
+                        if (valid) f.max = Number(el.value);
+                        return;
+                    } else f[el.dataset.prop] = el.value;
+                    $('#inspectorTitle').textContent = f.label;
+                    outline();
+                    preview();
+                    markSaved();
+                    return;
+                }
+                if (el.id === 'brandName')
+                    $('#previewBrand').textContent = el.value;
+                if (el.id === 'formTitle')
+                    $('#previewTitle').textContent = el.value;
+                if (el.id === 'accentColor') {
+                    $('#formPreview').style.setProperty(
+                        '--form-accent',
+                        el.value
+                    );
+                    $('#accentValue').textContent = el.value;
+                }
+                if (el.id === 'surfaceColor')
+                    $('#formPreview').style.backgroundColor = el.value;
+                if (el.id === 'continueLabel')
+                    $('#continueText').textContent = el.value;
+            });
+            document.addEventListener('change', (e) => {
+                const el = e.target;
+                if (Object.hasOwn(design, el.id)) design[el.id] = el.value;
+                if (el.id === 'fontChoice')
+                    $('#previewTitle').style.fontFamily =
+                        el.value === 'system' ? 'var(--font)' : 'Georgia,serif';
+                if (el.id === 'contentWidth')
+                    $('#formPreview').style.maxWidth = el.value + 'px';
+                if (el.id === 'inputCorners')
+                    document
+                        .querySelectorAll('.form-input')
+                        .forEach(
+                            (f) => (f.style.borderRadius = el.value + 'px')
+                        );
+                if (el.id === 'layoutChoice')
+                    notify(
+                        'Layout choice recorded for this sample; this preview shows the first page.'
+                    );
+                if (el.closest('.mapping-table') && el.tagName === 'SELECT')
+                    el.nextElementSibling.textContent = {
+                        'First name': 'FirstName',
+                        'Last name': 'LastName',
+                        Email: 'Email',
+                        Phone: 'Phone'
+                    }[el.value];
+            });
+            document.addEventListener('focusin', (e) => {
+                if (mode !== 'build' || !e.target.dataset.answer) return;
+                selected = e.target.dataset.answer;
+                area = 'fields';
+                rail();
+                inspector();
+                outline();
+                document.querySelectorAll('.preview-field').forEach((f) => {
+                    f.classList.toggle(
+                        'selected',
+                        f.dataset.previewField === selected
+                    );
+                    f.querySelector('.select-label')?.remove();
+                    if (f.dataset.previewField === selected)
+                        f.insertAdjacentHTML(
+                            'afterbegin',
+                            '<span class="select-label">Editing</span>'
+                        );
+                });
+            });
+            // Arrow navigation supplements ordinary button access without hiding controls from Tab.
+            document.addEventListener('keydown', (e) => {
+                if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
+                const b = e.target.closest('.seg button,.mode-switch button');
+                if (!b) return;
+                const siblings = [
+                    ...b.parentElement.querySelectorAll('button')
+                ];
+                const n =
+                    (siblings.indexOf(b) +
+                        (e.key === 'ArrowRight' ? 1 : -1) +
+                        siblings.length) %
+                    siblings.length;
+                e.preventDefault();
+                siblings[n].focus();
+                siblings[n].click();
+            });
+            render();
+        </script>
+    </body>
+</html>

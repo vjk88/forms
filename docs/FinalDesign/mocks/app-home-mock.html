@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>App Home mock</title>
+        <style>
+            :root {
+                --c-studio-surface: #ffffff;
+                --c-studio-surface-subtle: #f8fafc;
+                --c-studio-workspace: #f1f5f9;
+                --c-studio-hover: #eef2f6;
+                --c-studio-text: #1f2937;
+                --c-studio-text-weak: #526071;
+                --c-studio-border-strong: #7c8999;
+                --c-studio-border: #dce2e9;
+                --c-studio-border-subtle: #e8edf2;
+                --c-studio-accent: #0f766e;
+                --c-studio-accent-hover: #115e59;
+                --c-studio-accent-text: #115e59;
+                --c-studio-accent-surface: #e8f5f2;
+                --c-studio-on-accent: #ffffff;
+                --c-studio-focus: #0f766e;
+                --c-studio-error: #b42318;
+                --c-studio-error-text: #8e2018;
+                --c-studio-error-surface: #fef1ee;
+                --c-studio-error-border: #e6b3ac;
+                --c-studio-warning-text: #73510d;
+                --c-studio-warning-surface: #fff5df;
+                --c-studio-warning-border: #caa24c;
+                --c-studio-success-text: #21613f;
+                --c-studio-success-surface: #eaf6ee;
+                --c-studio-fs-caption: 11px;
+                --c-studio-fs-small: 12px;
+                --c-studio-fs-body: 13px;
+                --c-studio-fs-subhead: 14px;
+                --c-studio-fs-title: 16px;
+                --c-studio-fs-display: 20px;
+                --c-studio-fw-regular: 400;
+                --c-studio-fw-strong: 600;
+                --c-studio-lh-tight: 1.25;
+                --c-studio-lh-body: 1.45;
+                --c-studio-font:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                    'Helvetica Neue', Arial, sans-serif;
+                --c-studio-font-mono:
+                    ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono',
+                    monospace;
+                --c-studio-space-1: 2px;
+                --c-studio-space-2: 4px;
+                --c-studio-space-3: 8px;
+                --c-studio-space-4: 12px;
+                --c-studio-space-5: 16px;
+                --c-studio-space-6: 24px;
+                --c-studio-space-7: 32px;
+                --c-studio-space-8: 48px;
+                --c-studio-control-h: 32px;
+                --c-studio-bar-h: 56px;
+                --c-studio-radius-sm: 4px;
+                --c-studio-radius-md: 8px;
+                --c-studio-radius-lg: 12px;
+                --c-studio-radius-pill: 999px;
+                --c-studio-duration: 150ms;
+                --c-studio-ease: ease;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text);
+                font: var(--c-studio-fs-body) / var(--c-studio-lh-body)
+                    var(--c-studio-font);
+            }
+            h1,
+            h2,
+            h3,
+            p {
+                margin: 0;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+            }
+            :where(button, a, [tabindex]):focus-visible {
+                outline: 2px solid var(--c-studio-focus);
+                outline-offset: 2px;
+            }
+            svg.i {
+                width: 16px;
+                height: 16px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.7;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                flex: none;
+            }
+            .weak {
+                color: var(--c-studio-text-weak);
+            }
+            .small {
+                font-size: var(--c-studio-fs-small);
+            }
+            .sr {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+
+            /* Mock label: not part of the design */
+            .mockbar {
+                padding: var(--c-studio-space-2) var(--c-studio-space-6);
+                background: var(--c-studio-text);
+                color: var(--c-studio-surface);
+                font-size: var(--c-studio-fs-small);
+            }
+
+            /* Salesforce's own app bar (simulated): not ours to style */
+            .lex {
+                display: flex;
+                align-items: stretch;
+                gap: var(--c-studio-space-6);
+                height: 40px;
+                padding: 0 var(--c-studio-space-6);
+                background: var(--c-studio-surface);
+                border-bottom: 1px solid var(--c-studio-border);
+                font-size: var(--c-studio-fs-body);
+            }
+            .lex .app {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                font-size: var(--c-studio-fs-subhead);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .lex .dots {
+                display: grid;
+                grid-template-columns: repeat(3, 4px);
+                gap: 2px;
+            }
+            .lex .dots i {
+                width: 4px;
+                height: 4px;
+                border-radius: 50%;
+                background: var(--c-studio-text-weak);
+            }
+            .lex nav {
+                display: flex;
+                gap: var(--c-studio-space-2);
+            }
+            .lex nav a {
+                display: flex;
+                align-items: center;
+                padding: 0 var(--c-studio-space-4);
+                color: var(--c-studio-text);
+                text-decoration: none;
+                border-bottom: 3px solid transparent;
+            }
+            .lex nav a[aria-current='page'] {
+                border-bottom-color: #0176d3;
+                font-weight: var(--c-studio-fw-strong);
+            }
+
+            /* Page */
+            main {
+                max-width: 1200px;
+                margin: 0 auto;
+                padding: var(--c-studio-space-6);
+                display: grid;
+                gap: var(--c-studio-space-5);
+            }
+            .page-head {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-4);
+                flex-wrap: wrap;
+                margin-bottom: var(--c-studio-space-2);
+            }
+            .page-head h1 {
+                font-size: var(--c-studio-fs-display);
+                font-weight: var(--c-studio-fw-strong);
+                line-height: var(--c-studio-lh-tight);
+            }
+            .page-head p {
+                margin-top: var(--c-studio-space-2);
+            }
+            .grow {
+                flex: 1;
+            }
+
+            /* Buttons (5.1) */
+            .btn {
+                min-height: var(--c-studio-control-h);
+                display: inline-flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                padding: 0 var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                font-weight: var(--c-studio-fw-strong);
+                white-space: nowrap;
+                text-decoration: none;
+                color: var(--c-studio-text);
+                transition: background var(--c-studio-duration)
+                    var(--c-studio-ease);
+            }
+            .btn:hover {
+                background: var(--c-studio-hover);
+            }
+            .btn.primary {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .btn.primary:hover {
+                background: var(--c-studio-accent-hover);
+            }
+            .btn.quiet {
+                border-color: transparent;
+                background: transparent;
+                color: var(--c-studio-accent-text);
+            }
+            .btn.quiet:hover {
+                background: var(--c-studio-accent-surface);
+            }
+            kbd {
+                min-width: 20px;
+                padding: 0 var(--c-studio-space-2);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-sm);
+                background: var(--c-studio-surface-subtle);
+                color: var(--c-studio-text-weak);
+                font: var(--c-studio-fs-caption) var(--c-studio-font-mono);
+                text-align: center;
+            }
+
+            /* Cards */
+            .top {
+                display: grid;
+                grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+                gap: var(--c-studio-space-5);
+            }
+            .card {
+                background: var(--c-studio-surface);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-lg);
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+            .card-head {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                min-height: var(--c-studio-bar-h);
+                padding: 0 var(--c-studio-space-5);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .card-head h2 {
+                font-size: var(--c-studio-fs-subhead);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .card-foot {
+                margin-top: auto;
+                padding: var(--c-studio-space-4) var(--c-studio-space-5);
+                border-top: 1px solid var(--c-studio-border-subtle);
+                background: var(--c-studio-surface-subtle);
+                border-radius: 0 0 var(--c-studio-radius-lg)
+                    var(--c-studio-radius-lg);
+            }
+
+            /* Badges (5.22) */
+            .badge {
+                display: inline-flex;
+                align-items: center;
+                min-height: 20px;
+                padding: 0 var(--c-studio-space-2);
+                border-radius: var(--c-studio-radius-sm);
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-caption);
+                white-space: nowrap;
+            }
+            .badge.live {
+                background: var(--c-studio-success-surface);
+                color: var(--c-studio-success-text);
+            }
+
+            /* Needs attention rows */
+            .issue {
+                display: grid;
+                grid-template-columns: 28px minmax(0, 1fr) auto;
+                align-items: center;
+                gap: var(--c-studio-space-4);
+                padding: var(--c-studio-space-4) var(--c-studio-space-5);
+                border-bottom: 1px solid var(--c-studio-border-subtle);
+            }
+            .issue:last-of-type {
+                border-bottom: 0;
+            }
+            .sev {
+                width: 28px;
+                height: 28px;
+                display: grid;
+                place-items: center;
+                border-radius: var(--c-studio-radius-md);
+                border: 1px solid;
+            }
+            .sev.error {
+                background: var(--c-studio-error-surface);
+                border-color: var(--c-studio-error-border);
+                color: var(--c-studio-error);
+            }
+            .sev.warn {
+                background: var(--c-studio-warning-surface);
+                border-color: var(--c-studio-warning-border);
+                color: var(--c-studio-warning-text);
+            }
+            .issue strong {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .issue p {
+                margin-top: var(--c-studio-space-1);
+            }
+
+            /* Latest responses rows */
+            .resp {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto auto;
+                align-items: center;
+                gap: var(--c-studio-space-4);
+                padding: var(--c-studio-space-4) var(--c-studio-space-5);
+                border-bottom: 1px solid var(--c-studio-border-subtle);
+            }
+            .resp:last-of-type {
+                border-bottom: 0;
+            }
+            .resp .count {
+                font-size: var(--c-studio-fs-title);
+                font-weight: var(--c-studio-fw-strong);
+                font-variant-numeric: tabular-nums;
+                text-align: right;
+                min-width: 56px;
+            }
+            .resp .count small {
+                display: block;
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-regular);
+                color: var(--c-studio-text-weak);
+            }
+            .resp .count.zero {
+                color: var(--c-studio-text-weak);
+            }
+            .total {
+                display: flex;
+                align-items: baseline;
+                gap: var(--c-studio-space-3);
+                padding: var(--c-studio-space-5) var(--c-studio-space-5)
+                    var(--c-studio-space-3);
+            }
+            .total b {
+                font-size: 28px;
+                font-weight: var(--c-studio-fw-strong);
+                line-height: var(--c-studio-lh-tight);
+                font-variant-numeric: tabular-nums;
+            }
+
+            /* Tabs (5.6) */
+            .tabs {
+                display: flex;
+                gap: var(--c-studio-space-5);
+                align-self: stretch;
+                margin-left: var(--c-studio-space-5);
+            }
+            .tabs [role='tab'] {
+                position: relative;
+                border: 0;
+                background: none;
+                padding: 0 var(--c-studio-space-1);
+                color: var(--c-studio-text-weak);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .tabs [role='tab']::after {
+                content: '';
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: -1px;
+                height: 2px;
+                border-radius: 2px 2px 0 0;
+                background: transparent;
+            }
+            .tabs [role='tab'][aria-selected='true'] {
+                color: var(--c-studio-accent-text);
+            }
+            .tabs [role='tab'][aria-selected='true']::after {
+                background: var(--c-studio-accent);
+            }
+            .tabs [role='tab']:hover:not([aria-selected='true']) {
+                color: var(--c-studio-text);
+            }
+            .tabs [role='tab'] small {
+                margin-left: var(--c-studio-space-2);
+                font-weight: var(--c-studio-fw-regular);
+                color: var(--c-studio-text-weak);
+            }
+            .tabs [role='tab']:focus-visible {
+                outline-offset: -2px;
+            }
+
+            /* Data table (5.21) */
+            table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            th {
+                text-align: left;
+                font-size: var(--c-studio-fs-small);
+                font-weight: var(--c-studio-fw-strong);
+                color: var(--c-studio-text-weak);
+                background: var(--c-studio-surface-subtle);
+                padding: var(--c-studio-space-3) var(--c-studio-space-4);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            td {
+                padding: var(--c-studio-space-3) var(--c-studio-space-4);
+                border-bottom: 1px solid var(--c-studio-border-subtle);
+                vertical-align: middle;
+            }
+            tbody tr:last-child td {
+                border-bottom: 0;
+            }
+            tbody tr:hover {
+                background: var(--c-studio-surface-subtle);
+            }
+            th:first-child,
+            td:first-child {
+                padding-left: var(--c-studio-space-5);
+            }
+            .name {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-4);
+            }
+            .name a {
+                color: var(--c-studio-text);
+                font-weight: var(--c-studio-fw-strong);
+                text-decoration: none;
+            }
+            .name a:hover {
+                text-decoration: underline;
+            }
+            .type-ico {
+                width: 28px;
+                height: 28px;
+                display: grid;
+                place-items: center;
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text-weak);
+                flex: none;
+            }
+            .tech {
+                display: block;
+                font: var(--c-studio-fs-small) var(--c-studio-font-mono);
+                color: var(--c-studio-text-weak);
+            }
+            .owner {
+                display: inline-flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+            }
+            .initials {
+                width: 24px;
+                height: 24px;
+                display: grid;
+                place-items: center;
+                border-radius: var(--c-studio-radius-pill);
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .pin {
+                width: var(--c-studio-control-h);
+                height: var(--c-studio-control-h);
+                display: inline-grid;
+                place-items: center;
+                border: 0;
+                border-radius: var(--c-studio-radius-md);
+                background: transparent;
+                color: var(--c-studio-text-weak);
+            }
+            .pin:hover {
+                background: var(--c-studio-hover);
+            }
+            .pin[aria-pressed='true'] {
+                color: var(--c-studio-accent);
+            }
+            .pin[aria-pressed='true'] svg {
+                fill: currentColor;
+            }
+            td.end {
+                width: 1%;
+                text-align: right;
+                padding-right: var(--c-studio-space-4);
+            }
+            .empty {
+                padding: var(--c-studio-space-7) var(--c-studio-space-5);
+                text-align: center;
+            }
+            .empty strong {
+                display: block;
+                font-size: var(--c-studio-fs-subhead);
+                margin-bottom: var(--c-studio-space-2);
+            }
+
+            /* Notes for the owner: not part of the design */
+            .notes {
+                margin-top: var(--c-studio-space-6);
+                padding: var(--c-studio-space-5) var(--c-studio-space-6);
+                border: 1px dashed var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-lg);
+                color: var(--c-studio-text-weak);
+            }
+            .notes h2 {
+                font-size: var(--c-studio-fs-subhead);
+                color: var(--c-studio-text);
+                margin-bottom: var(--c-studio-space-3);
+            }
+            .notes ol {
+                margin: 0;
+                padding-left: var(--c-studio-space-6);
+                display: grid;
+                gap: var(--c-studio-space-3);
+            }
+            .notes b {
+                color: var(--c-studio-text);
+            }
+        </style>
+    </head>
+    <body>
+        <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+            <symbol id="i-plus" viewBox="0 0 24 24">
+                <path d="M12 5v14M5 12h14" />
+            </symbol>
+            <symbol id="i-search" viewBox="0 0 24 24">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 5 5" />
+            </symbol>
+            <symbol id="i-alert" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v6m0 4v.01" />
+            </symbol>
+            <symbol id="i-warn" viewBox="0 0 24 24">
+                <path d="M12 3 2 20h20L12 3Z" />
+                <path d="M12 10v4m0 3v.01" />
+            </symbol>
+            <symbol id="i-form" viewBox="0 0 24 24">
+                <rect x="5" y="3" width="14" height="18" rx="2" />
+                <path d="M9 8h6M9 12h6M9 16h3" />
+            </symbol>
+            <symbol id="i-survey" viewBox="0 0 24 24">
+                <path d="M6 20V12M12 20V5M18 20v-9" />
+            </symbol>
+            <symbol id="i-freeform" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                <rect x="13" y="3" width="8" height="8" rx="1.5" />
+                <rect x="3" y="13" width="18" height="8" rx="1.5" />
+            </symbol>
+            <symbol id="i-star" viewBox="0 0 24 24">
+                <path
+                    d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"
+                />
+            </symbol>
+            <symbol id="i-arrow" viewBox="0 0 24 24">
+                <path d="M5 12h14m-6-6 6 6-6 6" />
+            </symbol>
+        </svg>
+
+        <div class="mockbar">
+            Home mock · sample data · nothing here talks to Salesforce
+        </div>
+
+        <header class="lex" aria-label="Salesforce app bar (simulated)">
+            <span class="app"
+                ><span class="dots" aria-hidden="true"
+                    ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+                    ><i></i></span
+                >Forms</span
+            >
+            <nav aria-label="App">
+                <a href="#" aria-current="page">Home</a>
+                <a href="#">Forms</a>
+                <a href="#">Settings</a>
+            </nav>
+        </header>
+
+        <main>
+            <div class="page-head">
+                <div>
+                    <h1>Good morning, Vijay</h1>
+                    <p class="weak">Friday, December 11 · 3 things need you</p>
+                </div>
+                <span class="grow"></span>
+                <a class="btn" href="#"
+                    ><svg class="i"><use href="#i-search" /></svg>Find a
+                    form<kbd>/</kbd></a
+                >
+                <button class="btn primary" type="button">
+                    <svg class="i"><use href="#i-plus" /></svg>New form
+                </button>
+            </div>
+
+            <div class="top">
+                <section class="card" aria-labelledby="attn-h">
+                    <div class="card-head">
+                        <h2 id="attn-h">Needs attention</h2>
+                        <span class="badge">3</span>
+                    </div>
+
+                    <div class="issue">
+                        <span class="sev error" aria-hidden="true"
+                            ><svg class="i"><use href="#i-alert" /></svg
+                        ></span>
+                        <div>
+                            <strong
+                                >Patient intake<span class="badge live"
+                                    >Live</span
+                                ></strong
+                            >
+                            <p class="weak">
+                                2 questions are linked to fields someone
+                                deleted. Their answers aren't being saved.
+                            </p>
+                        </div>
+                        <a class="btn" href="#">Fix in Studio</a>
+                    </div>
+
+                    <div class="issue">
+                        <span class="sev warn" aria-hidden="true"
+                            ><svg class="i"><use href="#i-warn" /></svg
+                        ></span>
+                        <div>
+                            <strong
+                                >Customer pulse<span class="badge live"
+                                    >Live</span
+                                ></strong
+                            >
+                            <p class="weak">
+                                3 responses couldn't update their Contact. The
+                                answers themselves are safe.
+                            </p>
+                        </div>
+                        <a class="btn" href="#">Review 3</a>
+                    </div>
+
+                    <div class="issue">
+                        <span class="sev warn" aria-hidden="true"
+                            ><svg class="i"><use href="#i-warn" /></svg
+                        ></span>
+                        <div>
+                            <strong
+                                >Event signup<span class="badge live"
+                                    >Live</span
+                                ></strong
+                            >
+                            <p class="weak">
+                                It's set to public, but there's no public form
+                                page yet, so its link won't open.
+                            </p>
+                        </div>
+                        <a class="btn" href="#">Set up link</a>
+                    </div>
+
+                    <p class="card-foot small weak">
+                        Only live forms land here. A draft's problems show up
+                        when you publish it.
+                    </p>
+                </section>
+
+                <section class="card" aria-labelledby="resp-h">
+                    <div class="card-head">
+                        <h2 id="resp-h">Latest responses</h2>
+                        <span class="grow"></span>
+                        <span class="small weak">Last 7 days</span>
+                    </div>
+                    <div class="total">
+                        <b>16</b><span class="weak">new across 3 forms</span>
+                    </div>
+
+                    <div class="resp">
+                        <div>
+                            <strong>Customer pulse</strong>
+                            <div class="small weak">Survey · 4 today</div>
+                        </div>
+                        <span class="count">12<small>new</small></span>
+                        <a class="btn quiet" href="#"
+                            >See results<span class="sr">
+                                for Customer pulse</span
+                            ></a
+                        >
+                    </div>
+                    <div class="resp">
+                        <div>
+                            <strong>Volunteer application</strong>
+                            <div class="small weak">Freeform · 1 today</div>
+                        </div>
+                        <span class="count">4<small>new</small></span>
+                        <a class="btn quiet" href="#"
+                            >See results<span class="sr">
+                                for Volunteer application</span
+                            ></a
+                        >
+                    </div>
+                    <div class="resp">
+                        <div>
+                            <strong>Event feedback</strong>
+                            <div class="small weak">
+                                Survey · last one Dec 2
+                            </div>
+                        </div>
+                        <span class="count zero">0<small>new</small></span>
+                        <a class="btn quiet" href="#"
+                            >See results<span class="sr">
+                                for Event feedback</span
+                            ></a
+                        >
+                    </div>
+
+                    <p class="card-foot small weak">
+                        Forms save straight to records like Cases, so they're
+                        counted there. Open them from the Forms tab.
+                    </p>
+                </section>
+            </div>
+
+            <section class="card" aria-labelledby="yours-h">
+                <div class="card-head">
+                    <h2 id="yours-h">Your forms</h2>
+                    <div class="tabs" role="tablist" aria-label="Your forms">
+                        <button
+                            role="tab"
+                            aria-selected="true"
+                            data-tab="pinned"
+                        >
+                            Pinned<small>4</small>
+                        </button>
+                        <button
+                            role="tab"
+                            aria-selected="false"
+                            data-tab="drafts"
+                            tabindex="-1"
+                        >
+                            My drafts<small>2</small>
+                        </button>
+                        <button
+                            role="tab"
+                            aria-selected="false"
+                            data-tab="recent"
+                            tabindex="-1"
+                        >
+                            Recently opened<small>6</small>
+                        </button>
+                    </div>
+                    <span class="grow"></span>
+                    <a class="btn quiet" href="#"
+                        >View all forms<svg class="i">
+                            <use href="#i-arrow" /></svg
+                    ></a>
+                </div>
+                <div role="tabpanel" id="panel" aria-labelledby="yours-h">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Object</th>
+                                <th scope="col">Owner</th>
+                                <th scope="col">Edited</th>
+                                <th scope="col">
+                                    <span class="sr">Pinned</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="rows"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <aside class="notes" aria-label="Notes for the owner">
+                <h2>What each part is built from (mock notes)</h2>
+                <ol>
+                    <li>
+                        <b>Needs attention</b> lists live forms only, worst
+                        first: a deleted field (the publish check, re-run on
+                        live forms), mapping failures (responses and submissions
+                        marked Failed), and public forms with no public form
+                        page in Settings. Empty means a calm "Nothing needs you"
+                        line, not a hidden card.
+                    </li>
+                    <li>
+                        <b>Latest responses</b> counts Surveys and Freeforms
+                        only. Plain Forms write straight to Cases or Contacts
+                        and leave no trail we can count per form.
+                    </li>
+                    <li>
+                        <b>Your forms</b>: Pinned and Recently opened need a
+                        small per-person store (new). My drafts is any form you
+                        own with unpublished changes. Edited needs the fix that
+                        bumps a form's date when its draft saves.
+                    </li>
+                    <li>
+                        <b>Not here on purpose</b>: charts, completion rates (we
+                        never record a form being opened), an org-wide count,
+                        and search (that's the Forms tab's job).
+                    </li>
+                </ol>
+            </aside>
+        </main>
+
+        <script>
+            const ICON = {
+                Form: 'i-form',
+                Survey: 'i-survey',
+                Freeform: 'i-freeform'
+            };
+            const F = {
+                patient: [
+                    'Patient intake',
+                    'Form',
+                    'Live + draft',
+                    'Contact',
+                    'Contact',
+                    'You',
+                    'VK',
+                    '2h ago'
+                ],
+                pulse: [
+                    'Customer pulse',
+                    'Survey',
+                    'Live',
+                    'Account',
+                    'Account',
+                    'Maya Chen',
+                    'MC',
+                    'Yesterday'
+                ],
+                volunteer: [
+                    'Volunteer application',
+                    'Freeform',
+                    'Live',
+                    'Contact, Case',
+                    'Contact, Case',
+                    'You',
+                    'VK',
+                    '3d ago'
+                ],
+                caseIntake: [
+                    'Case intake',
+                    'Form',
+                    'Live',
+                    'Case',
+                    'Case',
+                    'Sam Patel',
+                    'SP',
+                    'Dec 2'
+                ],
+                onboarding: [
+                    'Onboarding checklist',
+                    'Freeform',
+                    'Draft',
+                    'Contact, Asset',
+                    'Contact, Asset',
+                    'You',
+                    'VK',
+                    '1h ago'
+                ],
+                event: [
+                    'Event signup',
+                    'Form',
+                    'Live',
+                    'Campaign Member',
+                    'CampaignMember',
+                    'Nina Park',
+                    'NP',
+                    '5d ago'
+                ],
+                feedback: [
+                    'Event feedback',
+                    'Survey',
+                    'Live',
+                    'Campaign',
+                    'Campaign',
+                    'You',
+                    'VK',
+                    'Nov 28'
+                ]
+            };
+            const LISTS = {
+                pinned: ['patient', 'pulse', 'volunteer', 'caseIntake'],
+                drafts: ['onboarding', 'patient'],
+                recent: [
+                    'onboarding',
+                    'patient',
+                    'pulse',
+                    'event',
+                    'caseIntake',
+                    'feedback'
+                ]
+            };
+            const pinned = new Set(LISTS.pinned);
+            const rows = document.getElementById('rows');
+            function render(tab) {
+                rows.innerHTML = LISTS[tab]
+                    .map((key) => {
+                        const [
+                            name,
+                            type,
+                            status,
+                            objLabel,
+                            objApi,
+                            owner,
+                            ini,
+                            edited
+                        ] = F[key];
+                        const on = pinned.has(key);
+                        const live = status.startsWith('Live');
+                        return `<tr>
+                            <td><span class="name"><span class="type-ico" aria-hidden="true"><svg class="i"><use href="#${ICON[type]}"/></svg></span><a href="#">${name}</a></span></td>
+                            <td>${type}</td>
+                            <td><span class="badge${live ? ' live' : ''}">${status}</span></td>
+                            <td>${objLabel}${objApi !== objLabel ? `<span class="tech">${objApi}</span>` : ''}</td>
+                            <td><span class="owner"><span class="initials" aria-hidden="true">${ini}</span>${owner}</span></td>
+                            <td class="weak">${edited}</td>
+                            <td class="end"><button class="pin" type="button" data-key="${key}" aria-pressed="${on}" aria-label="${on ? 'Unpin' : 'Pin'} ${name}"><svg class="i"><use href="#i-star"/></svg></button></td>
+                        </tr>`;
+                    })
+                    .join('');
+            }
+            const tabs = [...document.querySelectorAll('[role=tab]')];
+            function select(tab) {
+                tabs.forEach((t) => {
+                    const on = t === tab;
+                    t.setAttribute('aria-selected', on);
+                    t.tabIndex = on ? 0 : -1;
+                });
+                render(tab.dataset.tab);
+            }
+            tabs.forEach((t, i) => {
+                t.addEventListener('click', () => select(t));
+                t.addEventListener('keydown', (e) => {
+                    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+                    if (!step) return;
+                    const next = tabs[(i + step + tabs.length) % tabs.length];
+                    next.focus();
+                    select(next);
+                });
+            });
+            rows.addEventListener('click', (e) => {
+                const b = e.target.closest('.pin');
+                if (!b) return;
+                const key = b.dataset.key;
+                pinned.has(key) ? pinned.delete(key) : pinned.add(key);
+                const on = pinned.has(key);
+                b.setAttribute('aria-pressed', on);
+                b.setAttribute(
+                    'aria-label',
+                    `${on ? 'Unpin' : 'Pin'} ${F[key][0]}`
+                );
+            });
+            render('pinned');
+        </script>
+    </body>
+</html>

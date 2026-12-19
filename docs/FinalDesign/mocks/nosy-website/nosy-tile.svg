@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Nosy app icon">
+  <title>Nosy app icon</title>
+  <rect width="100" height="100" rx="22" fill="#063d37"/>
+  <path fill="#0b8275" d="M10 68V18Q10 8 20 8H71L90 27V68Z"/>
+  <path fill="#9aedd7" d="M71 8V21Q71 27 77 27H90Z"/>
+  <path fill="#063d37" d="M0 68h100v32H0z"/>
+  <g fill="#ffffff">
+    <rect x="23" y="22" width="24" height="31" rx="12"/>
+    <rect x="53" y="22" width="24" height="31" rx="12"/>
+  </g>
+  <g fill="#062f2a">
+    <rect x="32" y="30" width="12.5" height="17.5" rx="6.25"/>
+    <rect x="62.5" y="30" width="12.5" height="17.5" rx="6.25"/>
+  </g>
+  <circle cx="40.5" cy="34.5" r="2.1" fill="#ffffff"/>
+  <circle cx="71" cy="34.5" r="2.1" fill="#ffffff"/>
+  <path d="M40 49Q50 54 60 49L70 69C79 98 21 98 30 69Z" fill="#ff795f"/>
+  <path d="M42 71L48 77.5L59 65" stroke="#063d37" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

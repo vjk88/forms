@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Nosy — Beautiful Forms and Surveys in Salesforce</title>
+        <meta
+            name="description"
+            content="Build beautiful forms and surveys in Salesforce. Turn customer requests into Cases, then hear how it went. Nosy by name. Discreet by nature."
+        />
+        <link rel="icon" href="nosy-tile.svg" type="image/svg+xml" />
+        <link rel="stylesheet" href="site.css" />
+    </head>
+    <body id="top">
+        <a class="skip-link" href="#main">Skip to content</a>
+
+        <!-- Sticky Navigation -->
+        <header class="site-header">
+            <div class="container header-inner">
+                <a class="brand" href="#top" aria-label="Nosy home">
+                    <img
+                        src="nosy-wordmark.svg"
+                        alt="Nosy"
+                        width="96"
+                        height="38"
+                    />
+                </a>
+                <nav class="main-nav" aria-label="Primary">
+                    <a href="#looks">Looks</a>
+                    <a href="#salesforce">Salesforce</a>
+                    <a href="#security">Security</a>
+                    <a href="#pricing">Pricing</a>
+                    <a href="#faq">FAQ</a>
+                </nav>
+                <div class="header-actions">
+                    <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        data-open-modal="trial"
+                    >
+                        Start 30-day trial <span aria-hidden="true">↗</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main id="main">
+            <!-- 1. HERO -->
+            <section class="hero-band" aria-labelledby="hero-heading">
+                <div class="container hero-grid">
+                    <div class="hero-pitch">
+                        <div class="eyebrow-pill">
+                            <span class="pulse-dot" aria-hidden="true"></span>
+                            Built in Salesforce · Forms &amp; Surveys
+                        </div>
+                        <h1 id="hero-heading">
+                            Ask <em>away</em><span class="coral-dot">.</span>
+                        </h1>
+                        <p class="hero-lead">
+                            Build beautiful forms and surveys in Salesforce.
+                            Turn customer requests into Cases, then hear how it
+                            went—with answers already where you work.
+                        </p>
+                        <div class="hero-cta-row">
+                            <button
+                                type="button"
+                                class="btn btn-primary btn-lg"
+                                data-open-modal="trial"
+                            >
+                                Start 30-day free trial
+                                <span aria-hidden="true">→</span>
+                            </button>
+                            <a class="btn btn-ghost btn-lg" href="#looks">
+                                See live looks <span aria-hidden="true">↓</span>
+                            </a>
+                        </div>
+                        <p class="hero-trust">
+                            <svg
+                                class="trust-check"
+                                viewBox="0 0 20 20"
+                                width="18"
+                                height="18"
+                                aria-hidden="true"
+                            >
+                                <circle cx="10" cy="10" r="10" fill="#0b766a" />
+                                <path
+                                    d="M6 10.3L8.7 13L14.2 7.4"
+                                    fill="none"
+                                    stroke="#ffffff"
+                                    stroke-width="2.2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                            <span
+                                ><strong
+                                    >Nosy by name. Discreet by nature.</strong
+                                >
+                                Answers stay in your org.</span
+                            >
+                        </p>
+                    </div>
+
+                    <div class="hero-stage">
+                        <div class="hero-card" id="hero-survey-card">
+                            <!-- Inline refined folded-paper mascot anchored dead-center on top card border -->
+                            <div class="hero-mascot" aria-hidden="true">
+                                <svg
+                                    id="hero-mascot-svg"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 340 202"
+                                    focusable="false"
+                                >
+                                    <defs>
+                                        <clipPath id="hero-ledge-clip">
+                                            <rect
+                                                x="0"
+                                                y="0"
+                                                width="340"
+                                                height="150"
+                                            />
+                                        </clipPath>
+                                    </defs>
+                                    <g clip-path="url(#hero-ledge-clip)">
+                                        <g transform="rotate(-6.5 168 118)">
+                                            <path
+                                                d="M68 158V39Q68 14 93 14H208L254 60V168Z"
+                                                fill="#0b766a"
+                                                stroke="#063d37"
+                                                stroke-width="5"
+                                                stroke-linejoin="round"
+                                            />
+                                            <path
+                                                d="M76 146V42Q76 22 96 22H198"
+                                                fill="none"
+                                                stroke="#149183"
+                                                stroke-width="3.5"
+                                                stroke-linecap="round"
+                                                opacity="0.55"
+                                            />
+                                            <path
+                                                d="M208 62H251V70H216Q208 70 208 62Z"
+                                                fill="#063d37"
+                                                opacity="0.22"
+                                            />
+                                            <path
+                                                d="M208 14V44Q208 60 224 60H254Z"
+                                                fill="#80e5c8"
+                                                stroke="#063d37"
+                                                stroke-linejoin="round"
+                                                stroke-width="5"
+                                            />
+                                            <path
+                                                stroke="#9ef1d3"
+                                                d="M92 38h42M92 52h25"
+                                                stroke-linecap="round"
+                                                stroke-width="6"
+                                            />
+                                            <g
+                                                fill="#ffffff"
+                                                stroke="#063d37"
+                                                stroke-width="3.5"
+                                            >
+                                                <rect
+                                                    x="122"
+                                                    y="64"
+                                                    width="42"
+                                                    height="53"
+                                                    rx="21"
+                                                />
+                                                <rect
+                                                    x="174"
+                                                    y="64"
+                                                    width="42"
+                                                    height="53"
+                                                    rx="21"
+                                                />
+                                            </g>
+                                            <g
+                                                class="nosy-pupils"
+                                                id="hero-mascot-pupils"
+                                            >
+                                                <rect
+                                                    x="139"
+                                                    y="83"
+                                                    width="20"
+                                                    height="28"
+                                                    rx="10"
+                                                    fill="#062f2a"
+                                                />
+                                                <circle
+                                                    cx="152"
+                                                    cy="91"
+                                                    r="3.4"
+                                                    fill="#ffffff"
+                                                />
+                                                <rect
+                                                    x="191"
+                                                    y="83"
+                                                    width="20"
+                                                    height="28"
+                                                    rx="10"
+                                                    fill="#062f2a"
+                                                />
+                                                <circle
+                                                    cx="204"
+                                                    cy="91"
+                                                    r="3.4"
+                                                    fill="#ffffff"
+                                                />
+                                            </g>
+                                        </g>
+                                    </g>
+                                    <g
+                                        fill="#9aedd7"
+                                        stroke="#063d37"
+                                        stroke-width="4.5"
+                                        stroke-linejoin="round"
+                                    >
+                                        <rect
+                                            x="48"
+                                            y="135"
+                                            width="20"
+                                            height="35"
+                                            rx="10"
+                                        />
+                                        <rect
+                                            x="68"
+                                            y="135"
+                                            width="20"
+                                            height="35"
+                                            rx="10"
+                                        />
+                                        <rect
+                                            x="252"
+                                            y="135"
+                                            width="20"
+                                            height="35"
+                                            rx="10"
+                                        />
+                                        <rect
+                                            x="272"
+                                            y="135"
+                                            width="20"
+                                            height="35"
+                                            rx="10"
+                                        />
+                                    </g>
+                                    <path
+                                        d="M156 114Q170 119 184 111L202 151C218 194 136 204 140 157Z"
+                                        fill="#ff795f"
+                                        stroke="#063d37"
+                                        stroke-width="5"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M161 124L153 151"
+                                        stroke="#ffa794"
+                                        stroke-width="4"
+                                        stroke-linecap="round"
+                                        opacity="0.75"
+                                    />
+                                    <path
+                                        d="M159 156L170 166L186 146"
+                                        fill="none"
+                                        stroke="#063d37"
+                                        stroke-width="6.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                </svg>
+                            </div>
+
+                            <!-- View A: Live interactive rating -->
+                            <div class="hero-card-body" id="hero-survey-prompt">
+                                <div class="card-meta-row">
+                                    <span class="kicker">Sample survey</span>
+                                    <span class="card-hint"
+                                        >Try clicking a score</span
+                                    >
+                                </div>
+                                <strong class="survey-q">How did we do?</strong>
+                                <div
+                                    class="ratings"
+                                    role="group"
+                                    aria-label="Rate from 1 (Poor) to 5 (Excellent)"
+                                >
+                                    <button
+                                        type="button"
+                                        data-score="1"
+                                        aria-label="1 out of 5, Poor"
+                                    >
+                                        1
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-score="2"
+                                        aria-label="2 out of 5"
+                                    >
+                                        2
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-score="3"
+                                        aria-label="3 out of 5"
+                                    >
+                                        3
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-score="4"
+                                        aria-label="4 out of 5"
+                                    >
+                                        4
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-score="5"
+                                        aria-label="5 out of 5, Excellent"
+                                    >
+                                        5
+                                    </button>
+                                </div>
+                                <div class="rating-labels">
+                                    <span>Poor</span>
+                                    <span>Excellent</span>
+                                </div>
+                            </div>
+
+                            <!-- View B: Inline confirmation showing Salesforce record shape -->
+                            <div
+                                class="hero-card-body hero-card-result"
+                                id="hero-survey-result"
+                                hidden
+                            >
+                                <div class="result-badge">
+                                    <span
+                                        class="result-dot"
+                                        aria-hidden="true"
+                                    ></span>
+                                    Demo response · Nothing sent
+                                </div>
+                                <strong class="survey-q" id="hero-result-title"
+                                    >Rated 5 out of 5</strong
+                                >
+                                <p class="result-note" id="hero-result-note">
+                                    Saved straight to your org and linked to the
+                                    closed Case.
+                                </p>
+                                <div class="result-pill-row">
+                                    <code class="sf-chip" id="hero-result-chip"
+                                        >Score__c = 5</code
+                                    >
+                                    <code class="sf-chip">Case #0001042</code>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="text-link"
+                                    id="hero-survey-reset"
+                                >
+                                    ← Try another score
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. INTERACTIVE THEME & LAYOUT SWITCHER -->
+            <section
+                class="section looks-section"
+                id="looks"
+                aria-labelledby="looks-heading"
+            >
+                <div class="container">
+                    <div class="section-head">
+                        <span class="kicker kicker-teal">Lead with looks</span>
+                        <h2 id="looks-heading">Same form. Any look.</h2>
+                        <p class="section-lead">
+                            Your form should look like your brand, not a
+                            database screen. Choose from
+                            <strong>7 layouts</strong> and
+                            <strong>26 ready-made looks</strong> across 9
+                            families, or build a theme from your own colors and
+                            fonts.
+                        </p>
+                    </div>
+
+                    <div
+                        class="studio-toolbar"
+                        aria-label="Customize sample form look and layout"
+                    >
+                        <div class="toolbar-group">
+                            <span class="toolbar-label" id="theme-group-label"
+                                >Look</span
+                            >
+                            <div
+                                class="theme-pills"
+                                role="radiogroup"
+                                aria-labelledby="theme-group-label"
+                            >
+                                <button
+                                    type="button"
+                                    class="theme-pill"
+                                    role="radio"
+                                    aria-checked="true"
+                                    data-theme="editorialIvory"
+                                >
+                                    <span
+                                        class="swatch"
+                                        style="
+                                            background: #f6f4ee;
+                                            border-color: #0f766e;
+                                        "
+                                    >
+                                        <i style="background: #0f766e"></i>
+                                    </span>
+                                    Editorial Ivory
+                                </button>
+                                <button
+                                    type="button"
+                                    class="theme-pill"
+                                    role="radio"
+                                    aria-checked="false"
+                                    data-theme="nordic"
+                                >
+                                    <span
+                                        class="swatch"
+                                        style="
+                                            background: #f3f4f6;
+                                            border-color: #1e3a8a;
+                                        "
+                                    >
+                                        <i style="background: #1e3a8a"></i>
+                                    </span>
+                                    Nordic Minimalist
+                                </button>
+                                <button
+                                    type="button"
+                                    class="theme-pill"
+                                    role="radio"
+                                    aria-checked="false"
+                                    data-theme="sandstone"
+                                >
+                                    <span
+                                        class="swatch"
+                                        style="
+                                            background: #f5e0d3;
+                                            border-color: #7c2d12;
+                                        "
+                                    >
+                                        <i style="background: #7c2d12"></i>
+                                    </span>
+                                    Sandstone &amp; Copper
+                                </button>
+                                <button
+                                    type="button"
+                                    class="theme-pill"
+                                    role="radio"
+                                    aria-checked="false"
+                                    data-theme="tokyo"
+                                >
+                                    <span
+                                        class="swatch"
+                                        style="
+                                            background: #0c0f1d;
+                                            border-color: #06b6d4;
+                                        "
+                                    >
+                                        <i style="background: #06b6d4"></i>
+                                    </span>
+                                    Tokyo Midnight
+                                </button>
+                                <button
+                                    type="button"
+                                    class="theme-pill"
+                                    role="radio"
+                                    aria-checked="false"
+                                    data-theme="neoBrutalism"
+                                >
+                                    <span
+                                        class="swatch"
+                                        style="
+                                            background: #fef08a;
+                                            border-color: #000000;
+                                        "
+                                    >
+                                        <i style="background: #d946ef"></i>
+                                    </span>
+                                    Neo-Brutalism
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="toolbar-group toolbar-group-layout">
+                            <span class="toolbar-label" id="layout-group-label"
+                                >Layout</span
+                            >
+                            <div
+                                class="layout-seg"
+                                role="radiogroup"
+                                aria-labelledby="layout-group-label"
+                            >
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked="true"
+                                    data-layout="classic"
+                                >
+                                    Classic
+                                </button>
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked="false"
+                                    data-layout="stepped"
+                                >
+                                    Stepped
+                                </button>
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked="false"
+                                    data-layout="split"
+                                >
+                                    Split Hero
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Theme + Layout Preview Stage (Customer form — zero Nosy branding!) -->
+                    <div
+                        class="preview-stage"
+                        id="theme-preview-stage"
+                        data-theme="editorialIvory"
+                        data-layout="classic"
+                        data-step="1"
+                    >
+                        <div class="preview-shell">
+                            <!-- Branded side panel (visible in Split Hero layout) -->
+                            <aside
+                                class="preview-split-pane"
+                                aria-hidden="true"
+                            >
+                                <div>
+                                    <div class="split-brand-mark">
+                                        ACME SUPPORT
+                                    </div>
+                                    <h3>Tell us what happened.</h3>
+                                    <p>
+                                        Our service team reads every request
+                                        directly in Salesforce. Most issues get
+                                        a reply within two hours.
+                                    </p>
+                                </div>
+                                <div class="split-meta">
+                                    <span>Average reply · 1h 40m</span>
+                                    <span>Direct to Service Desk</span>
+                                </div>
+                            </aside>
+
+                            <!-- Form content sheet -->
+                            <div class="preview-sheet">
+                                <!-- Progress header (visible in Stepped layout) -->
+                                <div
+                                    class="step-header"
+                                    id="preview-step-header"
+                                >
+                                    <div class="step-label-row">
+                                        <span id="preview-step-text"
+                                            >Step 1 of 2 · Your request</span
+                                        >
+                                        <span id="preview-step-pct">50%</span>
+                                    </div>
+                                    <div class="step-track">
+                                        <div
+                                            class="step-fill"
+                                            id="preview-step-fill"
+                                        ></div>
+                                    </div>
+                                </div>
+
+                                <div class="preview-form-head">
+                                    <span class="preview-org"
+                                        >ACME CUSTOMER CARE</span
+                                    >
+                                    <h3 class="preview-title">
+                                        Request order help
+                                    </h3>
+                                    <p class="preview-sub">
+                                        Share a quick summary and we will open a
+                                        ticket for our support specialists.
+                                    </p>
+                                </div>
+
+                                <div class="preview-fields">
+                                    <div
+                                        class="preview-step-panel"
+                                        data-step-panel="1"
+                                    >
+                                        <div class="p-field">
+                                            <span class="p-label"
+                                                >What can we help with?
+                                                <em class="p-req">*</em></span
+                                            >
+                                            <div
+                                                class="p-choices"
+                                                role="radiogroup"
+                                                aria-label="Preview request type"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    class="p-choice"
+                                                    role="radio"
+                                                    aria-checked="true"
+                                                    data-preview-choice="Replace a damaged item"
+                                                >
+                                                    Replace a damaged item
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="p-choice"
+                                                    role="radio"
+                                                    aria-checked="false"
+                                                    data-preview-choice="Change delivery address"
+                                                >
+                                                    Change delivery address
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="p-choice"
+                                                    role="radio"
+                                                    aria-checked="false"
+                                                    data-preview-choice="Check my refund"
+                                                >
+                                                    Check my refund
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="p-field-row">
+                                            <label class="p-field">
+                                                <span class="p-label"
+                                                    >Order number</span
+                                                >
+                                                <input
+                                                    type="text"
+                                                    class="p-input"
+                                                    value="ORD-84920"
+                                                    aria-label="Preview order number"
+                                                />
+                                            </label>
+                                            <label class="p-field">
+                                                <span class="p-label"
+                                                    >Your email
+                                                    <em class="p-req"
+                                                        >*</em
+                                                    ></span
+                                                >
+                                                <input
+                                                    type="email"
+                                                    class="p-input"
+                                                    value="maya.lin@example.com"
+                                                    aria-label="Preview email"
+                                                />
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        class="preview-step-panel"
+                                        data-step-panel="2"
+                                    >
+                                        <div class="p-field">
+                                            <span class="p-label"
+                                                >How easy was our checkout
+                                                today?</span
+                                            >
+                                            <div
+                                                class="p-nps"
+                                                role="group"
+                                                aria-label="Preview ease rating"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    class="p-nps-btn"
+                                                    data-pnps="1"
+                                                >
+                                                    1
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="p-nps-btn"
+                                                    data-pnps="2"
+                                                >
+                                                    2
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="p-nps-btn"
+                                                    data-pnps="3"
+                                                >
+                                                    3
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="p-nps-btn is-selected"
+                                                    data-pnps="4"
+                                                >
+                                                    4
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="p-nps-btn"
+                                                    data-pnps="5"
+                                                >
+                                                    5
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <label class="p-field">
+                                            <span class="p-label"
+                                                >Anything else we should
+                                                know?</span
+                                            >
+                                            <input
+                                                type="text"
+                                                class="p-input"
+                                                value="Box arrived dented on the left corner."
+                                                aria-label="Preview notes"
+                                            />
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="preview-actions">
+                                    <button
+                                        type="button"
+                                        class="p-btn-secondary"
+                                        id="preview-prev-btn"
+                                        hidden
+                                    >
+                                        ← Back
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="p-btn-primary"
+                                        id="preview-next-btn"
+                                    >
+                                        Send request
+                                    </button>
+                                    <span
+                                        class="p-toast"
+                                        id="preview-toast"
+                                        aria-live="polite"
+                                    ></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stage-caption">
+                        <span id="stage-recipe-readout">
+                            <strong>Editorial Ivory</strong> · Classic layout ·
+                            Published forms carry zero Nosy branding by default.
+                        </span>
+                        <span>Real themes from the builder</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. ANSWERS BECOME SALESFORCE RECORDS -->
+            <section
+                class="section sf-section"
+                id="salesforce"
+                aria-labelledby="sf-heading"
+            >
+                <div class="container">
+                    <div class="section-head">
+                        <span class="kicker kicker-teal"
+                            >Already in Salesforce</span
+                        >
+                        <h2 id="sf-heading">
+                            Answers become records. No connector to babysit.
+                        </h2>
+                        <p class="section-lead">
+                            Map fields directly to Cases, Contacts, Leads, or
+                            custom objects. Prefill known details from a record
+                            or link, then hand off to your existing Salesforce
+                            Flows.
+                        </p>
+                    </div>
+
+                    <div class="mapping-grid">
+                        <!-- Left: live interactive form -->
+                        <form class="map-card map-form" id="case-demo-form">
+                            <div class="map-card-head">
+                                <span class="kicker">Published form</span>
+                                <span class="map-pill">Live demo</span>
+                            </div>
+
+                            <label class="m-field">
+                                <span>Request subject</span>
+                                <select id="demo-subject">
+                                    <option value="Replace a damaged item">
+                                        Replace a damaged item
+                                    </option>
+                                    <option value="Change my delivery address">
+                                        Change my delivery address
+                                    </option>
+                                    <option value="Check my refund status">
+                                        Check my refund status
+                                    </option>
+                                    <option value="Update billing contact">
+                                        Update billing contact
+                                    </option>
+                                </select>
+                            </label>
+
+                            <div class="m-field">
+                                <span>Urgency</span>
+                                <div
+                                    class="priority-pills"
+                                    role="radiogroup"
+                                    aria-label="Urgency"
+                                >
+                                    <button
+                                        type="button"
+                                        role="radio"
+                                        aria-checked="false"
+                                        data-priority="Normal"
+                                    >
+                                        Normal
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="radio"
+                                        aria-checked="true"
+                                        data-priority="High"
+                                    >
+                                        High
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="radio"
+                                        aria-checked="false"
+                                        data-priority="Urgent"
+                                    >
+                                        Urgent
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="m-field-row">
+                                <label class="m-field">
+                                    <span>Customer name</span>
+                                    <input
+                                        id="demo-name"
+                                        type="text"
+                                        value="Maya Lin"
+                                        maxlength="60"
+                                    />
+                                </label>
+                                <label class="m-field">
+                                    <span>Order #</span>
+                                    <input
+                                        id="demo-order"
+                                        type="text"
+                                        value="ORD-84920"
+                                        maxlength="24"
+                                    />
+                                </label>
+                            </div>
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary btn-lg btn-full"
+                            >
+                                Create sample Case
+                                <span aria-hidden="true">→</span>
+                            </button>
+                        </form>
+
+                        <!-- Connector arrow -->
+                        <div class="map-bridge" aria-hidden="true">
+                            <div class="bridge-line"></div>
+                            <div class="bridge-pill">Direct save</div>
+                            <div class="bridge-line"></div>
+                        </div>
+
+                        <!-- Right: live updating Salesforce Case record -->
+                        <div
+                            class="map-card map-record"
+                            id="case-record-card"
+                            aria-live="polite"
+                        >
+                            <div class="record-top">
+                                <div class="record-icon" aria-hidden="true">
+                                    CS
+                                </div>
+                                <div>
+                                    <span class="kicker">Salesforce Case</span>
+                                    <strong class="record-num" id="rec-case-num"
+                                        >Case #0001042</strong
+                                    >
+                                </div>
+                                <span class="status-badge" id="rec-status"
+                                    >Ready</span
+                                >
+                            </div>
+
+                            <dl class="record-fields">
+                                <div class="rec-row">
+                                    <dt><code>Subject</code></dt>
+                                    <dd id="rec-subject">
+                                        Replace a damaged item
+                                    </dd>
+                                </div>
+                                <div class="rec-row">
+                                    <dt><code>Priority</code></dt>
+                                    <dd>
+                                        <span
+                                            class="prio-tag is-high"
+                                            id="rec-priority"
+                                            >High</span
+                                        >
+                                    </dd>
+                                </div>
+                                <div class="rec-row">
+                                    <dt><code>SuppliedName</code></dt>
+                                    <dd id="rec-name">Maya Lin</dd>
+                                </div>
+                                <div class="rec-row">
+                                    <dt><code>Order_Number__c</code></dt>
+                                    <dd>
+                                        <code class="val-mono" id="rec-order"
+                                            >ORD-84920</code
+                                        >
+                                    </dd>
+                                </div>
+                                <div class="rec-row">
+                                    <dt><code>Origin</code></dt>
+                                    <dd>Web Form</dd>
+                                </div>
+                                <div class="rec-row">
+                                    <dt><code>Follow_Up__c</code></dt>
+                                    <dd>Send 1–5 CSAT survey when closed</dd>
+                                </div>
+                            </dl>
+
+                            <p class="record-foot" id="rec-foot">
+                                Edit any field on the left to see the mapped
+                                Salesforce record update live. Nothing is sent.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Real shipped capabilities grid -->
+                    <div class="feature-grid">
+                        <article class="feature-card">
+                            <h3>Ratings, NPS &amp; rich questions</h3>
+                            <p>
+                                Number and star scales, 0–10 NPS, drag-to-rank,
+                                matrix grids, and picture choices—all built to
+                                feel natural on phones.
+                            </p>
+                        </article>
+                        <article class="feature-card">
+                            <h3>Prefill from a record or link</h3>
+                            <p>
+                                Stop making customers retype what Salesforce
+                                already knows. Prefill fields from an existing
+                                record or a personalized link.
+                            </p>
+                        </article>
+                        <article class="feature-card">
+                            <h3>Show-and-hide logic</h3>
+                            <p>
+                                Branch questions and sections based on earlier
+                                answers so every respondent sees only what
+                                applies to them.
+                            </p>
+                        </article>
+                        <article class="feature-card">
+                            <h3>Calculated answers</h3>
+                            <p>
+                                Compute totals, weighted scores, and formula
+                                outputs automatically as respondents fill in the
+                                form.
+                            </p>
+                        </article>
+                        <article class="feature-card">
+                            <h3>Translations &amp; file uploads</h3>
+                            <p>
+                                Maintain one form in multiple languages and
+                                collect file attachments right alongside the
+                                submitted Salesforce record.
+                            </p>
+                        </article>
+                        <article class="feature-card">
+                            <h3>Public forms with bot checks</h3>
+                            <p>
+                                Share forms internally or with external
+                                customers, protected with built-in bot checks
+                                and schedule windows.
+                            </p>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. TRUST & SECURITY BAND -->
+            <section
+                class="section trust-band"
+                id="security"
+                aria-labelledby="trust-heading"
+            >
+                <div class="container trust-grid">
+                    <div class="trust-intro">
+                        <span class="kicker kicker-mint"
+                            >Privacy &amp; architecture</span
+                        >
+                        <h2 id="trust-heading">
+                            Nosy by name.<br />Discreet by nature.
+                        </h2>
+                        <p>
+                            The mascot is playful. Your data handling isn't.
+                            Nosy runs inside your Salesforce org so admins don't
+                            have to explain another third-party storage vendor
+                            to security review.
+                        </p>
+                        <button
+                            type="button"
+                            class="btn btn-mint"
+                            data-open-modal="security"
+                        >
+                            Read plain-language security facts
+                            <span aria-hidden="true">→</span>
+                        </button>
+                    </div>
+
+                    <div class="trust-cards">
+                        <div class="trust-card">
+                            <h3>Answers are saved in your org</h3>
+                            <p>
+                                Submissions write directly to Salesforce objects
+                                in your own org—not synced back from an external
+                                form database.
+                            </p>
+                        </div>
+                        <div class="trust-card">
+                            <h3>Your Salesforce permissions rule</h3>
+                            <p>
+                                Profiles, permission sets, field-level security,
+                                and sharing rules decide who can build forms and
+                                who sees responses.
+                            </p>
+                        </div>
+                        <div class="trust-card">
+                            <h3>Zero forced branding</h3>
+                            <p>
+                                Published forms belong to your team. Respondents
+                                never see the Nosy mascot, watermarks, or jokes
+                                unless you want them to.
+                            </p>
+                        </div>
+                        <div class="trust-card">
+                            <h3>Honest about external features</h3>
+                            <p>
+                                Designed with accessibility in mind, with clear
+                                documentation on optional integrations like
+                                Google address search.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. PRICING -->
+            <section
+                class="section pricing-section"
+                id="pricing"
+                aria-labelledby="pricing-heading"
+            >
+                <div class="container">
+                    <div class="section-head section-head-center">
+                        <span class="kicker kicker-teal"
+                            >Simple org pricing</span
+                        >
+                        <h2 id="pricing-heading">One plan for your org.</h2>
+                        <p class="section-lead">
+                            Every layout, every look, every feature—with no
+                            extra charge per builder or per response. Start with
+                            a 30-day free trial.
+                        </p>
+
+                        <div
+                            class="billing-toggle"
+                            role="group"
+                            aria-label="Billing interval"
+                        >
+                            <button
+                                type="button"
+                                class="bill-btn is-active"
+                                data-billing="yearly"
+                                aria-pressed="true"
+                            >
+                                Yearly <span class="save-badge">Save $149</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="bill-btn"
+                                data-billing="monthly"
+                                aria-pressed="false"
+                            >
+                                Monthly
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="price-card">
+                        <div class="price-main">
+                            <span class="kicker kicker-teal"
+                                >All-inclusive org license</span
+                            >
+                            <div class="price-amount-row">
+                                <strong class="price-figure" id="price-figure"
+                                    >$799</strong
+                                >
+                                <span class="price-unit" id="price-unit"
+                                    >/ year</span
+                                >
+                            </div>
+                            <p class="price-sub" id="price-sub">
+                                Per Salesforce org · Nearly two months free
+                                compared to monthly billing.
+                            </p>
+                            <button
+                                type="button"
+                                class="btn btn-primary btn-lg btn-full"
+                                data-open-modal="trial"
+                            >
+                                Start 30-day free trial
+                                <span aria-hidden="true">→</span>
+                            </button>
+                            <p class="price-fine">
+                                Every feature unlocked during the trial. Cancel
+                                any time.
+                            </p>
+                        </div>
+
+                        <div class="price-list-wrap">
+                            <strong class="price-list-title"
+                                >Everything included:</strong
+                            >
+                            <ul class="price-list">
+                                <li>
+                                    No extra charge per builder or admin seat
+                                </li>
+                                <li>
+                                    We don't charge per response (uses your
+                                    org's own Salesforce storage)
+                                </li>
+                                <li>
+                                    All 7 layouts, 26 looks, and custom brand
+                                    themes
+                                </li>
+                                <li>
+                                    Standard &amp; custom object mapping, plus
+                                    record and link prefill
+                                </li>
+                                <li>
+                                    Show-and-hide logic, calculations, file
+                                    uploads, and translations
+                                </li>
+                                <li>Public forms with built-in bot checks</li>
+                                <li>
+                                    Direct email support with a clear reply time
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="discount-strip">
+                        <div class="discount-item">
+                            <strong>Nonprofits get 30% off</strong>
+                            <span
+                                >$559/year or $55/month for registered
+                                nonprofits.</span
+                            >
+                        </div>
+                        <div class="discount-divider" aria-hidden="true"></div>
+                        <div class="discount-item">
+                            <strong>Early launch cohort</strong>
+                            <span
+                                >First 10 orgs: $399 for year one in exchange
+                                for monthly feedback calls.</span
+                            >
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. FAQ -->
+            <section
+                class="section faq-section"
+                id="faq"
+                aria-labelledby="faq-heading"
+            >
+                <div class="container faq-wrap">
+                    <div class="section-head section-head-center">
+                        <span class="kicker kicker-teal"
+                            >Questions &amp; answers</span
+                        >
+                        <h2 id="faq-heading">
+                            Straight answers for admins and reviewers.
+                        </h2>
+                    </div>
+
+                    <div class="faq-list">
+                        <details open>
+                            <summary>
+                                Where are form and survey answers stored?
+                            </summary>
+                            <p>
+                                Answers are saved directly in your Salesforce
+                                org. You can map submissions to standard objects
+                                like Cases, Contacts, or Leads, as well as your
+                                own custom objects, and control visibility using
+                                Salesforce's native permissions.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>
+                                Do you charge per response or per builder user?
+                            </summary>
+                            <p>
+                                No. Pricing is one flat rate per Salesforce org
+                                ($799/year or $79/month). Because answers live
+                                in your own Salesforce storage, we don't meter
+                                responses or tax you for adding teammates who
+                                build forms.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>
+                                Will our customers see the Nosy character or
+                                jokes on our forms?
+                            </summary>
+                            <p>
+                                Never by default. The folded-paper character
+                                lives on our website, marketplace listing, and
+                                quiet moments inside the builder—not on your
+                                published forms. Customer forms stay 100%
+                                focused on your brand.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>
+                                Can we use our own brand colors and fonts?
+                            </summary>
+                            <p>
+                                Yes. Start with any of the 26 ready-made looks
+                                across 9 families and 7 layouts, or create a
+                                custom theme using your brand palette and
+                                typography. What you see in the builder preview
+                                is what respondents get.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>
+                                Does Nosy work for external customers who don't
+                                have a Salesforce login?
+                            </summary>
+                            <p>
+                                Yes. You can publish forms for signed-in
+                                Salesforce users or share public forms with
+                                external customers, complete with built-in bot
+                                checks, scheduling windows, and personalized
+                                prefill links.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>What isn't included yet?</summary>
+                            <p>
+                                We'd rather tell you upfront than bury it:
+                                e-signatures, payment collection, and
+                                save-and-resume are not shipped yet. If you need
+                                case intake, onboarding forms, and post-case
+                                surveys today, Nosy is ready.
+                            </p>
+                        </details>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. FINAL CTA WITH PEEKING MASCOT -->
+            <section
+                class="section final-cta-section"
+                aria-labelledby="final-cta-heading"
+            >
+                <div class="container">
+                    <div class="final-cta-card">
+                        <img
+                            class="cta-mascot"
+                            src="nosy-mascot.svg"
+                            alt=""
+                            aria-hidden="true"
+                            width="220"
+                            height="131"
+                        />
+                        <span class="kicker kicker-teal"
+                            >30-day free trial · Every feature</span
+                        >
+                        <h2 id="final-cta-heading">
+                            Ask away. We'll take notes.
+                        </h2>
+                        <p>
+                            Install Nosy in your sandbox or production org,
+                            publish your first form in minutes, and see real
+                            answers land in Salesforce.
+                        </p>
+                        <div class="final-cta-actions">
+                            <button
+                                type="button"
+                                class="btn btn-primary btn-lg"
+                                data-open-modal="trial"
+                            >
+                                Start 30-day free trial
+                                <span aria-hidden="true">→</span>
+                            </button>
+                            <a class="btn btn-ghost btn-lg" href="#looks"
+                                >Try the theme switcher</a
+                            >
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- CLEAN SITE FOOTER -->
+        <footer class="site-footer">
+            <div class="container footer-inner">
+                <div class="footer-brand">
+                    <img
+                        src="nosy-wordmark.svg"
+                        alt="Nosy"
+                        width="82"
+                        height="32"
+                    />
+                    <p>
+                        <strong>Nosy: Forms and Surveys</strong> — Beautiful
+                        forms and surveys built for Salesforce.
+                    </p>
+                </div>
+                <div class="footer-links">
+                    <a href="#looks">Looks</a>
+                    <a href="#salesforce">Salesforce</a>
+                    <a href="#security">Security</a>
+                    <a href="#pricing">Pricing</a>
+                    <a href="#faq">FAQ</a>
+                    <button
+                        type="button"
+                        class="footer-kit-btn"
+                        data-open-modal="brandkit"
+                    >
+                        Brand kit &amp; tile
+                    </button>
+                </div>
+            </div>
+            <div class="container footer-legal">
+                <span>Nosy by name. Discreet by nature.</span>
+                <span
+                    >Not affiliated with or endorsed by Salesforce. Salesforce
+                    is a trademark of Salesforce, Inc.</span
+                >
+            </div>
+        </footer>
+
+        <!-- LIGHTWEIGHT MODAL FOR TRIAL / SECURITY FACTS / BRAND KIT -->
+        <div class="modal-backdrop" id="site-modal" hidden>
+            <div
+                class="modal-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="modal-title"
+            >
+                <button
+                    type="button"
+                    class="modal-close"
+                    id="modal-close"
+                    aria-label="Close dialog"
+                >
+                    ×
+                </button>
+                <div id="modal-body"></div>
+            </div>
+        </div>
+
+        <script src="site.js"></script>
+    </body>
+</html>

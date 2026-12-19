@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Nosy with a checkmark">
+  <title>Nosy with a checkmark</title>
+  <path fill="#063d37" d="M0 0h100v100H0z"/><path fill="#0b8275" d="M7 68V15Q7 4 18 4H73L93 24V68Z"/><path fill="#9aedd7" d="M73 4V18Q73 24 79 24H93Z"/>
+  <path fill="#073f39" d="M0 68h100v32H0z"/>
+  <g fill="white"><rect x="23" y="21" width="25" height="31" rx="13.5"/><rect x="52" y="21" width="25" height="31" rx="13.5"/></g>
+  <g fill="#073f39"><rect x="32" y="29" width="13" height="18" rx="6.5"/><rect x="63" y="29" width="13" height="18" rx="6.5"/></g>
+  <path d="M40 49Q50 54 60 49L70 69C79 99 21 99 30 69Z" fill="#ff7456"/>
+  <path d="M42 71L48 77L58 65" stroke="#063d37" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

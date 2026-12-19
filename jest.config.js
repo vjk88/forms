@@ -19,6 +19,8 @@ module.exports = {
     testPathIgnorePatterns: [
         ...(jestConfig.testPathIgnorePatterns || []),
         '<rootDir>/.claude/',
+        // .tmp holds scratch runs and a git checkout of another branch
+        '<rootDir>/.tmp/',
         // shared fixtures that test files import (familiesContract.js,
         // focusContract.js, textContrastContract.js) are not suites
         // (no \w: on Windows jest turns a backslash before a letter into a

@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Nosy voice mock</title>
+        <style>
+            /* Same values as finalStudioStyles.css */
+            :root {
+                --surface: #fff;
+                --subtle: #f8fafc;
+                --workspace: #f1f5f9;
+                --text: #1f2937;
+                --weak: #526071;
+                --border: #dce2e9;
+                --border-subtle: #e8edf2;
+                --border-strong: #7c8999;
+                --accent: #0f766e;
+                --accent-text: #115e59;
+                --accent-surface: #e8f5f2;
+                --ok: #21613f;
+                --ok-surface: #eaf6ee;
+                --font: 'Segoe UI', system-ui, sans-serif;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                padding: 32px 24px 64px;
+                background: #e4e9ee;
+                color: var(--text);
+                font: 13px/1.45 var(--font);
+            }
+            main {
+                max-width: 1120px;
+                margin: 0 auto;
+            }
+            button {
+                font: inherit;
+            }
+            .top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 24px;
+                margin-bottom: 32px;
+            }
+            h1 {
+                margin: 0;
+                font-size: 20px;
+                line-height: 1.25;
+            }
+            .top p {
+                margin: 4px 0 0;
+                color: var(--weak);
+            }
+            .seg {
+                display: flex;
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                overflow: hidden;
+                background: var(--surface);
+                flex: none;
+            }
+            .seg button {
+                border: 0;
+                background: none;
+                height: 32px;
+                padding: 0 16px;
+                cursor: pointer;
+                color: var(--text);
+            }
+            .seg button[aria-pressed='true'] {
+                background: var(--accent-surface);
+                color: var(--accent-text);
+                font-weight: 600;
+            }
+            .seg button:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: -3px;
+            }
+            section {
+                margin-bottom: 40px;
+            }
+            .cap {
+                margin: 0 0 8px;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .frame {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                overflow: hidden;
+            }
+            body.today .nosy,
+            body:not(.today) .was {
+                display: none !important;
+            }
+
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                height: 32px;
+                padding: 0 14px;
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                background: var(--surface);
+                color: var(--accent-text);
+                font-weight: 600;
+                white-space: nowrap;
+            }
+            .btn.main {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+            }
+            .pick {
+                font-weight: 400;
+                color: var(--text);
+                gap: 24px;
+            }
+
+            /* 1 forms list */
+            .lib {
+                padding: 24px;
+            }
+            .lib-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .lib-head h2 {
+                margin: 0;
+                font-size: 20px;
+                line-height: 1.25;
+            }
+            .lib-head p {
+                margin: 4px 0 0;
+                font-size: 12px;
+                color: var(--weak);
+            }
+            .row {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .small {
+                font-size: 12px;
+                color: var(--weak);
+            }
+            .empty {
+                padding: 48px 0;
+                text-align: center;
+                color: var(--weak);
+            }
+            .empty h3 {
+                margin: 0 0 4px;
+                font-size: 16px;
+                color: var(--text);
+            }
+            .empty p {
+                margin: 0;
+            }
+            .peek {
+                display: block;
+                width: 176px;
+                margin: 0 auto 20px;
+            }
+
+            /* 2 + 3 studio */
+            .bar {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 8px 16px;
+                border-bottom: 1px solid var(--border);
+            }
+            .back {
+                color: var(--accent-text);
+                font-weight: 600;
+            }
+            .name {
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .chip {
+                font-size: 11px;
+                font-weight: 600;
+                color: var(--weak);
+                background: var(--workspace);
+                border-radius: 4px;
+                padding: 2px 6px;
+            }
+            .modes {
+                display: flex;
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                overflow: hidden;
+            }
+            .modes span {
+                padding: 5px 12px;
+            }
+            .modes span + span {
+                border-left: 1px solid var(--border);
+            }
+            .modes .on {
+                background: var(--accent-surface);
+                color: var(--accent-text);
+                font-weight: 600;
+            }
+            .push {
+                margin-left: auto;
+            }
+            .work {
+                display: grid;
+                grid-template-columns: 250px 330px 1fr;
+                min-height: 330px;
+            }
+            .pal {
+                border-right: 1px solid var(--border);
+                padding: 16px;
+            }
+            .pal b {
+                font-size: 14px;
+            }
+            .pal ul {
+                list-style: none;
+                margin: 12px 0 0;
+                padding: 0;
+            }
+            .pal li {
+                padding: 7px 10px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                margin-bottom: 6px;
+            }
+            .canvas {
+                background: var(--workspace);
+                border-right: 1px solid var(--border);
+                padding: 16px;
+            }
+            .page {
+                font-weight: 600;
+            }
+            .add {
+                margin-top: 12px;
+                padding: 7px;
+                text-align: center;
+                border: 1px dashed var(--border-strong);
+                border-radius: 8px;
+                color: var(--accent-text);
+                font-weight: 600;
+            }
+            .steps {
+                max-width: 300px;
+                margin: 24px auto 0;
+                color: var(--weak);
+            }
+            .steps h3 {
+                margin: 0 0 4px;
+                font-size: 16px;
+                color: var(--text);
+            }
+            .steps ol {
+                margin: 0;
+                padding-left: 24px;
+                line-height: 2;
+            }
+            .prev {
+                background: #eceef0;
+                padding: 24px;
+            }
+            .sheet {
+                background: #fff;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 28px;
+                height: 100%;
+            }
+            .sheet h4 {
+                margin: 0 0 20px;
+                font-size: 20px;
+            }
+            .q {
+                margin-bottom: 16px;
+            }
+            .q i {
+                display: block;
+                height: 34px;
+                margin-top: 5px;
+                border: 1px solid var(--border-strong);
+                border-radius: 6px;
+            }
+            .share {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                padding: 10px 16px;
+                background: var(--ok-surface);
+                color: var(--ok);
+                border-bottom: 1px solid var(--border);
+            }
+            .share .btn {
+                margin-left: auto;
+            }
+            .short {
+                min-height: 210px;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <div class="top">
+                <div>
+                    <h1>Nosy, in the builder</h1>
+                    <p>
+                        Same screens and buttons. Flip the switch to compare the
+                        words.
+                    </p>
+                </div>
+                <div class="seg" role="group" aria-label="Wording">
+                    <button type="button" data-v="today" aria-pressed="false">
+                        Today
+                    </button>
+                    <button type="button" data-v="nosy" aria-pressed="true">
+                        Nosy
+                    </button>
+                </div>
+            </div>
+
+            <section>
+                <p class="cap">Forms list, before the first form</p>
+                <div class="frame lib">
+                    <div class="lib-head">
+                        <div>
+                            <h2>Forms &amp; Surveys</h2>
+                            <p>Build, restore, and open configurations</p>
+                        </div>
+                        <div class="row">
+                            <span class="small">Show</span
+                            ><span class="btn pick"
+                                >Current <span>▾</span></span
+                            >
+                            <span class="btn">Refresh</span
+                            ><span class="btn main">+ New form</span>
+                        </div>
+                    </div>
+                    <div class="empty">
+                        <div class="was">
+                            <h3>No forms yet</h3>
+                            <p>
+                                Click + New form to start from a survey template
+                                or a blank layout.
+                            </p>
+                        </div>
+                        <div class="nosy">
+                            <svg
+                                class="peek"
+                                viewBox="0 0 176 84"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M46 70V52a42 42 0 0 1 84 0v18z"
+                                    fill="#e8f5f2"
+                                    stroke="#115e59"
+                                    stroke-width="2.5"
+                                />
+                                <circle
+                                    cx="74"
+                                    cy="44"
+                                    r="8"
+                                    fill="#fff"
+                                    stroke="#115e59"
+                                    stroke-width="2.5"
+                                />
+                                <circle
+                                    cx="102"
+                                    cy="44"
+                                    r="8"
+                                    fill="#fff"
+                                    stroke="#115e59"
+                                    stroke-width="2.5"
+                                />
+                                <circle
+                                    cx="77"
+                                    cy="46"
+                                    r="3.5"
+                                    fill="#1f2937"
+                                />
+                                <circle
+                                    cx="105"
+                                    cy="46"
+                                    r="3.5"
+                                    fill="#1f2937"
+                                />
+                                <path
+                                    d="M6 70h164"
+                                    stroke="#115e59"
+                                    stroke-width="2.5"
+                                    stroke-linecap="round"
+                                />
+                                <path
+                                    d="M80 54c0 8-5 12-5 18a13 10 0 0 0 26 0c0-6-5-10-5-18"
+                                    fill="#0f766e"
+                                    stroke="#115e59"
+                                    stroke-width="2.5"
+                                    stroke-linecap="round"
+                                />
+                                <g
+                                    fill="#e8f5f2"
+                                    stroke="#115e59"
+                                    stroke-width="2.5"
+                                >
+                                    <rect
+                                        x="24"
+                                        y="62"
+                                        width="9"
+                                        height="16"
+                                        rx="4.5"
+                                    />
+                                    <rect
+                                        x="33"
+                                        y="62"
+                                        width="9"
+                                        height="16"
+                                        rx="4.5"
+                                    />
+                                    <rect
+                                        x="134"
+                                        y="62"
+                                        width="9"
+                                        height="16"
+                                        rx="4.5"
+                                    />
+                                    <rect
+                                        x="143"
+                                        y="62"
+                                        width="9"
+                                        height="16"
+                                        rx="4.5"
+                                    />
+                                </g>
+                            </svg>
+                            <h3>Nothing to be nosy about. Yet.</h3>
+                            <p>
+                                Click + New form to start from a survey template
+                                or a blank layout.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <p class="cap">A brand new form</p>
+                <div class="frame">
+                    <div class="bar">
+                        <span class="back">← Back to forms</span
+                        ><span class="name">Customer check-in</span
+                        ><span class="chip">v1 · Draft</span>
+                        <span class="modes"
+                            ><span class="on">Build</span><span>Design</span
+                            ><span>Translate</span></span
+                        >
+                        <span class="small push">✓ All changes saved</span
+                        ><span class="btn main">Publish</span>
+                    </div>
+                    <div class="work">
+                        <div class="pal">
+                            <b>Questions</b>
+                            <ul>
+                                <li>Short text</li>
+                                <li>Long text</li>
+                                <li>Single choice</li>
+                                <li>Rating</li>
+                                <li>Date</li>
+                            </ul>
+                        </div>
+                        <div class="canvas">
+                            <div class="page">Page 1</div>
+                            <div class="add">+ Section</div>
+                            <div class="steps">
+                                <h3 class="nosy">
+                                    So, what do you want to know?
+                                </h3>
+                                <ol>
+                                    <li>Pick fields from the palette</li>
+                                    <li>Arrange sections and pages</li>
+                                    <li>Switch to Design to style it</li>
+                                </ol>
+                            </div>
+                        </div>
+                        <div class="prev">
+                            <div class="sheet"><h4>Customer check-in</h4></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <p class="cap">Right after publishing</p>
+                <div class="frame">
+                    <div class="bar">
+                        <span class="back">← Back to forms</span
+                        ><span class="name">Customer check-in</span
+                        ><span class="chip">v1 · Published</span>
+                        <span class="modes"
+                            ><span class="on">Build</span><span>Design</span
+                            ><span>Translate</span></span
+                        >
+                        <span class="small push">✓ All changes saved</span
+                        ><span class="btn main">Publish</span>
+                    </div>
+                    <div class="share">
+                        <span
+                            >Published for signed-in users.<span class="nosy">
+                                You’re officially nosy.</span
+                            ></span
+                        >
+                        <span class="btn">Manage public access</span>
+                    </div>
+                    <div class="work short">
+                        <div class="pal">
+                            <b>Questions</b>
+                            <ul>
+                                <li>Short text</li>
+                                <li>Long text</li>
+                                <li>Single choice</li>
+                            </ul>
+                        </div>
+                        <div class="canvas">
+                            <div class="page">Page 1</div>
+                            <div
+                                class="add"
+                                style="
+                                    border-style: solid;
+                                    background: #fff;
+                                    color: var(--text);
+                                    text-align: left;
+                                    padding-left: 12px;
+                                "
+                            >
+                                How did we do?
+                            </div>
+                            <div
+                                class="add"
+                                style="
+                                    border-style: solid;
+                                    background: #fff;
+                                    color: var(--text);
+                                    text-align: left;
+                                    padding-left: 12px;
+                                "
+                            >
+                                What should we fix first?
+                            </div>
+                        </div>
+                        <div class="prev">
+                            <div class="sheet">
+                                <h4>Customer check-in</h4>
+                                <div class="q">How did we do?<i></i></div>
+                                <div class="q">
+                                    What should we fix first?<i></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        <script>
+            document.querySelectorAll('.seg button').forEach((b) =>
+                b.addEventListener('click', () => {
+                    document.body.classList.toggle(
+                        'today',
+                        b.dataset.v === 'today'
+                    );
+                    document
+                        .querySelectorAll('.seg button')
+                        .forEach((x) =>
+                            x.setAttribute('aria-pressed', String(x === b))
+                        );
+                })
+            );
+        </script>
+    </body>
+</html>

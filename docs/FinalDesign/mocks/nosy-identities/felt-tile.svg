@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Nosy peeking in mint">
+  <title>Nosy peeking in mint</title>
+  <path fill="#ffdd93" d="M0 0h100v100H0z"/>
+  <path d="M12 74V52a38 38 0 0 1 76 0v22Z" fill="#8cc9a4" stroke="#124c3d" stroke-width="3"/>
+  <path d="M0 73h100" stroke="#124c3d" stroke-width="3"/>
+  <g fill="#fffaf0"><circle cx="38" cy="47" r="10"/><circle cx="62" cy="47" r="10"/></g>
+  <g fill="#171d1a"><circle cx="42" cy="51" r="4.8"/><circle cx="66" cy="51" r="4.8"/></g>
+  <path d="M42 55H58C59 66 66 67 64 78C61 93 39 93 36 78C34 67 41 66 42 55Z" fill="#085449"/>
+  <g stroke="#124c3d" fill="#8cc9a4" stroke-width="2.4"><rect x="4" y="66" width="11" height="16" rx="5.5"/><rect x="15" y="66" width="11" height="16" rx="5.5"/><rect x="74" y="66" width="11" height="16" rx="5.5"/><rect x="85" y="66" width="11" height="16" rx="5.5"/></g>
+</svg>

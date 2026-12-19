@@ -1,0 +1,49 @@
+Area,Proposed Tab,Component / Control,Description / Details,Attributes,Current/Before Pillar
+APPEARANCE,Tab 1 · Theme,Theme,37 presets,,Canvas & Frame
+APPEARANCE,Tab 1 · Theme,Skin,Light / dark / mood variant. skinOptions/handlePickSkin exist but aren't rendered. Skin currently = defaultSkin.,[new (partially)],None
+APPEARANCE,Tab 1 · Theme,Quick presets,Chips for quick presets,,Interaction & Flow
+APPEARANCE,Tab 2 · Color Palette,Accent,Solid accent color picker with live contrast badge against background,,Interaction & Flow
+APPEARANCE,Tab 2 · Color Palette,Button text,Button text color picker with contrast badge,,Interaction & Flow
+APPEARANCE,Tab 2 · Color Palette,Main text,Main text color picker with contrast badge,,Typography & Fields
+APPEARANCE,Tab 2 · Color Palette,Muted text,Muted text color picker with contrast badge,,Typography & Fields
+APPEARANCE,Tab 2 · Color Palette,Header text,Header text color picker with contrast badge,,Typography & Fields
+APPEARANCE,Tab 3 · Backgrounds & Surfaces,Page background,"Color picker, background image upload, opacity, size/position settings","[α], [new (image upload/opacity/size/position)]",Canvas & Frame
+APPEARANCE,Tab 3 · Backgrounds & Surfaces,Card / content background,Color picker and transparency control. Auto-hides on Conversational layout.,"[α], [new (transparency)], [*hide on Conversational]",Canvas & Frame
+APPEARANCE,Tab 3 · Backgrounds & Surfaces,Header surface,"Color picker, banner image, and opacity settings. Banner image and color hide on specific layouts.","[α], [new (opacity)], [*hide on SideNav/SplitHero]",Brand & Identity
+APPEARANCE,Tab 3 · Backgrounds & Surfaces,Background texture,Background texture selector. Wire to --c-texture or remove.,[dead],Typography & Fields
+APPEARANCE,Tab 3 · Backgrounds & Surfaces,Animated mesh background,Animated mesh background with hues. Wire to --c-mesh-1..4 or remove.,[dead],Typography & Fields
+APPEARANCE,Tab 3 · Backgrounds & Surfaces,Glassmorphism,Glassmorphism effects. Auto-hides on specific layouts.,[*hide on SplitHero/SideNav/Conversational],Canvas & Frame
+APPEARANCE,Tab 3 · Backgrounds & Surfaces,Top accent band,Top accent band settings. Wire to --c-panel-decor-color or remove.,[dead],Typography & Fields
+STRUCTURE,Tab 4 · Layout,Layout archetype,Layout archetype selector,,Canvas & Frame
+STRUCTURE,Tab 4 · Layout,Max content width,Max content width control,,Canvas & Frame
+STRUCTURE,Tab 4 · Layout,Card chrome style,Card chrome style settings. Auto-hides on specific layouts.,[*hide on SplitHero/SideNav/Conversational],Canvas & Frame
+STRUCTURE,Tab 4 · Layout,Section look & style,Section look and styling settings,,Canvas & Frame
+STRUCTURE,Tab 4 · Layout,Section inner padding,Section inner padding spacing control,,Canvas & Frame
+STRUCTURE,Tab 4 · Layout,Sizing scale (density),Density sizing scale control,,Canvas & Frame
+STRUCTURE,Tab 4 · Layout,Stepper placement,Stepper placement settings. Auto-hides if stepper layout isn't active.,[*stepper],Canvas & Frame
+STRUCTURE,Tab 4 · Layout,Stepper mode,Stepper mode settings. Auto-hides if stepper layout isn't active.,[*stepper],Canvas & Frame
+STRUCTURE,Tab 4 · Layout,Progress indicator,Progress indicator configuration,,Canvas & Frame
+STRUCTURE,Tab 4 · Layout,Responsive breakpoint,Responsive breakpoint settings,,Canvas & Frame
+STRUCTURE,Tab 5 · Fields & Frame,Corner rounding,Corner rounding settings,,Canvas & Frame
+STRUCTURE,Tab 5 · Fields & Frame,Card shadow,Card shadow styling. Auto-hides on specific layouts.,[*hide on SplitHero/Conversational],Canvas & Frame
+STRUCTURE,Tab 5 · Fields & Frame,Border,"Whole border configuration: Border color (strong), Border color (light), Card border width, Card border style. Auto-hides on specific layouts.",[*hide on SplitHero/SideNav/Conversational],Typography & Fields
+STRUCTURE,Tab 5 · Fields & Frame,Input style,Input field styling,,Typography & Fields
+STRUCTURE,Tab 5 · Fields & Frame,Control scale,Control sizing/scaling,,Typography & Fields
+STRUCTURE,Tab 5 · Fields & Frame,Label style,Form field label styling,,Typography & Fields
+STRUCTURE,Tab 5 · Fields & Frame,Label position,Form field label position,,Typography & Fields
+STRUCTURE,Tab 5 · Fields & Frame,Field states,"Focus color, required-asterisk color, error color (requires new token consumers)",[new],None
+CONTENT & FLOW,Tab 6 · Header & Branding,Header style,Header style (standard / hero / minimal / none),,Brand & Identity
+CONTENT & FLOW,Tab 6 · Header & Branding,Header arrangement,Header arrangement settings,,Brand & Identity
+CONTENT & FLOW,Tab 6 · Header & Branding,Built-in logo emblem,Built-in logo emblem options,,Brand & Identity
+CONTENT & FLOW,Tab 6 · Header & Branding,Logo,Logo image upload and URL,,Brand & Identity
+CONTENT & FLOW,Tab 6 · Header & Branding,Form title,Form title text,,Brand & Identity
+CONTENT & FLOW,Tab 6 · Header & Branding,Description / subtitle,Subtitle or description text,,Brand & Identity
+CONTENT & FLOW,Tab 6 · Header & Branding,Highlight message,Highlight message (single string today; array-of-blocks is a later enhancement),,Brand & Identity
+CONTENT & FLOW,Tab 6 · Header & Branding,Brand rail,"Brand rail options: side, width, content, sticky. Auto-hides if not splitHero/sideNav layout.",[*splitHero/sideNav],Brand & Identity
+CONTENT & FLOW,Tab 7 · Actions & Completion,Submit label,Text label for the submit button,,Interaction & Flow
+CONTENT & FLOW,Tab 7 · Actions & Completion,Button alignment,Alignment of the submit button,,Interaction & Flow
+CONTENT & FLOW,Tab 7 · Actions & Completion,Submit placement,Placement of the submit button,,Interaction & Flow
+CONTENT & FLOW,Tab 7 · Actions & Completion,Next / Back labels,Labels for next/back navigation buttons. Auto-hides on single-page forms.,[*multipage],Interaction & Flow
+CONTENT & FLOW,Tab 7 · Actions & Completion,Completion outcome,Action on completion (Message or Redirect),,Interaction & Flow
+CONTENT & FLOW,Tab 7 · Actions & Completion,Redirect URL,URL for redirection. Auto-hides if completion outcome is not Redirect.,[*redirect],Interaction & Flow
+CONTENT & FLOW,Tab 7 · Actions & Completion,Thank-you message,Message to display on completion. Auto-hides if completion outcome is not Message.,[*message],Interaction & Flow

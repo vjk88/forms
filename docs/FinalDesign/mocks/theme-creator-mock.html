@@ -1,0 +1,1906 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Theme Creator Mock</title>
+        <style>
+            :root {
+                --surface: #ffffff;
+                --surface-subtle: #f8fafc;
+                --workspace: #f1f5f9;
+                --hover: #eef2f6;
+                --text: #1f2937;
+                --text-weak: #526071;
+                --border: #dce2e9;
+                --border-subtle: #e8edf2;
+                --border-strong: #7c8999;
+                --accent: #0f766e;
+                --accent-text: #115e59;
+                --accent-surface: #e8f5f2;
+                --warn-text: #73510d;
+                --warn-surface: #fff5df;
+                --warn-border: #caa24c;
+                --ok-text: #21613f;
+                --ok-surface: #eaf6ee;
+                --err-text: #8e2018;
+                --err-surface: #fef1ee;
+                --err-border: #e6b3ac;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+            }
+            body {
+                background: var(--workspace);
+                color: var(--text);
+                font:
+                    13px/1.4 -apple-system,
+                    'Segoe UI',
+                    Roboto,
+                    Helvetica,
+                    Arial,
+                    sans-serif;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+            }
+
+            /* faint Studio behind the dialog */
+            .studio {
+                position: fixed;
+                inset: 0;
+                display: flex;
+                flex-direction: column;
+            }
+            .studio .top {
+                height: 52px;
+                background: #fff;
+                border-bottom: 1px solid var(--border);
+                display: flex;
+                align-items: center;
+                padding: 0 16px;
+                font-weight: 700;
+            }
+            .studio .bodyx {
+                flex: 1;
+                display: flex;
+            }
+            .studio .pane {
+                width: 400px;
+                background: #fff;
+                border-right: 1px solid var(--border);
+            }
+            .backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgb(8 15 26 / 52%);
+            }
+
+            /* c-final-studio-dialog shell, size large */
+            .sd {
+                position: fixed;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 56px 24px 24px;
+            }
+            .sd-container {
+                width: min(1120px, 100%);
+                height: min(860px, 100%);
+                display: flex;
+                flex-direction: column;
+                background: #fff;
+                border-radius: 12px;
+                box-shadow: 0 20px 48px rgb(0 0 0 / 28%);
+                overflow: hidden;
+            }
+            .sd-header {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--border);
+            }
+            .sd-title {
+                flex: 1;
+                margin: 0;
+                font-size: 18px;
+                font-weight: 700;
+            }
+            .sd-close {
+                border: 0;
+                background: none;
+                font-size: 20px;
+                line-height: 1;
+                padding: 4px 8px;
+                border-radius: 6px;
+                cursor: pointer;
+                color: var(--text-weak);
+            }
+            .sd-close:hover {
+                background: var(--hover);
+            }
+            .sd-body {
+                flex: 1;
+                min-height: 0;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 380px;
+            }
+            .sd-footer {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 12px 16px;
+                border-top: 1px solid var(--border);
+                background: var(--surface-subtle);
+            }
+            .sd-spacer {
+                flex: 1;
+            }
+            .btn {
+                border: 1px solid var(--border-strong);
+                background: #fff;
+                padding: 7px 14px;
+                border-radius: 6px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .btn.primary {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+            }
+            .btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+            .foot-note {
+                font-size: 12px;
+                color: var(--text-weak);
+            }
+
+            /* left column */
+            .left {
+                overflow: auto;
+                padding: 18px 20px 28px;
+                display: flex;
+                flex-direction: column;
+                gap: 22px;
+            }
+            .sect h2 {
+                margin: 0 0 4px;
+                font-size: 14px;
+            }
+            .sect > p.sub {
+                margin: 0 0 10px;
+                font-size: 12px;
+                color: var(--text-weak);
+            }
+            .field label,
+            .lbl {
+                display: block;
+                font-size: 12px;
+                font-weight: 600;
+                margin-bottom: 4px;
+            }
+            .inp {
+                width: 100%;
+                padding: 7px 10px;
+                border: 1px solid var(--border-strong);
+                border-radius: 6px;
+                font: inherit;
+                background: #fff;
+            }
+            .inp:focus,
+            select:focus {
+                outline: 2px solid var(--accent);
+                outline-offset: 1px;
+            }
+            .err {
+                color: var(--err-text);
+                font-size: 12px;
+                margin-top: 4px;
+            }
+
+            .seg {
+                display: inline-flex;
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                overflow: hidden;
+            }
+            .seg button {
+                border: 0;
+                border-left: 1px solid var(--border);
+                background: #fff;
+                padding: 7px 16px;
+                cursor: pointer;
+                font-weight: 600;
+                font-size: 12.5px;
+            }
+            .seg button:first-child {
+                border-left: 0;
+            }
+            .seg button.on {
+                background: var(--accent-surface);
+                color: var(--accent-text);
+            }
+            .startbox {
+                margin-top: 12px;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 14px;
+                background: var(--surface-subtle);
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .rebuild {
+                border: 1px solid var(--warn-border);
+                background: var(--warn-surface);
+                color: var(--warn-text);
+                border-radius: 8px;
+                padding: 10px 12px;
+                font-size: 12.5px;
+            }
+            .rebuild .acts {
+                margin-top: 8px;
+                display: flex;
+                gap: 8px;
+            }
+
+            .logo-drop {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                border: 1px dashed var(--border-strong);
+                border-radius: 8px;
+                padding: 12px;
+                background: #fff;
+            }
+            .logo-drop img {
+                width: 56px;
+                height: 56px;
+                object-fit: contain;
+                border-radius: 6px;
+                background: var(--workspace);
+            }
+            .logo-drop .ph {
+                width: 56px;
+                height: 56px;
+                border-radius: 6px;
+                background: var(--workspace);
+                display: grid;
+                place-items: center;
+                color: var(--text-weak);
+                font-size: 20px;
+            }
+            .logo-drop .txt {
+                flex: 1;
+                font-size: 12px;
+                color: var(--text-weak);
+            }
+            .link {
+                border: 0;
+                background: none;
+                color: var(--accent-text);
+                font-weight: 600;
+                cursor: pointer;
+                padding: 0;
+                font-size: 12px;
+            }
+            .swatches {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            .swatch {
+                position: relative;
+                width: 34px;
+                height: 34px;
+                border-radius: 8px;
+                border: 2px solid #fff;
+                box-shadow: 0 0 0 1px var(--border);
+                cursor: pointer;
+            }
+            .swatch.on {
+                box-shadow: 0 0 0 2px var(--text);
+            }
+            .swatch .tag {
+                position: absolute;
+                left: 50%;
+                bottom: -16px;
+                transform: translateX(-50%);
+                font-size: 9.5px;
+                font-weight: 700;
+                color: var(--text);
+            }
+            .hint {
+                font-size: 11.5px;
+                color: var(--text-weak);
+            }
+            .colors2 {
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
+                gap: 10px;
+                align-items: end;
+            }
+            .hexrow {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .hexrow input[type='color'] {
+                width: 34px;
+                height: 34px;
+                padding: 0;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: none;
+                cursor: pointer;
+            }
+            .hexrow .inp {
+                font-family: ui-monospace, Consolas, monospace;
+            }
+            .swap {
+                border: 1px solid var(--border-strong);
+                background: #fff;
+                border-radius: 6px;
+                padding: 7px 9px;
+                cursor: pointer;
+                margin-bottom: 1px;
+            }
+            .styles {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+            .style {
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                background: #fff;
+                padding: 8px;
+                cursor: pointer;
+                text-align: left;
+            }
+            .style.on {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 1px var(--accent);
+            }
+            .style .mini {
+                height: 54px;
+                border-radius: 6px;
+                padding: 6px;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                margin-bottom: 6px;
+            }
+            .style .mini i {
+                display: block;
+                border-radius: 3px;
+            }
+            .style b {
+                display: block;
+                font-size: 12px;
+            }
+            .style span {
+                font-size: 11px;
+                color: var(--text-weak);
+            }
+            .check {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                font-size: 12.5px;
+            }
+            .check input {
+                accent-color: var(--accent);
+            }
+
+            /* colors: 2-column grid of rows */
+            .cgroup + .cgroup {
+                margin-top: 14px;
+            }
+            .cgroup h3 {
+                margin: 0 0 8px;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: var(--text-weak);
+            }
+            .crows {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px 14px;
+            }
+            .crow .top {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 6px;
+            }
+            .crow .name {
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .crow .meta {
+                font-size: 10.5px;
+                color: var(--text-weak);
+                white-space: nowrap;
+            }
+            .crow .meta.pinned {
+                color: var(--accent-text);
+                font-weight: 600;
+            }
+            .crow .meta .link {
+                font-size: 10.5px;
+            }
+            .crow.flash {
+                animation: flash 1.6s ease-out;
+                border-radius: 6px;
+            }
+            @keyframes flash {
+                0%,
+                40% {
+                    background: #fff1b8;
+                    box-shadow: 0 0 0 5px #fff1b8;
+                }
+                100% {
+                    background: transparent;
+                    box-shadow: none;
+                }
+            }
+            .badge {
+                font-size: 10px;
+                font-weight: 700;
+                padding: 1px 6px;
+                border-radius: 999px;
+                margin-left: 4px;
+            }
+            .badge.bad {
+                background: var(--err-surface);
+                color: var(--err-text);
+            }
+
+            .shape {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px 14px;
+            }
+            .shape .meta {
+                font-size: 10.5px;
+                color: var(--accent-text);
+                font-weight: 600;
+            }
+
+            .readable {
+                border-radius: 10px;
+                padding: 12px 14px;
+                border: 1px solid;
+            }
+            .readable.ok {
+                background: var(--ok-surface);
+                color: var(--ok-text);
+                border-color: #a9d3b7;
+            }
+            .readable.bad {
+                background: var(--err-surface);
+                color: var(--err-text);
+                border-color: var(--err-border);
+            }
+            .readable h2 {
+                margin: 0 0 6px;
+                font-size: 13.5px;
+            }
+            .readable ul {
+                margin: 0 0 10px;
+                padding-left: 18px;
+            }
+            .readable li {
+                margin: 3px 0;
+            }
+            .readable .soft {
+                margin-top: 8px;
+                padding: 8px 10px;
+                border-radius: 6px;
+                background: var(--warn-surface);
+                color: var(--warn-text);
+                border: 1px solid var(--warn-border);
+                font-size: 12px;
+            }
+            .readable .muted {
+                color: var(--text-weak);
+                font-size: 12px;
+            }
+
+            /* right column: preview */
+            .right {
+                border-left: 1px solid var(--border);
+                background: var(--surface-subtle);
+                overflow: auto;
+                padding: 18px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .right h2 {
+                margin: 0;
+                font-size: 14px;
+            }
+            .pv {
+                border-radius: 10px;
+                overflow: hidden;
+                border: 1px solid var(--border);
+            }
+            .pv-page {
+                padding: 16px;
+            }
+            .pv-card {
+                border-radius: var(--r);
+                overflow: hidden;
+            }
+            .pv-head {
+                padding: 14px 16px;
+            }
+            .pv-head .t {
+                font-weight: 700;
+                font-size: 16px;
+            }
+            .pv-head .s {
+                font-size: 12px;
+                margin-top: 2px;
+            }
+            .pv-body {
+                padding: 14px 16px 16px;
+                display: grid;
+                gap: 10px;
+            }
+            .pv-l {
+                font-size: 12px;
+                font-weight: 600;
+                margin-bottom: 4px;
+            }
+            .pv-l .req {
+                margin-left: 2px;
+            }
+            .pv-i {
+                height: 30px;
+                border-radius: calc(var(--r) * 0.6);
+            }
+            .pv-help {
+                font-size: 11px;
+                margin-top: 3px;
+            }
+            .pv-err {
+                font-size: 11px;
+                margin-top: 3px;
+            }
+            .pv-opts {
+                display: flex;
+                gap: 6px;
+            }
+            .pv-opt {
+                flex: 1;
+                font-size: 11.5px;
+                padding: 6px 8px;
+                border-radius: calc(var(--r) * 0.6);
+                text-align: center;
+            }
+            .pv-btn {
+                justify-self: start;
+                padding: 8px 16px;
+                border-radius: calc(var(--r) * 0.6);
+                font-weight: 700;
+                font-size: 12.5px;
+                border: 0;
+            }
+            .roles {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .roles li {
+                display: flex;
+                gap: 8px;
+                align-items: flex-start;
+                font-size: 12px;
+            }
+            .roles i {
+                width: 16px;
+                height: 16px;
+                border-radius: 4px;
+                flex: none;
+                margin-top: 1px;
+                border: 1px solid rgb(0 0 0 / 10%);
+            }
+
+            /* mock-only bars */
+            .scen {
+                position: fixed;
+                left: 50%;
+                top: 8px;
+                transform: translateX(-50%);
+                z-index: 50;
+                display: flex;
+                gap: 4px;
+                align-items: center;
+                background: #111827;
+                color: #e5e7eb;
+                border-radius: 999px;
+                padding: 5px 6px 5px 14px;
+                box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+            }
+            .scen span {
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.05em;
+                text-transform: uppercase;
+                margin-right: 6px;
+                color: #9ca3af;
+            }
+            .scen button {
+                border: 0;
+                background: none;
+                color: #e5e7eb;
+                border-radius: 999px;
+                padding: 7px 14px;
+                font-weight: 600;
+                font-size: 12px;
+                cursor: pointer;
+            }
+            .scen button.on {
+                background: #fff;
+                color: #111827;
+            }
+            .toast {
+                position: fixed;
+                top: 16px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #111827;
+                color: #fff;
+                padding: 10px 16px;
+                border-radius: 8px;
+                font-weight: 600;
+                z-index: 60;
+            }
+            .toast[hidden] {
+                display: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="studio" aria-hidden="true">
+            <div class="top">Volunteer Sign-up · Design</div>
+            <div class="bodyx"><div class="pane"></div></div>
+        </div>
+        <div class="backdrop"></div>
+
+        <div
+            class="sd"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sdTitle"
+        >
+            <div class="sd-container">
+                <header class="sd-header">
+                    <h1 class="sd-title" id="sdTitle">New theme</h1>
+                    <button class="sd-close" aria-label="Close">×</button>
+                </header>
+                <div class="sd-body">
+                    <div class="left" id="left"></div>
+                    <aside
+                        class="right"
+                        aria-label="Preview"
+                        id="right"
+                    ></aside>
+                </div>
+                <footer class="sd-footer" id="foot"></footer>
+            </div>
+        </div>
+
+        <div class="scen" role="group" aria-label="Mock scenario">
+            <span>Scenario</span>
+            <button data-scen="brand" class="on">New from your brand</button>
+            <button data-scen="theme">New from a theme</button>
+            <button data-scen="old">Edit an older theme</button>
+        </div>
+        <div class="toast" id="toast" hidden></div>
+
+        <script>
+            /* ---------------- color math (same idea as c/finalReadableText) ---------------- */
+            const hexRgb = (h) => {
+                h = h.replace('#', '');
+                if (h.length === 3) h = [...h].map((c) => c + c).join('');
+                return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+            };
+            const rgbHex = (a) =>
+                '#' +
+                a
+                    .map((v) =>
+                        Math.round(Math.max(0, Math.min(255, v)))
+                            .toString(16)
+                            .padStart(2, '0')
+                    )
+                    .join('');
+            const lum = (h) => {
+                const c = hexRgb(h).map((v) => {
+                    v /= 255;
+                    return v <= 0.04045
+                        ? v / 12.92
+                        : ((v + 0.055) / 1.055) ** 2.4;
+                });
+                return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            };
+            const ratio = (a, b) => {
+                const x = lum(a),
+                    y = lum(b);
+                return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+            };
+            const mix = (a, b, t) => {
+                const p = hexRgb(a),
+                    q = hexRgb(b);
+                return rgbHex(p.map((v, i) => v + (q[i] - v) * t));
+            };
+            const worst = (c, bgs) => Math.min(...bgs.map((b) => ratio(c, b)));
+            const adjust = (c, toward, ok) => {
+                for (let t = 0; t <= 1.0001; t += 0.02) {
+                    const m = mix(c, toward, t);
+                    if (ok(m)) return m;
+                }
+                return toward;
+            };
+            const inkFor = (f) =>
+                ratio('#111827', f) >= ratio('#ffffff', f)
+                    ? '#111827'
+                    : '#ffffff';
+            const isDark = (h) => lum(h) < 0.2;
+
+            /* ---------------- starting points ---------------- */
+            // Built-in looks (mock values). Unset keys = "Automatic" (the engine derives them).
+            const THEMES = {
+                nordic: {
+                    name: 'Nordic',
+                    palette: {
+                        accent: '#2563eb',
+                        pageBg: '#f1f5f9',
+                        contentBg: '#ffffff',
+                        text: '#1e293b',
+                        textWeak: '#64748b',
+                        headerBg: '#ffffff'
+                    },
+                    fieldStates: {
+                        focus: '#2563eb',
+                        error: '#b42318',
+                        required: '#b42318'
+                    },
+                    radius: 'soft',
+                    border: 'hairline',
+                    density: 'comfortable',
+                    shadow: 'soft',
+                    texture: '',
+                    mesh: '',
+                    glass: false,
+                    fonts: 'System · clean'
+                },
+                editorialIvory: {
+                    name: 'Editorial Ivory',
+                    palette: {
+                        accent: '#9a3412',
+                        pageBg: '#f4efe4',
+                        contentBg: '#fffdf8',
+                        text: '#292524',
+                        textWeak: '#a8a29e',
+                        headerBg: '#292524',
+                        headerText: '#fef3c7',
+                        headerTextWeak: '#d6d3d1'
+                    },
+                    fieldStates: {
+                        focus: '#9a3412',
+                        error: '#b42318',
+                        required: '#9a3412'
+                    },
+                    radius: 'xs',
+                    border: 'hairline',
+                    density: 'comfortable',
+                    shadow: 'none',
+                    texture: '',
+                    mesh: '',
+                    glass: false,
+                    fonts: 'Fraunces + Inter'
+                },
+                harbor: {
+                    name: 'Harbor',
+                    palette: {
+                        accent: '#4f46e5',
+                        pageBg: '#eef2ff',
+                        contentBg: '#ffffff',
+                        text: '#1f2937',
+                        textWeak: '#6b7280',
+                        headerBg: '#4f46e5',
+                        headerText: '#ffffff',
+                        headerTextWeak: '#c7d2fe'
+                    },
+                    fieldStates: {
+                        focus: '#4f46e5',
+                        error: '#b42318',
+                        required: '#b42318'
+                    },
+                    radius: 'md',
+                    border: 'hairline',
+                    density: 'comfortable',
+                    shadow: 'medium',
+                    texture: '',
+                    mesh: '',
+                    glass: false,
+                    fonts: 'Manrope + Lora'
+                },
+                dracula: {
+                    name: 'Dracula',
+                    palette: {
+                        accent: '#bd93f9',
+                        pageBg: '#1e1f29',
+                        contentBg: '#282a36',
+                        text: '#f8f8f2',
+                        textWeak: '#a4a7c0',
+                        headerBg: '#282a36',
+                        fieldBg: '#343746'
+                    },
+                    fieldStates: {
+                        focus: '#bd93f9',
+                        error: '#ff6e6e',
+                        required: '#ff79c6'
+                    },
+                    radius: 'md',
+                    border: 'hairline',
+                    density: 'comfortable',
+                    shadow: 'floating',
+                    texture: '',
+                    mesh: 'dusk',
+                    glass: false,
+                    fonts: 'Space Grotesk'
+                }
+            };
+
+            const STYLES = [
+                {
+                    value: 'clean',
+                    label: 'Clean',
+                    hint: 'White card, brand buttons'
+                },
+                {
+                    value: 'boldHeader',
+                    label: 'Bold header',
+                    hint: 'Header in your colour'
+                },
+                { value: 'dark', label: 'Dark', hint: 'Dark page, brand glow' }
+            ];
+
+            // A simplified buildBrandTheme: same roles, same "move until it reads" rule.
+            function buildBrand(color, second, style) {
+                const dark = style === 'dark';
+                const page = dark ? '#0f1117' : mix(color, '#ffffff', 0.93);
+                const card = dark ? '#181b24' : '#ffffff';
+                const field = dark ? '#20242f' : '#ffffff';
+                const header = style === 'boldHeader' ? color : null;
+                const toward = dark ? '#ffffff' : '#000000';
+                const surfaces = [page, card, field];
+                const accent = adjust(
+                    second || color,
+                    toward,
+                    (c) => worst(c, surfaces) >= 4.5
+                );
+                const focus = adjust(
+                    accent,
+                    toward,
+                    (c) => worst(c, surfaces) >= 3
+                );
+                const readable = (c) => worst(c, surfaces) >= 4.5;
+                const text = adjust(
+                    dark ? '#e5e7eb' : '#1f2937',
+                    toward,
+                    readable
+                );
+                const textWeak = adjust(
+                    dark ? '#a1a7b3' : '#5b6472',
+                    toward,
+                    readable
+                );
+                const error = adjust(
+                    dark ? '#ff8a80' : '#b42318',
+                    toward,
+                    readable
+                );
+                const palette = {
+                    accent,
+                    onAccent: inkFor(accent),
+                    submitBg: color,
+                    submitText: inkFor(color),
+                    pageBg: page,
+                    contentBg: card,
+                    text,
+                    textWeak,
+                    labelColor: text,
+                    borderColor: mix(text, card, 0.82),
+                    fieldBorderColor: adjust(
+                        mix(text, card, 0.7),
+                        toward,
+                        (c) => worst(c, surfaces) >= 3
+                    ),
+                    headerBg: header || 'transparent',
+                    fieldBg: field
+                };
+                if (header) {
+                    const ink = inkFor(header);
+                    palette.headerText = ink;
+                    palette.headerTextWeak = adjust(
+                        mix(ink, header, 0.2),
+                        ink,
+                        (c) => ratio(c, header) >= 4.5
+                    );
+                }
+                return {
+                    palette,
+                    fieldStates: { focus, error, required: error },
+                    radius: 'soft',
+                    border: 'hairline',
+                    density: 'comfortable',
+                    shadow: dark ? 'floating' : 'soft',
+                    texture: '',
+                    mesh: '',
+                    glass: false,
+                    fonts: 'System · clean'
+                };
+            }
+
+            /* ---------------- the 18 colours + shape rows ---------------- */
+            const GROUPS = [
+                [
+                    'Brand',
+                    [
+                        ['Accent', 'palette.accent'],
+                        ['Text on accent', 'palette.onAccent'],
+                        ['Button fill', 'palette.submitBg'],
+                        ['Button text', 'palette.submitText']
+                    ]
+                ],
+                [
+                    'Text',
+                    [
+                        ['Text', 'palette.text'],
+                        ['Muted text', 'palette.textWeak'],
+                        ['Labels', 'palette.labelColor']
+                    ]
+                ],
+                [
+                    'Surfaces',
+                    [
+                        ['Page fill', 'palette.pageBg'],
+                        ['Panel fill', 'palette.contentBg'],
+                        ['Border', 'palette.borderColor']
+                    ]
+                ],
+                [
+                    'Header',
+                    [
+                        ['Header fill', 'palette.headerBg'],
+                        ['Header title', 'palette.headerText'],
+                        ['Header subtitle', 'palette.headerTextWeak']
+                    ]
+                ],
+                [
+                    'Fields',
+                    [
+                        ['Input fill', 'palette.fieldBg'],
+                        ['Input border', 'palette.fieldBorderColor']
+                    ]
+                ],
+                [
+                    'States',
+                    [
+                        ['Focus', 'fieldStates.focus'],
+                        ['Error', 'fieldStates.error'],
+                        ['Required marker', 'fieldStates.required']
+                    ]
+                ]
+            ];
+            const SHAPE = [
+                [
+                    'Font pairing',
+                    'fonts',
+                    [
+                        'System · clean',
+                        'Fraunces + Inter',
+                        'Manrope + Lora',
+                        'Space Grotesk'
+                    ]
+                ],
+                [
+                    'Corner rounding',
+                    'radius',
+                    [
+                        ['sharp', 'Sharp'],
+                        ['xs', 'Crisp'],
+                        ['soft', 'Soft'],
+                        ['md', 'Rounded'],
+                        ['lg', 'Extra round'],
+                        ['pill', 'Pill']
+                    ]
+                ],
+                [
+                    'Border weight',
+                    'border',
+                    [
+                        ['hairline', 'Hairline'],
+                        ['bold', 'Bold']
+                    ]
+                ],
+                [
+                    'Density',
+                    'density',
+                    [
+                        ['comfortable', 'Comfortable'],
+                        ['compact', 'Compact']
+                    ]
+                ],
+                [
+                    'Shadow',
+                    'shadow',
+                    [
+                        ['none', 'None'],
+                        ['soft', 'Soft'],
+                        ['medium', 'Medium'],
+                        ['floating', 'Floating'],
+                        ['brutal', 'Hard offset']
+                    ]
+                ],
+                [
+                    'Texture',
+                    'texture',
+                    [
+                        ['', 'None'],
+                        ['dots', 'Dots'],
+                        ['grid', 'Grid']
+                    ]
+                ],
+                [
+                    'Mesh',
+                    'mesh',
+                    [
+                        ['', 'None'],
+                        ['aurora', 'Aurora'],
+                        ['dusk', 'Dusk']
+                    ]
+                ]
+            ];
+            const RADIUS_PX = {
+                sharp: 0,
+                xs: 3,
+                soft: 8,
+                md: 10,
+                lg: 14,
+                pill: 18
+            };
+
+            const get = (o, p) =>
+                p
+                    .split('.')
+                    .reduce((n, k) => (n == null ? undefined : n[k]), o);
+            const set = (o, p, v) => {
+                const k = p.split('.');
+                let n = o;
+                k.slice(0, -1).forEach((x) => {
+                    n[x] = n[x] || {};
+                    n = n[x];
+                });
+                n[k[k.length - 1]] = v;
+            };
+            const clone = (o) => JSON.parse(JSON.stringify(o));
+
+            // What the engine would paint for an unset key (mock of resolveTokens).
+            function resolved(props) {
+                const p = clone(props);
+                const pal = p.palette;
+                const auto = new Set();
+                const fill = (k, v) => {
+                    if (pal[k] == null || pal[k] === '') {
+                        pal[k] = v;
+                        auto.add('palette.' + k);
+                    }
+                };
+                fill('onAccent', inkFor(pal.accent));
+                fill('submitBg', pal.accent);
+                fill('submitText', inkFor(pal.submitBg));
+                fill('labelColor', pal.text);
+                fill('borderColor', mix(pal.text, pal.contentBg, 0.82));
+                fill('fieldBg', pal.contentBg);
+                fill('fieldBorderColor', mix(pal.text, pal.contentBg, 0.55));
+                const hb =
+                    pal.headerBg && pal.headerBg !== 'transparent'
+                        ? pal.headerBg
+                        : pal.contentBg;
+                fill(
+                    'headerText',
+                    pal.headerBg && pal.headerBg !== 'transparent'
+                        ? inkFor(hb)
+                        : pal.text
+                );
+                fill(
+                    'headerTextWeak',
+                    pal.headerBg && pal.headerBg !== 'transparent'
+                        ? mix(pal.headerText, hb, 0.25)
+                        : pal.textWeak
+                );
+                return { p, auto };
+            }
+
+            // Mock of brandContrastReport: one row per check, grouped later by colour.
+            function report(props) {
+                const { p } = resolved(props);
+                const pal = p.palette,
+                    fs = p.fieldStates;
+                const page = pal.pageBg,
+                    card = pal.contentBg,
+                    field = pal.fieldBg;
+                const surf = [
+                    ['the page', page],
+                    ['the card', card],
+                    ['inputs', field]
+                ];
+                const rows = [];
+                const add = (path, name, fg, bg, where, min, advisory) =>
+                    rows.push({
+                        path,
+                        name,
+                        where,
+                        r: ratio(fg, bg),
+                        min,
+                        pass: ratio(fg, bg) >= min,
+                        advisory
+                    });
+                [
+                    ['palette.text', 'Text', pal.text],
+                    ['palette.textWeak', 'Muted text', pal.textWeak],
+                    ['palette.labelColor', 'Labels', pal.labelColor],
+                    ['fieldStates.error', 'Error text', fs.error]
+                ].forEach(([path, name, c]) =>
+                    surf.forEach(([w, bg]) => add(path, name, c, bg, w, 4.5))
+                );
+                surf.slice(0, 2).forEach(([w, bg]) =>
+                    add('palette.accent', 'Accent', pal.accent, bg, w, 4.5)
+                );
+                add(
+                    'palette.onAccent',
+                    'Text on accent',
+                    pal.onAccent,
+                    pal.accent,
+                    'the accent',
+                    4.5
+                );
+                add(
+                    'palette.submitText',
+                    'Button text',
+                    pal.submitText,
+                    pal.submitBg,
+                    'the button',
+                    4.5
+                );
+                add(
+                    'palette.submitBg',
+                    'Button fill',
+                    pal.submitBg,
+                    card,
+                    'the card',
+                    3,
+                    true
+                );
+                if (pal.headerBg && pal.headerBg !== 'transparent') {
+                    add(
+                        'palette.headerText',
+                        'Header title',
+                        pal.headerText,
+                        pal.headerBg,
+                        'the header',
+                        4.5
+                    );
+                    add(
+                        'palette.headerTextWeak',
+                        'Header subtitle',
+                        pal.headerTextWeak,
+                        pal.headerBg,
+                        'the header',
+                        4.5
+                    );
+                }
+                surf.forEach(([w, bg]) =>
+                    add(
+                        'fieldStates.focus',
+                        'Focus outline',
+                        fs.focus,
+                        bg,
+                        w,
+                        3
+                    )
+                );
+                surf.slice(0, 2).forEach(([w, bg]) =>
+                    add(
+                        'palette.fieldBorderColor',
+                        'Input border',
+                        pal.fieldBorderColor,
+                        bg,
+                        w,
+                        3
+                    )
+                );
+                return rows;
+            }
+
+            /* ---------------- state ---------------- */
+            let S;
+            function scenario(kind) {
+                S = {
+                    kind,
+                    isEdit: kind === 'old',
+                    name: '',
+                    nameErr: '',
+                    start:
+                        kind === 'brand'
+                            ? 'brand'
+                            : kind === 'theme'
+                              ? 'theme'
+                              : 'current',
+                    themeKey: 'editorialIvory',
+                    color: '',
+                    second: '',
+                    style: 'clean',
+                    logo: null,
+                    swatches: [],
+                    useAsLogo: true,
+                    pinned: new Set(),
+                    props: null,
+                    base: null,
+                    confirmRebuild: null,
+                    flash: null,
+                    saved: false
+                };
+                if (kind === 'brand') {
+                    S.name = 'Riverside Food Bank brand';
+                }
+                if (kind === 'theme') {
+                    S.name = '';
+                }
+                if (kind === 'old') {
+                    S.name = 'Spring Campaign';
+                    // an older custom theme: no starting point saved, no pins
+                    S.props = clone(THEMES.harbor);
+                    S.props.palette.accent = '#0e7490';
+                    S.props.palette.headerBg = '#0e7490';
+                    S.props.palette.pageBg = '#ecfeff';
+                    S.base = clone(S.props);
+                } else {
+                    rebuild(true);
+                }
+                render();
+            }
+
+            function computeBase() {
+                if (S.start === 'theme') return clone(THEMES[S.themeKey]);
+                if (S.start === 'brand')
+                    return S.color
+                        ? buildBrand(S.color, S.second, S.style)
+                        : clone(THEMES.nordic);
+                return clone(S.base);
+            }
+            // Rebuild: calculated base, then every pinned path copied back from the old props.
+            function rebuild(first) {
+                const old = S.props;
+                S.base = computeBase();
+                const next = clone(S.base);
+                if (!first && old)
+                    S.pinned.forEach((path) => set(next, path, get(old, path)));
+                S.props = next;
+            }
+
+            function pin(path, value) {
+                set(S.props, path, value);
+                S.pinned.add(path);
+            }
+            function unpin(path) {
+                S.pinned.delete(path);
+                const v = get(S.base, path);
+                set(S.props, path, v === undefined ? null : v);
+            }
+
+            /* ---------------- render ---------------- */
+            const $ = (s) => document.querySelector(s);
+            const esc = (s) =>
+                String(s ?? '').replace(
+                    /[&<>"]/g,
+                    (c) =>
+                        ({
+                            '&': '&amp;',
+                            '<': '&lt;',
+                            '>': '&gt;',
+                            '"': '&quot;'
+                        })[c]
+                );
+
+            function startHtml() {
+                const opts = [
+                    ['theme', 'A theme'],
+                    ['brand', 'Your brand']
+                ];
+                if (S.kind === 'old')
+                    opts.unshift(['current', 'Current theme (as saved)']);
+                let inner = '';
+                if (S.confirmRebuild) {
+                    inner = `<div class="rebuild" role="alert">This recalculates every colour and setting from <b>${esc(S.confirmRebuild === 'theme' ? 'a theme' : 'your brand')}</b>. Settings you change after this are kept.
+            <div class="acts"><button class="btn primary" data-act="rebuild-yes">Recalculate</button><button class="btn" data-act="rebuild-no">Keep as saved</button></div></div>`;
+                } else if (S.start === 'current') {
+                    inner = `<p class="hint" style="margin:0">This theme was saved before starting points were kept, so it shows exactly as saved. Pick <b>A theme</b> or <b>Your brand</b> to recalculate from one.</p>`;
+                } else if (S.start === 'theme') {
+                    inner = `<div class="field"><label for="themeSel">Theme</label><select id="themeSel" class="inp" data-act="theme">${Object.entries(
+                        THEMES
+                    )
+                        .map(
+                            ([k, t]) =>
+                                `<option value="${k}"${k === S.themeKey ? ' selected' : ''}>${t.name}</option>`
+                        )
+                        .join('')}</select></div>`;
+                } else {
+                    const tag = (h) =>
+                        h === S.color ? 'Main' : h === S.second ? 'Second' : '';
+                    inner = `
+        <div>
+            <span class="lbl">Logo <span class="hint">(optional, suggests colours)</span></span>
+            <div class="logo-drop">
+                ${S.logo ? `<img src="${S.logo}" alt="Your logo">` : '<div class="ph">⬆</div>'}
+                <div class="txt">${S.logo ? 'Colours found in your logo are below.' : 'PNG, JPG, GIF or WebP, up to 5 MB.'}<br>
+                    <button class="link" data-act="pick-logo">${S.logo ? 'Replace' : 'Choose a logo'}</button>
+                    ${S.logo ? ' · <button class="link" data-act="remove-logo">Remove</button>' : ' · <button class="link" data-act="sample-logo">Use a sample logo</button>'}
+                </div>
+            </div>
+            <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+        </div>
+        ${
+            S.swatches.length
+                ? `<div><span class="lbl">Colours from your logo</span><div class="swatches" style="padding-bottom:14px">${S.swatches.map((h) => `<button class="swatch${tag(h) ? ' on' : ''}" style="background:${h}" data-act="swatch" data-hex="${h}" aria-pressed="${!!tag(h)}" aria-label="${tag(h) ? h + ', ' + tag(h).toLowerCase() + ' colour. Press to remove' : 'Use ' + h}">${tag(h) ? `<span class="tag">${tag(h)}</span>` : ''}</button>`).join('')}</div>
+            <p class="hint" style="margin:0">${S.second ? 'Pick a chosen colour again to remove it.' : S.color ? 'Pick another logo colour to add a second colour.' : 'The first colour you pick is the main colour.'}</p></div>`
+                : ''
+        }
+        <div class="colors2">
+            <div><span class="lbl">Main colour</span><div class="hexrow"><input type="color" value="${S.color || '#888888'}" data-act="main-picker" aria-label="Pick the main colour"><input class="inp" value="${S.color}" placeholder="#1e3a8a" data-act="main-hex"></div></div>
+            <button class="swap" data-act="swap" title="Swap main and second" ${S.color && S.second ? '' : 'disabled'}>⇄</button>
+            <div><span class="lbl">Second colour <span class="hint">(optional)</span></span><div class="hexrow"><input type="color" value="${S.second || '#888888'}" data-act="second-picker" aria-label="Pick the second colour"><input class="inp" value="${S.second}" placeholder="optional" data-act="second-hex"></div></div>
+        </div>
+        <div><span class="lbl">Style</span><div class="styles">${STYLES.map(
+            (st) => {
+                const r = S.color
+                    ? buildBrand(S.color, S.second, st.value)
+                    : null;
+                const pal = r
+                    ? r.palette
+                    : {
+                          pageBg: '#eef2f6',
+                          contentBg: '#fff',
+                          submitBg: '#cbd5e1',
+                          headerBg:
+                              st.value === 'boldHeader'
+                                  ? '#94a3b8'
+                                  : 'transparent'
+                      };
+                if (!r && st.value === 'dark') {
+                    pal.pageBg = '#1f2430';
+                    pal.contentBg = '#2a3140';
+                }
+                return `<button class="style${st.value === S.style ? ' on' : ''}" data-act="style" data-v="${st.value}" aria-pressed="${st.value === S.style}">
+                <div class="mini" style="background:${pal.pageBg}"><i style="height:10px;background:${pal.headerBg !== 'transparent' ? pal.headerBg : pal.contentBg}"></i><i style="flex:1;background:${pal.contentBg}"></i><i style="height:8px;width:40%;background:${pal.submitBg}"></i></div>
+                <b>${st.label}</b><span>${st.hint}</span></button>`;
+            }
+        ).join('')}</div></div>
+        ${S.logo ? `<label class="check"><input type="checkbox" data-act="use-logo" ${S.useAsLogo ? 'checked' : ''}> Also use as this form’s logo</label>` : ''}`;
+                }
+                return `<section class="sect"><h2>Start from</h2><p class="sub">Everything below is calculated from this. Anything you change by hand stays when you change it.</p>
+        <div class="seg" role="group" aria-label="Start from">${opts.map(([v, l]) => `<button class="${S.start === v ? 'on' : ''}" data-act="start" data-v="${v}" aria-pressed="${S.start === v}">${l}</button>`).join('')}</div>
+        <div class="startbox">${inner}</div></section>`;
+            }
+
+            function colorsHtml() {
+                const { p, auto } = resolved(S.props);
+                const failing = new Set(
+                    report(S.props)
+                        .filter((r) => !r.pass && !r.advisory)
+                        .map((r) => r.path)
+                );
+                return `<section class="sect"><h2>Colours</h2><p class="sub">All 18 colours this theme sets. “Automatic” ones follow the others until you change them.</p>
+        ${GROUPS.map(
+            ([g, rows]) =>
+                `<div class="cgroup"><h3>${g}</h3><div class="crows">${rows
+                    .map(([label, path]) => {
+                        let v = get(p, path);
+                        if (!v || v === 'transparent')
+                            v =
+                                path === 'palette.headerBg'
+                                    ? '#ffffff'
+                                    : '#ffffff';
+                        const pinned = S.pinned.has(path),
+                            isAuto = auto.has(path) && !pinned;
+                        const meta = pinned
+                            ? `<span class="meta pinned">Changed by you · <button class="link" data-act="unpin" data-path="${path}">Use calculated</button></span>`
+                            : isAuto
+                              ? '<span class="meta">Automatic</span>'
+                              : get(S.props, path) === 'transparent'
+                                ? '<span class="meta">None</span>'
+                                : '';
+                        return `<div class="crow${S.flash && S.flash.has(path) ? ' flash' : ''}">
+                <div class="top"><span class="name">${label}${failing.has(path) ? `<span class="badge bad">${path === 'palette.fieldBorderColor' || path === 'fieldStates.focus' ? 'Hard to see' : 'Hard to read'}</span>` : ''}</span>${meta}</div>
+                <div class="hexrow"><input type="color" value="${v}" data-act="color" data-path="${path}" aria-label="${label}"><input class="inp" value="${isAuto ? v : get(S.props, path) === 'transparent' ? '' : v}" placeholder="${isAuto ? v : 'none'}" data-act="color-hex" data-path="${path}" aria-label="${label} hex"></div>
+            </div>`;
+                    })
+                    .join('')}</div></div>`
+        ).join('')}</section>`;
+            }
+
+            function shapeHtml() {
+                return `<section class="sect"><h2>Shape &amp; type</h2><div class="shape">${SHAPE.map(
+                    ([label, path, opts]) => `
+        <div class="field"><label>${label} ${S.pinned.has(path) ? `<span class="meta">· Changed by you · <button class="link" data-act="unpin" data-path="${path}">Use calculated</button></span>` : ''}</label>
+        <select class="inp" data-act="shape" data-path="${path}">${opts
+            .map((o) => {
+                const [v, l] = Array.isArray(o) ? o : [o, o];
+                return `<option value="${v}"${get(S.props, path) === v ? ' selected' : ''}>${l}</option>`;
+            })
+            .join('')}</select></div>`
+                ).join('')}
+        <label class="check" style="align-self:end"><input type="checkbox" data-act="glass" ${S.props.glass ? 'checked' : ''}> Glass blur ${S.pinned.has('glass') ? '<span class="meta" style="font-size:10.5px;color:var(--accent-text);font-weight:600">· Changed by you</span>' : ''}</label>
+    </div></section>`;
+            }
+
+            function readableHtml() {
+                const rows = report(S.props);
+                const bad = rows.filter((r) => !r.pass && !r.advisory);
+                const soft = rows.filter((r) => r.advisory && !r.pass);
+                const byColor = new Map();
+                bad.forEach((r) => {
+                    const cur = byColor.get(r.path);
+                    if (!cur || r.r < cur.r) byColor.set(r.path, r);
+                });
+                const softNote = soft.length
+                    ? `<div class="soft">The Submit button is close to the card colour, so it may not stand out. Try the Bold header style or a deeper shade.</div>`
+                    : '';
+                if (!bad.length)
+                    return `<section class="readable ok" aria-live="polite"><h2>✓ Readable everywhere</h2><div>All text, buttons and focus outlines stay readable on every background.</div>${softNote}</section>`;
+                return `<section class="readable bad" aria-live="polite"><h2>${byColor.size} colour${byColor.size === 1 ? ' needs' : 's need'} attention</h2>
+        <ul>${[...byColor.values()].map((r) => `<li><b>${r.name}</b> is hard to ${r.min < 4.5 ? 'see' : 'read'} on ${r.where}: ${r.r.toFixed(1)} : 1, needs ${r.min} : 1.</li>`).join('')}</ul>
+        <button class="btn primary" data-act="fix">Fix for me</button> <span class="muted">Nudges just these colours until they pass. You can still save as is.</span>${softNote}</section>`;
+            }
+
+            function previewHtml() {
+                const { p } = resolved(S.props);
+                const pal = p.palette,
+                    fs = p.fieldStates;
+                const r = RADIUS_PX[p.radius] ?? 8;
+                const bw = p.border === 'bold' ? 2 : 1;
+                const shadow =
+                    {
+                        none: 'none',
+                        soft: '0 1px 3px rgb(0 0 0 / 10%)',
+                        medium: '0 4px 14px rgb(0 0 0 / 14%)',
+                        floating: '0 12px 30px rgb(0 0 0 / 22%)',
+                        brutal: '5px 5px 0 ' + pal.text
+                    }[p.shadow] || 'none';
+                const font =
+                    {
+                        'Fraunces + Inter': 'Georgia, serif',
+                        'Manrope + Lora': 'Georgia, serif',
+                        'Space Grotesk': 'ui-monospace, Consolas, monospace'
+                    }[p.fonts] || 'inherit';
+                const hasHeader =
+                    pal.headerBg && pal.headerBg !== 'transparent';
+                const tex =
+                    p.texture === 'dots'
+                        ? `radial-gradient(${mix(pal.text, pal.pageBg, 0.85)} 1px, transparent 1px) 0 0/10px 10px,`
+                        : p.texture === 'grid'
+                          ? `linear-gradient(${mix(pal.text, pal.pageBg, 0.9)} 1px, transparent 1px) 0 0/12px 12px, linear-gradient(90deg, ${mix(pal.text, pal.pageBg, 0.9)} 1px, transparent 1px) 0 0/12px 12px,`
+                          : '';
+                const meshBg = p.mesh
+                    ? `radial-gradient(circle at 15% 20%, ${p.mesh === 'aurora' ? '#22d3ee66' : '#a855f766'}, transparent 45%), radial-gradient(circle at 85% 80%, ${p.mesh === 'aurora' ? '#a3e63566' : '#f472b666'}, transparent 45%),`
+                    : '';
+                const gap = p.density === 'compact' ? 7 : 10;
+                const roles =
+                    S.start === 'brand' && S.color
+                        ? [
+                              [
+                                  pal.submitBg,
+                                  'Main',
+                                  S.style === 'boldHeader'
+                                      ? 'Submit button, header and page tint'
+                                      : 'Submit button and page tint'
+                              ],
+                              [
+                                  pal.accent,
+                                  S.second ? 'Second' : 'Highlights',
+                                  `Selected answers, progress, step numbers and focus outlines${S.second ? (pal.accent === S.second ? '' : ' (a shade adjusted so it stays readable)') : ' (made from your main colour)'}`
+                              ]
+                          ]
+                        : [
+                              [
+                                  pal.accent,
+                                  'Accent',
+                                  'Selected answers, progress, step numbers'
+                              ],
+                              [
+                                  pal.submitBg,
+                                  'Button fill',
+                                  'Submit and Next buttons'
+                              ],
+                              [
+                                  fs.focus,
+                                  'Focus',
+                                  'The outline around the field you’re typing in'
+                              ]
+                          ];
+                return `<h2>Preview</h2>
+        <div class="pv" style="--r:${r}px;font-family:${font}">
+            <div class="pv-page" style="background:${tex}${meshBg}${pal.pageBg}">
+                <div class="pv-card" style="background:${pal.contentBg};border:${bw}px solid ${pal.borderColor};box-shadow:${shadow};${p.glass ? 'backdrop-filter:blur(6px);' : ''}">
+                    <div class="pv-head" style="background:${hasHeader ? pal.headerBg : pal.contentBg};${hasHeader ? '' : `border-bottom:1px solid ${pal.borderColor}`}">
+                        <div class="t" style="color:${pal.headerText}">${esc(S.name || 'Your brand')}</div>
+                        <div class="s" style="color:${pal.headerTextWeak}">Tell us when you can help.</div>
+                    </div>
+                    <div class="pv-body" style="gap:${gap}px">
+                        <div><div class="pv-l" style="color:${pal.labelColor}">Full name<span class="req" style="color:${fs.required}">*</span></div>
+                            <div class="pv-i" style="background:${pal.fieldBg};border:${bw}px solid ${fs.focus};box-shadow:0 0 0 3px ${mix(fs.focus, pal.contentBg, 0.55)}"></div></div>
+                        <div><div class="pv-l" style="color:${pal.labelColor}">Email<span class="req" style="color:${fs.required}">*</span></div>
+                            <div class="pv-i" style="background:${pal.fieldBg};border:${bw}px solid ${fs.error}"></div>
+                            <div class="pv-err" style="color:${fs.error}">Enter a valid email address.</div></div>
+                        <div><div class="pv-l" style="color:${pal.labelColor}">Shift</div>
+                            <div class="pv-opts"><div class="pv-opt" style="background:${pal.accent};color:${pal.onAccent}">Morning</div><div class="pv-opt" style="border:${bw}px solid ${pal.fieldBorderColor};color:${pal.text};background:${pal.fieldBg}">Evening</div></div>
+                            <div class="pv-help" style="color:${pal.textWeak}">You can change this later.</div></div>
+                        <button class="pv-btn" style="background:${pal.submitBg};color:${pal.submitText}">Sign me up</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <h2 style="margin-top:4px">What each colour paints</h2>
+        <ul class="roles">${roles.map(([c, n, d]) => `<li><i style="background:${c}"></i><span><b>${n}</b>: ${d}</span></li>`).join('')}</ul>`;
+            }
+
+            function footHtml() {
+                const can =
+                    !!S.name.trim() && !(S.start === 'brand' && !S.color);
+                const why = !S.name.trim()
+                    ? 'Give the theme a name.'
+                    : S.start === 'brand' && !S.color
+                      ? 'Pick a main colour first.'
+                      : '';
+                return `<span class="foot-note">${esc(why)}</span><span class="sd-spacer"></span>
+        <button class="btn" data-act="cancel">Cancel</button>
+        ${
+            S.isEdit
+                ? `<button class="btn" data-act="save" ${can ? '' : 'disabled'}>Save as new</button><button class="btn primary" data-act="save" ${can ? '' : 'disabled'}>Save</button>`
+                : `<button class="btn primary" data-act="save" ${can ? '' : 'disabled'}>Create theme</button>`
+        }`;
+            }
+
+            function render() {
+                $('#sdTitle').textContent = S.isEdit
+                    ? 'Edit theme'
+                    : 'New theme';
+                const top = $('#left').scrollTop;
+                $('#left').innerHTML = `
+        <section class="sect"><div class="field"><label for="tname">Theme name</label><input id="tname" class="inp" data-act="name" value="${esc(S.name)}" placeholder="e.g. Riverside brand"></div></section>
+        ${startHtml()}${colorsHtml()}${shapeHtml()}${readableHtml()}`;
+                $('#left').scrollTop = top;
+                $('#right').innerHTML = previewHtml();
+                $('#foot').innerHTML = footHtml();
+                $$('.scen button').forEach((b) =>
+                    b.classList.toggle('on', b.dataset.scen === S.kind)
+                );
+                if (S.flash)
+                    setTimeout(() => {
+                        S.flash = null;
+                    }, 0);
+            }
+            const $$ = (s) => [...document.querySelectorAll(s)];
+            // light refresh that keeps focus in text boxes
+            function refresh() {
+                $('#right').innerHTML = previewHtml();
+                $('#foot').innerHTML = footHtml();
+            }
+
+            /* ---------------- logo colours (quantised canvas sampling) ---------------- */
+            function swatchesFrom(img) {
+                const c = document.createElement('canvas');
+                const n = 48;
+                c.width = n;
+                c.height = n;
+                const x = c.getContext('2d');
+                x.drawImage(img, 0, 0, n, n);
+                const d = x.getImageData(0, 0, n, n).data;
+                const buckets = new Map();
+                for (let i = 0; i < d.length; i += 4) {
+                    if (d[i + 3] < 128) continue;
+                    const rgb = [d[i], d[i + 1], d[i + 2]];
+                    const mx = Math.max(...rgb),
+                        mn = Math.min(...rgb);
+                    if (mx > 238 && mn > 238) continue;
+                    if (mx < 18) continue; // skip near white / black
+                    const key = rgb.map((v) => v >> 5).join(',');
+                    const b = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+                    b.n++;
+                    b.r += rgb[0];
+                    b.g += rgb[1];
+                    b.b += rgb[2];
+                    buckets.set(key, b);
+                }
+                return [...buckets.values()]
+                    .sort((a, b) => b.n - a.n)
+                    .slice(0, 5)
+                    .map((b) => rgbHex([b.r / b.n, b.g / b.n, b.b / b.n]));
+            }
+            function loadLogo(url) {
+                const img = new Image();
+                img.onload = () => {
+                    S.logo = url;
+                    S.swatches = swatchesFrom(img);
+                    if (S.swatches.length && !S.color) {
+                        S.color = S.swatches[0];
+                    }
+                    S.second = '';
+                    rebuild();
+                    render();
+                };
+                img.src = url;
+            }
+            function sampleLogo() {
+                const c = document.createElement('canvas');
+                c.width = 120;
+                c.height = 120;
+                const x = c.getContext('2d');
+                x.fillStyle = '#ffffff';
+                x.fillRect(0, 0, 120, 120);
+                x.fillStyle = '#0b6e4f';
+                x.beginPath();
+                x.arc(60, 60, 50, 0, Math.PI * 2);
+                x.fill();
+                x.fillStyle = '#f2a541';
+                x.beginPath();
+                x.moveTo(60, 22);
+                x.lineTo(92, 82);
+                x.lineTo(28, 82);
+                x.closePath();
+                x.fill();
+                x.fillStyle = '#1d3557';
+                x.fillRect(48, 74, 24, 22);
+                return c.toDataURL('image/png');
+            }
+
+            /* ---------------- events ---------------- */
+            const normHex = (t) => {
+                const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(
+                    String(t).trim()
+                );
+                if (!m) return null;
+                const h =
+                    m[1].length === 3
+                        ? [...m[1]].map((c) => c + c).join('')
+                        : m[1];
+                return '#' + h.toLowerCase();
+            };
+
+            document.addEventListener('click', (e) => {
+                const t = e.target.closest('[data-act],[data-scen]');
+                if (!t) return;
+                if (t.dataset.scen) {
+                    scenario(t.dataset.scen);
+                    return;
+                }
+                const a = t.dataset.act;
+                if (a === 'start') {
+                    const v = t.dataset.v;
+                    if (v === S.start) return;
+                    if (
+                        S.kind === 'old' &&
+                        S.start === 'current' &&
+                        v !== 'current'
+                    ) {
+                        S.confirmRebuild = v;
+                        render();
+                        return;
+                    }
+                    S.start = v;
+                    S.confirmRebuild = null;
+                    rebuild();
+                    render();
+                } else if (a === 'rebuild-yes') {
+                    S.start = S.confirmRebuild;
+                    S.confirmRebuild = null;
+                    if (S.start === 'brand' && !S.color) S.color = '#0e7490';
+                    rebuild(true);
+                    render();
+                } else if (a === 'rebuild-no') {
+                    S.confirmRebuild = null;
+                    render();
+                } else if (a === 'pick-logo') {
+                    $('#file').click();
+                } else if (a === 'sample-logo') {
+                    loadLogo(sampleLogo());
+                } else if (a === 'remove-logo') {
+                    S.logo = null;
+                    S.swatches = [];
+                    render();
+                } else if (a === 'swatch') {
+                    const h = t.dataset.hex;
+                    if (h === S.color) {
+                        if (S.second) {
+                            S.color = S.second;
+                            S.second = '';
+                        } else {
+                            S.color = '';
+                        }
+                    } else if (h === S.second) S.second = '';
+                    else if (!S.color) S.color = h;
+                    else S.second = h;
+                    rebuild();
+                    render();
+                } else if (a === 'swap') {
+                    [S.color, S.second] = [S.second, S.color];
+                    rebuild();
+                    render();
+                } else if (a === 'style') {
+                    S.style = t.dataset.v;
+                    rebuild();
+                    render();
+                } else if (a === 'unpin') {
+                    unpin(t.dataset.path);
+                    render();
+                } else if (a === 'fix') {
+                    const { p } = resolved(S.props);
+                    const dark = isDark(p.palette.contentBg);
+                    const toward = dark ? '#ffffff' : '#000000';
+                    const fixed = new Set();
+                    for (let pass = 0; pass < 3; pass++) {
+                        const bad = report(S.props).filter(
+                            (r) => !r.pass && !r.advisory
+                        );
+                        if (!bad.length) break;
+                        [...new Set(bad.map((r) => r.path))].forEach((path) => {
+                            const cur = resolved(S.props).p;
+                            const val = get(cur, path);
+                            const ok = (c) => {
+                                const trial = clone(S.props);
+                                set(trial, path, c);
+                                return report(trial)
+                                    .filter(
+                                        (r) => r.path === path && !r.advisory
+                                    )
+                                    .every((r) => r.pass);
+                            };
+                            const nv =
+                                path === 'palette.onAccent'
+                                    ? inkFor(cur.palette.accent)
+                                    : path === 'palette.submitText'
+                                      ? inkFor(cur.palette.submitBg)
+                                      : path.startsWith('palette.header')
+                                        ? inkFor(cur.palette.headerBg) ===
+                                          '#ffffff'
+                                            ? adjust(val, '#ffffff', ok)
+                                            : adjust(val, '#000000', ok)
+                                        : adjust(val, toward, ok);
+                            pin(path, nv);
+                            fixed.add(path);
+                        });
+                    }
+                    S.flash = fixed;
+                    render();
+                } else if (a === 'save') {
+                    const t2 = $('#toast');
+                    t2.textContent = `Mock: “${S.name.trim()}” saved${S.logo && S.useAsLogo && S.start === 'brand' ? ' and its logo set on this form' : ''}. ${S.pinned.size} hand-set setting${S.pinned.size === 1 ? '' : 's'} kept with it.`;
+                    t2.hidden = false;
+                    setTimeout(() => {
+                        t2.hidden = true;
+                    }, 3200);
+                } else if (a === 'cancel') {
+                    const t2 = $('#toast');
+                    t2.textContent =
+                        'Mock: Cancel would ask “Discard changes?” if anything changed.';
+                    t2.hidden = false;
+                    setTimeout(() => {
+                        t2.hidden = true;
+                    }, 2600);
+                }
+            });
+
+            document.addEventListener('change', (e) => {
+                const t = e.target;
+                const a = t.dataset.act;
+                if (t.id === 'file' && t.files[0]) {
+                    const r = new FileReader();
+                    r.onload = () => loadLogo(r.result);
+                    r.readAsDataURL(t.files[0]);
+                    return;
+                }
+                if (a === 'theme') {
+                    S.themeKey = t.value;
+                    rebuild();
+                    render();
+                } else if (a === 'shape') {
+                    pin(t.dataset.path, t.value);
+                    render();
+                } else if (a === 'glass') {
+                    pin('glass', t.checked);
+                    render();
+                } else if (a === 'use-logo') {
+                    S.useAsLogo = t.checked;
+                    refresh();
+                } else if (
+                    a === 'color-hex' ||
+                    a === 'main-hex' ||
+                    a === 'second-hex'
+                ) {
+                    const h = normHex(t.value);
+                    if (a === 'color-hex') {
+                        if (h) {
+                            pin(t.dataset.path, h);
+                        }
+                        render();
+                    } else if (a === 'main-hex') {
+                        if (h) {
+                            S.color = h;
+                            rebuild();
+                        }
+                        render();
+                    } else {
+                        S.second = t.value.trim() ? h || S.second : '';
+                        rebuild();
+                        render();
+                    }
+                }
+            });
+
+            document.addEventListener('input', (e) => {
+                const t = e.target;
+                const a = t.dataset.act;
+                if (a === 'name') {
+                    S.name = t.value;
+                    refresh();
+                } else if (a === 'color') {
+                    pin(t.dataset.path, t.value);
+                    refresh();
+                } else if (a === 'main-picker') {
+                    S.color = t.value;
+                    rebuild();
+                    refresh();
+                } else if (a === 'second-picker') {
+                    S.second = t.value;
+                    rebuild();
+                    refresh();
+                }
+            });
+            // colour pickers: full re-render when the picker closes (updates pins + readability)
+            document.addEventListener('change', (e) => {
+                const a = e.target.dataset.act;
+                if (
+                    a === 'color' ||
+                    a === 'main-picker' ||
+                    a === 'second-picker'
+                )
+                    render();
+            });
+
+            scenario('brand');
+        </script>
+    </body>
+</html>
