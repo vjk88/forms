@@ -61,6 +61,35 @@ function answer(renderer, value) {
 }
 
 describe('c-final-section-renderer repeats', () => {
+    it.each([
+        [2, true, '.rep-add'],
+        [1, true, '.sec-title'],
+        [1, false, '.rep-min']
+    ])(
+        'targets a minimum with max %i and header %s',
+        async (max, showHeader, selector) => {
+            const section = SECTION({
+                showHeader,
+                minMessage: 'Enter a team member.',
+                repeatLimits: { min: 1, max },
+                focusAdd: 6100 + max + (showHeader ? 10 : 0)
+            });
+            const el = await mount(section);
+            const target = el.shadowRoot.querySelector(selector);
+            expect(target).not.toBeNull();
+            expect(el.shadowRoot.activeElement).toBe(target);
+            const minimum = el.shadowRoot.querySelector('.rep-min');
+            expect(minimum.id).toBeTruthy();
+            expect(target.getAttribute('aria-describedby')).toBe(
+                showHeader ? minimum.id : null
+            );
+            target.blur();
+            el.section = { ...section };
+            await flush();
+            expect(el.shadowRoot.activeElement).not.toBe(target);
+        }
+    );
+
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);

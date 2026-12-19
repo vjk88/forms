@@ -473,6 +473,14 @@ export default class FinalSectionRenderer extends LightningElement {
         return this.repeatCfg.removeLabel || t('Final_Run_RemoveEntry');
     }
 
+    get headingTabIndex() {
+        return this.isRepeat ? '-1' : null;
+    }
+
+    get minimumDescription() {
+        return this.minMessage ? 'repeat-minimum' : null;
+    }
+
     get minMessage() {
         return this.sec.minMessage || '';
     }
@@ -627,15 +635,18 @@ export default class FinalSectionRenderer extends LightningElement {
             }
         }
         // The viewer's fallback for a minimum it can't point inside an
-        // entry: the Add button, else the heading scrolled into view.
+        // entry: Add, then the heading or the message for a hidden title.
         const n = this.sec.focusAdd;
         const key = `${n}:${this.sec.id}`;
         if (n && !repFocusDone.has(key)) {
             repFocusDone.add(key);
-            const add = this.template.querySelector('.rep-add');
-            const anchor =
-                add || this.template.querySelector('.sec-head, .rep-entries');
-            if (anchor) placeValidationTarget(this, anchor, add, n, this.sec);
+            const target =
+                this.template.querySelector('.rep-add') ||
+                this.template.querySelector(
+                    '.sec-title, .rep-entries > .rep-min'
+                );
+            if (target)
+                placeValidationTarget(this, target, target, n, this.sec);
         }
     }
 

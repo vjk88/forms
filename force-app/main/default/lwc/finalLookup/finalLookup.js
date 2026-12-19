@@ -223,6 +223,14 @@ export default class FinalLookup extends LightningElement {
             : this._t('Final_Run_SearchResults');
     }
 
+    get inputDescription() {
+        return this.errorMessage ? 'status lookup-error' : 'status';
+    }
+
+    get clearDescription() {
+        return this.errorMessage ? 'lookup-error' : null;
+    }
+
     get errorMessage() {
         if (this.validationError) {
             return this.validationError;

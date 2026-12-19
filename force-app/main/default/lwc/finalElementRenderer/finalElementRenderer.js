@@ -379,8 +379,24 @@ export default class FinalElementRenderer extends LightningElement {
     /** The question-level error list. An address question's part messages are
      *  already drawn on the parts themselves, so the list stays for the
      *  generic all-blank message and for server refusals. */
+    get fieldErrors() {
+        if (this.isAddress && this.addressInvalidPart) return [];
+        // The searchable lookup owns its first error. Its locked pill and
+        // guest notice have no alert, so keep the full list in those cases.
+        if (
+            this.isLookup &&
+            !this.lookupGuestBlocked &&
+            !((this.el.readOnly || this.el.disabled) && this.el.value)
+        ) {
+            return this.errors.filter(
+                (message) => message !== this.lookupError
+            );
+        }
+        return this.errors;
+    }
+
     get showFieldErrors() {
-        return this.hasErrors && !(this.isAddress && this.addressInvalidPart);
+        return this.hasErrors && this.fieldErrors.length > 0;
     }
 
     // ---- Display-as variants (BUILDER_SURFACES §2: config.renderAs) ----
@@ -902,6 +918,14 @@ export default class FinalElementRenderer extends LightningElement {
     get isStagedFile() {
         return this.el.type === 'file' && this.el.upload?.staged === true;
     }
+    get uploadQuestionLabel() {
+        return this.el.label || this.filePrompt;
+    }
+
+    get uploadDescription() {
+        return this.hasErrors ? 'upload-error' : null;
+    }
+
     get uploadContext() {
         return this.el.upload?.context;
     }
@@ -1972,10 +1996,10 @@ export default class FinalElementRenderer extends LightningElement {
         const n = this.el.focusRequest;
         if (!n || focusDone.has(n)) return;
         focusDone.add(n);
-        let target = null;
+        let target = this.isStagedFile ? this.refs.stagedQuestion : null;
         for (const tier of FOCUS_TIERS) {
-            target = this.template.querySelector(tier);
             if (target) break;
+            target = this.template.querySelector(tier);
         }
         placeValidationTarget(this, this.template.host, target, n, this.el);
     }

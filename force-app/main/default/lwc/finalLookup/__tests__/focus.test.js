@@ -37,6 +37,31 @@ const focusedInside = (el) => el.shadowRoot.activeElement;
 
 describe('c-final-lookup focus()', () => {
     it.each([false, true])(
+        'associates the active control with its own error (selected %s)',
+        async (selected) => {
+            const el = mount({
+                value: selected ? '003a' : null,
+                validationError: 'Choose another contact.'
+            });
+            await flush();
+            const root = el.shadowRoot;
+            const control = root.querySelector(
+                selected ? '.fl-clear' : '.fl-input'
+            );
+            const alert = root.querySelector('[role=alert]');
+            expect(alert.id).toBeTruthy();
+            const ids = control.getAttribute('aria-describedby').split(' ');
+            const status = root.querySelector('[role=status]').id;
+            expect(ids).toEqual(selected ? [alert.id] : [status, alert.id]);
+            el.validationError = '';
+            await flush();
+            expect(
+                control.getAttribute('aria-describedby') || ''
+            ).not.toContain(alert.id);
+        }
+    );
+
+    it.each([false, true])(
         'forwards preventScroll to the current control (selected %s)',
         async (selected) => {
             const el = mount(

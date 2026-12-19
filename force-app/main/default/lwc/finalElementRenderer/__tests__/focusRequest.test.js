@@ -48,6 +48,46 @@ function mount(element) {
 }
 
 describe('the renderer takes the cursor for a blocked click', () => {
+    it('focuses the labelled staged upload once without opening its picker', async () => {
+        const element = ELEMENT({
+            label: 'Proof',
+            type: 'file',
+            upload: { staged: true, preview: true },
+            errors: ['Attach a file.'],
+            focusRequest: 5051
+        });
+        const cmp = mount(element);
+        await flush();
+        const group = cmp.shadowRoot.querySelector('[role="group"]');
+        expect(group).not.toBeNull();
+        expect(cmp.shadowRoot.activeElement).toBe(group);
+        expect(group.tabIndex).toBe(-1);
+        expect(group.getAttribute('aria-label')).toBe('Proof');
+        expect(group.getAttribute('aria-describedby')).toBe(
+            cmp.shadowRoot.querySelector('[role="alert"]').id
+        );
+        cmp.element = { ...element, errors: [] };
+        await flush();
+        expect(group.hasAttribute('aria-describedby')).toBe(false);
+        expect(focusSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the lookup announce its error once and preserves other messages', async () => {
+        const cmp = mount(
+            ELEMENT({
+                config: { inputType: 'reference', renderAs: 'Filtered_Search' },
+                errors: ['Select a contact.', 'Other problem.']
+            })
+        );
+        await flush();
+        const lookup = cmp.shadowRoot.querySelector('c-final-lookup');
+        expect(
+            lookup.shadowRoot.querySelector('[role=alert]').textContent
+        ).toContain('Select a contact.');
+        expect(cmp.shadowRoot.textContent).not.toContain('Select a contact.');
+        expect(cmp.shadowRoot.textContent).toContain('Other problem.');
+    });
+
     it('reports one automatic target without an inner glide', async () => {
         const cmp = mount(ELEMENT({ contentSized: true }));
         const ready = jest.fn();

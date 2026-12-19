@@ -371,7 +371,7 @@
 
             <template lwc:if={showFieldErrors}>
                 <div class="field-errors" role="alert">
-                    <template for:each={errors} for:item="msg">
+                    <template for:each={fieldErrors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
                 </div>
@@ -527,17 +527,25 @@
             <template lwc:if={captionText}
                 ><p class="field-caption">{captionText}</p></template
             >
-            <c-final-file-upload
-                context-version={uploadContext}
-                element-id={el.id}
-                label={el.label}
-                config={cfg}
-                value={fileValues}
-                preview={uploadPreview}
-                onvaluechange={handleStagedFiles}
-            ></c-final-file-upload>
+            <div
+                role="group"
+                lwc:ref="stagedQuestion"
+                tabindex="-1"
+                aria-label={uploadQuestionLabel}
+                aria-describedby={uploadDescription}
+            >
+                <c-final-file-upload
+                    context-version={uploadContext}
+                    element-id={el.id}
+                    label={el.label}
+                    config={cfg}
+                    value={fileValues}
+                    preview={uploadPreview}
+                    onvaluechange={handleStagedFiles}
+                ></c-final-file-upload>
+            </div>
             <template lwc:if={hasErrors}
-                ><div class="field-errors" role="alert">
+                ><div id="upload-error" class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg"
                         ><p key={msg} class="field-error">{msg}</p></template
                     >

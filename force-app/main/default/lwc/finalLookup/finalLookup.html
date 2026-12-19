@@ -55,6 +55,7 @@
                         type="button"
                         title={clearTitle}
                         aria-label={clearTitle}
+                        aria-describedby={clearDescription}
                         onclick={handleClear}
                     >
                         <lightning-icon
@@ -82,7 +83,7 @@
                         aria-controls="listbox"
                         aria-autocomplete="list"
                         aria-invalid={ariaInvalid}
-                        aria-describedby="status"
+                        aria-describedby={inputDescription}
                         oninput={handleInput}
                         onkeydown={handleKeydown}
                         onfocus={handleFocus}
@@ -135,7 +136,12 @@
             <div id="status" class="fl-status" role="status" aria-live="polite">
                 {statusText}
             </div>
-            <div class="fl-error" role="alert" if:true={errorMessage}>
+            <div
+                id="lookup-error"
+                class="fl-error"
+                role="alert"
+                if:true={errorMessage}
+            >
                 {errorMessage}
             </div>
         </div>
