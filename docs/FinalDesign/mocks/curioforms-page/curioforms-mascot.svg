@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 200" role="img" aria-label="CurioForms the folded page">
+  <title>CurioForms the folded page</title>
+  <g transform="rotate(-7 161 113)">
+    <path d="M65 137V39Q65 13 91 13H207L254 60V162Z" fill="#0b766a" stroke="#063d37" stroke-width="5"/>
+    <path d="M207 13V44Q207 60 223 60H254Z" fill="#80e5c8" stroke="#063d37" stroke-linejoin="round" stroke-width="5"/>
+    <path stroke="#9ef1d3" d="M89 37h41M89 51h24" stroke-linecap="round" stroke-width="6"/>
+    <g fill="white"><rect x="123" y="65" width="42" height="52" rx="21"/><rect x="174" y="65" width="42" height="52" rx="21"/></g>
+    <g fill="#062f2a"><rect x="140" y="84" width="21" height="29" rx="10.5"/><rect x="191" y="84" width="21" height="29" rx="10.5"/></g>
+  </g>
+  <path d="M5 150H335" stroke="#063d37" stroke-linecap="round" stroke-width="5"/>
+  <path d="M156 114Q170 119 184 111L202 150C219 195 136 205 140 157Z" stroke="#063d37" stroke-width="5" stroke-linejoin="round" fill="#ff795f"/>
+  <path d="M159 156L170 165L185 145" stroke="#063d37" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g fill="#9aedd7" stroke="#063d37" stroke-width="4">
+    <rect x="35" y="135" width="21" height="36" rx="10"/><rect x="56" y="135" width="21" height="36" rx="10"/>
+    <rect x="260" y="135" width="21" height="36" rx="10"/><rect x="281" y="135" width="21" height="36" rx="10"/>
+  </g>
+</svg>

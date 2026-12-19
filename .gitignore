@@ -62,3 +62,21 @@ code-analyzer-results-*.json
 # Local-only work kept out of git (owner 2026-09-19)
 docs/ux-prototype/
 scratch/
+
+# Scratch and old QA runs kept out of git (owner 2026-12-18)
+.jest-tmp/
+.tmp/
+docs/FinalDesign/qa/theme-layout-audit-2026-10-17/
+# Formula spike: superseded by finalFormulon and the shipped formula engine
+docs/FinalDesign/qa/formulon-spike-2026-12-13/
+
+# Local test objects and their generator scripts (owner 2026-12-18: never commit)
+force-app/main/default/objects/Event_Feedback__c/
+force-app/main/default/objects/Hardware_Request__c/
+force-app/main/default/objects/Job_Application__c/
+force-app/main/default/objects/Property_Inspection__c/
+force-app/main/default/objects/Work_History__c/
+force-app/main/default/applications/Form_Viewer_App.app-meta.xml
+force-app/main/default/tabs/Form_Viewer_Page.tab-meta.xml
+scripts/generate_test_objects.js
+scripts/update_profile.js

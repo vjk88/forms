@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 254 104" role="img" aria-label="Nosy">
+  <title>Nosy</title>
+  <g transform="translate(8 0) skewX(-5)" fill="none" stroke="#043d33" stroke-linejoin="round" stroke-linecap="round">
+    <path stroke-width="19.5" d="M11 66V16Q11 4 19 14L55 64Q61 73 61 61V11"/>
+    <ellipse cx="104" cy="48" rx="23.5" ry="20" transform="rotate(-12 104 48)" stroke-width="17"/>
+    <path d="M175 31C165 24 144 26 144 37C144 49 175 44 175 57C175 69 153 73 141 64" stroke-width="15.5"/>
+    <path d="M195 29L211.5 69M237 28L215 79Q206 100 187 90" stroke-width="18"/>
+  </g>
+  <ellipse fill="#ff492e" cx="107.8" cy="47.5" rx="10.8" ry="8" transform="rotate(-12 107.8 47.5)"/>
+</svg>

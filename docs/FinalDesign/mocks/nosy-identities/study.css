@@ -1,0 +1,706 @@
+@font-face {
+    font-family: NosySans;
+    src: url(../../../../force-app/main/default/staticresources/formFonts/dmsans/DMSans-latin-wght.woff2)
+        format('woff2');
+    font-weight: 100 1000;
+    font-display: swap;
+}
+@font-face {
+    font-family: NosyBook;
+    src: url(../../../../force-app/main/default/staticresources/formFonts/fraunces/Fraunces-latin-wght.woff2)
+        format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+body {
+    margin: 0;
+    background: #f6f5f1;
+}
+#nosy-study {
+    max-width: 1180px;
+    margin: auto;
+    padding: 0 clamp(12px, 3.4vw, 64px) 24px;
+    color: #202c2a;
+    font:
+        15px/1.35 NosySans,
+        Arial,
+        sans-serif;
+}
+#nosy-study * {
+    box-sizing: border-box;
+}
+#nosy-study [hidden] {
+    display: none !important;
+}
+#nosy-study button {
+    font: inherit;
+    color: inherit;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+#nosy-study button:focus-visible,
+#nosy-study a:focus-visible {
+    outline: 3px solid #2465dd;
+    outline-offset: 3px;
+}
+#nosy-study a {
+    color: inherit;
+    text-underline-offset: 3px;
+}
+.studybar,
+.links {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 20px 0;
+    font-size: 13px;
+}
+.studybar h1 {
+    font-size: 17px;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+    margin: 0;
+}
+.studybar h1 span {
+    color: #939792;
+    padding: 0 0.38em;
+}
+.links > div {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.lineup {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+#nosy-study .lineup > * {
+    padding: 12px 4px 11px;
+    text-align: center;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    border-radius: 13px;
+    border: 1px solid #dbddd7;
+    background: #ffffff;
+    color: #223532;
+    font-size: 14px;
+    font-weight: 650;
+}
+#nosy-study .lineup .source {
+    border: 1px dashed #bcbdba;
+    background: none;
+    font-weight: 500;
+    color: #606966;
+}
+#nosy-study .lineup [aria-pressed='true'] {
+    box-shadow: inset 0 0 0 1.5px #125749;
+    border-color: #125749;
+    background: #ebf7f2;
+}
+#nosy-study .lineup [aria-pressed='true'] span:before {
+    content: '✓';
+    font-weight: 900;
+    margin-right: 6px;
+}
+#nosy-study .lineup button:hover {
+    border-color: #125749;
+}
+.lineup .character {
+    height: clamp(55px, 7.3vw, 93px);
+    position: relative;
+    display: grid;
+    place-items: center;
+    margin: 0 0 6px;
+}
+.lineup img {
+    display: block;
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.felt-edge:before {
+    content: '';
+    height: 2px;
+    background: #18544a;
+    position: absolute;
+    top: 79%;
+    width: 61%;
+    border-radius: 5px;
+}
+.lineup [data-pick='ink'] img {
+    height: 95%;
+}
+#nosy-designs {
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid #d6d8d2;
+}
+@media (max-width: 625px) {
+    .lineup {
+        gap: 6px;
+    }
+    .studybar a {
+        font-size: 11px;
+    }
+    .studybar h1 {
+        font-size: 15px;
+    }
+    .studybar {
+        padding: 14px 0;
+    }
+    .lineup .character {
+        height: 10vw;
+    }
+    .lineup .source span {
+        font-size: 0;
+    }
+    .lineup .source span:after {
+        content: 'Sketch';
+        font-size: 12px;
+    }
+    #nosy-study .lineup > * {
+        font-size: 12px;
+    }
+    .lineup {
+        margin-bottom: 10px;
+    }
+    .links {
+        font-size: 12px;
+    }
+}
+/* Each design sets its own palette and type. */
+#nosy-study .identity {
+    --ink: #063d37;
+    --primary: #0b766a;
+    --base: #def7ee;
+    --pop: #ff795f;
+    --card: #fff;
+    --rule: 2px solid var(--ink);
+    --radius: 11px;
+    --display: NosySans, Arial, sans-serif;
+    --text: NosySans, Arial, sans-serif;
+    color: var(--ink);
+    font-family: var(--text);
+    color-scheme: light;
+    container-type: inline-size;
+}
+#nosy-study [data-look='ink'] {
+    --ink: #043d33;
+    --primary: #096455;
+    --base: #fff6e6;
+    --pop: #ff492e;
+    --card: #fffdf8;
+    --rule: 2px solid var(--ink);
+    --radius: 19px;
+    --display: NosyBook, Georgia, serif;
+}
+#nosy-study [data-look='felt'] {
+    --ink: #134339;
+    --primary: #166354;
+    --base: #ffe3a9;
+    --pop: #d46245;
+    --card: #fffcf4;
+    --rule: 1px solid #8a6e3a25;
+    --radius: 24px;
+    --display: NosyBook, Georgia, serif;
+}
+#nosy-study .web {
+    background: var(--base);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+#nosy-study .mast,
+#nosy-study .mast nav,
+#nosy-study .action,
+#nosy-study .kit,
+#nosy-study .listing,
+#nosy-study .scales,
+#nosy-study .paints,
+#nosy-study .labels {
+    display: flex;
+    align-items: center;
+}
+#nosy-study .mast {
+    position: relative;
+    z-index: 1;
+    justify-content: space-between;
+    margin: 0 5.6%;
+    padding: clamp(14px, 1.8cqw, 25px) 0;
+    gap: 10px;
+}
+#nosy-study .logo {
+    display: block;
+    width: clamp(78px, 9cqw, 110px);
+}
+#nosy-study .mast nav {
+    gap: clamp(12px, 2.8cqw, 40px);
+}
+#nosy-study .mast nav button {
+    font-weight: 650;
+    font-size: clamp(13px, 1.32cqw, 16px);
+    padding: 8px 3px;
+}
+#nosy-study .mast nav button:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+#nosy-study .action {
+    justify-content: center;
+    display: inline-flex;
+    gap: 1.2em;
+    background: var(--ink);
+    color: var(--card);
+    padding: 0 1.45em;
+    height: clamp(44px, 4.6cqw, 54px);
+    border-radius: 8px;
+    font-weight: 650;
+    font-size: clamp(14px, 1.55cqw, 18px);
+    letter-spacing: -0.02em;
+    transition: background 0.14s;
+}
+#nosy-study .action:hover {
+    background: var(--primary);
+}
+#nosy-study .action span {
+    font-size: 1.35em;
+    line-height: 1;
+}
+#nosy-study .action.top {
+    font-size: clamp(13px, 1.3cqw, 16px);
+    height: clamp(38px, 3.8cqw, 46px);
+    gap: 1em;
+}
+#nosy-study .hero {
+    display: grid;
+    grid-template-columns: 51% 49%;
+    min-height: clamp(335px, 37cqw, 450px);
+    align-items: center;
+    padding: 2% 5.6% 5.2%;
+}
+#nosy-study .pitch {
+    position: relative;
+    z-index: 1;
+}
+#nosy-study .pitch h2 {
+    font: 850 clamp(50px, 8.35cqw, 102px)/1 var(--display);
+    letter-spacing: -0.085em;
+    margin: 0;
+    white-space: nowrap;
+    color: var(--ink);
+}
+#nosy-study .pitch em {
+    font-style: normal;
+    position: relative;
+}
+#nosy-study .pitch h2 span {
+    color: var(--pop);
+}
+#nosy-study .pitch p {
+    font-size: clamp(15px, 1.77cqw, 22px);
+    margin: 1.5em 0 1.45em;
+    line-height: 1.43;
+    max-width: 21em;
+    letter-spacing: -0.018em;
+    text-wrap: pretty;
+    color: var(--ink);
+}
+#nosy-study .stage {
+    width: 80%;
+    margin: 0 auto;
+    position: relative;
+    align-self: center;
+}
+#nosy-study .illustration {
+    width: 63%;
+    position: relative;
+    margin: 0 auto -9.9%;
+    z-index: 1;
+    pointer-events: none;
+}
+#nosy-study .illustration img {
+    display: block;
+    width: 100%;
+}
+#nosy-study .example {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: var(--rule);
+    position: relative;
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 11% 9% 7%;
+}
+#nosy-study .test-label,
+#nosy-study .kit small,
+#nosy-study .dialog small {
+    display: block;
+    font-weight: 760;
+    font-size: clamp(10px, 1cqw, 12px);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1.3;
+}
+#nosy-study .example strong {
+    display: block;
+    font-size: clamp(18px, 2.45cqw, 32px);
+    line-height: 1.2;
+    font-weight: 740;
+    letter-spacing: -0.045em;
+    margin: 0.23em 0 0.62em;
+}
+#nosy-study .ratings {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4%;
+}
+#nosy-study .ratings button {
+    width: 100%;
+    min-width: 0;
+}
+#nosy-study .ratings button {
+    border-radius: 7px;
+    background: var(--base);
+    border: 1px solid #13433948;
+    font-size: clamp(15px, 1.8cqw, 21px);
+    font-weight: 710;
+    aspect-ratio: 1;
+    padding: 0;
+}
+#nosy-study .ratings button:hover,
+#nosy-study .ratings button:focus-visible {
+    background: var(--ink);
+    color: white;
+}
+#nosy-study .labels {
+    margin-top: 8px;
+    font-size: clamp(11px, 1.07cqw, 13px);
+    font-weight: 550;
+    justify-content: space-between;
+}
+#nosy-study [data-look='check'] .web:before {
+    position: absolute;
+    content: '';
+    inset: 0;
+    background-image: radial-gradient(#0d655633 0.8px, transparent 1px);
+    background-size: 14px 14px;
+    mask-image: linear-gradient(110deg, transparent 42%, black);
+    pointer-events: none;
+}
+#nosy-study [data-look='check'] .mast {
+    border-bottom: 1px solid #13433935;
+}
+#nosy-study [data-look='check'] .illustration {
+    margin-bottom: -9.3%;
+}
+#nosy-study [data-look='check'] .pitch em {
+    color: var(--primary);
+}
+#nosy-study [data-look='ink'] .action,
+#nosy-study [data-look='felt'] .action {
+    border-radius: 100px;
+}
+#nosy-study [data-look='ink'] .pitch h2 {
+    font-weight: 800;
+    font-size: 7.9cqw;
+    letter-spacing: -0.078em;
+}
+#nosy-study [data-look='ink'] .pitch em:after {
+    content: '';
+    position: absolute;
+    left: 0.03em;
+    right: 0.05em;
+    bottom: -0.09em;
+    height: 0.09em;
+    background: var(--pop);
+    border-radius: 90% 40% 70% 40%;
+    transform: rotate(-2deg);
+}
+#nosy-study [data-look='ink'] .hero {
+    grid-template-columns: 48% 52%;
+}
+#nosy-study [data-look='ink'] .illustration {
+    width: 90%;
+    margin-bottom: -9.9%;
+}
+#nosy-study [data-look='ink'] .example {
+    box-shadow: 5px 6px 0 var(--ink);
+}
+#nosy-study [data-look='ink'] .ratings button {
+    border-radius: 50%;
+}
+#nosy-study [data-look='ink'] .stage:before {
+    content: '';
+    position: absolute;
+    background: #beecd7;
+    border-radius: 50%;
+    inset: 7% -9% -6%;
+    transform: rotate(-13deg);
+}
+#nosy-study [data-look='felt'] .web {
+    background:
+        radial-gradient(ellipse at 33% 42%, #fff1cf, transparent 53%),
+        var(--base);
+}
+#nosy-study [data-look='felt'] .stage {
+    grid-column: 1;
+    grid-row: 1;
+}
+#nosy-study [data-look='felt'] .pitch {
+    grid-column: 2;
+    grid-row: 1;
+    padding-left: 6%;
+}
+#nosy-study [data-look='felt'] .pitch h2 {
+    font-weight: 560;
+    letter-spacing: -0.065em;
+    font-size: 7.9cqw;
+}
+#nosy-study [data-look='felt'] .hero {
+    grid-template-columns: 48% 52%;
+}
+#nosy-study [data-look='felt'] .pitch em {
+    display: inline-block;
+    transform: skewX(-10deg);
+}
+#nosy-study [data-look='felt'] .example {
+    box-shadow:
+        0 1.5cqw 2.5cqw #78461929,
+        0 0.3cqw 0.5cqw #78461912;
+    padding-top: 12%;
+}
+#nosy-study [data-look='felt'] .illustration {
+    width: 93%;
+    margin-bottom: -9.8%;
+    filter: drop-shadow(0 0.55cqw 0.3cqw #51351324);
+}
+#nosy-study [data-look='felt'] .ratings button {
+    border: none;
+    background: #e3f1e7;
+    border-radius: 12px;
+}
+#nosy-study [data-look='felt'] .ratings button:hover {
+    background: var(--ink);
+}
+#nosy-study .kit {
+    background: white;
+    padding: clamp(14px, 1.9cqw, 24px) 5.6%;
+    gap: 4%;
+    color: #233332;
+}
+#nosy-study .listing {
+    gap: 14px;
+}
+#nosy-study .tile {
+    width: clamp(46px, 5.8cqw, 72px);
+    border-radius: 21%;
+}
+#nosy-study .kit b {
+    display: block;
+    font-size: clamp(14px, 1.66cqw, 20px);
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+}
+#nosy-study .kit small {
+    color: #556363;
+    margin-bottom: 4px;
+}
+#nosy-study .scales {
+    gap: 14px;
+    align-items: center;
+    border-left: 1px solid #dadfdb;
+    padding-left: 4%;
+}
+#nosy-study .scales img {
+    border-radius: 20%;
+}
+#nosy-study .paints {
+    margin-left: auto;
+    gap: 6px;
+}
+#nosy-study .paints i {
+    width: clamp(23px, 3.1cqw, 40px);
+    aspect-ratio: 1;
+    border: 1px solid #0001;
+    border-radius: 50%;
+    background: var(--ink);
+}
+#nosy-study .paints i:nth-child(2) {
+    background: var(--primary);
+}
+#nosy-study .paints i:nth-child(3) {
+    background: var(--base);
+}
+#nosy-study .paints i:last-child {
+    background: var(--pop);
+}
+#nosy-study .pop {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    background: #0f39356e;
+    backdrop-filter: blur(6px);
+    padding: 14px;
+}
+#nosy-study .dialog {
+    width: min(390px, 100%);
+    padding: 30px 24px;
+    background: var(--card);
+    color: var(--ink);
+    border-radius: var(--radius);
+    position: relative;
+    font-size: 15px;
+    box-shadow: 0 12px 55px #002c1f33;
+}
+#nosy-study .dialog h3 {
+    font-size: 25px;
+    letter-spacing: -0.035em;
+    margin: 10px 0 16px;
+}
+#nosy-study .dialog p {
+    margin: 0 0 16px;
+    line-height: 1.45;
+}
+#nosy-study .dialog .action {
+    width: 100%;
+    font-size: 15px;
+    height: 44px;
+    margin-top: 12px;
+}
+#nosy-study .dialog .close {
+    position: absolute;
+    right: 7px;
+    top: 7px;
+    line-height: 1;
+    width: 40px;
+    height: 40px;
+    font-size: 26px;
+}
+#nosy-study .dialog select {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    font: inherit;
+    border: 1px solid var(--primary);
+    background: white;
+    color: var(--ink);
+    border-radius: 6px;
+    margin-top: 7px;
+}
+@container (max-width:700px) {
+    #nosy-study .stage {
+        width: 90%;
+    }
+    #nosy-study .pitch p {
+        max-width: 94%;
+    }
+    #nosy-study .mast nav {
+        gap: 10px;
+    }
+    #nosy-study .hero {
+        min-height: 325px;
+    }
+}
+@container (max-width:570px) {
+    #nosy-study .mast {
+        padding: 13px 0;
+    }
+    #nosy-study .mast .logo {
+        width: 70px;
+    }
+    #nosy-study .mast nav button:not([data-panel='price']) {
+        display: none;
+    }
+    #nosy-study .mast nav {
+        margin-left: auto;
+    }
+    #nosy-study .mast .top {
+        padding: 0 1em;
+        gap: 0.5em;
+    }
+    #nosy-study .identity .hero {
+        display: flex;
+        flex-direction: column;
+        text-align: center;
+        padding: 6% 5% 8%;
+        gap: 20px;
+        min-height: 555px;
+        justify-content: center;
+    }
+    #nosy-study .identity .pitch {
+        padding: 0;
+    }
+    #nosy-study .identity .pitch h2 {
+        font-size: clamp(44px, 15.2cqw, 69px);
+    }
+    #nosy-study .pitch p {
+        max-width: 330px;
+        margin: 1.2em auto;
+    }
+    #nosy-study .stage {
+        width: min(98%, 285px);
+        text-align: left;
+    }
+    #nosy-study .example strong {
+        font-size: 21px;
+    }
+    #nosy-study .ratings {
+        gap: 2%;
+    }
+    #nosy-study .example {
+        padding-inline: 6%;
+    }
+    #nosy-study .ratings button {
+        min-height: 40px;
+        aspect-ratio: auto;
+    }
+    #nosy-study .dialog .ratings button {
+        aspect-ratio: auto;
+    }
+    #nosy-study .kit .paints {
+        display: none;
+    }
+    #nosy-study .kit .scales {
+        margin-left: auto;
+        gap: 6px;
+        padding-left: 3%;
+    }
+    #nosy-study .kit {
+        padding: 12px 4%;
+        gap: 2%;
+    }
+    #nosy-study .listing {
+        gap: 9px;
+    }
+    #nosy-study .listing .tile {
+        width: 40px;
+    }
+    #nosy-study .scales img:first-child {
+        display: none;
+    }
+    #nosy-study .kit small {
+        font-size: 9px;
+    }
+    #nosy-study .kit b {
+        font-size: 13px;
+    }
+}
+@media (pointer: coarse) {
+    #nosy-study .ratings {
+        gap: 2%;
+    }
+    #nosy-study .ratings button {
+        min-height: 44px;
+    }
+    #nosy-study .mast button {
+        min-height: 44px;
+    }
+}

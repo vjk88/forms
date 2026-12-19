@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Nosy in ink">
+  <title>Nosy in ink</title>
+  <path fill="#033c33" d="M0 0h100v100H0z"/>
+  <path fill="#a8efd2" d="M11 73V55C11 -2 89 -2 89 55V73Z"/>
+  <g fill="#fffbeb" stroke="#033c33" stroke-width="2.3"><ellipse cx="38" cy="50" rx="9" ry="10"/><ellipse cx="62" cy="50" rx="9" ry="10"/></g>
+  <g fill="#033c33"><circle cx="42" cy="54" r="4.5"/><circle cx="66" cy="54" r="4.5"/><path d="M28 37Q33 24 43 34Q36 31 28 37M56 34Q66 24 72 37Q63 31 56 34"/></g>
+  <path d="M44 57Q50 60 56 57C57 65 65 70 63 78C60 92 40 92 37 78C35 70 43 65 44 57" stroke="#033c33" stroke-width="2.5" fill="#ff492e"/>
+  <path d="M55 68Q59 74 56 79" fill="none" stroke="#fff6de" stroke-width="2.5" stroke-linecap="round"/>
+  <g fill="#a8efd2" stroke="#033c33" stroke-width="2"><rect x="4" y="67" width="10" height="16" rx="5"/><rect x="14" y="67" width="10" height="16" rx="5"/><rect x="76" y="67" width="10" height="16" rx="5"/><rect x="86" y="67" width="10" height="16" rx="5"/></g>
+</svg>

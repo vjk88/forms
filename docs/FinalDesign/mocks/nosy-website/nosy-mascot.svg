@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 202" role="img" aria-label="Nosy, a folded paper page with curious eyes and a checkmark nose peeking over a form">
+  <title>Nosy the folded page</title>
+  <defs>
+    <clipPath id="nosy-ledge-clip">
+      <rect x="0" y="0" width="340" height="150"/>
+    </clipPath>
+  </defs>
+  <!-- Folded page body cleanly clipped at the card edge (y=150) -->
+  <g clip-path="url(#nosy-ledge-clip)">
+    <g transform="rotate(-6.5 168 118)">
+      <!-- Subtle soft shadow behind folded corner -->
+      <path d="M68 158V39Q68 14 93 14H208L254 60V168Z" fill="#0b766a" stroke="#063d37" stroke-width="5" stroke-linejoin="round"/>
+      <!-- Soft subtle highlight along left edge of page -->
+      <path d="M76 146V42Q76 22 96 22H198" fill="none" stroke="#149183" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/>
+      <!-- Subtle shadow directly under folded ear -->
+      <path d="M208 62H251V70H216Q208 70 208 62Z" fill="#063d37" opacity="0.22"/>
+      <!-- Dog-eared folded corner -->
+      <path d="M208 14V44Q208 60 224 60H254Z" fill="#80e5c8" stroke="#063d37" stroke-linejoin="round" stroke-width="5"/>
+      <!-- Form text lines -->
+      <path stroke="#9ef1d3" d="M92 38h42M92 52h25" stroke-linecap="round" stroke-width="6"/>
+      <!-- Eyes -->
+      <g fill="#ffffff" stroke="#063d37" stroke-width="3.5">
+        <rect x="122" y="64" width="42" height="53" rx="21"/>
+        <rect x="174" y="64" width="42" height="53" rx="21"/>
+      </g>
+      <!-- Pupils with tiny catchlights -->
+      <g class="nosy-pupils">
+        <rect x="139" y="83" width="20" height="28" rx="10" fill="#062f2a"/>
+        <circle cx="152" cy="91" r="3.4" fill="#ffffff"/>
+        <rect x="191" y="83" width="20" height="28" rx="10" fill="#062f2a"/>
+        <circle cx="204" cy="91" r="3.4" fill="#ffffff"/>
+      </g>
+    </g>
+  </g>
+  <!-- Fingers gripping the actual top edge of the card (y=150) -->
+  <g fill="#9aedd7" stroke="#063d37" stroke-width="4.5" stroke-linejoin="round">
+    <rect x="48" y="135" width="20" height="35" rx="10"/>
+    <rect x="68" y="135" width="20" height="35" rx="10"/>
+    <rect x="252" y="135" width="20" height="35" rx="10"/>
+    <rect x="272" y="135" width="20" height="35" rx="10"/>
+  </g>
+  <!-- Coral checkmark nose overhanging the card edge -->
+  <path d="M156 114Q170 119 184 111L202 151C218 194 136 204 140 157Z" fill="#ff795f" stroke="#063d37" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Soft warm highlight on nose ridge -->
+  <path d="M161 124L153 151" stroke="#ffa794" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+  <!-- Crisp checkmark on the nose -->
+  <path d="M159 156L170 166L186 146" fill="none" stroke="#063d37" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
