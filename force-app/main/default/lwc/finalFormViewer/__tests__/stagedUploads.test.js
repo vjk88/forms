@@ -237,11 +237,16 @@ it('drops a submit awaiting an attempt after the respondent context changes', as
 });
 
 // Drive both published hosts through the same actual picker and Submit bar.
-async function mountRuntime(host, staged, request, paginated = false) {
+async function mountRuntime(
+    host,
+    staged,
+    request,
+    { paginated = false, form = spec, firstErrors } = {}
+) {
     const viewer = createElement('c-final-form-viewer', {
         is: FinalFormViewer
     });
-    const published = JSON.parse(JSON.stringify(spec));
+    const published = JSON.parse(JSON.stringify(form));
     if (!staged) delete published.settings.uploads;
     if (paginated) {
         published.layout.type = 'stepper';
@@ -275,7 +280,9 @@ async function mountRuntime(host, staged, request, paginated = false) {
         });
         viewer.addEventListener('submitrequest', ({ detail }) => {
             payloads.push(detail.payload);
-            if (payloads.length === 1) viewer.failSubmit('Please retry.');
+            if (payloads.length === 1 && firstErrors)
+                viewer.failSubmit(null, { errors: firstErrors });
+            else if (payloads.length === 1) viewer.failSubmit('Please retry.');
             else viewer.completeSubmit();
         });
     } else {
@@ -285,6 +292,8 @@ async function mountRuntime(host, staged, request, paginated = false) {
         );
         submitForm.mockImplementation(({ payloadJson }) => {
             payloads.push(JSON.parse(payloadJson));
+            if (payloads.length === 1 && firstErrors)
+                return Promise.resolve({ errors: firstErrors });
             return payloads.length === 1
                 ? Promise.reject({ body: { message: 'Please retry.' } })
                 : Promise.resolve({ recordId: '003A' });
@@ -299,6 +308,106 @@ async function mountRuntime(host, staged, request, paginated = false) {
 }
 
 describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
+    it.each(['scroll', 'oneAtATime'])(
+        '%s shows the pending upload after the rejected email is corrected',
+        async (layout) => {
+            const form = JSON.parse(JSON.stringify(spec));
+            form.layout.type = layout;
+            form.pages[0].sections[0].elements.unshift({
+                id: 'email',
+                type: 'field',
+                label: 'Email',
+                binding: { object: 'Contact', field: 'Email' },
+                render: { inputType: 'email' }
+            });
+            let finishStatus;
+            const { viewer, payloads } = await mountRuntime(
+                host,
+                true,
+                ({ action }) => {
+                    if (action === 'create') return { sessionToken: 'attempt' };
+                    if (action === 'reserve') return slot;
+                    if (action === 'status')
+                        return new Promise((resolve) => {
+                            finishStatus = resolve;
+                        });
+                    return {};
+                },
+                {
+                    form,
+                    firstErrors: [
+                        { elementId: 'email', message: 'Check email.' }
+                    ]
+                }
+            );
+            const get = (selector) => find(viewer.shadowRoot, selector);
+            const answer = async (value) => {
+                const input = get('lightning-input');
+                input.value = value;
+                input.dispatchEvent(new CustomEvent('change'));
+                await flush();
+            };
+            const submit = async () => {
+                get(
+                    layout === 'scroll'
+                        ? 'button.primary'
+                        : 'button.primary-btn'
+                ).click();
+                await flush();
+            };
+            const link =
+                layout === 'scroll' ? '.blocked-link' : '.viewer-blocked-link';
+
+            await answer('first@example.org');
+            await submit();
+            expect(get(link).textContent).toContain('Check email.');
+            await answer('corrected@example.org');
+            get('lightning-file-upload').dispatchEvent(
+                new CustomEvent('uploadfinished')
+            );
+            await flush();
+            await submit();
+
+            // submitError can be correct while the actual line or banner is blank.
+            expect(payloads).toHaveLength(1);
+            expect(get('c-final-after-submit')).toBeNull();
+            expect(get(link)).toBeNull();
+            const bar = get('c-final-submit-bar');
+            const messages = [
+                ...viewer.shadowRoot.querySelectorAll('.viewer-banner-text'),
+                ...(bar?.shadowRoot.querySelectorAll('.blocked') || [])
+            ].filter((node) => node.textContent.trim());
+            expect(messages).toHaveLength(1);
+            expect(
+                messages[0].matches(
+                    layout === 'scroll' ? '.blocked' : '.viewer-banner-text'
+                )
+            ).toBe(true);
+            expect(messages[0].textContent).toBe(
+                'Finish or cancel the pending upload before submitting.'
+            );
+            finishStatus({
+                files: [
+                    {
+                        elementId: 'docs',
+                        key: 'file-a',
+                        state: 'READY',
+                        name: 'one.pdf'
+                    }
+                ]
+            });
+            await flush();
+            await submit();
+            expect(payloads).toHaveLength(2);
+            expect(payloads[1]).toMatchObject({
+                answers: { email: 'corrected@example.org' },
+                fileRefs: [{ elementId: 'docs', fileKey: 'file-a' }],
+                meta: { submissionKey: payloads[0].meta.submissionKey }
+            });
+            expect(get('c-final-after-submit')).not.toBeNull();
+        }
+    );
+
     it('never sends an initial submit when opening an upload session fails', async () => {
         const { viewer, payloads, submit } = await mountRuntime(
             host,
@@ -309,6 +418,9 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
         await flush();
         expect(payloads).toHaveLength(0);
         expect(viewer.submitError).toBe('Upload unavailable');
+        expect(find(viewer.shadowRoot, '.blocked').textContent).toBe(
+            'Upload unavailable'
+        );
         expect(find(viewer.shadowRoot, 'c-final-after-submit')).toBeNull();
     });
 
@@ -434,7 +546,7 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
                         });
                     return {};
                 },
-                nextPage
+                { paginated: nextPage }
             );
             find(viewer.shadowRoot, 'lightning-file-upload').dispatchEvent(
                 new CustomEvent('uploadfinished')
@@ -492,7 +604,7 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
                 host,
                 false,
                 undefined,
-                nextPage
+                { paginated: nextPage }
             );
             const input = find(viewer.shadowRoot, '.block-file-input');
             const readers = [];
@@ -591,7 +703,9 @@ it('releases Submit after a failed optional file read and shows the picker error
 });
 
 it('retires an off-page legacy read when the viewer starts another form', async () => {
-    const { viewer } = await mountRuntime('guest', false, undefined, true);
+    const { viewer } = await mountRuntime('guest', false, undefined, {
+        paginated: true
+    });
     const picker = find(viewer.shadowRoot, '.block-file-input');
     const spy = jest
         .spyOn(FileReader.prototype, 'readAsDataURL')
