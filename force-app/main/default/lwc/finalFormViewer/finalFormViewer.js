@@ -5078,6 +5078,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     )
             );
             if (pending) {
+                // A corrected refusal can still have a list with no live items.
+                // Retire it so the new upload message can reach the bar or banner.
+                this._serverItems = [];
                 this._submitError = t('Final_Run_UploadPending');
                 return;
             }
@@ -5089,6 +5092,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 if (submitGeneration !== this._submitGeneration) return;
                 if (!this._submissionKeyValue) {
                     this._submitting = false;
+                    this._serverItems = [];
                     this._submitError =
                         error?.body?.message ||
                         t('Final_Run_UploadUnavailable');
