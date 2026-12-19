@@ -275,9 +275,12 @@
     border-radius: var(--c-page-radius, 0px);
 }
 
-/* A content-sized frame cannot use its own reported height as a floor. */
+/* A content-sized frame cannot use its own reported height as a floor. The
+   guest host sets --c-embed-min-h only while it holds the website frame taller
+   than the form (thank-you floor, a list hanging past the bottom), so the
+   form's own background fills that space instead of a blank strip. */
 .page--content-sized {
-    min-height: 0;
+    min-height: var(--c-embed-min-h, 0);
     --frame-pad-top: 32px;
     --c-nav-sticky: static;
 }

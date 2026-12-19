@@ -17,6 +17,10 @@ import { solveTicket } from 'c/finalProofOfWork';
  *  does the real check). */
 const MIN_TICKET_AGE_MS = 2000;
 const BOT_PREFIX = 'FINAL_BOT:';
+/** After a submit the website frame never shrinks below this (or below the
+ *  form's own height, if that was smaller), so the page under it barely moves
+ *  when the short thank-you replaces a long form. */
+const THANKS_FLOOR_PX = 600;
 
 function monotonicNow() {
     return typeof performance !== 'undefined' && performance.now
@@ -268,6 +272,33 @@ export default class FinalGuestHost extends LightningElement {
     }
 
     _viewerReady = false;
+    /** The smallest height reported to the website; see THANKS_FLOOR_PX. */
+    _heightFloor = 0;
+    /** Open floating lists (lookup, address): their page bottoms, from the
+     *  controls' `floatextent` trackers (c/finalViewDestination). */
+    _floats = new Set();
+
+    handleFloatExtent(event) {
+        const extent = event.detail;
+        if (!extent || typeof extent.bottom !== 'number') return;
+        this._floats.add(extent);
+        this._scheduleHeight();
+    }
+
+    /** How far below the form's top the lowest open list reaches, or 0. */
+    _floatReach(rootTop) {
+        let reach = 0;
+        const pageTop = rootTop + (window.scrollY || 0);
+        for (const extent of this._floats) {
+            if (extent.gone || !extent.bottom) {
+                this._floats.delete(extent);
+            } else {
+                // a little room so the list's shadow is not cut off
+                reach = Math.max(reach, Math.ceil(extent.bottom - pageTop) + 8);
+            }
+        }
+        return reach;
+    }
 
     handleViewerReady() {
         if (!this.spec) return;
@@ -313,13 +344,24 @@ export default class FinalGuestHost extends LightningElement {
         if (!root) {
             return;
         }
+        // Measure the form's natural height, without the stretch below.
+        root.style.removeProperty('--c-embed-min-h');
         const box = root.getBoundingClientRect();
-        const height = Math.ceil(box.height);
-        if (!Number.isFinite(height) || height < 0) return;
-        if (height === 0 || box.width === 0) {
+        const measured = Math.ceil(box.height);
+        if (!Number.isFinite(measured) || measured < 0) return;
+        if (measured === 0 || box.width === 0) {
             // Reopening a hidden container needs a fresh report at the same size.
             this._lastHeight = undefined;
             return;
+        }
+        const height = Math.max(
+            measured,
+            this._heightFloor,
+            this._floatReach(box.top)
+        );
+        if (height > measured) {
+            // The form's own background fills the extra space.
+            root.style.setProperty('--c-embed-min-h', `${height}px`);
         }
         if (height !== this._lastHeight) {
             this._lastHeight = height;
@@ -428,6 +470,8 @@ export default class FinalGuestHost extends LightningElement {
         this._redrawing = false;
         this._redrawn = false;
         this.offerReload = false;
+        this._heightFloor = 0;
+        this._floats.clear();
         this._resetHeight();
         // Anything started for the previous form / respondent is dead: its
         // puzzle stops and its submit sequence (if any) is released.
@@ -750,6 +794,10 @@ export default class FinalGuestHost extends LightningElement {
                             errors: result.errors || []
                         });
                     } else if (result?.success === true) {
+                        this._heightFloor = Math.min(
+                            THANKS_FLOOR_PX,
+                            this._lastHeight || 0
+                        );
                         viewer.completeSubmit();
                     } else {
                         // An HTTP failure can resolve without an Apex result.

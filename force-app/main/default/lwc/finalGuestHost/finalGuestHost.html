@@ -1,7 +1,7 @@
 <template>
     <!-- Re-created whole by a redraw: see _checkViewer in the JS. -->
     <template lwc:if={mounted}>
-        <div lwc:ref="root" class={rootClass}>
+        <div lwc:ref="root" class={rootClass} onfloatextent={handleFloatExtent}>
             <template lwc:if={error}>
                 <div class="guest-unavailable" role="alert">
                     <p class="guest-unavailable__message">{error}</p>

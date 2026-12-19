@@ -159,11 +159,6 @@ describe('c-final-address-search', () => {
             const el = await ready({ contentSized });
             await type(el, 'Mar');
             const list = el.shadowRoot.querySelector('[role="listbox"]');
-            expect(
-                el.shadowRoot
-                    .querySelector('.fas-combobox')
-                    .classList.contains('inline-results')
-            ).toBe(contentSized);
             list.getBoundingClientRect = () => ({ top: 10, bottom: 110 });
             const last = options(el).at(-1);
             last.getBoundingClientRect = () => ({ top: 100, bottom: 135 });

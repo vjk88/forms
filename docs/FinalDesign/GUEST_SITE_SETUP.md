@@ -170,7 +170,7 @@ Keep this off customer sites until Release 2 passes. A successful move can bring
 1. Use a dedicated, chrome-free embed page with one guest host and **Auto-height website embed** enabled. Keep that option off on the ordinary form page.
 2. Replace the two example URLs independently with the complete HTTPS links supplied by the site administrator. Keep any path prefix, form ID, language and other query parameters. Encode query separators as `&amp;` in HTML attributes. Give the frame a descriptive title.
 3. Paste the whole block once per form. If your site has a fixed or sticky header, put `data-sticky-header="64"` on a surrounding element, replacing 64 with its height in CSS pixels. The default is zero. The script leaves another 16 px above a destination.
-4. Use a page where the document scrolls. A custom scrolling container needs its own integration. Remove any height cap, transform or height transition on the iframe. If the CMS removes the script, the ordinary link still works.
+4. Use a page where the document scrolls. A custom scrolling container needs its own integration. Remove any height cap, transform or height transition on the iframe. The "Open form in a new tab" link is a fallback. The script hides it as soon as it creates the form frame, so visitors see the form. If the CMS removes the script, the link stays visible and still works.
 
 <!-- finalforms:auto -->
 ```html
@@ -254,6 +254,8 @@ Keep this off customer sites until Release 2 passes. A successful move can bring
       window[key].set(frame, { mount, url, height: 0, top: null, pending: false });
       frame.src = url.href;
       mount.appendChild(frame);
+      const link = wrapper.querySelector('a');
+      if (link) link.hidden = true;
     })();
   </script>
 </div>
