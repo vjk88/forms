@@ -6,6 +6,7 @@ import searchPreview from '@salesforce/apex/FinalLookupController.searchPreview'
 import guestSearch from '@salesforce/apex/FinalGuestController.lookupSearch';
 import IS_GUEST from '@salesforce/user/isGuest';
 import { questionText } from 'c/finalTranslate';
+import { floatTracker, keepRowInList } from 'c/finalViewDestination';
 
 const DEBOUNCE_MS = 300;
 const MIN_TERM = 2;
@@ -30,9 +31,6 @@ export default class FinalLookup extends LightningElement {
     @api questionLabels;
     @api contentSized = false;
 
-    get comboboxClass() {
-        return this.contentSized ? 'fl-combobox inline-results' : 'fl-combobox';
-    }
     _t(name, ...args) {
         return questionText(this.questionLabels, name, ...args);
     }
@@ -174,6 +172,7 @@ export default class FinalLookup extends LightningElement {
     }
 
     disconnectedCallback() {
+        this._float?.release();
         clearTimeout(this._debounce);
         this._generation += 1;
     }
@@ -283,6 +282,10 @@ export default class FinalLookup extends LightningElement {
     }
 
     renderedCallback() {
+        if (this.contentSized) {
+            this._float = this._float || floatTracker(this);
+            this._float.update(this.template.querySelector('.fl-listbox'));
+        }
         if (this._restoringFilter) {
             this._restoringFilter = false;
             if (this._value && this.savedFilterKey != null) {
@@ -304,13 +307,10 @@ export default class FinalLookup extends LightningElement {
             // guessing it — a stale idref silently breaks the announcement.
             input.setAttribute('aria-activedescendant', active.id);
             if (this.contentSized) {
-                // Scrolling a descendant into view can also move the outer website.
-                const list = this.template.querySelector('.fl-listbox');
-                const box = list.getBoundingClientRect();
-                const row = active.getBoundingClientRect();
-                if (row.top < box.top) list.scrollTop += row.top - box.top;
-                else if (row.bottom > box.bottom)
-                    list.scrollTop += row.bottom - box.bottom;
+                keepRowInList(
+                    this.template.querySelector('.fl-listbox'),
+                    active
+                );
             } else if (active.scrollIntoView) {
                 active.scrollIntoView({ block: 'nearest' });
             }

@@ -12,26 +12,6 @@
     position: relative;
 }
 
-/* Anchor the field adornments to row one as results grow in row two. */
-.inline-results {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto;
-}
-
-.inline-results .fas-icon,
-.inline-results .fas-spinner {
-    grid-row: 1 / 2;
-}
-
-.inline-results .fas-pop {
-    /* Keep the absolute screen-reader text inside the clipped result area. */
-    position: relative;
-    inset: auto;
-    z-index: auto;
-    margin-top: 2px;
-}
-
 .fas-input {
     box-sizing: border-box;
     width: 100%;
