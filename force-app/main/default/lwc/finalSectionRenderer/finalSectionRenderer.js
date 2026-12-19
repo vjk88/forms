@@ -316,7 +316,11 @@ export default class FinalSectionRenderer extends LightningElement {
                     if (errors[el.id] && errors[el.id].length) {
                         e = { ...e, errors: errors[el.id] };
                     }
-                    if (info.focus && info.focus.elementId === el.id) {
+                    if (
+                        info.focus &&
+                        info.focus.elementId === el.id &&
+                        this._layoutReady
+                    ) {
                         e = {
                             ...e,
                             focusRequest: info.focus.n,
@@ -504,6 +508,13 @@ export default class FinalSectionRenderer extends LightningElement {
 
     /** Measured, never guessed: does a column per question fit here? */
     tableFits = false;
+    _tableMeasured = false;
+
+    // A newly opened accordion first mounts cards. Do not consume a
+    // correction on a card that the width measurement will replace.
+    get _layoutReady() {
+        return this.repeatCfg.style !== 'table' || this._tableMeasured;
+    }
 
     /** Table when the builder chose it AND it fits this component's own
      *  width; Cards otherwise (a phone, a narrow column, many questions). */
@@ -527,6 +538,7 @@ export default class FinalSectionRenderer extends LightningElement {
             : (this._hasLoadedRows ? TABLE_NAMED_NUM_WIDTH : TABLE_NUM_WIDTH) +
               TABLE_EDIT_COLUMN_WIDTH * this.tableQuestions.length +
               (this._anyDeletable ? TABLE_DELETE_WIDTH : TABLE_ACTION_WIDTH);
+        this._tableMeasured = true;
         const fits = width >= needed;
         if (fits !== this.tableFits) {
             this.tableFits = fits;
@@ -534,6 +546,7 @@ export default class FinalSectionRenderer extends LightningElement {
     }
 
     disconnectedCallback() {
+        this._cancelFocus?.();
         if (this._resize) {
             this._resize.disconnect();
             this._resize = null;
@@ -640,13 +653,24 @@ export default class FinalSectionRenderer extends LightningElement {
         const key = `${n}:${this.sec.id}`;
         if (n && !repFocusDone.has(key)) {
             repFocusDone.add(key);
+            const heading =
+                !this.headersHidden &&
+                !this.sec.titleRepeatsPage &&
+                this.template.querySelector('.sec-title');
             const target =
                 this.template.querySelector('.rep-add') ||
-                this.template.querySelector(
-                    '.sec-title, .rep-entries > .rep-min'
-                );
+                heading ||
+                this.template.querySelector('.rep-entries > .rep-min');
+            this._cancelFocus?.();
             if (target)
-                placeValidationTarget(this, target, target, n, this.sec);
+                this._cancelFocus = placeValidationTarget(
+                    this,
+                    target,
+                    target,
+                    n,
+                    this.sec,
+                    () => this.sec.focusAdd === n
+                );
         }
     }
 
@@ -696,16 +720,17 @@ export default class FinalSectionRenderer extends LightningElement {
     headersHidden = false;
 
     renderedCallback() {
-        if (this.isRepeat) {
-            this._placeRepeatFocus();
-            this._measureTable();
-        }
         const hidden =
             getComputedStyle(this.template.host)
                 .getPropertyValue('--c-sec-head-display')
                 .trim() === 'none';
         if (hidden !== this.headersHidden) {
             this.headersHidden = hidden;
+        }
+        if (this.isRepeat) {
+            const wasTable = this.tableFits;
+            this._measureTable();
+            if (wasTable === this.tableFits) this._placeRepeatFocus();
         }
     }
 

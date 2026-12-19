@@ -1478,6 +1478,7 @@ export default class FinalElementRenderer extends LightningElement {
     }
 
     disconnectedCallback() {
+        this._cancelFocus?.();
         this._unwatchScaleField();
         this._endRankDrag();
     }
@@ -2001,7 +2002,15 @@ export default class FinalElementRenderer extends LightningElement {
             if (target) break;
             target = this.template.querySelector(tier);
         }
-        placeValidationTarget(this, this.template.host, target, n, this.el);
+        this._cancelFocus?.();
+        this._cancelFocus = placeValidationTarget(
+            this,
+            this.template.host,
+            target,
+            n,
+            this.el,
+            () => this.el.focusRequest === n
+        );
     }
 
     get chipChoiceItems() {

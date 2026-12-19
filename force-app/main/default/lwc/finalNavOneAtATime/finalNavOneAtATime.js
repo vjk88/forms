@@ -360,10 +360,13 @@ export default class FinalNavOneAtATime extends LightningElement {
             return;
         }
         const screenKey = this._screens[index].key;
+        const correction = this._lastScreenFocusRequest;
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         requestAnimationFrame(() => {
-            // Validation may already have moved focus into a different screen.
+            // A blocked action can also claim focus on this same screen.
             if (
+                !this.isConnected ||
+                correction !== this._lastScreenFocusRequest ||
                 this.locked ||
                 this._screens[this.screenIndex]?.key !== screenKey
             )

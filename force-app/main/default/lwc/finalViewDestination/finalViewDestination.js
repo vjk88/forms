@@ -20,18 +20,86 @@ export function relayFormTarget(owner, detail) {
     owner.dispatchEvent(new CustomEvent('formtargetready', { detail }));
 }
 
-export function placeValidationTarget(owner, anchor, control, n, model) {
+// A Lightning input may ignore preventScroll. After a panel opens it can
+// briefly be below the old frame edge. Give the website the destination
+// immediately, then let the input take focus once the resize reaches it.
+function focusAfterResize(anchor, control, current) {
+    let check;
+    let deadline;
+    const cancel = () => {
+        window.removeEventListener('resize', check);
+        window.removeEventListener('keydown', cancel, true);
+        window.removeEventListener('pointerdown', cancel, true);
+        window.removeEventListener('focusin', cancel, true);
+        clearTimeout(deadline);
+    };
+    check = () => {
+        if (!anchor.isConnected || !control.isConnected || !current()) {
+            cancel();
+            return;
+        }
+        if (anchor.getBoundingClientRect().bottom <= window.innerHeight + 1) {
+            cancel();
+            control.focus({ preventScroll: true });
+        }
+    };
+    // A capped frame might never grow. Do not steal focus on a later resize.
+    // eslint-disable-next-line @lwc/lwc/no-async-operation
+    deadline = setTimeout(cancel, 1000);
+    window.addEventListener('resize', check);
+    window.addEventListener('keydown', cancel, true);
+    window.addEventListener('pointerdown', cancel, true);
+    window.addEventListener('focusin', cancel, true);
+    return cancel;
+}
+
+export function placeValidationTarget(
+    owner,
+    anchor,
+    control,
+    n,
+    model,
+    current
+) {
     // Local repeat Add/Remove uses string keys and never navigates a website.
     if (model.contentSized && Number.isFinite(n)) {
-        control?.focus({ preventScroll: true });
         const top = targetTop(anchor);
+        const wait =
+            top !== null &&
+            control?.tagName.startsWith('LIGHTNING-') &&
+            anchor.getBoundingClientRect().bottom > window.innerHeight + 1;
+        if (!wait) control?.focus({ preventScroll: true });
         if (top !== null) relayFormTarget(owner, { n, top });
-        return;
+        if (wait) return focusAfterResize(anchor, control, current);
+        return null;
     }
 
     const rect = anchor.getBoundingClientRect();
     const visible =
         rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight;
+    // A field inside Studio or Split Hero can sit within the browser window
+    // but outside its scrolling pane. Let the browser intersect every clip
+    // without walking out of this component's shadow tree.
+    if (
+        visible &&
+        Number.isFinite(n) &&
+        typeof IntersectionObserver === 'function'
+    ) {
+        const observer = new IntersectionObserver(([entry]) => {
+            observer.disconnect();
+            if (!anchor.isConnected || !current() || !entry) return;
+            const { intersectionRect: clip, boundingClientRect: box } = entry;
+            const fits = clip.height >= box.height - 1 && clip.height > 0;
+            placeLocalTarget(anchor, control, model, box, fits);
+        });
+        observer.observe(anchor);
+        return () => observer.disconnect();
+    }
+    placeLocalTarget(anchor, control, model, rect, visible);
+    return null;
+}
+
+function placeLocalTarget(anchor, control, model, rect, visible) {
     if (visible && model.inlineIfVisible) return;
     if (!visible && anchor.scrollIntoView) {
         // Lightning can scroll as soon as it receives focus. Finish local

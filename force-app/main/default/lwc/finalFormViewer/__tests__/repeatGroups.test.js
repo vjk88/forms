@@ -397,6 +397,10 @@ describe('repeating groups in the viewer', () => {
                 'Fill in at least 1 entry.'
             );
 
+            expect(
+                entryEls(el, 'en_0').find((e) => e.id === 'el_prio::en_0')
+                    .focusRequest
+            ).toBeTruthy();
             typeIn(el, 'el_prio::en_0', 'High');
             await flush();
             await submit(el);

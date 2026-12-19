@@ -88,6 +88,37 @@ describe('the renderer takes the cursor for a blocked click', () => {
         expect(cmp.shadowRoot.textContent).toContain('Other problem.');
     });
 
+    it.each([true, false])(
+        'does not focus an expanding Lightning input until it fits (still current %s)',
+        async (current) => {
+            const cmp = mount(ELEMENT({ contentSized: true }));
+            const ready = jest.fn();
+            cmp.addEventListener('formtargetready', ready);
+            let bottom = window.innerHeight + 100;
+            cmp.getBoundingClientRect = () => ({
+                top: bottom - 80,
+                width: 320,
+                height: 80,
+                bottom
+            });
+            cmp.element = ELEMENT({
+                contentSized: true,
+                focusRequest: current ? 7201 : 7202
+            });
+            await flush();
+            expect(ready).toHaveBeenCalledTimes(1);
+            expect(focusSpy).not.toHaveBeenCalled();
+            window.dispatchEvent(new Event('resize'));
+            expect(focusSpy).not.toHaveBeenCalled();
+            if (!current) window.dispatchEvent(new Event('keydown'));
+            bottom = window.innerHeight - 10;
+            window.dispatchEvent(new Event('resize'));
+            window.dispatchEvent(new Event('resize'));
+            expect(focusSpy).toHaveBeenCalledTimes(current ? 1 : 0);
+            expect(ready).toHaveBeenCalledTimes(1);
+        }
+    );
+
     it('reports one automatic target without an inner glide', async () => {
         const cmp = mount(ELEMENT({ contentSized: true }));
         const ready = jest.fn();
@@ -117,6 +148,46 @@ describe('the renderer takes the cursor for a blocked click', () => {
         await flush();
         expect(focusSpy).toHaveBeenCalledTimes(1);
         expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    });
+    it('reveals a question clipped by a nested preview even with a positive browser top', async () => {
+        const original = window.IntersectionObserver;
+        const disconnect = jest.fn();
+        let report;
+        window.IntersectionObserver = class {
+            constructor(cb) {
+                report = cb;
+            }
+            observe() {}
+            disconnect() {
+                disconnect();
+            }
+        };
+        try {
+            const cmp = mount(ELEMENT());
+            cmp.getBoundingClientRect = () => ({
+                top: 40,
+                bottom: 160,
+                height: 120,
+                width: 340
+            });
+            cmp.element = ELEMENT({
+                focusRequest: 6099,
+                inlineIfVisible: true
+            });
+            await flush();
+            expect(report).toBeDefined();
+            report([
+                {
+                    intersectionRect: { top: 90, bottom: 160, height: 70 },
+                    boundingClientRect: cmp.getBoundingClientRect()
+                }
+            ]);
+            expect(disconnect).toHaveBeenCalledTimes(1);
+            expect(focusSpy).toHaveBeenCalledTimes(1);
+            expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+        } finally {
+            window.IntersectionObserver = original;
+        }
     });
     it('aligns a Lightning input immediately before focusing', async () => {
         const cmp = mount(ELEMENT({ focusRequest: 5001 }));

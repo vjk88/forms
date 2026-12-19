@@ -243,6 +243,67 @@ describe('c-final-section-renderer repeats', () => {
         expect(events.at(-1).value).toEqual([{ el_name: 'Kim' }]);
     });
 
+    it('delivers entry focus only to the measured table, never the temporary cards', async () => {
+        const rect = jest
+            .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+            .mockReturnValue({
+                top: 110,
+                width: 1024,
+                bottom: 170,
+                height: 60
+            });
+        const focus = jest.spyOn(HTMLElement.prototype, 'focus');
+        try {
+            const el = createElement('c-final-section-renderer', {
+                is: FinalSectionRenderer
+            });
+            const report = jest.fn();
+            el.addEventListener('formtargetready', report);
+            el.section = SECTION({
+                contentSized: true,
+                repeat: { ...SECTION().repeat, style: 'table' },
+                entries: [
+                    { key: 'en_0', values: {} },
+                    {
+                        key: 'en_1',
+                        values: {},
+                        focus: { n: 6230, elementId: 'el_mail' }
+                    }
+                ]
+            });
+            document.body.appendChild(el);
+            await flush();
+            await flush();
+            expect(el.shadowRoot.querySelector('table')).not.toBeNull();
+            expect(report).toHaveBeenCalledTimes(1);
+            expect(focus).toHaveBeenCalledTimes(1);
+            expect(focus.mock.instances[0].isConnected).toBe(true);
+            expect(focus.mock.instances[0].getRootNode().host.element.id).toBe(
+                'el_mail::en_1'
+            );
+        } finally {
+            rect.mockRestore();
+            focus.mockRestore();
+        }
+    });
+
+    it('targets the minimum when the theme hides headings and Add is unavailable', async () => {
+        const el = createElement('c-final-section-renderer', {
+            is: FinalSectionRenderer
+        });
+        el.style.setProperty('--c-sec-head-display', 'none');
+        el.section = SECTION({
+            minMessage: 'Enter a member.',
+            repeatLimits: { min: 1, max: 1 },
+            focusAdd: 6290
+        });
+        document.body.appendChild(el);
+        await flush();
+        expect(el.shadowRoot.activeElement).toBe(
+            el.shadowRoot.querySelector('.rep-min')
+        );
+    });
+
     it('per entry: hidden questions are left out, errors and the focus number reach only the named question', async () => {
         const el = await mount(
             SECTION({

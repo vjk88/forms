@@ -26,6 +26,29 @@ const progressText = (cmp) =>
     cmp.shadowRoot.querySelector('.progress-text').textContent;
 
 describe('c-final-nav-one-at-a-time', () => {
+    it('does not let a queued panel focus override a newer correction on that screen', async () => {
+        const cmp = await mount();
+        const frames = [];
+        const spy = jest
+            .spyOn(window, 'requestAnimationFrame')
+            .mockImplementation((cb) => frames.push(cb));
+        try {
+            cmp.shadowRoot.querySelector('.primary-btn').click();
+            await Promise.resolve();
+            const pages = PAGES();
+            pages[0].sections[1].screenFocusRequest = 6109;
+            cmp.pages = pages;
+            await Promise.resolve();
+            const panel = cmp.shadowRoot.querySelector('.screen-panel');
+            const focus = jest.spyOn(panel, 'focus');
+            expect(frames.length).toBeGreaterThan(0);
+            frames.forEach((cb) => cb());
+            expect(focus).not.toHaveBeenCalled();
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
     it('emits one local screen change on success and none for a gated move', async () => {
         const cmp = await mount();
         cmp.options = { paneFlow: 'oneAtATime', contentSized: true };

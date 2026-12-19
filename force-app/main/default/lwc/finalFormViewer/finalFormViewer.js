@@ -3810,19 +3810,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             return { key, values, hidden, errors, started, shown };
         });
         const answerStore = usesAnswerStore(this._editSpec?.form?.type);
-        // Cached guest specs may predate the eligibility flag. The server
-        // still checks those submissions using the published bindings.
-        const guestProjection = this.delegateSubmit && !sec.repeat.childObject;
         const startedCount = entries.filter(
             (entry) =>
                 entry.started &&
                 (answerStore ||
                     entry.shown.some(
                         (el) =>
-                            (el.binding?.field != null ||
-                                (guestProjection &&
-                                    el.countsTowardRepeatMinimum !== false)) &&
-                            isAnswerable(el) &&
+                            this._countsForMinimum(sec, el) &&
                             !isBlankAnswer(entry.values[el.id])
                     ))
         ).length;
@@ -3832,6 +3826,19 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             // on a record page Min judges deletes only (none before slice 3)
             minUnmet: !this._onRecordPage && startedCount < store.limits.min
         };
+    }
+
+    // Choose the correction with the same eligibility as the count. Older
+    // projected guest specs can omit the flag. The server checks bindings.
+    _countsForMinimum(sec, el) {
+        return (
+            isAnswerable(el) &&
+            (usesAnswerStore(this._editSpec?.form?.type) ||
+                el.binding?.field != null ||
+                (this.delegateSubmit &&
+                    !sec.repeat.childObject &&
+                    el.countsTowardRepeatMinimum !== false))
+        );
     }
 
     _entryLookups(elements, values, key) {
@@ -4129,18 +4136,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const hiddenOf = (e) => new Set(e.hidden || []);
         for (const e of sec.entries || []) {
             const hidden = hiddenOf(e);
-            const shown = (sec.elements || []).filter(
-                (el) => !hidden.has(el.id)
+            const eligible = (sec.elements || []).filter(
+                (el) => !hidden.has(el.id) && this._countsForMinimum(sec, el)
             );
-            const started = shown.some(
-                (el) =>
-                    isAnswerable(el) && !isBlankAnswer((e.values || {})[el.id])
-            );
-            if (started) {
-                continue;
+            if (
+                eligible.length &&
+                !eligible.some((el) => !isBlankAnswer((e.values || {})[el.id]))
+            ) {
+                return { key: e.key, elementId: eligible[0].id };
             }
-            const first = shown.find((el) => isAnswerable(el));
-            return first ? { key: e.key, elementId: first.id } : { add: true };
         }
         return { add: true };
     }

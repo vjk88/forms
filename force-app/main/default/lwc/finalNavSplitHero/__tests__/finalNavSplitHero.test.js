@@ -37,6 +37,29 @@ describe('c-final-nav-split-hero', () => {
         panel.hidden = true;
         expect(cmp.getPanelTop('panel')).toBeNull();
     });
+    it('does not let a queued panel focus override a newer correction on that screen', async () => {
+        const cmp = await mount({ paneFlow: 'oneAtATime' });
+        const frames = [];
+        const spy = jest
+            .spyOn(window, 'requestAnimationFrame')
+            .mockImplementation((cb) => frames.push(cb));
+        try {
+            cmp.shadowRoot.querySelector('.advance-btn').click();
+            await Promise.resolve();
+            const pages = PAGES();
+            pages[0].sections[1].screenFocusRequest = 6109;
+            cmp.pages = pages;
+            await Promise.resolve();
+            const panel = cmp.shadowRoot.querySelector('.screen-panel');
+            const focus = jest.spyOn(panel, 'focus');
+            expect(frames.length).toBeGreaterThan(0);
+            frames.forEach((cb) => cb());
+            expect(focus).not.toHaveBeenCalled();
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
     it('emits one local screen change on success and none for a gated move', async () => {
         const cmp = await mount({ paneFlow: 'oneAtATime', contentSized: true });
         cmp.options = { paneFlow: 'oneAtATime', contentSized: true };
