@@ -10,7 +10,7 @@
 
 **Spec.** [Guest delivery §A2–A3](specs/GUEST_PREFILL_LOOKUP_SPEC.md#a3-iframe-embed-bridge), [guest setup §6](GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe), [runtime rules](RUNTIME_NOTES.md), [public switch decision](IMPL_PLAN_FLOW_AND_PUBLIC.md) and [live iframe QA](qa/external-iframe-2026-12-14/README.md).
 
-**Status.** Proposed, based on `d5b46a9d`. This document describes future work. It makes no runtime or site changes.
+**Status.** Releases 1A and 1B are on TestSite in `revclouddev`. Automatic sizing is enabled only on the framed `/embed` page. Release 1C and the error handling releases remain open. Keep this pilot on TestSite until Release 2 passes.
 
 ## Release order and elapsed time
 
@@ -95,7 +95,7 @@ All LWC paths below are relative to [force-app/main/default/lwc](../../force-app
 
 - [ ] Start each release with its failing tests. Run the focused command before and after changes, then the full LWC suite, ESLint on changed JS, Prettier checks on supported changed source and `git diff --check`. Scope Jest to the real LWC root to exclude stale suites under `.tmp`. Isolate any existing failures against the previous baseline.
 - [ ] For Releases 1–3 add a shared test-only mount helper in `finalFormViewer/__tests__/contentSized.test.js`. Exercise the same fixtures with `contentSized` false and true via `describe.each([false, true])`. Use real renderers and navs in integration cases. Extend the scenarios release by release. Keep guest-host tests for actual opt-in and parent messages.
-- [ ] When authorized, validate only each release's changed bundles against `revclouddev`, deploy, publish TestSite as needed, wait for publication and verify a fresh signed-out session. Report local commit, PR, merge, check-only result, deployment, publication and live checks separately. Record scope, exclusions and rollback in the PR. A local fixture or Builder preview cannot prove a published-site result.
+- [ ] Validate the changed metadata against `revclouddev` with a check-only deploy, then deploy it. Publish TestSite as needed, wait for publication and verify a fresh signed-out session. Report the local commits, validation, deployment, publication and live checks. Ask the owner before pushing or changing a PR and before merging. Use Sol for approved PR and merge work. Record scope, exclusions and rollback in the PR.
 
 ```powershell
 $focus = 'finalGuestHost|finalFormViewer|finalPageFrame|finalNav(Stepper|Tabs|Rail|SplitHero|OneAtATime|Accordion|Scroll)|finalAfterSubmit|finalSubmitBar|finalLayoutZones|finalSectionRenderer|finalElementRenderer|finalLookup|finalAddressSearch|finalPreviewStage'
@@ -130,7 +130,7 @@ node scripts/qa/iframe-check.cjs --direct $direct --embed $direct --browsers chr
 
 ### 1B. Content sizing and inline results
 
-**Local implementation in progress.** The new Builder switch defaults to off. The [1A checks](../../scripts/qa/iframe-check.md) were rerun on the published page before the sizing changes. Local browser checks use compiled components with simulated data. Keep the published TestSite acceptance steps open until the new bundles and page setting have been verified together.
+**Deployed to TestSite.** The Builder switch defaults to off. Only the `/embed` view has **Auto-height website embed** enabled. The [published site checks](../../scripts/qa/iframe-check.md#release-1b-on-testsite) cover loading, sizing, date entry and dropdowns. Lookup and address results used simulated data in local browsers. Live search coverage remains open.
 
 **Modify** `finalGuestHost` (JS, HTML, CSS and metadata), `finalFormViewer` (JS and HTML), `finalPageFrame` (JS and CSS), `finalNavSplitHero` (JS and CSS) and `finalNavRail` (JS). For respondent lists, include `finalElementRenderer` (HTML and JS), `finalLookup` and `finalAddressSearch` (HTML, JS and CSS). The Studio pickers `finalTypeahead` and `finalRelationshipPicker` are outside this change.
 
@@ -151,7 +151,7 @@ expect(directPage.classList.contains('page--content-sized')).toBe(false)
 
 - [x] Run the focused tests. Confirm the new expectations fail before changing the host. Keep the existing defensive guard for missing `ResizeObserver`. One unit test should verify no exception or parent scroll and a usable ordinary layout. No separate unsupported-browser matrix.
 
-- [x] In the host, keep the observed `.guest-root` mounted and make it contain its children’s margins in content-sized mode. Give loading and unavailable states intrinsic spacing independent of `vh` in that mode. Skip height posts while neither `spec` nor `error` exists, including on the legacy path. Retain the starting iframe height or previous usable height while loading. Always remeasure on the first ready/error render, even if ResizeObserver saw no size change.
+- [x] Keep the observed `.guest-root` mounted and contain its children’s margins in content-sized mode. Use intrinsic spacing independent of `vh` for loading and unavailable states. Keep the initial or previous frame height through both the guest request and the viewer's asynchronous layout import, including on the legacy path. Measure on a host error or when `viewerready` signals the first rendered form or viewer error, even if the spinner had exactly the same height.
 - [ ] In `finalPageFrame.pageClass`, add `page--content-sized` only for this mode. Remove the 100vh/100dvh floor, replace 8vh top padding with 32 px in wide cards, keep the narrow 16 px and bleed zero rules, preserve theme, width and type tokens. Disable viewport pinning through the existing `--c-nav-sticky` convention. Verify late fonts, wrapped errors and images can both expand and contract the root.
 - [ ] At the dynamic nav's `options` binding, derive a runtime copy of `model.layoutOptions` with an internal `contentSized` value set solely by the viewer. In that mode omit the rail's `dock` and sticky classes. Give carded and bleed split layouts natural height and visible form-column overflow at wide widths, retaining side, ratio and phone stacking. Never mutate the saved layout. Check tall questions in both columns and both pane flows.
 - [x] Coalesce measurement into one animation frame. Send `{ type: 'finalforms:height', height }` using the ceiling of the root's border-box height. Ignore hidden, zero, non-finite and duplicate samples. Do not measure the viewport, the full document's scrollHeight or the tallest prior screen. Reset the cache on a new load, reconnect or return from hidden. Guard queued work with `_loadGen` and connection state, disconnect observers and cancel queued frames on teardown. Preserve ticket and submission lifecycles.

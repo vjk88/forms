@@ -199,11 +199,19 @@ export default class FinalGuestHost extends LightningElement {
         this._lastHeight = undefined;
     }
 
+    _viewerReady = false;
+
+    handleViewerReady() {
+        if (!this.spec) return;
+        this._viewerReady = true;
+        this._scheduleHeight();
+    }
+
     _scheduleHeight() {
         if (
             !this.isConnected ||
             !this._ro ||
-            (!this.spec && !this.error) ||
+            (!this._viewerReady && !this.error) ||
             this._heightFrame !== undefined
         )
             return;
@@ -328,6 +336,7 @@ export default class FinalGuestHost extends LightningElement {
         }
         this._loadedKey = loadKey;
         const currentGen = ++this._loadGen;
+        this._viewerReady = false;
         this._resetHeight();
         // Anything started for the previous form / respondent is dead: its
         // puzzle stops and its submit sequence (if any) is released.

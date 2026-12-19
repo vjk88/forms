@@ -5571,7 +5571,19 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     // ----- Autofill Runtime (IMPL_PLAN_AUTOFILL_RULES §6) -----
 
+    _guestReady = false;
+
     renderedCallback() {
+        // The host can have a spec while the navigation module is still loading.
+        // Signal the first real render even if it exactly matches the spinner size.
+        if (
+            this.delegateSubmit &&
+            !this._guestReady &&
+            (this.model || this.error)
+        ) {
+            this._guestReady = true;
+            this.dispatchEvent(new CustomEvent('viewerready'));
+        }
         // A language change may render a fresh surface while the save continues.
         if (this._submitting) this._lockSubmissionSurface(true);
         if (this._formulaPlan) this._sendPreviewValues();

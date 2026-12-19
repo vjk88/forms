@@ -1,6 +1,7 @@
 import { createElement } from 'lwc';
 import { CurrentPageReference } from 'lightning/navigation';
 import FinalGuestHost from 'c/finalGuestHost';
+import { getLayout } from 'c/finalLayoutRegistry';
 import getGuestRuntimeSpec from '@salesforce/apex/FinalGuestController.getGuestRuntimeSpecForLangs';
 import getGuestAutofillContext from '@salesforce/apex/FinalGuestController.getGuestAutofillContext';
 import submitGuest from '@salesforce/apex/FinalGuestController.submitGuest';
@@ -328,6 +329,60 @@ describe('c-final-guest-host (guest site host, A2)', () => {
                 expect(heights()).toEqual([1459, 2314, 1459, 1459]);
             }
         );
+        it.each([false, true])(
+            'holds the starting height through a slow layout import (opt in %s)',
+            async (opted) => {
+                const layout = getLayout('scroll');
+                const load = layout.load;
+                let finish;
+                jest.spyOn(layout, 'load').mockImplementationOnce(
+                    () =>
+                        new Promise((resolve) => {
+                            finish = resolve;
+                        })
+                );
+                getGuestRuntimeSpec.mockResolvedValue({
+                    versionId: 'v1',
+                    spec: SPEC
+                });
+                sample = 240;
+                const el = mount('a0Xembed', opted);
+                await flush();
+                const viewer = el.shadowRoot.querySelector(
+                    'c-final-form-viewer'
+                );
+                expect(
+                    viewer.shadowRoot.querySelector('.viewer-loading')
+                ).not.toBeNull();
+                observer.notify();
+                tick();
+                expect(heights()).toEqual([]);
+                finish(await load());
+                await flush();
+                // Same size as the spinner, so ResizeObserver never fires again.
+                tick();
+                expect(heights()).toEqual([240]);
+                el.remove();
+                document.body.appendChild(el);
+                await flush();
+                tick();
+                expect(heights()).toEqual([240, 240]);
+            }
+        );
+        it('measures a viewer error even when the form layout never loads', async () => {
+            getGuestRuntimeSpec.mockResolvedValue({
+                versionId: 'v1',
+                spec: { ...SPEC, specVersion: 99 }
+            });
+            const el = mount('a0Xembed', true);
+            await flush();
+            const viewer = el.shadowRoot.querySelector('c-final-form-viewer');
+            expect(
+                viewer.shadowRoot.querySelector('.viewer-error')
+            ).not.toBeNull();
+            tick();
+            expect(heights()).toEqual([1459]);
+        });
         it('posts a ready error at the loading size, cancels stale work and remeasures on reconnect', async () => {
             sample = 88;
             getGuestRuntimeSpec.mockResolvedValue({

@@ -92,3 +92,18 @@ Deploy the two bundles with `--metadata LightningComponentBundle:finalEmbedTheme
 | Geometry, stepper, 320 px frame | Root 0 to 1,043.0 px. Document 1,043 px. Pass. |
 | Geometry, closed, 800 px and 160 px frames | Root starts at 0. No overflow. Pass. |
 | Old automatic listener on `/embed` | Clipping and inner overflow are gone. The 1 px loading collapse, the stale tall frame and the step above the viewport remain, as expected until 1B and 1C. The closed form's collapse is intermittent. |
+
+## Release 1B on TestSite
+
+In `revclouddev`, enable **Auto-height website embed** on the single guest host in the `/embed` view only. Publish TestSite and wait for the publish job to complete. Keep `/form` unchanged. An unframed visit to `/embed` also keeps the ordinary layout.
+
+The signed-out run passed all 13 cases per engine in Chromium, Firefox and WebKit. It used the existing parent listener. This does not establish that the Release 1C navigation protocol works. No forms were submitted.
+
+| Check | Observed result |
+| --- | --- |
+| First height message | Tabs 1,440 px, phone stepper 1,044 px, wide stepper 1,017 px, survey 353 px and closed notice 88 px. No intermediate 1 px or 240 px frame. |
+| Changing tabs on a phone | The frame grew from 1,440 to 2,108 px and returned to 1,440 px with the entered name intact. |
+| Additional browser checks at 390 and 1,280 px | Selecting VIP and changing the quantity from two to one and back resized the form from 572 to 497 to 572 px on narrow screens and 699 to 624 to 699 px on wide screens. The Lightning calendar fit inside the desktop frame. The narrow layout used a native date input and retained the entered date. |
+| Separate local fixtures | Lookup, address, adjacent fields and both Split Hero variants used simulated results. Live guest searches remain unverified. |
+
+Check the sequence of `height` events in the last snapshot of each automatic case. The 1 px detector alone misses a viewer spinner posted after the guest request resolves. The guest host Jest suite delays the layout import and checks that no height is sent until content renders, even when the final height equals the spinner's height.
