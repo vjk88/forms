@@ -71,6 +71,7 @@ export default class FinalPageFrame extends LightningElement {
      * the /apex/FinalStudio host broke the URL sniff for previews.
      */
     @api embedded;
+    @api contentSized = false;
 
     /**
      * Which text-size set the layout uses (type scale spec): 'section' for
@@ -145,7 +146,8 @@ export default class FinalPageFrame extends LightningElement {
 
     get pageClass() {
         const embedded = this._isEmbedded ? ' page--embedded' : '';
-        return (this.bleed ? 'page page--bleed' : 'page') + embedded;
+        const sizing = this.contentSized ? ' page--content-sized' : '';
+        return (this.bleed ? 'page page--bleed' : 'page') + embedded + sizing;
     }
 
     get panelClass() {

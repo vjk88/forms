@@ -1,4 +1,5 @@
 import { LightningElement, api, track } from 'lwc';
+import { focusTarget, targetTop } from 'c/finalViewDestination';
 import { observeStuck, observePinTop } from 'c/finalStuck';
 import { t } from 'c/finalTranslate';
 
@@ -31,6 +32,16 @@ export default class FinalNavRail extends LightningElement {
      *  apply): sticky (default on), dock (default on). */
     @api options;
 
+    @api
+    focusDestination() {
+        return focusTarget(this.template.querySelector('.page-panel'));
+    }
+
+    @api
+    getPanelTop() {
+        return targetTop(this.template.querySelector('.page-panel'));
+    }
+
     @track drawerOpen = false;
     /** True only while the narrow chip row is pinned — its only painted state. */
     stuck = false;
@@ -62,11 +73,15 @@ export default class FinalNavRail extends LightningElement {
                 : 'narrow-topbar';
         // Sticky by DEFAULT (owner 2026-07-11): the rail is wayfinding — it
         // must survive the scroll. Opt out with an explicit sticky:false.
-        const sticky = this.opts.sticky === false ? '' : ' sticky-rail';
+        const sticky =
+            this.opts.contentSized || this.opts.sticky === false
+                ? ''
+                : ' sticky-rail';
         // Docked by DEFAULT (owner 2026-07-11): the whole page holds still —
         // background, header, rail — and ONLY the content column scrolls
         // (viewport-capped height, same model as splitHero's form pane).
-        const dock = this.opts.dock === false ? '' : ' dock';
+        const dock =
+            this.opts.contentSized || this.opts.dock === false ? '' : ' dock';
         return `layout ${side} ${width} ${narrow}${sticky}${dock}`;
     }
 
@@ -92,7 +107,7 @@ export default class FinalNavRail extends LightningElement {
                 }
             );
         }
-        if (this._dockMeasured) {
+        if (this.opts.contentSized || this._dockMeasured) {
             return;
         }
         const layout = this.template.querySelector('.layout');

@@ -1,4 +1,5 @@
 import { LightningElement, api, track } from 'lwc';
+import { focusTarget, targetTop } from 'c/finalViewDestination';
 import {
     buildScreens,
     clampIndex,
@@ -71,6 +72,16 @@ export default class FinalNavOneAtATime extends LightningElement {
     /** Spec layout.options: { advanceTrigger, advanceLabel, showProgressBar },
      *  plus the viewer-derived openSections (boolean). */
     @api options;
+
+    @api
+    focusDestination() {
+        return focusTarget(this.template.querySelector('.screen-panel'));
+    }
+
+    @api
+    getPanelTop() {
+        return targetTop(this.template.querySelector('.screen-panel'));
+    }
     /** Immersive full-bleed (viewer: layout.bleed && fullBleed !== false). */
     @api bleed = false;
     /** A filled header band sits right above (viewer: headerBand, "fill" or
@@ -340,6 +351,10 @@ export default class FinalNavOneAtATime extends LightningElement {
             );
         }
         // Focus lands on the new screen (contract: focus moves on advance).
+        if (this.opts.contentSized) {
+            this.dispatchEvent(new CustomEvent('screenchange'));
+            return;
+        }
         const screenKey = this._screens[index].key;
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         requestAnimationFrame(() => {

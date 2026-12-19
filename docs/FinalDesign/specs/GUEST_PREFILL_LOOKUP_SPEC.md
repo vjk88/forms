@@ -77,11 +77,9 @@ true}` ContentVersion path in system context.
 
 ### A3. Iframe embed bridge
 
-- `finalEmbedBridge` on the guest page: `ResizeObserver` on the rendered form →
-  `postMessage({ type: 'finalforms:height', height })` to the parent. Outbound
-  one-way, carries a number only; no inbound message handling.
-- **Embed snippet** (documented, copy-paste): iframe + ~10-line listener that sets
-  the iframe height; plus a script-free fixed-height fallback variant.
+- `finalGuestHost` observes its rendered root and sends `{ type: 'finalforms:height', height }` once content or a notice is ready. The bridge is outbound only.
+- In a framed, opted-in guest host, a successful transition focuses its destination with `preventScroll`. The viewer emits a local `viewscroll` carrying the viewport top. The host sends any changed height first, then `{ type: 'finalforms:scrollto', top }` with the integer offset from the root, including on equal-height moves. Form data and target identities never cross the bridge.
+- [Guest setup §6](../GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe) contains both supported blocks. The fixed block uses the ordinary URL. The TestSite pilot uses an isolated URL and a shared listener keyed by source window and origin. Only the website owns automatic scrolling. Error navigation is deferred to Releases 2 and 3.
 - Setup doc: the site's clickjacking **domain allow-list** step (framing is blocked
   until the embedding domain is explicitly allowed — that's the desired posture).
 - This IS the "iframe" row of HOSTING_ADAPTERS_SPEC — mark that row satisfied.

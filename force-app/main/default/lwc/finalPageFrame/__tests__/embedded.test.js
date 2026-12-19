@@ -21,7 +21,14 @@ describe('c-final-page-frame embedded surface', () => {
 
     it('auto (undefined): not embedded outside /lightning/', () => {
         const page = mount({});
+        expect(page.classList.contains('page--content-sized')).toBe(false);
         expect(page.classList.contains('page--embedded')).toBe(false);
+    });
+    it('content sizing leaves the embedded tri-state alone', () => {
+        const page = mount({ contentSized: true, bleed: true });
+        expect(page.classList.contains('page--content-sized')).toBe(true);
+        expect(page.classList.contains('page--embedded')).toBe(false);
+        expect(page.classList.contains('page--bleed')).toBe(true);
     });
 
     it('forced true: embedded treatments apply on any host', () => {

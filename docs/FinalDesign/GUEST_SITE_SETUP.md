@@ -149,44 +149,117 @@ Security & Privacy → Clickjack Protection** (and **CSP / Trusted Sites** for
 Framing stays blocked for every other domain — that's the desired posture, not a
 limitation.
 
-### Auto-height embed (recommended)
+### Fixed-height embed
 
-The host posts its rendered height to the parent page (Typeform pattern), so the
-iframe grows and shrinks with the form (page changes, validation, the thank-you
-screen) with no scrollbar. Paste both the `<iframe>` and the ~10-line listener:
+Use this version for customers and for websites that restrict scripts or iframe height. Replace both ordinary URLs with the full published form link, including its site path and query string. Keep the direct link available outside the frame.
 
+<!-- finalforms:fixed -->
 ```html
+<a href="https://forms.example/form?formId=FORM_ID" target="_blank" rel="noopener">Open form in a new tab</a>
 <iframe
-  id="finalform"
-  src="https://<your-site-domain>/<page>?formId=a0Xxxxxxxxxxxxx"
-  style="width:100%;height:600px;border:0"
-  title="Form"
-></iframe>
-<script>
-  window.addEventListener('message', function (e) {
-    // one-way, number only — the form never receives anything back
-    if (e.data && e.data.type === 'finalforms:height' && e.data.height) {
-      document.getElementById('finalform').style.height = e.data.height + 'px';
-    }
-  });
-</script>
-```
-
-> Security note: the message carries a **height number only**, and the bridge is
-> outbound-only (the form has no inbound listener). To be strict, also check
-> `e.origin === 'https://<your-site-domain>'` inside the listener.
-
-### Fixed-height embed (no script)
-
-If you can't add a script, use a fixed height and let the iframe scroll:
-
-```html
-<iframe
-  src="https://<your-site-domain>/<page>?formId=a0Xxxxxxxxxxxxx"
-  style="width:100%;height:800px;border:0"
-  title="Form"
+  src="https://forms.example/form?formId=FORM_ID"
+  style="display:block;width:100%;height:800px;border:0;padding:0"
+  title="Registration form"
 ></iframe>
 ```
+
+### Automatic height and navigation (TestSite pilot only)
+
+Keep this off customer sites until Release 2 passes. A successful move can bring the new panel into view. An error on a blocked move can still sit above the visible area.
+
+1. Use a dedicated, chrome-free embed page with one guest host and **Auto-height website embed** enabled. Keep that option off on the ordinary form page.
+2. Replace the two example URLs independently with the complete HTTPS links supplied by the site administrator. Keep any path prefix, form ID, language and other query parameters. Encode query separators as `&amp;` in HTML attributes. Give the frame a descriptive title.
+3. Paste the whole block once per form. If your site has a fixed or sticky header, put `data-sticky-header="64"` on a surrounding element, replacing 64 with its height in CSS pixels. The default is zero. The script leaves another 16 px above a destination.
+4. Use a page where the document scrolls. A custom scrolling container needs its own integration. Remove any height cap, transform or height transition on the iframe. If the CMS removes the script, the ordinary link still works.
+
+<!-- finalforms:auto -->
+```html
+<div data-form-url="https://forms.example/embed?formId=FORM_ID">
+  <a href="https://forms.example/form?formId=FORM_ID" target="_blank" rel="noopener">Open form in a new tab</a>
+  <div class="form-mount"></div>
+  <script>
+    (() => {
+      const wrapper = document.currentScript.parentElement;
+      const mount = wrapper.querySelector('.form-mount');
+      const url = new URL(wrapper.dataset.formUrl);
+      if (url.protocol !== 'https:' || mount.firstElementChild) return;
+
+      const key = Symbol.for('finalforms.website.v1');
+      if (!window[key]) {
+        const mounted = new Map();
+        const current = (frame, state) =>
+          frame.isConnected && frame.parentElement === state.mount &&
+          frame.src === state.url.href && mounted.get(frame) === state;
+
+        function apply(frame, state) {
+          state.pending = false;
+          const top = state.top;
+          state.top = null;
+          if (!current(frame, state)) return;
+          const height = state.height;
+          if (frame.style.height !== height + 'px') frame.style.height = height + 'px';
+          if (top === null || top >= height || !frame.clientWidth ||
+              Math.abs(frame.clientHeight - height) > 1 ||
+              getComputedStyle(frame).visibility !== 'visible') return;
+
+          const header = frame.closest('[data-sticky-header]');
+          const inset = Number(header?.dataset.stickyHeader) || 0;
+          const start = Math.max(0, inset) + 16;
+          const y = frame.getBoundingClientRect().top + top;
+          if (y >= start && y <= start + (innerHeight - start) / 3) return;
+          window.scrollTo({ top: scrollY + y - start, behavior: 'instant' });
+        }
+
+        function receive(event) {
+          const data = event.data;
+          if (!data || typeof data !== 'object') return;
+          for (const [frame, state] of mounted) {
+            if (event.origin !== state.url.origin || event.source !== frame.contentWindow ||
+                !current(frame, state)) continue;
+            if (data.type === 'finalforms:height' &&
+                Number.isSafeInteger(data.height) && data.height > 0) {
+              state.height = data.height;
+            } else if (data.type === 'finalforms:scrollto' &&
+                       Number.isSafeInteger(data.top) && data.top >= 0 && data.top < state.height) {
+              state.top = data.top;
+            } else return;
+            if (!state.pending) {
+              state.pending = true;
+              requestAnimationFrame(() => apply(frame, state));
+            }
+            return;
+          }
+        }
+
+        const cleanup = new MutationObserver(() => {
+          for (const [frame, state] of mounted) {
+            if (!current(frame, state)) mounted.delete(frame);
+          }
+          if (!mounted.size) {
+            window.removeEventListener('message', receive);
+            cleanup.disconnect();
+            delete window[key];
+          }
+        });
+        window.addEventListener('message', receive);
+        cleanup.observe(document.documentElement, {
+          childList: true, subtree: true, attributes: true, attributeFilter: ['src']
+        });
+        window[key] = mounted;
+      }
+
+      const frame = document.createElement('iframe');
+      frame.title = 'Registration form';
+      frame.style.cssText = 'display:block;width:100%;height:800px;border:0;padding:0;transition:none';
+      window[key].set(frame, { mount, url, height: 0, top: null, pending: false });
+      frame.src = url.href;
+      mount.appendChild(frame);
+    })();
+  </script>
+</div>
+```
+
+**Migration and rollback.** Replace the old height-only listener and its iframe together on a fresh visit. Leaving the old listener active can resize the wrong form. The new listener checks the sending window and exact HTTPS origin. It receives only height and position numbers. It never sends data back to Salesforce. A height change by itself leaves the visitor's place alone. If a CMS caps the frame, the visitor can still scroll it manually. Leave the current attempt intact. Switch future visits to the fixed block if the website cannot honor the reported height.
 
 ### Known risk — third-party cookies
 

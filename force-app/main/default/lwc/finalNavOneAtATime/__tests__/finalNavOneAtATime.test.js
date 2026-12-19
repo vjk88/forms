@@ -26,6 +26,22 @@ const progressText = (cmp) =>
     cmp.shadowRoot.querySelector('.progress-text').textContent;
 
 describe('c-final-nav-one-at-a-time', () => {
+    it('emits one local screen change on success and none for a gated move', async () => {
+        const cmp = await mount();
+        cmp.options = { paneFlow: 'oneAtATime', contentSized: true };
+        cmp.pageValidity = [false, true];
+        await Promise.resolve();
+        const changed = jest.fn();
+        cmp.addEventListener('screenchange', changed);
+        const advance = () =>
+            cmp.shadowRoot.querySelector('.primary-btn').click();
+        advance();
+        await Promise.resolve();
+        advance();
+        await Promise.resolve();
+        expect(changed).toHaveBeenCalledTimes(1);
+        expect(changed.mock.calls[0][0].bubbles).toBe(false);
+    });
     it('keeps Continue usable but disables the terminal Save while the viewer is loading', async () => {
         const cmp = await mount();
         cmp.submitDisabled = true;

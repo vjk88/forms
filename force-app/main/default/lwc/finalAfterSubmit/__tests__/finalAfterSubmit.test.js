@@ -12,6 +12,17 @@ function mount(config, extra = {}) {
 }
 
 describe('c-final-after-submit', () => {
+    it.each(['screen', 'toast'])(
+        'supports coordinated %s status focus',
+        (mode) => {
+            const cmp = mount({ mode });
+            const status = cmp.shadowRoot.querySelector('[role="status"]');
+            const focus = jest.spyOn(status, 'focus');
+            cmp.focusStatus();
+            expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+            expect(status.tabIndex).toBe(-1);
+        }
+    );
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);

@@ -91,6 +91,43 @@ function mount({
 }
 
 describe('c-final-form-viewer delegated submit (guest host, A2)', () => {
+    it.each(['screen', 'toast'])(
+        'focuses a confirmed %s once without scrolling the frame',
+        async (mode) => {
+            const callbacks = [];
+            const raf = jest
+                .spyOn(window, 'requestAnimationFrame')
+                .mockImplementation((cb) => callbacks.push(cb));
+            try {
+                const viewer = mount({ completion: { mode } });
+                viewer.contentSized = true;
+                const requests = [];
+                viewer.addEventListener('viewscroll', (e) =>
+                    requests.push(e.detail)
+                );
+                await flush();
+                viewer.completeSubmit();
+                await flush();
+                const after = deepQuery(
+                    viewer.shadowRoot,
+                    'c-final-after-submit'
+                );
+                const status =
+                    after.shadowRoot.querySelector('[role="status"]');
+                for (const target of [after, status])
+                    target.getBoundingClientRect = () => ({
+                        top: 97,
+                        width: 150,
+                        height: 70
+                    });
+                callbacks.forEach((cb) => cb());
+                expect(after.shadowRoot.activeElement).toBe(status);
+                expect(requests).toEqual([{ top: 97 }]);
+            } finally {
+                raf.mockRestore();
+            }
+        }
+    );
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);

@@ -8,6 +8,7 @@
             max-width={model.maxWidth}
             bleed={model.bleed}
             embedded={embedded}
+            content-sized={contentSized}
             size-set={model.sizeSet}
             single={model.single}
             onuploadoperation={handleUploadOperation}
@@ -38,6 +39,7 @@
             <div slot="body">
                 <template lwc:if={completed}>
                     <c-final-after-submit
+                        lwc:ref="confirmation"
                         config={model.afterSubmit}
                         button-available={completionButtonAvailable}
                         redirect-available={completionRedirectAvailable}
@@ -145,7 +147,7 @@
                                 pages={visiblePages}
                                 current-page-index={pageIndex}
                                 page-validity={pageValidity}
-                                options={model.layoutOptions}
+                                options={navOptions}
                                 lockup={model.paneLockup}
                                 locked={surfaceBusy}
                                 arrangement={model.buttonArrangement}
@@ -155,6 +157,7 @@
                                 submit-disabled={isSubmitBlocked}
                                 back-label={model.submit.backLabel}
                                 onpagechange={handlePageChange}
+                                onscreenchange={handleScreenChange}
                                 onsubmit={handleSubmit}
                                 onvaluechange={handleValueChange}
                                 onadvanceblocked={handleAdvanceBlocked}

@@ -24,12 +24,59 @@ async function mount(options = {}, pages = PAGES()) {
 }
 
 describe('c-final-nav-split-hero', () => {
+    it('keeps a destination for a focused page with no visible questions', async () => {
+        const cmp = await mount({ paneFlow: 'pages', contentSized: true });
+        const panel = cmp.shadowRoot.querySelector('.page-panel');
+        panel.getBoundingClientRect = () => ({
+            top: 171,
+            width: 348,
+            height: 0
+        });
+        expect(cmp.focusDestination('panel')).toBe(true);
+        expect(cmp.getPanelTop('panel')).toBe(171);
+        panel.hidden = true;
+        expect(cmp.getPanelTop('panel')).toBeNull();
+    });
+    it('emits one local screen change on success and none for a gated move', async () => {
+        const cmp = await mount({ paneFlow: 'oneAtATime', contentSized: true });
+        cmp.options = { paneFlow: 'oneAtATime', contentSized: true };
+        cmp.pageValidity = [false, true];
+        await Promise.resolve();
+        const changed = jest.fn();
+        cmp.addEventListener('screenchange', changed);
+        const advance = () =>
+            cmp.shadowRoot.querySelector('.advance-btn').click();
+        advance();
+        await Promise.resolve();
+        advance();
+        await Promise.resolve();
+        expect(changed).toHaveBeenCalledTimes(1);
+        expect(changed.mock.calls[0][0].bubbles).toBe(false);
+    });
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
         }
     });
 
+    it.each([true, false])(
+        'content sizing keeps pane settings with bleed %s',
+        async (fullBleed) => {
+            const cmp = await mount({
+                contentSized: true,
+                fullBleed,
+                side: 'right',
+                ratio: 'third'
+            });
+            const cls = cmp.shadowRoot.querySelector('.layout').classList;
+            expect(cls.contains('content-sized')).toBe(true);
+            expect(cls.contains(fullBleed ? 'mode-bleed' : 'mode-card')).toBe(
+                true
+            );
+            expect(cls.contains('side-right')).toBe(true);
+            expect(cls.contains('ratio-third')).toBe(true);
+        }
+    );
     it('re-assigning pages preserves the screen position (review F10)', async () => {
         const cmp = await mount({ paneFlow: 'oneAtATime' });
         const text = () =>

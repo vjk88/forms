@@ -153,6 +153,40 @@ describe('c-final-address-search', () => {
         jest.useRealTimers();
     });
 
+    it.each([false, true])(
+        'keeps arrow navigation inside the list when contentSized is %s',
+        async (contentSized) => {
+            const el = await ready({ contentSized });
+            await type(el, 'Mar');
+            const list = el.shadowRoot.querySelector('[role="listbox"]');
+            expect(
+                el.shadowRoot
+                    .querySelector('.fas-combobox')
+                    .classList.contains('inline-results')
+            ).toBe(contentSized);
+            list.getBoundingClientRect = () => ({ top: 10, bottom: 110 });
+            const last = options(el).at(-1);
+            last.getBoundingClientRect = () => ({ top: 100, bottom: 135 });
+            last.scrollIntoView = jest.fn();
+            key(el, 'End');
+            await flush();
+            expect(list.scrollTop).toBe(contentSized ? 25 : 0);
+            expect(last.scrollIntoView).toHaveBeenCalledTimes(
+                contentSized ? 0 : 1
+            );
+            expect(input(el).getAttribute('aria-activedescendant')).toBe(
+                last.id
+            );
+            const first = options(el)[0];
+            first.getBoundingClientRect = () => ({ top: -15, bottom: 20 });
+            key(el, 'Home');
+            await flush();
+            expect(list.scrollTop).toBe(0);
+            key(el, 'Escape');
+            await flush();
+            expect(el.shadowRoot.querySelector('[role="listbox"]')).toBeNull();
+        }
+    );
     describe('status gating', () => {
         it('renders nothing until the status arrives', async () => {
             const el = mount();

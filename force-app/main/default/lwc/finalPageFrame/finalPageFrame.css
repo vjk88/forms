@@ -275,6 +275,13 @@
     border-radius: var(--c-page-radius, 0px);
 }
 
+/* A content-sized frame cannot use its own reported height as a floor. */
+.page--content-sized {
+    min-height: 0;
+    --frame-pad-top: 32px;
+    --c-nav-sticky: static;
+}
+
 /*
  * Full-bleed (splitHero Immersive): the frame steps aside — no padding, no
  * panel surface. The backdrop stack above is deliberately untouched.

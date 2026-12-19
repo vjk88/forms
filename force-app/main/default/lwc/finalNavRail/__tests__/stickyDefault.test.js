@@ -31,6 +31,16 @@ describe('c-final-nav-rail sticky default', () => {
         expect(cls).toContain('dock');
     });
 
+    it('content sizing always leaves the rail in document flow', async () => {
+        const cmp = await mount({
+            contentSized: true,
+            dock: true,
+            sticky: true
+        });
+        expect(cmp.shadowRoot.querySelector('.layout').className).not.toMatch(
+            /sticky-rail|dock/
+        );
+    });
     it('explicit sticky:false / dock:false opt out independently', async () => {
         let cmp = await mount({ sticky: false });
         expect(cmp.shadowRoot.querySelector('.layout').className).not.toContain(

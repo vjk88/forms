@@ -1,6 +1,7 @@
 import { createElement } from 'lwc';
 import { CurrentPageReference } from 'lightning/navigation';
 import FinalGuestHost from 'c/finalGuestHost';
+import { getLayout } from 'c/finalLayoutRegistry';
 import getGuestRuntimeSpec from '@salesforce/apex/FinalGuestController.getGuestRuntimeSpecForLangs';
 import getGuestAutofillContext from '@salesforce/apex/FinalGuestController.getGuestAutofillContext';
 import submitGuest from '@salesforce/apex/FinalGuestController.submitGuest';
@@ -67,9 +68,10 @@ const SPEC = {
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function mount(formId) {
+function mount(formId, autoHeightEmbed = false) {
     const el = createElement('c-final-guest-host', { is: FinalGuestHost });
     el.formId = formId;
+    el.autoHeightEmbed = autoHeightEmbed;
     document.body.appendChild(el);
     return el;
 }
@@ -237,6 +239,252 @@ describe('c-final-guest-host (guest site host, A2)', () => {
         ).toContain('Closed for now.');
     });
 
+    describe('website embed sizing', () => {
+        let observer, parentWindow, frames, sample;
+        function tick() {
+            const batch = Array.from(frames.values());
+            frames.clear();
+            batch.forEach((cb) => cb());
+        }
+        const messages = () =>
+            parentWindow.postMessage.mock.calls.map(([msg]) => msg);
+        const heights = () => messages().map((m) => m.height);
+
+        it.each([true, false])(
+            'flushes height before each current root-relative request (opt in %s)',
+            async (opted) => {
+                getGuestRuntimeSpec.mockResolvedValue({
+                    versionId: 'v1',
+                    spec: SPEC
+                });
+                const el = mount('a0Xembed', opted);
+                await flush();
+                tick();
+                const viewer = el.shadowRoot.querySelector(
+                    'c-final-form-viewer'
+                );
+                const send = (top) =>
+                    viewer.dispatchEvent(
+                        new CustomEvent('viewscroll', { detail: { top } })
+                    );
+                el.shadowRoot.querySelector(
+                    '.guest-root'
+                ).getBoundingClientRect = () => ({
+                    top: -50,
+                    width: 390,
+                    height: sample
+                });
+                parentWindow.postMessage.mockClear();
+                sample = 480;
+                observer.notify();
+                send(46.2);
+                tick();
+                send(46);
+                send(-81);
+                send(900);
+                for (const top of [NaN, Infinity, '10', undefined]) send(top);
+                sample = 0;
+                send(1);
+                expect(messages()).toEqual([
+                    { type: 'finalforms:height', height: 480 },
+                    ...(opted
+                        ? [96, 96, 0, 479].map((top) => ({
+                              type: 'finalforms:scrollto',
+                              top
+                          }))
+                        : [])
+                ]);
+            }
+        );
+        beforeEach(() => {
+            parentWindow = { postMessage: jest.fn() };
+            jest.spyOn(window, 'parent', 'get').mockReturnValue(parentWindow);
+            frames = new Map();
+            let counter = 0;
+            jest.spyOn(window, 'requestAnimationFrame').mockImplementation(
+                (cb) => {
+                    frames.set(++counter, cb);
+                    return counter;
+                }
+            );
+            jest.spyOn(window, 'cancelAnimationFrame').mockImplementation(
+                (id) => frames.delete(id)
+            );
+            sample = 1458.2;
+            global.ResizeObserver = class {
+                constructor(callback) {
+                    this.notify = callback;
+                }
+                observe(root) {
+                    if (!root.classList.contains('guest-root')) return;
+                    observer = this;
+                    root.getBoundingClientRect = () => ({
+                        height: sample,
+                        width: 390
+                    });
+                }
+                disconnect = jest.fn();
+            };
+        });
+        it.each([false, true])(
+            'skips loading then grows, shrinks and resets after hiding (opt in %s)',
+            async (opted) => {
+                let resolve;
+                getGuestRuntimeSpec.mockImplementationOnce(
+                    () =>
+                        new Promise((r) => {
+                            resolve = r;
+                        })
+                );
+                const el = mount('a0Xembed', opted);
+                await flush();
+                observer.notify();
+                tick();
+                expect(messages()).toEqual([]);
+                resolve({ versionId: 'v1', spec: SPEC });
+                await flush();
+                tick();
+                expect(
+                    el.shadowRoot.querySelector('c-final-form-viewer')
+                        .contentSized
+                ).toBe(opted);
+                expect(heights()).toEqual([1459]);
+                observer.notify();
+                tick();
+                sample = 2000;
+                observer.notify();
+                sample = 2314;
+                observer.notify();
+                expect(heights()).toEqual([1459]);
+                tick();
+                sample = 1459;
+                observer.notify();
+                tick();
+                expect(heights()).toEqual([1459, 2314, 1459]);
+                for (const height of [NaN, Infinity, -1, 1459]) {
+                    sample = height;
+                    observer.notify();
+                    tick();
+                }
+                expect(heights()).toEqual([1459, 2314, 1459]);
+                sample = 0;
+                observer.notify();
+                tick();
+                sample = 1459;
+                observer.notify();
+                tick();
+                expect(heights()).toEqual([1459, 2314, 1459, 1459]);
+            }
+        );
+        it.each([false, true])(
+            'holds the starting height through a slow layout import (opt in %s)',
+            async (opted) => {
+                const layout = getLayout('scroll');
+                const load = layout.load;
+                let finish;
+                jest.spyOn(layout, 'load').mockImplementationOnce(
+                    () =>
+                        new Promise((resolve) => {
+                            finish = resolve;
+                        })
+                );
+                getGuestRuntimeSpec.mockResolvedValue({
+                    versionId: 'v1',
+                    spec: SPEC
+                });
+                sample = 240;
+                const el = mount('a0Xembed', opted);
+                await flush();
+                const viewer = el.shadowRoot.querySelector(
+                    'c-final-form-viewer'
+                );
+                expect(
+                    viewer.shadowRoot.querySelector('.viewer-loading')
+                ).not.toBeNull();
+                observer.notify();
+                tick();
+                expect(heights()).toEqual([]);
+                finish(await load());
+                await flush();
+                // Same size as the spinner, so ResizeObserver never fires again.
+                tick();
+                expect(heights()).toEqual([240]);
+                el.remove();
+                document.body.appendChild(el);
+                await flush();
+                tick();
+                expect(heights()).toEqual([240, 240]);
+            }
+        );
+        it('measures a viewer error even when the form layout never loads', async () => {
+            getGuestRuntimeSpec.mockResolvedValue({
+                versionId: 'v1',
+                spec: { ...SPEC, specVersion: 99 }
+            });
+            const el = mount('a0Xembed', true);
+            await flush();
+            const viewer = el.shadowRoot.querySelector('c-final-form-viewer');
+            expect(
+                viewer.shadowRoot.querySelector('.viewer-error')
+            ).not.toBeNull();
+            tick();
+            expect(heights()).toEqual([1459]);
+        });
+        it('posts a ready error at the loading size, cancels stale work and remeasures on reconnect', async () => {
+            sample = 88;
+            getGuestRuntimeSpec.mockResolvedValue({
+                closed: true,
+                closedMessage: 'Closed.'
+            });
+            const el = mount('a0Xfirst', true);
+            await flush();
+            tick();
+            expect(messages()).toEqual([
+                { type: 'finalforms:height', height: 88 }
+            ]);
+            sample = 125;
+            observer.notify();
+            el.formId = 'a0Xsecond';
+            tick();
+            sample = 88;
+            await flush();
+            tick();
+            expect(heights()).toEqual([88, 88]);
+            const previous = observer;
+            observer.notify();
+            el.remove();
+            expect(previous.disconnect).toHaveBeenCalled();
+            expect(frames.size).toBe(0);
+            previous.notify();
+            tick();
+            parentWindow.postMessage.mockClear();
+            document.body.appendChild(el);
+            await flush();
+            tick();
+            expect(heights()).toEqual([88]);
+        });
+        it.each(['direct', 'unsupported'])(
+            'preserves the normal page when %s',
+            async (mode) => {
+                if (mode === 'direct')
+                    jest.spyOn(window, 'parent', 'get').mockReturnValue(window);
+                else delete global.ResizeObserver;
+                getGuestRuntimeSpec.mockResolvedValue({
+                    versionId: 'v1',
+                    spec: SPEC
+                });
+                const el = mount('a0Xregular', true);
+                await flush();
+                tick();
+                expect(
+                    el.shadowRoot.querySelector('c-final-form-viewer')
+                        .contentSized
+                ).toBe(false);
+                expect(messages()).toEqual([]);
+            }
+        );
+    });
+
     it('embed bridge: posts the form height to the parent window (A4)', async () => {
         const observed = [];
         global.ResizeObserver = class {
@@ -259,12 +507,15 @@ describe('c-final-guest-host (guest site host, A2)', () => {
             bottom: 320,
             right: 600
         });
-        const postSpy = jest.spyOn(window, 'postMessage');
+        const postSpy = jest.fn();
+        jest.spyOn(window, 'parent', 'get').mockReturnValue({
+            postMessage: postSpy
+        });
 
         getGuestRuntimeSpec.mockResolvedValue({ versionId: 'v1', spec: SPEC });
         mount('a0Xembed');
         await flush();
-        await flush();
+        await new Promise((resolve) => requestAnimationFrame(resolve));
 
         expect(observed.length).toBeGreaterThan(0);
         const msg = postSpy.mock.calls.find(

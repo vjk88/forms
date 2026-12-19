@@ -15,6 +15,23 @@
     position: relative;
 }
 
+/* Anchor the field adornments to row one as results grow in row two. */
+.inline-results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+}
+
+.inline-results .fl-spinner {
+    grid-row: 1 / 2;
+}
+
+.inline-results .fl-listbox {
+    position: static;
+    z-index: auto;
+    margin-top: 2px;
+}
+
 /* One box for the empty field AND for the chosen record, so picking a record
    does not change the field's size or shape. 2rem = the platform text box on
    every host. */
