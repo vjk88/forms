@@ -546,6 +546,144 @@ async function runCase(browser, engine, o, form, mode, secure, width = 390) {
     );
     return blocked ? 2 : issues.length ? 1 : 0;
 }
+// Release 1A page geometry: the embed page inside the frozen fixed snippet. The guest root
+// must start at document Y = 0 and, when the document overflows, end at the document end (±1 px).
+async function geometryCase(browser, engine, o, form, frameHeight) {
+    const name = [engine, form, 'geometry', 'https', frameHeight].join('-');
+    const src = new URL(o.embed);
+    src.searchParams.set('formId', o.ids[form]);
+    const result = {
+        name,
+        version: browser.version(),
+        network: [],
+        issues: []
+    };
+    try {
+        await withParent(
+            parentHtml('fixed', src.href),
+            true,
+            async (url, setup) => {
+                const p = await browser.newPage({
+                    viewport: { width: 390, height: 844 },
+                    locale: 'en-US'
+                });
+                p.setDefaultTimeout(18000);
+                try {
+                    await setup(p);
+                    p.on('response', (r) => {
+                        if (
+                            r.status() >= 400 &&
+                            ['document', 'script', 'fetch', 'xhr'].includes(
+                                r.request().resourceType()
+                            )
+                        )
+                            result.network.push(r.status());
+                    });
+                    await p.goto(url, { waitUntil: 'domcontentloaded' });
+                    const frame = p.locator('#primary iframe');
+                    await frame.waitFor({ state: 'visible' });
+                    // A deliberately short guest viewport, set by the harness, not the snippet.
+                    await frame.evaluate(
+                        (el, h) => (el.style.height = h + 'px'),
+                        frameHeight
+                    );
+                    const f = await (
+                        await frame.elementHandle()
+                    ).contentFrame();
+                    if (form === 'closed')
+                        await f
+                            .locator('.guest-unavailable__message')
+                            .first()
+                            .waitFor({ state: 'visible' });
+                    else
+                        await f
+                            .locator('c-final-form-viewer')
+                            .waitFor({ state: 'visible' });
+                    if (new URL(f.url()).origin !== src.origin)
+                        throw Error('Unexpected form origin');
+                    const measure = async () => {
+                        let prior,
+                            stable = 0;
+                        for (let i = 0; stable < 4; i++) {
+                            if (i > 40) throw Error('Layout did not settle');
+                            await p.waitForTimeout(125);
+                            const now = await f.evaluate(() =>
+                                [
+                                    innerHeight,
+                                    scrollY,
+                                    document.documentElement.scrollHeight
+                                ].join(',')
+                            );
+                            stable = now === prior ? stable + 1 : 0;
+                            prior = now;
+                        }
+                        const doc = await f.evaluate(() => ({
+                            height: innerHeight,
+                            y: scrollY,
+                            end: document.documentElement.scrollHeight
+                        }));
+                        const root = await bounds(f.locator('.guest-root'));
+                        return {
+                            ...doc,
+                            rootTop: root.top + doc.y,
+                            rootBottom: root.bottom + doc.y
+                        };
+                    };
+                    const top = await measure();
+                    await p.screenshot({
+                        path: path.join(o.out, name + '-top.png')
+                    });
+                    result.top = top;
+                    if (Math.abs(top.rootTop) > 1)
+                        result.issues.push(
+                            'root starts at ' + Math.round(top.rootTop) + ' px'
+                        );
+                    result.overflow =
+                        Math.max(top.end, top.rootBottom) > top.height + 1;
+                    if (result.overflow) {
+                        await f.evaluate(() =>
+                            scrollTo(0, document.documentElement.scrollHeight)
+                        );
+                        const end = await measure();
+                        await p.screenshot({
+                            path: path.join(o.out, name + '-end.png')
+                        });
+                        result.end = end;
+                        if (Math.abs(end.end - end.rootBottom) > 1)
+                            result.issues.push(
+                                'root ends ' +
+                                    Math.round(end.end - end.rootBottom) +
+                                    ' px before the document end'
+                            );
+                    }
+                    if (result.network.length)
+                        throw Error('Failed network request');
+                } finally {
+                    await p.close();
+                }
+            }
+        );
+    } catch (error) {
+        result.blocked = error.message
+            .split('\n')[0]
+            .replace(/https?:\S+/g, '[URL]')
+            .slice(0, 160);
+        result.issues = [];
+    }
+    fs.writeFileSync(
+        path.join(o.out, name + '.json'),
+        JSON.stringify(result, null, 2)
+    );
+    console.log(
+        name,
+        result.blocked
+            ? 'BLOCKED ' + result.blocked
+            : result.issues.length
+              ? result.issues.join(', ')
+              : 'PASS'
+    );
+    return result.blocked ? 2 : result.issues.length ? 1 : 0;
+}
 async function main() {
     const o = options();
     if (o['self-test']) return selfTest();
@@ -573,6 +711,23 @@ async function main() {
                         .map((args) => runCase(browser, engine, o, ...args));
                     status = Math.max(status, ...(await Promise.all(batch)));
                 }
+                // Long content in the standard frame and a short frame, then a short closed form.
+                for (const [form, frameHeight] of [
+                    ['tabs', 800],
+                    ['step', 320],
+                    ['closed', 800],
+                    ['closed', 160]
+                ])
+                    status = Math.max(
+                        status,
+                        await geometryCase(
+                            browser,
+                            engine,
+                            o,
+                            form,
+                            frameHeight
+                        )
+                    );
             }
         } finally {
             await browser.close();

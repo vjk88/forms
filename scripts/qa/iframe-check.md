@@ -11,7 +11,7 @@ node scripts/qa/iframe-check.cjs --self-test
 node scripts/qa/iframe-check.cjs --parent-only
 ```
 
-The first command verifies a healthy example and independently detects a clipped control, a 1 px collapse, a frame that fails to shrink and an offscreen question. The second loads two local stand-ins from the same child origin in a loopback page and an intercepted HTTPS page. It checks the initial height, reveals a hidden fixed frame, then confirms that resizing the first frame leaves the fixed one at 800 px.
+The first command verifies a healthy example and independently detects a clipped control, a 1 px collapse, a frame that fails to shrink and an offscreen question. It exits 0 only when all four are caught; disabling any one detector makes it exit 1. The second loads two local stand-ins from the same child origin in a loopback page and an intercepted HTTPS page. It checks the initial height, reveals a hidden fixed frame, then confirms that resizing the first frame leaves the fixed one at 800 px.
 
 The [parent fixture](fixtures/iframe-parent.html) freezes both guide snippets at `7d17abc6`. Keep them intact as legacy controls. The original listener is for reproduction only. The external site never reads the guest DOM. Playwright observes the documents separately. Following the distinction between [height and screen events in Typeform](https://github.com/Typeform/embed/blob/main/packages/embed/src/utils/create-iframe/get-form-event-handler.ts), capture resize and navigation independently. This fixture traces the existing numeric messages and the position of each window without adding an SDK or changing the application.
 
@@ -35,7 +35,9 @@ Choose a new or empty output folder on each run. Omit `--out` for a timestamped 
 
 ## Reading the results
 
-Each browser runs nine cases. At 390 × 844 the stepper runs directly, in a fixed frame and in an automatic frame. The survey and closed message run in both frame types. The tabbed form exercises growth and shrinkage in automatic mode. At 1280 × 900 the stepper repeats in automatic mode.
+Each browser runs thirteen cases. At 390 × 844 the stepper runs directly, in a fixed frame and in an automatic frame. The survey and closed message run in both frame types. The tabbed form exercises growth and shrinkage in automatic mode. At 1280 × 900 the stepper repeats in automatic mode.
+
+The last four are **geometry** cases. They load `--embed` inside the frozen fixed snippet over HTTPS: the tabbed form in the 800 px frame, the stepper in a 320 px frame, and the closed form in 800 px and 160 px frames. The harness shortens the frame itself; the snippet stays frozen. Each case passes only when the guest root starts at document Y = 0 ±1 px and, whenever the root or the document is taller than the frame, the root ends at the document end ±1 px after scrolling to the bottom. Reports name these `<engine>-<form>-geometry-https-<frame height>` and keep `top` and `end` measurements plus `-top` and `-end` screenshots.
 
 Each case writes one JSON report plus screenshots of the relevant states. Compare the `next` screenshot to the direct and fixed controls. For the tabbed form the final screenshot covers the full page to show unused space below the form. The reports include the following measurements.
 
@@ -44,7 +46,7 @@ Each case writes one JSON report plus screenshots of the relevant states. Compar
 - Button, first control, open list, closed text and root rectangles use guest viewport coordinates. `destination` adds the frame top to the first control's top after Next. Compare it to the sticky header inset and website viewport.
 - `retained` indicates whether the first answer survived Back. The report omits answer values.
 
-These checks establish the initial baseline. The isolated page, opt-in sizing, new listener, wider device matrix and write-enabled checks have separate gates in the [release plan](../../docs/FinalDesign/IMPL_PLAN_EXTERNAL_IFRAME.md).
+These checks establish the baseline and the embed page geometry. The isolated page, opt-in sizing, new listener, wider device matrix and write-enabled checks have separate gates in the [release plan](../../docs/FinalDesign/IMPL_PLAN_EXTERNAL_IFRAME.md).
 
 ## Baseline at 7d17abc6
 
@@ -58,3 +60,31 @@ Chromium ran all nine cases on the ordinary TestSite route on 19 December 2026. 
 | Navigation | After a blocked Next, correction and successful Next, the first control was 271 px above the website viewport on the phone and 170 px above it on desktop. |
 
 These measurements describe the legacy page. Never compensate for this site's spacing with a hard-coded pixel adjustment.
+
+On the ordinary route the four geometry cases fail too: the root starts 51 px down and ends 51 px before the document end.
+
+## Embed page setup (verified 19 December 2026)
+
+TestSite (`site/TestSite1`, Build Lightning Out (LWR) template) serves the dedicated page at `https://rev-5e-dev-ed.develop.my.site.com/embed`. `/form` is unchanged.
+
+Builder spacing survives on `/form`, so the page uses two bare layout bundles instead. Measured on `/form` at 390 px: 24 px comes from the site-wide **Inner** theme layout's header section, 12 px from section padding (the branding set's mobile vertical row padding, which every page shares) and 15 px from the host's own margin and padding. The first two cannot be removed for one page without changing `/form`.
+
+| Piece | Setup |
+| --- | --- |
+| Theme layout | `finalEmbedTheme`: one default slot, no header, footer or spacing. Added to the theme as layout type **FinalEmbed** (theme layout `finalEmbed`). |
+| Page layout | `finalEmbedLayout`: one `content` region, no sections. |
+| Route and page | Route `embed__c` (URL `embed`, access inherited from the site). Page `embed` uses layout type **FinalEmbed** and page layout `finalEmbedLayout`. |
+| Content | A single **Final Guest Form Host** with a blank Form Id and no style margin or padding. Nothing else apart from the hidden SEO component. |
+
+Deploy the two bundles with `--metadata LightningComponentBundle:finalEmbedTheme LightningComponentBundle:finalEmbedLayout`, add the theme layout, route and page to the site bundle, then publish TestSite and wait about 90 seconds. Frame permissions were not changed.
+
+## Embed page results (19 December 2026)
+
+`node scripts/qa/iframe-check.cjs --direct https://rev-5e-dev-ed.develop.my.site.com/form --embed https://rev-5e-dev-ed.develop.my.site.com/embed --browsers chromium --out scratch/iframe-1a-embed-2` exited 1 as expected before Releases 1B and 1C.
+
+| Case | Result |
+| --- | --- |
+| Geometry, tabs, 800 px frame | Root 0 to 1,439.8 px. Document 1,440 px. Pass. |
+| Geometry, stepper, 320 px frame | Root 0 to 1,043.0 px. Document 1,043 px. Pass. |
+| Geometry, closed, 800 px and 160 px frames | Root starts at 0. No overflow. Pass. |
+| Old automatic listener on `/embed` | Clipping and inner overflow are gone. The 1 px loading collapse, the stale tall frame and the step above the viewport remain, as expected until 1B and 1C. The closed form's collapse is intermittent. |
