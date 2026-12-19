@@ -6,13 +6,15 @@ const path = require('node:path');
 const http = require('node:http');
 const {
     snippet: guideSnippet,
-    checkSnippets
+    checkSnippets,
+    checkTabOverflow
 } = require('./iframe-snippets.cjs');
 const { parseArgs } = require('node:util');
 const testSite = 'https://rev-5e-dev-ed.develop.my.site.com';
 const ids = {
     step: 'a05hk00000295qXAAQ',
     survey: 'a05hk000003Ql4oAAC',
+    long: 'a05hk0000029AmzAAE',
     closed: 'a05hk000000ktPhAAI',
     tabs: 'a05hk00000295U0AAI'
 };
@@ -94,6 +96,7 @@ function options() {
     }
     o.ids = o.fixtures ? JSON.parse(fs.readFileSync(o.fixtures, 'utf8')) : ids;
     for (const key of Object.keys(ids)) {
+        if (key === 'long' && !o.ids?.long) continue;
         if (!/^[a-zA-Z0-9]{15}([a-zA-Z0-9]{3})?$/.test(o.ids?.[key] || ''))
             throw Error('Missing or invalid fixture ' + key);
     }
@@ -353,7 +356,7 @@ async function perform(ctx, p, f) {
         .and(viewer.locator('button.next'));
     if (form === 'step' || form === 'tabs')
         await first.waitFor({ state: 'visible' });
-    if (form === 'survey')
+    if (form === 'survey' || form === 'long')
         await viewer
             .getByRole('button', { name: 'Submit', exact: true })
             .waitFor({ state: 'visible' });
@@ -372,21 +375,47 @@ async function perform(ctx, p, f) {
                 }),
             label
         );
-    if (form === 'step') {
-        const advance = async (button) => {
-            if (mode === 'fixed') {
-                await button.focus();
-                await button.press('Enter');
-            } else if (p.viewportSize().width === 320) await button.tap();
-            else await button.click();
-        };
-        await mark('invalid');
-        await advance(next);
+    if (form === 'long') {
+        // Empty required fields only. Disconnect this isolated context before
+        // pressing Enter so this check cannot write even if the fixture changes.
+        const submit = viewer.getByRole('button', {
+            name: 'Submit',
+            exact: true
+        });
+        await f
+            .locator('input[required]:visible')
+            .first()
+            .waitFor({ state: 'visible' });
+        await submit.focus();
+        await submit.scrollIntoViewIfNeeded();
+        const before = await snap('keyboard');
+        if (before.inner.y <= 0)
+            throw Error('Expected inner scroll before Submit');
+        await p.context().setOffline(true);
+        await submit.press('Enter');
         await viewer
             .locator('.blocked-link')
             .first()
             .waitFor({ state: 'visible' });
         await snap('blocked');
+    } else if (form === 'step') {
+        const advance = async (button) => {
+            if (mode === 'fixed') {
+                await button.focus();
+                await button.press('Enter');
+            } else if (ctx.touch || p.viewportSize().width === 320)
+                await button.tap();
+            else await button.click();
+        };
+        if (!ctx.touch) {
+            await mark('invalid');
+            await advance(next);
+            await viewer
+                .locator('.blocked-link')
+                .first()
+                .waitFor({ state: 'visible' });
+            await snap('blocked');
+        }
         await first.fill('Example');
         await viewer
             .getByRole('textbox', {
@@ -400,7 +429,11 @@ async function perform(ctx, p, f) {
             .getByRole('spinbutton', years)
             .or(viewer.getByRole('textbox', years))
             .fill('4');
-        await snap('corrected');
+        if (ctx.touch)
+            await p.evaluate(() =>
+                window.scrollTo(0, document.body.scrollHeight)
+            );
+        await snap(ctx.touch ? 'before-tap' : 'corrected');
         await mark('Next');
         await advance(next);
         await first.waitFor({ state: 'hidden' });
@@ -497,21 +530,40 @@ async function perform(ctx, p, f) {
             issues.push(s.state + ' root mismatch');
     }
 }
-async function runCase(browser, engine, o, form, mode, secure, width = 390) {
+async function runCase(
+    browser,
+    engine,
+    o,
+    form,
+    mode,
+    secure,
+    width = 390,
+    touch = false
+) {
     const name = [
         engine,
         form,
         mode,
         mode === 'direct' ? 'site' : secure ? 'https' : 'local',
-        width
+        touch ? width + '-touch' : width
     ].join('-');
     const src = new URL(mode === 'auto' ? o.embed : o.direct);
     src.searchParams.set('formId', o.ids[form]);
-    const ctx = { name, o, form, mode, shots: [], issues: [], network: [] };
+    const ctx = {
+        name,
+        o,
+        form,
+        mode,
+        touch,
+        shots: [],
+        issues: [],
+        network: []
+    };
     const run = async (url, setup) => {
         const p = await browser.newPage({
             viewport: { width, height: width < 600 ? 844 : 900 },
-            hasTouch: width === 320,
+            hasTouch: width === 320 || touch,
+            isMobile: touch && engine !== 'firefox',
             locale: 'en-US'
         });
         p.setDefaultTimeout(18000);
@@ -670,17 +722,15 @@ async function measureGeometry(browser, engine, o, form, frameHeight) {
                     const target = closed
                         ? f.locator('.guest-unavailable__message')
                         : f.getByRole('button', { name: 'Next', exact: true });
+                    // The viewer itself is visible during a slow layout import.
+                    // Start measuring only once the actual control has rendered.
+                    await target.waitFor({ state: 'visible' });
                     if (closed) {
-                        await target.waitFor({ state: 'visible' });
                         if (!/\bclosed\b/i.test(await target.innerText())) {
                             throw Error(
                                 'Expected closed notice, got a different error'
                             );
                         }
-                    } else {
-                        await f
-                            .locator('c-final-form-viewer')
-                            .waitFor({ state: 'visible' });
                     }
                     if (new URL(f.url()).origin !== src.origin)
                         throw Error('Unexpected form origin');
@@ -829,7 +879,16 @@ async function geometryControls(browser) {
     );
     const long = await step('');
     const clipped = await step('height:320px;overflow:hidden');
-    for (const result of [valid, long]) {
+    const slow = await check(
+        'step',
+        `<c-final-form-viewer style="display:block;height:240px"></c-final-form-viewer>
+        <script>setTimeout(() => {
+            const viewer = document.querySelector("c-final-form-viewer");
+            viewer.style.height = "auto";
+            viewer.innerHTML = '<div style="height:800px"></div><button>Next</button>';
+        }, 1000)</script>`
+    );
+    for (const result of [valid, long, slow]) {
         assert.equal(result.blocked, undefined);
         assert.deepEqual(result.issues, []);
     }
@@ -851,6 +910,7 @@ async function main() {
             if (o['parent-only']) {
                 await parentCheck(browser);
                 await checkSnippets(browser, withParent);
+                await checkTabOverflow(browser);
                 await geometryControls(browser);
             } else {
                 const matrix = [
@@ -863,8 +923,11 @@ async function main() {
                     ['closed', 'fixed', false],
                     ['step', 'auto', true, 1280],
                     ['step', 'auto', true, 320],
+                    ['step', 'auto', true, 320, true],
+                    ['step', 'auto', true, 390, true],
                     ['step', 'fixed', false]
                 ];
+                if (o.ids.long) matrix.push(['long', 'fixed', true]);
                 for (let i = 0; i < matrix.length; i += 2) {
                     const batch = matrix
                         .slice(i, i + 2)

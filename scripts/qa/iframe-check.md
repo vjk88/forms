@@ -1,6 +1,6 @@
 # External iframe checks
 
-Use a fresh signed-out browser to test the [guest setup guide](../../docs/FinalDesign/GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe). The live runner never selects a file or submits an answer. Use only synthetic data and public QA fixtures.
+Use a fresh signed-out browser to test the [guest setup guide](../../docs/FinalDesign/GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe). The live runner never selects a file or sends a response. It takes the fixed long form offline before testing blocked Submit. Use only synthetic data and public QA fixtures.
 
 ## Local checks
 
@@ -13,7 +13,7 @@ node scripts/qa/iframe-check.cjs --parent-only
 
 The first command verifies a healthy example and independently detects a clipped control, a 1 px collapse, a frame that fails to shrink and an offscreen question. It exits 0 only when all four are caught; disabling any one detector makes it exit 1. The second loads two local stand-ins from the same child origin in a loopback page and an intercepted HTTPS page. It checks the initial height, reveals a hidden fixed frame, then confirms that resizing the first frame leaves the fixed one at 800 px.
 
-The [parent fixture](fixtures/iframe-parent.html) keeps the original listener as a legacy control. `--parent-only` also extracts both marked HTML blocks from the current guide. It tests stripping the script, opening the fallback link, two independent forms, delayed updates at 0, 90 and 320 ms, height caps, removal, hidden frames, sticky headers and invalid messages. The live matrix uses the current guide. The 64 px sticky header is configured on the fixture’s `main` element.
+The [parent fixture](fixtures/iframe-parent.html) keeps the original listener as a legacy control. `--parent-only` also extracts both marked HTML blocks from the current guide. It tests stripping the script, opening the fallback link, two independent forms, delayed updates at 0, 90 and 320 ms, height caps, removal, hidden frames, sticky headers and invalid messages. The live matrix uses the current guide. The 64 px sticky header is configured on the fixture’s `main` element. It also compiles the real tab strip and confirmation locally with simulated content to check Home, End, both arrows and Tab to Continue. A delayed fixture keeps the loading placeholder visible for one second before mounting Next.
 
 ## Published pilot
 
@@ -31,11 +31,11 @@ $LASTEXITCODE
 
 Choose a new or empty output folder on each run. Omit `--out` for a timestamped folder in `scratch`. The default browser is Chromium. Use `--browsers chromium,firefox,webkit` when all three are installed. The HTTPS parent at `riverside.example` is supplied directly by Playwright. The HTTP parent binds only to loopback.
 
-`--direct` selects the direct and fixed page. `--embed` selects the isolated page for automatic sizing. Supply complete HTTPS page URLs. The runner sets only `formId` and retains the configured path prefix and other parameters. For an independent QA org supply `--fixtures path/to/fixtures.json` with an object mapping `step`, `tabs`, `survey` and `closed` to equivalent published form IDs. Only TestSite receives built-in IDs. Fixtures must match the original English field names, page order and closed status.
+`--direct` selects the direct and fixed page. `--embed` selects the isolated page for automatic sizing. Supply complete HTTPS page URLs. The runner sets only `formId` and retains the configured path prefix and other parameters. For an independent QA org supply `--fixtures path/to/fixtures.json` with an object mapping `step`, `tabs`, `survey` and `closed` to equivalent published form IDs. Optionally supply `long` for the fixed keyboard check. It needs an empty required field and enough content to scroll to Submit. Only TestSite receives built-in IDs. Fixtures must match the original English field names, page order and closed status.
 
 ## Reading the results
 
-Each browser runs fourteen cases. At 390 × 844 the stepper runs directly, in a fixed frame and in an automatic frame. The survey and closed message run in both frame types. The tabbed form exercises growth and shrinkage in automatic mode. The automatic stepper repeats at 1280 × 900 and at 320 × 844 with touch input. The fixed stepper uses the keyboard. Check the number of scroll requests after every action and verify that focus lands on the new panel or active tab. A shorter page can appear to pass by clamping browser scroll without ever sending a navigation request.
+Each browser runs seventeen TestSite cases. At 390 × 844 the stepper runs directly, in a fixed frame and in an automatic frame. The survey and closed message run in both frame types. The tabbed form exercises growth and shrinkage in automatic mode. The automatic stepper repeats at 1280 × 900 and at 320 × 844 with touch input. Two additional first-try cases use touch at 320 and 390 px without a prior rejection. The fixed stepper uses keyboard Next and Back. The fixed long form checks a blocked Submit from a nonzero inner scroll position while offline. Check the number of scroll requests after every action and verify that focus lands on the new panel or active tab. A shorter page can appear to pass by clamping browser scroll without ever sending a navigation request.
 
 The last four are **geometry** cases. They load `--embed` inside the fixed block over HTTPS for measurement only. These controls use the tabbed form in the 800 px frame, the stepper in a 320 px frame, and the closed form in 800 px and 160 px frames. The harness shortens the frame itself; the guide stays unchanged. Each case passes only when the guest root starts at document Y = 0 ±1 px and, whenever the root or the document is taller than the frame, the root ends at the document end ±1 px after scrolling to the bottom. Reports name these `<engine>-<form>-geometry-https-<frame height>` and keep `top` and `end` measurements plus `-top` and `-end` screenshots.
 

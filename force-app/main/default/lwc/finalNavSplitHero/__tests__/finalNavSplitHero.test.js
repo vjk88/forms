@@ -24,6 +24,19 @@ async function mount(options = {}, pages = PAGES()) {
 }
 
 describe('c-final-nav-split-hero', () => {
+    it('keeps a destination for a focused page with no visible questions', async () => {
+        const cmp = await mount({ paneFlow: 'pages', contentSized: true });
+        const panel = cmp.shadowRoot.querySelector('.page-panel');
+        panel.getBoundingClientRect = () => ({
+            top: 171,
+            width: 348,
+            height: 0
+        });
+        expect(cmp.focusDestination('panel')).toBe(true);
+        expect(cmp.getPanelTop('panel')).toBe(171);
+        panel.hidden = true;
+        expect(cmp.getPanelTop('panel')).toBeNull();
+    });
     it('emits one local screen change on success and none for a gated move', async () => {
         const cmp = await mount({ paneFlow: 'oneAtATime', contentSized: true });
         cmp.options = { paneFlow: 'oneAtATime', contentSized: true };

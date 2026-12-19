@@ -231,4 +231,134 @@ async function checkSnippets(browser, withParent) {
     );
 }
 
-module.exports = { snippet, checkSnippets };
+// jsdom cannot measure overflow. Render the real tab strip in the LWC engine
+// with long labels and no field data, translations or pinned header observers.
+async function checkTabOverflow(browser) {
+    const { transformSync } = require('@lwc/compiler');
+    const src = path.join(__dirname, '../../force-app/main/default/lwc');
+    const read = (file) => fs.readFileSync(path.join(src, file), 'utf8');
+    const imports = {
+        lwc: '/engine.js',
+        'c/finalNavTabs': '/finalNavTabs.js',
+        'c/finalAfterSubmit': '/finalAfterSubmit.js',
+        'lightning/formattedRichText': '/zones.js',
+        'c/finalViewDestination': '/destination.js',
+        'c/finalLayoutZones': '/zones.js',
+        'c/finalTranslate': '/translate.js',
+        'c/finalStuck': '/stuck.js'
+    };
+    const files = {
+        '/engine.js': fs.readFileSync(
+            path.join(
+                __dirname,
+                '../../node_modules/@lwc/engine-dom/dist/index.js'
+            ),
+            'utf8'
+        ),
+        '/destination.js': read('finalViewDestination/finalViewDestination.js'),
+        '/zones.js':
+            "import {LightningElement,api} from 'lwc';export default class Zones extends LightningElement {@api sections;@api zones;}",
+        '/translate.js': 'export const t = key => key;',
+        '/stuck.js':
+            'export const observePinTop = ()=>()=>{}, observeStuck=()=>()=>{};',
+        '/finalNavTabs.scoped.css': 'export default undefined;'
+    };
+    for (const name of ['finalNavTabs', 'finalAfterSubmit']) {
+        for (const ext of ['js', 'html', 'css']) {
+            const file = name + '.' + ext;
+            files['/' + file] = transformSync(read(name + '/' + file), file, {
+                name,
+                namespace: 'c',
+                apiVersion: 66
+            }).code;
+        }
+    }
+    files['/zones.js'] = transformSync(files['/zones.js'], 'zones.js', {
+        name: 'zones',
+        namespace: 'c',
+        apiVersion: 66
+    }).code;
+    files['/zones.html'] = transformSync(
+        '<template></template>',
+        'zones.html',
+        { name: 'zones', namespace: 'c', apiVersion: 66 }
+    ).code;
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    page.on('pageerror', (e) => console.error(e.message));
+    try {
+        const body = `<!doctype html><style>body{margin:0;--c-space-2:8px;--c-space-3:12px;--c-fs-nav:16px}</style>
+        <script>window.process = {env:{NODE_ENV:'production'}};</script>
+        <script type="importmap">${JSON.stringify({ imports })}</script>
+        <script type="module">
+        import {createElement} from 'lwc';
+        import Tabs from 'c/finalNavTabs';
+        import Confirmation from 'c/finalAfterSubmit';
+        const el=createElement('c-final-nav-tabs',{is:Tabs});
+        el.options={tabAlignment:'center',contentSized:true};
+        el.pages=Array.from({length:16},(_,i)=>({id:'p'+i,name:'Long tab label '+i,sections:[]}));
+        el.currentPageIndex=0;
+        el.addEventListener('pagechange',e=>{
+            el.currentPageIndex=e.detail.index;
+            requestAnimationFrame(()=>el.focusDestination('tab'));
+        });
+        document.body.appendChild(el);
+        const after=createElement('c-final-after-submit',{is:Confirmation});
+        after.config={mode:'screen',message:'Received',buttonLabel:'Continue'};
+        document.body.appendChild(after);
+        </script>`;
+        await page.route('https://tabs.example/**', (r) => {
+            const file = new URL(r.request().url()).pathname;
+            return r.fulfill(
+                file === '/'
+                    ? { contentType: 'text/html', body }
+                    : {
+                          contentType: 'text/javascript',
+                          body: files[file] || 'export default undefined;'
+                      }
+            );
+        });
+        await page.goto('https://tabs.example/');
+        for (const width of [600, 320]) {
+            await page.setViewportSize({ width, height: 600 });
+            const tabs = page.getByRole('tab');
+            await tabs.first().focus();
+            for (const [key, index] of [
+                ['End', 15],
+                ['Home', 0],
+                ['ArrowLeft', 15],
+                ['ArrowRight', 0]
+            ]) {
+                await page.keyboard.press(key);
+                await page.waitForFunction(
+                    (i) =>
+                        document.querySelector('c-final-nav-tabs').shadowRoot
+                            .activeElement?.dataset.index === String(i),
+                    index
+                );
+                const box = await tabs.nth(index).boundingBox();
+                assert.ok(
+                    box.x >= -1 && box.x + box.width <= width + 1,
+                    key + ' put tab outside ' + width + 'px at ' + box.x
+                );
+            }
+        }
+        console.log(
+            'PASS centered tabs at 600 and 320 px with End, Home and both arrows'
+        );
+        const after = page.locator('c-final-after-submit');
+        assert.ok(await after.evaluate((el) => el.focusStatus()));
+        await page.keyboard.press('Tab');
+        assert.equal(
+            await after.evaluate((el) =>
+                el.shadowRoot.activeElement?.textContent.trim()
+            ),
+            'Continue'
+        );
+        console.log('PASS confirmation focus and keyboard Continue');
+    } finally {
+        await page.close();
+    }
+}
+
+module.exports = { snippet, checkSnippets, checkTabOverflow };

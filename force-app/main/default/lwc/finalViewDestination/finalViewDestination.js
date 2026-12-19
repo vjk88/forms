@@ -2,8 +2,9 @@
 export function targetTop(element) {
     if (!element?.isConnected || element.hidden) return null;
     const rect = element.getBoundingClientRect();
-    if (!(rect.width > 0 && rect.height > 0) || !Number.isFinite(rect.top))
-        return null;
+    // A page with no visible questions can still be focused above its
+    // navigation buttons. Its top is real even when its content height is zero.
+    if (!(rect.width > 0) || !Number.isFinite(rect.top)) return null;
     return getComputedStyle(element).visibility === 'visible' ? rect.top : null;
 }
 

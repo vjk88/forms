@@ -40,7 +40,8 @@
 }
 
 .align-center {
-    justify-content: center;
+    /* Center when the tabs fit. On overflow the first tab must remain reachable. */
+    justify-content: safe center;
 }
 
 .align-full .tab {
