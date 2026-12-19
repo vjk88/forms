@@ -355,8 +355,6 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
                 ).click();
                 await flush();
             };
-            const message =
-                layout === 'scroll' ? '.blocked' : '.viewer-banner-text';
             const link =
                 layout === 'scroll' ? '.blocked-link' : '.viewer-blocked-link';
 
@@ -374,7 +372,18 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
             expect(payloads).toHaveLength(1);
             expect(get('c-final-after-submit')).toBeNull();
             expect(get(link)).toBeNull();
-            expect(get(message)?.textContent).toBe(
+            const bar = get('c-final-submit-bar');
+            const messages = [
+                ...viewer.shadowRoot.querySelectorAll('.viewer-banner-text'),
+                ...(bar?.shadowRoot.querySelectorAll('.blocked') || [])
+            ].filter((node) => node.textContent.trim());
+            expect(messages).toHaveLength(1);
+            expect(
+                messages[0].matches(
+                    layout === 'scroll' ? '.blocked' : '.viewer-banner-text'
+                )
+            ).toBe(true);
+            expect(messages[0].textContent).toBe(
                 'Finish or cancel the pending upload before submitting.'
             );
             finishStatus({
