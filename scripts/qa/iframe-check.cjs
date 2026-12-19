@@ -549,6 +549,23 @@ async function runCase(browser, engine, o, form, mode, secure, width = 390) {
 // Release 1A page geometry: the embed page inside the frozen fixed snippet. The guest root
 // must start at document Y = 0 and, when the document overflows, end at the document end (±1 px).
 async function geometryCase(browser, engine, o, form, frameHeight) {
+    const result = await measureGeometry(browser, engine, o, form, frameHeight);
+    const { name } = result;
+    fs.writeFileSync(
+        path.join(o.out, name + '.json'),
+        JSON.stringify(result, null, 2)
+    );
+    console.log(
+        name,
+        result.blocked
+            ? 'BLOCKED ' + result.blocked
+            : result.issues.length
+              ? result.issues.join(', ')
+              : 'PASS'
+    );
+    return result.blocked ? 2 : result.issues.length ? 1 : 0;
+}
+async function measureGeometry(browser, engine, o, form, frameHeight) {
     const name = [engine, form, 'geometry', 'https', frameHeight].join('-');
     const src = new URL(o.embed);
     src.searchParams.set('formId', o.ids[form]);
@@ -570,6 +587,14 @@ async function geometryCase(browser, engine, o, form, frameHeight) {
                 p.setDefaultTimeout(18000);
                 try {
                     await setup(p);
+                    if (o.fixture) {
+                        await p.route(src.href, (r) =>
+                            r.fulfill({
+                                contentType: 'text/html',
+                                body: o.fixture
+                            })
+                        );
+                    }
                     p.on('response', (r) => {
                         if (
                             r.status() >= 400 &&
@@ -590,15 +615,22 @@ async function geometryCase(browser, engine, o, form, frameHeight) {
                     const f = await (
                         await frame.elementHandle()
                     ).contentFrame();
-                    if (form === 'closed')
-                        await f
-                            .locator('.guest-unavailable__message')
-                            .first()
-                            .waitFor({ state: 'visible' });
-                    else
+                    const closed = form === 'closed';
+                    const target = closed
+                        ? f.locator('.guest-unavailable__message')
+                        : f.getByRole('button', { name: 'Next', exact: true });
+                    if (closed) {
+                        await target.waitFor({ state: 'visible' });
+                        if (!/\bclosed\b/i.test(await target.innerText())) {
+                            throw Error(
+                                'Expected closed notice, got a different error'
+                            );
+                        }
+                    } else {
                         await f
                             .locator('c-final-form-viewer')
                             .waitFor({ state: 'visible' });
+                    }
                     if (new URL(f.url()).origin !== src.origin)
                         throw Error('Unexpected form origin');
                     const measure = async () => {
@@ -630,9 +662,10 @@ async function geometryCase(browser, engine, o, form, frameHeight) {
                         };
                     };
                     const top = await measure();
-                    await p.screenshot({
-                        path: path.join(o.out, name + '-top.png')
-                    });
+                    if (o.out)
+                        await p.screenshot({
+                            path: path.join(o.out, name + '-top.png')
+                        });
                     result.top = top;
                     if (Math.abs(top.rootTop) > 1)
                         result.issues.push(
@@ -645,9 +678,10 @@ async function geometryCase(browser, engine, o, form, frameHeight) {
                             scrollTo(0, document.documentElement.scrollHeight)
                         );
                         const end = await measure();
-                        await p.screenshot({
-                            path: path.join(o.out, name + '-end.png')
-                        });
+                        if (o.out)
+                            await p.screenshot({
+                                path: path.join(o.out, name + '-end.png')
+                            });
                         result.end = end;
                         if (Math.abs(end.end - end.rootBottom) > 1)
                             result.issues.push(
@@ -656,6 +690,42 @@ async function geometryCase(browser, engine, o, form, frameHeight) {
                                     ' px before the document end'
                             );
                     }
+                    // Measure at the reachable document end. A Playwright click or
+                    // scrollIntoView could scroll an overflow:hidden ancestor for us.
+                    const label = closed ? 'Closed notice' : 'Next';
+                    if (!(await target.isVisible())) {
+                        result.issues.push(label + ' is missing or hidden');
+                    } else {
+                        const visible = await target.evaluate(
+                            (el) =>
+                                new Promise((resolve) => {
+                                    const observer = new IntersectionObserver(
+                                        ([entry]) => {
+                                            observer.disconnect();
+                                            const box =
+                                                entry.boundingClientRect;
+                                            const area = entry.intersectionRect;
+                                            resolve({
+                                                width: box.width,
+                                                height: box.height,
+                                                visibleWidth: area.width,
+                                                visibleHeight: area.height
+                                            });
+                                        },
+                                        { root: document }
+                                    );
+                                    observer.observe(el);
+                                })
+                        );
+                        result.control = visible;
+                        if (
+                            visible.visibleWidth < visible.width - 1 ||
+                            visible.visibleHeight < visible.height - 1
+                        )
+                            result.issues.push(label + ' is clipped');
+                    }
+                    if (!closed && !result.overflow)
+                        result.issues.push('Long fixture did not overflow');
                     if (result.network.length)
                         throw Error('Failed network request');
                 } finally {
@@ -670,19 +740,54 @@ async function geometryCase(browser, engine, o, form, frameHeight) {
             .slice(0, 160);
         result.issues = [];
     }
-    fs.writeFileSync(
-        path.join(o.out, name + '.json'),
-        JSON.stringify(result, null, 2)
+    return result;
+}
+async function geometryControls(browser) {
+    const check = (form, html) =>
+        measureGeometry(
+            browser,
+            'fixture',
+            {
+                embed: 'https://forms.example/embed',
+                ids: { [form]: 'qa' },
+                fixture:
+                    '<!doctype html><style>body{margin:0}</style><div class="guest-root">' +
+                    html +
+                    '</div>'
+            },
+            form,
+            320
+        );
+    const closed = (message) =>
+        check(
+            'closed',
+            '<p style="margin:0" class="guest-unavailable__message">' +
+                message +
+                '</p>'
+        );
+    const step = (style) =>
+        check(
+            'step',
+            '<c-final-form-viewer style="display:block;' +
+                style +
+                '"><div style="height:800px"></div><button>Next</button></c-final-form-viewer>'
+        );
+    const valid = await closed('This form is closed for testing.');
+    const unavailable = await closed(
+        'This form is unavailable. Try again later.'
     );
+    const long = await step('');
+    const clipped = await step('height:320px;overflow:hidden');
+    for (const result of [valid, long]) {
+        assert.equal(result.blocked, undefined);
+        assert.deepEqual(result.issues, []);
+    }
+    assert.match(unavailable.blocked || '', /expected closed/i);
+    assert.equal(clipped.blocked, undefined);
+    assert.ok(clipped.issues.includes('Next is clipped'));
     console.log(
-        name,
-        result.blocked
-            ? 'BLOCKED ' + result.blocked
-            : result.issues.length
-              ? result.issues.join(', ')
-              : 'PASS'
+        'PASS closed notice and reachable Next, including both negative controls'
     );
-    return result.blocked ? 2 : result.issues.length ? 1 : 0;
 }
 async function main() {
     const o = options();
@@ -692,8 +797,10 @@ async function main() {
     for (const engine of o.browsers) {
         const browser = await playwright[engine].launch();
         try {
-            if (o['parent-only']) await parentCheck(browser);
-            else {
+            if (o['parent-only']) {
+                await parentCheck(browser);
+                await geometryControls(browser);
+            } else {
                 const matrix = [
                     ['step', 'auto', true],
                     ['tabs', 'auto', true],

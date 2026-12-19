@@ -46,7 +46,11 @@ Each case writes one JSON report plus screenshots of the relevant states. Compar
 - Button, first control, open list, closed text and root rectangles use guest viewport coordinates. `destination` adds the frame top to the first control's top after Next. Compare it to the sticky header inset and website viewport.
 - `retained` indicates whether the first answer survived Back. The report omits answer values.
 
-These checks establish the baseline and the embed page geometry. The isolated page, opt-in sizing, new listener, wider device matrix and write-enabled checks have separate gates in the [release plan](../../docs/FinalDesign/IMPL_PLAN_EXTERNAL_IFRAME.md).
+The geometry cases also check the actual target. For the English closed fixture a visible notice must say “closed”. An unrelated error blocks the measurement. Both long fixtures must overflow and expose the entire Next button after scrolling only the document. The report's `control` entry records the full and visible dimensions in the guest viewport. A clipped control fails even if the root edges line up.
+
+`--parent-only` exercises the same checks with four local pages. A valid closure and a scrollable long form must pass. A generic unavailable message and a Next button trapped inside a clipped container must fail their respective checks.
+
+These checks establish the baseline and the embed page geometry. Opt-in sizing, the new listener, the wider device matrix and write-enabled checks have separate gates in the [release plan](../../docs/FinalDesign/IMPL_PLAN_EXTERNAL_IFRAME.md).
 
 ## Baseline at 7d17abc6
 
