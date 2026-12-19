@@ -206,7 +206,7 @@ Keep this off customer sites until Release 2 passes. A successful move can bring
           const inset = Number(header?.dataset.stickyHeader) || 0;
           const start = Math.max(0, inset) + 16;
           const y = frame.getBoundingClientRect().top + top;
-          if (y >= start && y <= start + (innerHeight - start) / 3) return;
+          if (y >= start && y <= innerHeight - 120) return;
           window.scrollTo({ top: scrollY + y - start, behavior: 'instant' });
         }
 
