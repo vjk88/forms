@@ -40,6 +40,7 @@
     "finalElementRenderer | .block-divider | border-top: 1px solid var(--c-field-border, var(--c-text-weak))",
     "finalElementRenderer | .block-callout | color: var(--c-text)",
     "finalElementRenderer | .consent-text | color: var(--c-text)",
+    "finalElementRenderer | .field-calc-value | color: var(--c-text)",
     "finalElementRenderer | .block-file-frame | border: 1px dashed var(--c-field-border, var(--c-text-weak))",
     "finalElementRenderer | .block-file-frame | color: var(--c-text-weak)",
     "finalElementRenderer | .block-file-frame:hover, .block-file-frame.is-dragover | border-color: var(--c-accent)",
