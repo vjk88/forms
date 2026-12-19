@@ -20,6 +20,8 @@ const panelFocusDone = new Set();
 /** The jump number one of this page's questions carries, if any. */
 function focusNumber(page) {
     for (const section of page.sections || []) {
+        // A repeat entry's inputs exist only after its panel is mounted.
+        if (section.screenFocusRequest) return section.screenFocusRequest;
         for (const el of section.elements || []) {
             if (el && el.focusRequest) {
                 return el.focusRequest;

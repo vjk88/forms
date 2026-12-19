@@ -1975,6 +1975,11 @@ export default class FinalElementRenderer extends LightningElement {
             return;
         }
         focusDone.add(n);
+        const host = this.template.host;
+        if (this.el.inlineIfVisible) {
+            const rect = host.getBoundingClientRect();
+            if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
+        }
         let target = null;
         for (const tier of FOCUS_TIERS) {
             target = this.template.querySelector(tier);
@@ -1982,7 +1987,6 @@ export default class FinalElementRenderer extends LightningElement {
                 break;
             }
         }
-        const host = this.template.host;
         const glide = () => {
             if (!host || typeof host.scrollIntoView !== 'function') {
                 return;

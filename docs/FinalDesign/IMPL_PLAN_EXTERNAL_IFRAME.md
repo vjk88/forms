@@ -10,7 +10,7 @@
 
 **Spec.** [Guest delivery §A2–A3](specs/GUEST_PREFILL_LOOKUP_SPEC.md#a3-iframe-embed-bridge), [guest setup §6](GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe), [runtime rules](RUNTIME_NOTES.md), [public switch decision](IMPL_PLAN_FLOW_AND_PUBLIC.md) and [live iframe QA](qa/external-iframe-2026-12-14/README.md).
 
-**Status.** Releases 1A, 1B and 1C are on TestSite in `revclouddev`. The [Release 1 QA report](qa/external-iframe-retest/README.md) lists the remaining acceptance checks. Keep the automatic snippet on TestSite until Release 2 passes.
+**Status.** Releases 1A, 1B and 1C are on TestSite in `revclouddev`. The [Release 1 QA report](qa/external-iframe-retest/README.md) lists the remaining acceptance checks. Release 2 is planned in three parts after the 19 December validation checks. Keep the automatic snippet on TestSite until all three pass and Release 2 ships.
 
 ## Release order and elapsed time
 
@@ -18,7 +18,7 @@
 | --- | --- | ---: | ---: | ---: |
 | [0](IMPL_PLAN_UPLOAD_ERROR_VISIBILITY.md) | Shared upload error visibility fix | 20–40 min | 1–2 h | 0–5 min |
 | [1](#release-1-automatic-sizing-and-successful-navigation) | [Site geometry](#1a-browser-checks-and-site-layout), [sizing and lists](#1b-content-sizing-and-inline-results), [navigation and listener](#1c-successful-navigation-and-the-website-listener) | 2–4 h | 14–23 h | 15–30 min |
-| [2](#release-2-validation-focus) | Field and group validation, error links and keyboard focus | 1½–3 h | 6–10 h | 10–15 min |
+| [2](#release-2-validation-focus) | 2A Studio guidance and hidden errors, 2B scrolling, 2C keyboard and accessibility | 1½–3 h | 6–10 h | 10–15 min |
 | [3](#release-3-submission-messages) | Submission outcomes without a field | 45–90 min | 2–4 h | 5–10 min |
 | [Final verification](#general-availability-checks) | Combined site matrix and release decision after the last merge | 1–2 h after merge | 4–8 h | 15–30 min |
 | **Four releases and verification** | **Total** | **About 6–11 h** | **27–47 h** | **45–90 min** |
@@ -42,7 +42,7 @@ Continue recommending the fixed snippet outside approved pilots until general av
 
 - Keep a single `finalFormViewer`. Only `finalGuestHost` knows about the guest site and parent window. No changes to Apex, guest permissions, public eligibility, answer storage, published versions or Studio's public-link setting.
 - Preserve the full-height public page, Lightning, Studio preview, the script-free 800 px iframe and personal links. Preserve form ID, language, prefill, invitation and tracking parameters. Never republish a form just to change its embed.
-- Keep communication one-way from child to parent, with one numeric value per message. The new scroll request below is a proposed extension to the current height-only specification. No answers, tokens, field identities, URLs or completion details cross that boundary.
+- Keep the Release 1 communication one-way from child to parent, with one numeric value per message. No answers, tokens, field identities, URLs or completion details cross that boundary.
 - Keep the existing per-site framing allow-list guidance. TestSite returned `frame-ancestors *`. Do not copy that setting into customer setup or widen access as part of this work.
 - Preserve submission keys, ticket refresh, confirmation-only retries, locks, answers, timers and redirects. Only a confirmed save shows success.
 - Share validation and target selection across environments. Limit mode differences to focus delivery and which document moves. Testing requires no extra Studio control.
@@ -68,8 +68,9 @@ Never wait a frame or 150 ms to decide that the website is missing. A delayed li
 | Change two VIP tickets to one | The total changes from $264 to $132. The conditional contact field and extra space disappear without a navigation request. | 1 |
 | Search for an address or record at the bottom | Results expand below the input. Following controls move down temporarily and return on close. | 1 |
 | Submit successfully or arrive at a closed form | The confirmation is readable. Initial closed text never scrolls the website. | 1 |
-| Miss Years of experience, then type 4 | Next brings the invalid control into view once. Editing clears the error without another jump. | 2 |
-| Choose the second error link inside a collapsed group | The right entry opens and receives focus. | 2 |
+| Press Continue with a missing answer in the current section | If the question and error are visible, stay put. If they are offscreen, bring the question into view once. Editing clears the error without another jump. | 2A–2B |
+| Choose the error link for the second entry in a closed Accordion | The right panel opens and the second entry receives focus. | 2A–2B |
+| Miss a required attachment | The upload question is announced. Tab reaches the upload control without opening the picker. | 2C |
 | Lose the connection on Submit | The existing explanation comes into view. A confirmed retry shows one confirmation. | 3 |
 
 **Tradeoff.** A dedicated page costs an admin one additional page and existing auto-height customers one snippet replacement. An explicit URL parameter on the existing page could distinguish automatic from fixed embeds. It would still inherit site headers and spacing, including the 51 px above and below the form measured on TestSite. Prove the dedicated route's geometry in Release 1A. Keep the fixed option as the immediate workaround and rollback.
@@ -98,7 +99,7 @@ All LWC paths below are relative to [force-app/main/default/lwc](../../force-app
 - [ ] Validate the changed metadata against `revclouddev` with a check-only deploy, then deploy it. Publish TestSite as needed, wait for publication and verify a fresh signed-out session. Report the local commits, validation, deployment, publication and live checks. Ask the owner before pushing or changing a PR and before merging. Use Sol for approved PR and merge work. Record scope, exclusions and rollback in the PR.
 
 ```powershell
-$focus = 'finalGuestHost|finalFormViewer|finalPageFrame|finalNav(Stepper|Tabs|Rail|SplitHero|OneAtATime|Accordion|Scroll)|finalAfterSubmit|finalSubmitBar|finalLayoutZones|finalSectionRenderer|finalElementRenderer|finalLookup|finalAddressSearch|finalPreviewStage'
+$focus = 'finalBuilderCanvas|finalFormStudio|finalGuestHost|finalFormViewer|finalPageFrame|finalNav(Stepper|Tabs|Rail|SplitHero|OneAtATime|Accordion|Scroll)|finalAfterSubmit|finalSubmitBar|finalLayoutZones|finalSectionRenderer|finalElementRenderer|finalLookup|finalAddressSearch|finalPreviewStage'
 node node_modules/@salesforce/sfdx-lwc-jest/bin/sfdx-lwc-jest -- --roots=force-app/main/default/lwc --runInBand --testPathPattern="$focus"
 node node_modules/@salesforce/sfdx-lwc-jest/bin/sfdx-lwc-jest -- --roots=force-app/main/default/lwc --runInBand
 git diff --check
@@ -189,7 +190,7 @@ expect(pilotAdvanceThenBlocked.scrolls).toEqual([])
 ```
 
 - [x] In the viewer, keep one pending action with a sequence number. A new action, including a blocked attempt, invalidates pending **focus and scroll** together. In content-sized mode replace the independent animation-frame focus calls in `finalNavOneAtATime`, `finalNavSplitHero` and `finalNavTabs` with viewer-coordinated focus. Check the sequence and current destination before focusing and again before sending.
-- [x] Test advancing and immediately triggering validation on the destination before the first frame runs. Release 1 must cancel the stale panel focus and website request, leaving the existing local error handling in control. If the current step shows the error inline without moving focus, preserve that behavior. Release 2 adds automatic field focus.
+- [x] Test advancing and immediately triggering validation on the destination before the first frame runs. Release 1 must cancel the stale panel focus and website request, leaving the existing local error handling in control. Release 2 distinguishes a visible inline error from one that needs to be brought into view.
 - [x] Schedule only when `handleNext` or `handleBack` moves, or `handlePageChange` accepts a different index from Stepper, Tabs or Rail. Split Hero's Pages flow uses the ordinary buttons. Accordion and Scroll never request movement just because the index changed.
 - [x] Paginating layouts add two new public methods, `@api focusDestination(kind)` and `@api getPanelTop(kind): number | null` in guest viewport pixels. For `kind = 'panel'`, focus the rendered `.page-panel` or `.screen-panel` with `tabindex="-1"` and `preventScroll`. Tab must reach the first available control. For direct tab activation use `kind = 'tab'`, preserve roving focus, reveal the selected tab horizontally within its strip and measure from the tab strip so the focused tab stays on screen. Cover arrows, Home and End in a narrow frame.
 - [x] In the two `_go` methods that own screen changes (`finalNavOneAtATime`, `finalNavSplitHero`), emit a local `screenchange` only after a successful move. Listen at the viewer's dynamic nav. Keep `pagechange` for bookkeeping on these paths. A same-page move and a cross-page move each produce one request. A blocked move produces no panel request.
@@ -216,36 +217,72 @@ expect(pilotAdvanceThenBlocked.scrolls).toEqual([])
 
 ## Release 2. Validation focus
 
-**PR** `codex/iframe-validation-focus`, based on Release 1. Extend the same delivery interface to blocked actions and field-level refusals. Keep the listener, public URLs, validation rules and message-only behavior unchanged.
+**Decision.** One at a Time intentionally shows one section per screen. Authors choose how many questions belong together. Recommend short sections in Studio and help the respondent reach an error at any section length. Three is a writing guideline. It never determines whether a form is valid or whether an error needs attention.
 
-**Modify** the JS and templates of `finalFormViewer`, `finalElementRenderer`, `finalSectionRenderer`, `finalLayoutZones` and all seven navs (1C's five plus `finalNavAccordion` and `finalNavScroll`). Include `finalLookup` JS. Extend the paired viewer tests, the host tests and `__tests__/blockedMessage.test.js` and `__tests__/delegateSubmit.test.js` in `finalFormViewer`. Add focused checks in `finalElementRenderer/__tests__/focusRequest.test.js`, `finalSectionRenderer/__tests__/repeats.test.js`, `finalLookup/__tests__/focus.test.js` and `finalNavAccordion/__tests__/openPanels.test.js`.
+**Baseline, 19 December 2026.** The review recorded 64 scenarios across Chromium, Firefox and WebKit. All 245 focused Jest tests passed. These are observations before the fixes. Reproduce them on the current baseline, including the [updated website listener](GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe) from [PR #566](https://github.com/vjk88/forms/pull/566).
 
-- [ ] Update the pilot tests for blocked fields in automatic mode. Require a single focus delivery and offset for the chosen field or group, including after a rapid advance then denial. Retain the assertion of zero stale panel focus calls. Run the same scenarios in ordinary mode, preserving existing local behavior and zero parent requests. An ordinary step flow keeps inline feedback with no new focus when the invalid question is already on screen. Cover earlier invalid sections, error links, repeated groups, uploads, keyboard and touch.
+| Evidence | What to fix or preserve |
+| --- | --- |
+| Published One at a Time, 390 × 650, missing First name | After Continue the input was 160 px above the direct page viewport, 259 px above the fixed embed viewport on the website and 190 px above the automatic one. All three engines missed it. A question can be in the current section and still be offscreen. |
+| Published Stepper, Tabs and long forms | Ordinary correction worked in Chromium and Firefox. WebKit sometimes focused a field behind the website header. A long direct form also lost the label at the top. Check both placement and focus. |
+| Local Accordion with two entries | The summary named the correct entry. Its panel stayed closed even after selecting the link. Ordinary fields opened correctly. |
+| Local keyboard and timing checks | Required upload and group heading lacked focus. Lookup exposed two alerts for one error. Rapid advance followed by denial cancelled stale panel focus, but the iframe briefly scrolled up to 25 px and returned to zero. |
 
-```js
-expect(sameScreenBlocked.scrolls).toEqual([firstRedFieldTop])
-expect(secondEntryLink.scrolls).toEqual([secondEntryFieldTop])
-expect(closedAccordionMinimum.scrolls).toEqual([addButtonTop])
-expect(advanceThenBlocked.focusedAfterFrame).toBe(invalidControl)
-expect(advanceThenBlocked.scrolls).toEqual([firstRedFieldTop])
-expect(mappedRefusal.scrolls).toEqual([firstRedFieldTop])
-expect(requiredUploadWithoutFocusApi.focused).toBe(labelledQuestion)
-expect(ordinaryBlockedNext.parentMessages).toEqual([])
-expect(automaticBlockedNext.rendererGlides).toBe(0)
-```
+**Scope.** Work in order on `codex/iframe-validation-focus` from the accepted baseline. Keep 2A, 2B and 2C independently testable in separate commits. Use the common release checks before handoff. Leave validation rules, error wording, submission retries, stored answers and public URLs intact. Failures without an actionable question belong to Release 3.
 
-- [ ] Retain a single target resolver in `_requestFocus()` for `handleNext`, `handleAdvanceBlocked`, client-side `handleSubmit` and `_applyServerErrors`. Use the existing validation order, group logic and entry key. For `handleBlockedJump` use the exact `_focusTarget` it sets. A selected link wins over first-error selection. Associate the request number `n` with the pending viewer action from 1C.
-- [ ] Separate destination selection from the current-screen delivery rule. In One at a Time and Split Hero's One at a Time flow the ordinary viewer keeps its existing inline treatment when the error is already on that screen. Automatic mode must still deliver the selected target, since the same screen can extend beyond the website viewport. Do not duplicate validation or change ordinary focus order.
-- [ ] In `finalNavAccordion._openForFocus()` also recognize the targeted section's `screenFocusRequest` in this mode. A repeated entry or `focusAdd` may have no element-level request until the panel mounts. Open that panel once per number, honor `allowMultiple` and let the renderer report the destination. Never open every section carrying `unfoldRequest`. Test a closed panel with an error in entry two, a missing minimum needing Add and a later manual close that stays closed.
-- [ ] Carry the mode through ordinary and repeat question models and group `focusAdd`. In `finalElementRenderer._takeFocusRequest()` and `finalSectionRenderer._placeRepeatFocus()`, focus the chosen control or group fallback once. After expansion and focus, measure the question, Add button or heading. Use a focusable labelled heading when Add is unavailable. Ignore ordinary repeat Add and Remove focus requests (`rep:…`) for validation routing.
-- [ ] Report `formtargetready` with `{ n, top }` in viewport pixels via plain, non-bubbling, non-composed events like the existing `valuechange` path. Handle and re-emit at each boundary from element → section → layout zones → active nav → viewer, including repeat cards, tables and both Split Hero branches. Follow the [navigation contract in §2](COMPONENT_CATALOG.md). Accept only the active request once. Never derive a field position from a panel or treat `_requestFocus()` as a render promise.
-- [ ] In this mode skip the renderers' explicit `glide()` and heading `scrollIntoView()` for coordinated requests. Use `focus({ preventScroll: true })` on native controls, panel focus and roving tabs. Forward the option through `finalLookup.focus(options)` to its input or Clear button. For Lightning controls with only public `focus()`, focus once before measuring and verify actual browser movement. Preserve existing focus and glide behavior elsewhere.
-- [ ] When no focusable control is exposed (including a required staged file upload), focus the question wrapper with `tabindex="-1"`, an accessible name and the error description. Use the same fallback for a base control if its focus causes two jumps in browser testing. Choose that route before focusing, so one action never focuses both. Test the wrapper and the next Tab into the first available control without opening the picker.
+### 2A. Studio suggestion and reaching the right question
+
+#### Author experience
+
+- [ ] In Studio → Build, show one quiet, non-blocking tip immediately below the affected section header in `finalBuilderCanvas`. Show it as soon as a fourth answerable question is added, or when opening or switching an existing form into a qualifying layout. Keep the tip out of respondent pages, previews and the publish checklist.
+
+> **Keep it short**
+>
+> For the best mobile experience, we recommend 1–3 questions per section. Consider splitting this section into smaller steps.
+
+- [ ] Apply to Forms, Freeforms and Surveys in **One at a Time** and **Split Hero → One section at a time** only. Follow `isOnePerScreen(spec)` and the viewer's `splitOnePerScreen` behavior. Suppress the tip when **One question per page** actually separates the questions. A section with **Keep on one screen** or a repeating group still renders together. Count a repeat's question definitions once, regardless of entry count.
+- [ ] Count authored questions respondents can answer. Exclude headings, descriptions, images, informational blocks, spacers, dividers, calculated output and hidden helpers. Count conditional questions once in the design. Do not change the tip as preview answers change.
+- [ ] Derive the tip from the current spec. Recheck after add, move, duplicate, delete, undo, redo and layout or survey setting changes. At three or fewer it disappears. Test 3 → 4 → 3, four fields plus content, existing forms, switching layouts and narrow Studio panes. Verify ordinary drag and drop, keyboard editing, saving and publishing still work. No popup, forced split, field limit, saved flag or migration.
+
+#### Respondent experience
+
+- [ ] In `finalFormViewer._requestFocus()`, keep the shared validation order and exact entry key for Next, Continue, Submit and mapped refusals. A chosen summary link in `handleBlockedJump` always wins. Replace the blanket current-section return with a visibility decision after errors render. Apply to both One at a Time flows, including sections with only one, two or three questions.
+- [ ] Keep inline feedback and the current focus for a blocked current-step action when the respondent can already see the label, input and error in the local scroll area. Otherwise reveal and focus the first invalid question once. For an oversized question, expose its label and first corrective control. Explicit links still focus the chosen control. Test direct, fixed, Lightning and Studio preview with both visible and clipped targets. The automatic website makes its own visibility decision in 2B.
+- [ ] In `finalNavAccordion._openForFocus()`, also recognize the target section's `screenFocusRequest` in **all** modes. Open only that panel once per request, respect `allowMultiple` and allow a later manual close. Keep the entry key through expansion. A group minimum targets its first eligible empty entry, then Add if needed, then the heading when Add is unavailable.
+- [ ] Reproduce **Cases, entry 2 → Subject** in a closed panel. Test the initial refusal, selecting the link after closing again, a different error selected first, a mapped entry rejection, minimum entries and both panel settings. Preserve ordinary fields, open cards and tables, earlier invalid sections and ordinary Add or Remove focus.
+
+### 2B. Keep the correction visible without a second jump
+
+- [ ] In direct pages, fixed frames, Lightning and preview, verify the local scroll area after focus settles. Correct the WebKit clipping of the label and input on long forms. Keep local scrolling local, with zero parent requests. Verify an already visible question stays in place.
+- [ ] In automatic embeds, reuse the Release 1C action number and the existing one-way listener. The iframe can be taller than the visitor's screen. The website decides whether to move after applying the matching height. A target request can legitimately cause **zero** movement. Test the configured sticky header, the listener's 16 px gap and 120 px bottom allowance, including a fully visible question, a clipped control and long wrapped labels. Verify actual visibility in screenshots. If a single offset proves insufficient, document the failing case and revisit the contract before shipping.
+- [ ] After expansion, report the chosen question, Add button or heading position through the active layout. Use local `formtargetready` events with `{ n, top }` in viewport pixels, following the [navigation contract in §2](COMPONENT_CATALOG.md). Re-emit at the element, section, layout zones and active navigation boundaries as needed. Accept only the current request once. Use the existing guest host to send the numeric offset. No field identity leaves the form.
+- [ ] Avoid simultaneous renderer `glide()`, heading scroll and website scroll. In automatic mode use `focus({ preventScroll: true })` where supported, including forwarding options through `finalLookup.focus(options)`. Test real Lightning inputs, date and combobox controls. If a control's public focus method forces a second jump, choose the labelled fallback in 2C before focusing.
+- [ ] Run keyboard, click and touch cases in all seven layouts and both Split Hero flows. Include equal heights, 320 px and 390 px widths, the short 390 × 650 screen and desktop. Advance to a taller step and immediately block the next move. At 0, 90 and 320 ms parent delays require no stale panel focus, zero inner scroll throughout and at most one website movement. Verify correction clears the error without another jump.
+
+### 2C. Keyboard and accessible errors
+
+- [ ] In `finalElementRenderer`, when a required staged upload exposes no focus method, focus the labelled question wrapper once with `tabindex="-1"` and its error description. Tab must reach the first usable upload control without opening the picker. Keep upload transport and pending-upload status handling unchanged.
+- [ ] In `finalSectionRenderer._placeRepeatFocus()`, focus Add when available. If the group needs attention but Add is unavailable, give its labelled heading programmatic focus and associate the minimum error. Verify the next Tab and no duplicate focus.
+- [ ] In `finalLookup` and `finalElementRenderer`, give each lookup validation error one alert owner. Keep the visible message, input association and separate search status. Assert one matching alert in the accessibility tree and verify speech separately with a screen reader.
 
 #### Release 2 acceptance and rollback
 
-- [ ] Trace a blocked move and a mapped server refusal in real automatic iframes. Each gets one effective destination with no panel jump. Check a visitor can correct an answer without another scroll. Re-run the 1C delayed parent cases for fields, plus standalone, fixed, Lightning and preview controls.
-- [ ] Record the paired tests and published TestSite results. Only after these checks pass and Release 2 ships may a controlled customer pilot begin. If focus regresses, return any affected pilot to the fixed snippet before reverting Release 2. This restores Release 1's TestSite-only behavior.
+- [ ] Extend the paired `contentSized` viewer and guest-host tests, including `blockedMessage.test.js`, `delegateSubmit.test.js` and `stagedUploads.test.js`. Add canvas tests and extend `openPanels.test.js`, `repeats.test.js`, `focusRequest.test.js` and the lookup `focus.test.js`. Exercise the exact guide listener. Replace Release 1's blanket zero-request assertion for blocked automatic fields. Count target requests, actual scroll movements and focus changes separately.
+
+```js
+expect(visibleLocalStep.focusChanges).toBe(0)
+expect(visibleStep.websiteScrolls).toEqual([])
+expect(offscreenStep.focused).toBe(invalidControl)
+expect(secondEntryLink.focused).toBe(secondEntryControl)
+expect(closedAccordionMinimum.focused).toBe(addButton)
+expect(requiredUploadWithoutFocusApi.focused).toBe(labelledQuestion)
+expect(advanceThenBlocked.stalePanelFocusCalls).toBe(0)
+expect(automaticBlockedNext.rendererGlides).toBe(0)
+expect(ordinaryBlockedNext.parentMessages).toEqual([])
+```
+
+- [ ] Repeat the baseline on published TestSite after validation and deployment. Record the action, selected entry, focused control, visible label and error, next Tab and inner and outer scroll traces. Verify mapped refusals independently from client validation. Identify synthetic fixtures and simulated refusals explicitly. The baseline used simulated server errors, local required upload and lookup fixtures, and emulated mobile widths. Real guest lookup, required upload, physical phone and screen-reader results remain unverified.
+- [ ] Keep automatic embedding on TestSite until all three parts pass and ship. For an embed regression, use the fixed snippet for new visits. For a shared regression, restore the affected bundles from the last accepted baseline, republish TestSite if guest bundles changed and retest direct, fixed and preview behavior. Preserve existing forms and responses.
 
 ## Release 3. Submission messages
 
@@ -294,7 +331,8 @@ node scripts/qa/iframe-check.cjs --direct $direct --embed $embed --browsers chro
 | Geometry | Starting height holds through guest loading. After assets settle, auto height matches the measured root within 1 CSS px, the child has at most 1 px vertical overflow and neither document scrolls sideways. No resize loop. All 44 px of tested buttons and the full closed line fit inside the frame. |
 | Dynamic content | Ratings → About you returns to its previous height within 1 px with unchanged answers and width. VIP quantity 2 → 1 contracts the frame. Confirmation, errors, new uploads, late images, hidden → visible and width changes settle to current content. |
 | Navigation | After correcting errors and on first-try touch and keyboard advances, verify Next, Back and Continue show the reference panel and first question below the website header. Include equal heights. Trace one destination per action and no second jump. No initial, edit, resize or ordinary Accordion scroll. |
-| Focus and validation | Block Next and Submit on current and offscreen questions in both step flows. Cover a Lightning field, lookup, link to entry two inside a closed Accordion, Add and heading fallback. Check rapid advance then immediate denial, keyboard tabs and confirmation. The intended control or labelled fallback remains visible and focused. Verify the next Tab, one announcement per error and no duplicate movement. |
+| Studio guidance | In both section-at-a-time layouts, move from three to four answerable questions and back. Check the tip appears and clears, honors actual survey grouping and never blocks editing or publishing. |
+| Focus and validation | Block Next, Continue and Submit in both step flows. Leave visible inline errors in place. Reveal offscreen errors once and focus the intended control or labelled fallback. Cover a Lightning field, lookup, required upload, link to entry two inside a closed Accordion, Add and heading fallback. Check rapid advance then immediate denial, keyboard tabs and confirmation. Verify the next Tab, one announcement per error and no duplicate movement. |
 | Submission outcomes | In separate mocked cases exercise a field refusal, network loss, unmapped error, closed or republished form, upload refusal and locked response. Correct an earlier refusal and resubmit with a pending upload. The new message must appear in both layout families. Check focus, retained answers and retry or lock state. Confirmed success alone shows the final message. Keep failure simulation separate from the six writes. |
 | Layouts | Exercise Stepper, Tabs, Scroll, Accordion, Rail, One at a Time and both Split Hero variants. Include repeated sections, a large banner and a tall form with a native upload dialog. Verify dialog controls, focus and retained answers. Add fixtures for missing layouts. |
 | Respondent lists | Test lookup and address search last and side by side in the 1B layouts, including Split Hero. Check keyboard and touch through the last option and across breakpoints. No neighbouring input shift, distorted image, lost focus or leftover gap after close. Include Lightning date picker and combobox fixtures. |

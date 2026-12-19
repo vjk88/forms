@@ -3448,7 +3448,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                     ? { unfoldRequest: focus.n }
                                     : {}),
                                 ...(focus && focus.sectionId === s.id
-                                    ? { screenFocusRequest: focus.n }
+                                    ? {
+                                          screenFocusRequest: focus.n,
+                                          inlineIfVisible: focus.inlineIfVisible
+                                      }
                                     : {}),
                                 ...(this.preservePreview
                                     ? { previewRevision: this._previewRevision }
@@ -3650,7 +3653,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                         ) {
                                             base = {
                                                 ...base,
-                                                focusRequest: focus.n
+                                                focusRequest: focus.n,
+                                                inlineIfVisible:
+                                                    focus.inlineIfVisible
                                             };
                                         }
                                         const fromServer =
@@ -4455,8 +4460,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     /**
      * Fix the jump target for THIS blocked click: the first red question in
      * view, plus every section holding one (a folded section unfolds so each
-     * counted question can be seen). Step flows keep their inline treatment
-     * when a failure is already on the current screen.
+     * counted question can be seen). Only the renderer knows if the field fits
+     * in the current step after the errors appear.
      */
     _requestFocus() {
         if (!this.model) return;
@@ -4489,15 +4494,12 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 }
             });
         });
-        if (
+        const inlineIfVisible =
             this.model.ownsAdvance &&
-            sectionIds.includes(this.refs.navigation?.currentSectionId)
-        ) {
-            return;
-        }
+            target?.sectionId === this.refs.navigation?.currentSectionId;
         focusSeq += 1;
         this._focusTarget = target
-            ? { n: focusSeq, ...target, sectionIds }
+            ? { n: focusSeq, ...target, sectionIds, inlineIfVisible }
             : null;
     }
 

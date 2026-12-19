@@ -316,7 +316,11 @@ export default class FinalSectionRenderer extends LightningElement {
                         e = { ...e, errors: errors[el.id] };
                     }
                     if (info.focus && info.focus.elementId === el.id) {
-                        e = { ...e, focusRequest: info.focus.n };
+                        e = {
+                            ...e,
+                            focusRequest: info.focus.n,
+                            inlineIfVisible: this.sec.inlineIfVisible
+                        };
                     } else if (addFocus && addFocus.id === el.id) {
                         e = { ...e, focusRequest: pending.n };
                     }
