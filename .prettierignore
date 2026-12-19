@@ -26,3 +26,6 @@ docs/FinalDesign/specs/IMPL_PLAN_FREEFORM_F2.md
 # case recorder; the jest test checks the class is exactly what the generator writes
 force-app/main/default/classes/FinalFormulaCasesTest.cls
 force-app/main/default/lwc/finalFormulaEngine/__tests__/formulaCases.json
+
+# Archived code kept as it was, never deployed
+docs/FinalDesign/archive/

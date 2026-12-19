@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>External form embeds · Guest QA</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            background: #f5f6f3;
+            color: #142c2b;
+            font:
+                16px/1.45 system-ui,
+                sans-serif;
+        }
+        main {
+            width: min(100% - 32px, 960px);
+            margin: 26px auto;
+        }
+        header,
+        footer,
+        nav {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        header,
+        footer {
+            justify-content: space-between;
+            color: #526461;
+            font-size: 13px;
+        }
+        a {
+            color: #00635a;
+            text-underline-offset: 3px;
+        }
+        h1 {
+            font-size: clamp(25px, 4vw, 36px);
+            letter-spacing: -0.035em;
+            margin: 14px 0 4px;
+        }
+        p {
+            margin: 0 0 14px;
+            max-width: 86ch;
+        }
+        nav {
+            margin: 18px 0;
+            border-bottom: 1px solid #cbd5d0;
+            padding-bottom: 12px;
+        }
+        button {
+            background: transparent;
+            font: 600 14px system-ui;
+            padding: 10px 15px;
+            color: #264e4b;
+            border: 1px solid #becfca;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+        button[aria-pressed='true'] {
+            background: #133e39;
+            border-color: #133e39;
+            color: white;
+        }
+        button:hover {
+            box-shadow: 0 0 0 2px #a5c5be;
+        }
+        section {
+            display: grid;
+            gap: 20px;
+            grid-template-columns: repeat(3, 1fr);
+            justify-items: center;
+        }
+        figure {
+            margin: 0;
+            width: min(100%, 310px);
+        }
+        figcaption {
+            font-weight: 650;
+            margin: 0 0 9px;
+            font-size: 15px;
+        }
+        img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border: 1px solid #d5dcd9;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px #173d3810;
+        }
+        footer {
+            margin: 20px 0;
+        }
+        @media (max-width: 745px) {
+            section {
+                grid-template-columns: 1fr;
+            }
+            button {
+                padding: 10px;
+            }
+        }
+    </style>
+    <main>
+        <header>
+            <strong>FORMS &nbsp; / &nbsp; GUEST QA</strong
+            ><span>14 December 2026 &nbsp; · &nbsp; TestSite</span>
+        </header>
+        <h1>External form embeds</h1>
+        <nav aria-label="Compare screenshots"></nav>
+        <div aria-live="polite">
+            <p id="finding"></p>
+            <section aria-label="Phone screenshots"></section>
+        </div>
+        <footer>
+            <span
+                >Chromium at 390 × 844 px. Select a screenshot to see it at full
+                size.</span
+            >
+            <a href="README.md">Test report</a
+            ><a href="measurements.csv">Measurements</a>
+        </footer>
+    </main>
+    <script>
+        const cases = [
+            [
+                'Next step',
+                'After correcting validation errors, a visitor taps Next. The auto-height frame leaves the first question above the screen. The fixed frame and the direct link show the full step.',
+                [
+                    'wizard-next',
+                    'Auto height',
+                    'Only the last choices and navigation are visible above a large blank area.'
+                ],
+                [
+                    'fixedwizard-next',
+                    'Fixed at 800 px',
+                    'Step two starts with the weekend availability question.'
+                ],
+                [
+                    'directwizard-next',
+                    'Direct link',
+                    'The direct link displays all three questions.'
+                ]
+            ],
+            [
+                'Touch navigation',
+                'Even with valid answers on the first attempt, a tap on the visible part of Next advances the survey while the outside website stays scrolled down 422 px. The weekend question is already above the screen.',
+                [
+                    'touch-before-tap',
+                    'Before tapping Next',
+                    'The website footer cuts across Next.'
+                ],
+                [
+                    'touch-next',
+                    'After tapping Next',
+                    'The first question on the new step is above the screen.'
+                ],
+                [
+                    'directwizard-next',
+                    'Same step on a direct link',
+                    'The weekend question is visible at the top.'
+                ]
+            ],
+            [
+                'Submit button',
+                'Only 26 of the 44 pixels of Submit fit in the automatic frame. The same survey fits in the fixed frame. The confirmation was visible and Salesforce saved the answer.',
+                [
+                    'phone-send-open',
+                    'Auto height',
+                    'The lower part of Submit is cut off.'
+                ],
+                [
+                    'fallback-send-open',
+                    'Fixed at 800 px',
+                    'The entire Submit button is visible.'
+                ],
+                [
+                    'phone-send-confirmation',
+                    'Auto height after submission',
+                    'A thank-you message confirms the response.'
+                ]
+            ],
+            [
+                'Closed form',
+                'The form is closed for testing. With automatic sizing, only 5 px of the message line fit. The blank space gives visitors no reason to try scrolling inside it.',
+                [
+                    'unavailable-open',
+                    'Auto height on arrival',
+                    'The embedded area looks blank.'
+                ],
+                [
+                    'unavailable-scrolled',
+                    'After scrolling inside the frame',
+                    'The closed message appears at the bottom.'
+                ],
+                [
+                    'fixedclosed-open',
+                    'Fixed at 800 px',
+                    'The closed message appears immediately.'
+                ]
+            ],
+            [
+                'Saved responses',
+                'The guest upload created a Contact with one 84-byte text file. The survey saved a separate completed response. Both confirmations appeared inside the frame.',
+                [
+                    'upload-send-attached',
+                    'File attached',
+                    'The guest upload widget lists the synthetic text file as attached.'
+                ],
+                [
+                    'upload-send-confirmation',
+                    'Contact saved',
+                    'The upload form confirms receipt.'
+                ],
+                [
+                    'phone-send-confirmation',
+                    'Survey saved',
+                    'The survey confirms the response.'
+                ]
+            ]
+        ];
+        function selectCase(item) {
+            const [name, finding, ...images] = item;
+            for (const button of document.querySelectorAll('button')) {
+                button.setAttribute(
+                    'aria-pressed',
+                    button.textContent === name
+                );
+            }
+            document.querySelector('#finding').textContent = finding;
+            document.querySelector('section').replaceChildren(
+                ...images.map(([file, title, alt]) => {
+                    const figure = document.createElement('figure');
+                    const caption = document.createElement('figcaption');
+                    caption.textContent = title;
+                    const link = document.createElement('a');
+                    const img = new Image();
+                    img.alt = alt;
+                    img.src = link.href = 'screens/' + file + '.png';
+                    link.append(img);
+                    figure.append(caption, link);
+                    return figure;
+                })
+            );
+        }
+        for (const item of cases) {
+            const button = document.createElement('button');
+            button.textContent = item[0];
+            button.addEventListener('click', () => selectCase(item));
+            document.querySelector('nav').append(button);
+        }
+        selectCase(cases[0]);
+    </script>
+</html>

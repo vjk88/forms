@@ -1,0 +1,72 @@
+// Plan-table generator (IMPL_PLAN_TEXT_CONTRAST v6). Copied into a __tests__ folder per run, then deleted.
+// Every loop counts WHOLE steps; nothing is compared as an accumulated decimal.
+import { listThemeFamilies, getBuiltinTheme } from 'c/finalThemeCatalog';
+import { resolveTokens } from 'c/finalThemeEngine';
+import { over, passes, rangeFromToken, parseColor, contrast, exact } from 'c/finalFocusTreatment';
+const parseHex = (hex) => { const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || '').trim()); if (!m) return null; const h = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1]; return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
+const toHex = (rgb) => `#${rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
+const mix = (a, b, share) => { const x = parseHex(a), y = parseHex(b); return toHex(x.map((v, i) => v * share + y[i] * (1 - share))); };
+// finalBrandTheme.adjust, with a whole-step counter. The share is still built by
+// adding 0.02 (exactly as the helper does today) so brand output stays byte-identical;
+// only the COUNT is used for the 50% cap and for reporting.
+const adjust = (color, target, ok) => { let steps = 0; for (let t = 0; t <= 1.0001; t += 0.02, steps += 1) { const c = mix(target, color, t); if (ok(c)) return { c, steps }; } return { c: target, steps: 50, fail: !ok(target) }; };
+const hex = (v) => { const c = parseColor(v); return toHex([c.r, c.g, c.b]); };
+const rgba = (v, a) => { const c = parseColor(v); return `rgba(${c.r}, ${c.g}, ${c.b}, ${a})`; };
+const SECTION_TINTS = [0, 0.03, 0.04, 0.07], ACCENT_TINTS = [0.12, 0.14];
+const CAP_STEPS = 25; // 25 × 2% = 50%
+function scope(t, container) {
+    const text = t['--c-text'], acc = t['--c-accent'], inp = t['--c-input-bg'];
+    const conts = SECTION_TINTS.map((s) => (s ? over(rgba(text, s), container) : container));
+    const hasInput = inp && parseColor(inp) && parseColor(inp).a > 0;
+    const fields = hasInput ? conts.map((r) => over(inp, r)) : [];
+    const accTints = ACCENT_TINTS.map((s) => over(rgba(acc, s), container));
+    return { textSurf: [...conts, ...fields, ...accTints], wordSurf: [...conts, ...fields], markSurf: [...conts, ...fields] };
+}
+const okOn = (rs, min) => (c) => rs.every((r) => passes(c, r, min));
+const pct = (r) => (r.fail ? '**no**' : r.steps === 0 ? 'ok' : `${r.steps * 2}%`);
+function roles(t, sc) {
+    const text = t['--c-text'];
+    const mainOk = okOn(sc.textSurf, 4.6)(text);
+    const worstMain = Math.min(...sc.textSurf.flatMap((r) => [contrast(text, r[0]), contrast(text, r[1])]));
+    return { mainOk, worstMain, muted: adjust(t['--c-text-weak'], text, okOn(sc.textSurf, 4.6)), words: adjust(t['--c-accent'], text, okOn(sc.wordSurf, 4.6)), marks: adjust(t['--c-accent'], text, okOn(sc.markSurf, 3.1)), star: adjust(t['--c-text-weak'], text, okOn(sc.markSurf, 3.1)) };
+}
+function backing(t, pal, pageRange) {
+    const own = Math.max(Math.round(parseColor(t['--c-content-bg']).a * 100), 1);
+    for (const [kind, col] of [['card', hex(t['--c-content-bg'])], ['page', hex(pal.pageBg)]]) {
+        const at = (n) => roles(t, scope(t, over(rgba(col, n / 100), pageRange)));
+        let min = null;
+        for (let n = own; n <= 100; n += 1) { if (at(n).mainOk) { min = n; break; } }
+        if (min === null) continue;
+        let pick = min;
+        for (let n = min; n <= 100; n += 1) { const r = at(n); if (r.muted.steps <= CAP_STEPS && r.words.steps <= CAP_STEPS) { pick = n; break; } }
+        return { kind, col, own, min, pick, r: at(pick) };
+    }
+    return null;
+}
+it('tables', () => {
+    const A = ['| Look | Card: main | muted | accent words | accent marks | idle stars | Page: main | muted | accent words | accent marks | idle stars |', '|---|---|---|---|---|---|---|---|---|---|---|'];
+    const B = ['| Look | Scope | Backing colour | Own opacity | Smallest that passes | Chosen | Muted | Accent words | Accent marks | Idle stars |', '|---|---|---|---|---|---|---|---|---|---|'];
+    const TOAST = ['| Look | Toast today (card colour as ink) | Proposed ink | Contrast |', '|---|---|---|---|'];
+    listThemeFamilies().forEach((f) => f.members.forEach((m) => {
+        const theme = getBuiltinTheme(m.key), t = resolveTokens(theme, null);
+        const cardR = rangeFromToken(t['--c-focus-under']), pageR = rangeFromToken(t['--c-focus-page-under']);
+        const cell = (r) => r.mainOk ? [r.worstMain.toFixed(2), pct(r.muted), pct(r.words), pct(r.marks), pct(r.star)] : [`**${r.worstMain.toFixed(2)} unresolved**`, '—', '—', '—', '—'];
+        const c = roles(t, scope(t, cardR)), p = roles(t, scope(t, pageR));
+        A.push(`| ${m.name} | ${cell(c).join(' | ')} | ${cell(p).join(' | ')} |`);
+        [['card', c], ['page', p]].forEach(([s, r]) => {
+            if (r.mainOk) return;
+            const b = backing(t, theme.palette, pageR);
+            B.push(b ? `| ${m.name} | ${s} | ${b.kind} ${b.col} | ${b.own}% | ${b.min}% | **${b.pick}%** | ${pct(b.r.muted)} | ${pct(b.r.words)} | ${pct(b.r.marks)} | ${pct(b.r.star)} |` : `| ${m.name} | ${s} | NONE | | | | | | | |`);
+        });
+        // Toast & go: background --c-text, ink today = --c-content-bg (composited over the toast)
+        const bg = t['--c-text'];
+        const today = over(t['--c-content-bg'], exact(bg));
+        const tw = Math.min(contrast(today[0], bg), contrast(today[1], bg));
+        const card = hex(t['--c-content-bg']);
+        const soft = contrast('#111827', bg) >= contrast('#ffffff', bg) ? '#111827' : '#ffffff';
+        const ink = contrast(card, bg) >= 4.6 ? card : soft;
+        TOAST.push(`| ${m.name} | ${tw.toFixed(2)} | ${ink === card ? 'card colour ' : ''}${ink} | ${contrast(ink, bg).toFixed(2)} |`);
+    }));
+    const NL = String.fromCharCode(10);
+    require('fs').writeFileSync(process.env.OUT, [A.join(NL), 'BACKING', B.join(NL), 'TOAST', TOAST.join(NL)].join(NL + NL) + NL);
+});

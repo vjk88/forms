@@ -11,7 +11,9 @@ module.exports = defineConfig([
     {
         ignores: [
             '**/lwc/finalDecimal/finalDecimal.js',
-            '**/lwc/finalFormulon/finalFormulon.js'
+            '**/lwc/finalFormulon/finalFormulon.js',
+            // Archived code kept as it was, never deployed
+            'docs/FinalDesign/archive/**'
         ]
     },
 
