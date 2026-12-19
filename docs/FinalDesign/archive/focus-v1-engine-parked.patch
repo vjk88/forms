@@ -1,0 +1,150 @@
+diff --git a/force-app/main/default/lwc/finalThemeEngine/finalThemeEngine.js b/force-app/main/default/lwc/finalThemeEngine/finalThemeEngine.js
+index cc07f91..ad6089c 100644
+--- a/force-app/main/default/lwc/finalThemeEngine/finalThemeEngine.js
++++ b/force-app/main/default/lwc/finalThemeEngine/finalThemeEngine.js
+@@ -753,6 +753,73 @@ export function contrastRatio(hexA, hexB) {
+     return (hi + 0.05) / (lo + 0.05);
+ }
+ 
++/** A focus outline needs 3 : 1 against what it sits on (WCAG 1.4.11). */
++const FOCUS_CONTRAST = 3;
++
++/**
++ * The hex colour the eye sees: a hex as it is, an rgba() composited over
++ * `under`, `transparent` = `under`. Null when it can't be worked out
++ * (gradients, color-mix strings, or nothing solid underneath).
++ */
++function solidOver(color, under) {
++    const s = String(color || '').trim();
++    const c = hexToRgb(s);
++    if (c) {
++        return mix(s, s, 1);
++    }
++    if (!hexToRgb(under)) {
++        return null;
++    }
++    if (s === 'transparent') {
++        return under;
++    }
++    const m =
++        /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+)(%?))?\s*\)$/i.exec(
++            s
++        );
++    if (!m) {
++        return null;
++    }
++    let a = m[4] === undefined ? 1 : Number(m[4]) / (m[5] ? 100 : 1);
++    a = Math.min(Math.max(a, 0), 1);
++    const top = `#${[m[1], m[2], m[3]]
++        .map((v) =>
++            Math.min(Math.round(Number(v)), 255)
++                .toString(16)
++                .padStart(2, '0')
++        )
++        .join('')}`;
++    return mix(top, under, a);
++}
++
++/**
++ * The focus colour, made visible (IMPL_PLAN_FOCUS_CONTRAST). A colour that
++ * already reaches 3 : 1 on every surface a control sits on is returned
++ * exactly as given; one that falls short is moved toward `toward` (the text
++ * ink: darker on light themes, lighter on dark) until it does. An author's
++ * own focus colour is adjusted too: an outline nobody can see is a bug.
++ */
++function readableFocus(color, surfaces, toward) {
++    const solid = surfaces.filter((s) => hexToRgb(s));
++    if (!hexToRgb(color) || !solid.length) {
++        return color;
++    }
++    const worst = (c) => Math.min(...solid.map((s) => contrastRatio(c, s)));
++    if (worst(color) >= FOCUS_CONTRAST) {
++        return color;
++    }
++    if (hexToRgb(toward)) {
++        for (let i = 1; i <= 20; i++) {
++            const c = mix(toward, color, i / 20);
++            if (worst(c) >= FOCUS_CONTRAST) {
++                return c;
++            }
++        }
++    }
++    // even the text colour falls short: the stronger of near-black and white
++    return worst('#111827') >= worst('#ffffff') ? '#111827' : '#ffffff';
++}
++
+ // ---------------------------------------------------------------------------
+ // Property merge — theme default → form-level override (§4.3; one cascade, here only)
+ // ---------------------------------------------------------------------------
+@@ -814,7 +881,34 @@ export function resolveTokens(themeProps, formOverrides) {
+     const outlineBg =
+         pal.fieldBg ||
+         (isDarkSurface(pal) ? 'rgba(255, 255, 255, 0.06)' : '#ffffff');
+-    const focusColor = fs.focus || pal.accent;
++    // Focus (IMPL_PLAN_FOCUS_CONTRAST): the colour reaches 3 : 1 on every
++    // surface a control sits on (page, card, field, each section tint and
++    // filled-field fill), and the ring is drawn at full strength with a gap in
++    // the card colour, so it stays visible next to accent-filled buttons.
++    const focusPage = hexToRgb(pal.pageBg) ? pal.pageBg : null;
++    const focusCard = solidOver(pal.contentBg, focusPage || '#ffffff');
++    const focusSurfaces = [focusPage, focusCard];
++    if (focusCard) {
++        focusSurfaces.push(
++            solidOver(outlineBg, focusCard),
++            solidOver(pal.sectionBg, focusCard),
++            mix('#ffffff', focusCard, 0.08)
++        );
++        Object.values(SECTION_LOOKS).forEach((look) => {
++            focusSurfaces.push(mix(pal.text, focusCard, look.bgPct));
++            if (focusPage) {
++                focusSurfaces.push(mix(pal.text, focusPage, look.bgPct));
++            }
++        });
++    }
++    const focusColor = readableFocus(
++        fs.focus || pal.accent,
++        focusSurfaces,
++        hexToRgb(pal.text) ? pal.text : bestInk(focusCard || '#ffffff')
++    );
++    const focusRing = focusCard
++        ? `0 0 0 2px ${focusCard}, 0 0 0 4px ${focusColor}`
++        : `0 0 0 2px ${focusColor}`;
+     // `swatch` = the guaranteed-HEX companion the panel's Input fill picker
+     // shows (round-2 audit): the painted bg can be a keyword or a translucent
+     // rgba the picker can't honestly parse — so each shell composites its
+@@ -825,7 +919,7 @@ export function resolveTokens(themeProps, formOverrides) {
+             border: fieldBorderColor,
+             radius: null, // falls through to --c-radius via the CSS fallback
+             shadow: 'none',
+-            shadowFocus: `0 0 0 3px ${rgba(focusColor, 0.55)}`,
++            shadowFocus: focusRing,
+             swatch:
+                 pal.fieldBg ||
+                 (isDarkSurface(pal)
+@@ -855,7 +949,7 @@ export function resolveTokens(themeProps, formOverrides) {
+             border: 'transparent',
+             radius: null,
+             shadow: 'none',
+-            shadowFocus: `0 0 0 3px ${rgba(focusColor, 0.55)}`,
++            shadowFocus: focusRing,
+             swatch:
+                 pal.fieldBg ||
+                 (isDarkSurface(pal)
+@@ -947,7 +1041,7 @@ export function resolveTokens(themeProps, formOverrides) {
+         fx.mesh === 'custom'
+             ? customMesh(fx.meshColors, Number(fx.meshBlur) > 0)
+             : MESHES[fx.mesh] || [];
+-    const focus = fs.focus || pal.accent;
++    const focus = focusColor;
+     const submitBg = pal.submitBg || pal.accent;
+     const sectionLook = SECTION_LOOKS[p.sectionStyle] || null;
+     // Swatch basis: unset global style = each section's default preset (card).
+@@ -1152,7 +1246,7 @@ export function resolveTokens(themeProps, formOverrides) {
+         '--c-text-weak': pal.textWeak,
+         '--c-accent': pal.accent,
+         '--c-on-accent': inkOn(pal, userPal, 'onAccent', pal.accent),
+-        '--c-focus-ring': `0 0 0 3px ${rgba(focus, 0.55)}`,
++        '--c-focus-ring': focusRing,
+ 
+         // Header
+         '--c-header-bg': withFillOpacity(pal.headerBg, pal.headerBgOpacity),
