@@ -210,6 +210,9 @@ async function checkSnippets(browser, withParent) {
             await check(4);
             await send(child, target(1190));
             await check(5, 1190);
+            // Already on screen (300 px below the aligned spot): leave it alone.
+            await send(child, target(1490));
+            await check(5);
             await p.evaluate(() => {
                 const el = document.querySelector('iframe');
                 const last = new MessageEvent('message', {
