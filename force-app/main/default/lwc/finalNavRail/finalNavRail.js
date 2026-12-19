@@ -62,11 +62,15 @@ export default class FinalNavRail extends LightningElement {
                 : 'narrow-topbar';
         // Sticky by DEFAULT (owner 2026-07-11): the rail is wayfinding — it
         // must survive the scroll. Opt out with an explicit sticky:false.
-        const sticky = this.opts.sticky === false ? '' : ' sticky-rail';
+        const sticky =
+            this.opts.contentSized || this.opts.sticky === false
+                ? ''
+                : ' sticky-rail';
         // Docked by DEFAULT (owner 2026-07-11): the whole page holds still —
         // background, header, rail — and ONLY the content column scrolls
         // (viewport-capped height, same model as splitHero's form pane).
-        const dock = this.opts.dock === false ? '' : ' dock';
+        const dock =
+            this.opts.contentSized || this.opts.dock === false ? '' : ' dock';
         return `layout ${side} ${width} ${narrow}${sticky}${dock}`;
     }
 
@@ -92,7 +96,7 @@ export default class FinalNavRail extends LightningElement {
                 }
             );
         }
-        if (this._dockMeasured) {
+        if (this.opts.contentSized || this._dockMeasured) {
             return;
         }
         const layout = this.template.querySelector('.layout');

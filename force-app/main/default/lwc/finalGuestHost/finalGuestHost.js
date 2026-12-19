@@ -54,6 +54,22 @@ function botCode(error) {
  * "not available" message and the viewer never mounts.
  */
 export default class FinalGuestHost extends LightningElement {
+    @api autoHeightEmbed = false;
+
+    get contentSized() {
+        return (
+            this.autoHeightEmbed &&
+            window.parent !== window &&
+            typeof ResizeObserver !== 'undefined'
+        );
+    }
+
+    get rootClass() {
+        return this.contentSized
+            ? 'guest-root guest-root--sized'
+            : 'guest-root';
+    }
+
     /** Experience Builder property (fallback when no URL param is present). */
     _configuredFormId;
     @api get formId() {
@@ -149,17 +165,19 @@ export default class FinalGuestHost extends LightningElement {
     // ----- iframe embed height bridge (A4) -----
 
     renderedCallback() {
-        if (this._observing || typeof ResizeObserver === 'undefined') {
+        if (typeof ResizeObserver === 'undefined' || window.parent === window) {
             return;
         }
         const root = this.refs.root;
         if (!root) {
             return;
         }
-        this._observing = true;
-        this._ro = new ResizeObserver(() => this._postHeight());
-        this._ro.observe(root);
-        this._postHeight();
+        if (!this._ro) {
+            this._ro = new ResizeObserver(() => this._scheduleHeight());
+            this._ro.observe(root, { box: 'border-box' });
+        }
+        // A ready form or closed notice can occupy exactly the loading box.
+        this._scheduleHeight();
     }
 
     disconnectedCallback() {
@@ -170,22 +188,54 @@ export default class FinalGuestHost extends LightningElement {
             this._ro.disconnect();
             this._ro = null;
         }
-        this._observing = false;
+        this._resetHeight();
+    }
+
+    _resetHeight() {
+        if (this._heightFrame !== undefined) {
+            cancelAnimationFrame(this._heightFrame);
+            this._heightFrame = undefined;
+        }
+        this._lastHeight = undefined;
+    }
+
+    _scheduleHeight() {
+        if (
+            !this.isConnected ||
+            !this._ro ||
+            (!this.spec && !this.error) ||
+            this._heightFrame !== undefined
+        )
+            return;
+        const generation = this._loadGen;
+        // A single read after the children's render, even on a burst of resizes.
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._heightFrame = requestAnimationFrame(() => {
+            if (generation !== this._loadGen || !this.isConnected) return;
+            this._heightFrame = undefined;
+            this._postHeight();
+        });
     }
 
     /**
      * Tell the embedding page how tall the form is so it can size the iframe
      * (Typeform pattern). Outbound ONE-WAY, a number only — no inbound message
-     * handling. Harmless when not framed (parent === self). The parent opts in
-     * with a ~10-line listener (GUEST_SITE_SETUP embed snippet).
+     * handling. The parent opts in with the GUEST_SITE_SETUP embed snippet.
      */
     _postHeight() {
         const root = this.refs.root;
         if (!root) {
             return;
         }
-        const height = Math.ceil(root.getBoundingClientRect().height);
-        if (height && height !== this._lastHeight) {
+        const box = root.getBoundingClientRect();
+        const height = Math.ceil(box.height);
+        if (!Number.isFinite(height) || height < 0) return;
+        if (height === 0 || box.width === 0) {
+            // Reopening a hidden container needs a fresh report at the same size.
+            this._lastHeight = undefined;
+            return;
+        }
+        if (height !== this._lastHeight) {
             this._lastHeight = height;
             window.parent.postMessage(
                 { type: 'finalforms:height', height },
@@ -278,6 +328,7 @@ export default class FinalGuestHost extends LightningElement {
         }
         this._loadedKey = loadKey;
         const currentGen = ++this._loadGen;
+        this._resetHeight();
         // Anything started for the previous form / respondent is dead: its
         // puzzle stops and its submit sequence (if any) is released.
         this._dropTicket();

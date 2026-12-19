@@ -1,5 +1,5 @@
 <template>
-    <div lwc:ref="root" class="guest-root">
+    <div lwc:ref="root" class={rootClass}>
         <template lwc:if={error}>
             <div class="guest-unavailable" role="alert">
                 <p class="guest-unavailable__message">{error}</p>
@@ -19,11 +19,9 @@
                     aria-hidden="true"
                 />
             </template>
-            <!-- NOT embedded: the guest form fills the Experience Cloud page
-                 (min-height:100vh from finalPageFrame) — owner wants the
-                 full-page fill, not a content-height card. -->
             <c-final-form-viewer
                 lwc:ref="viewer"
+                content-sized={contentSized}
                 spec={spec}
                 form-id={effectiveFormId}
                 version-id={versionId}

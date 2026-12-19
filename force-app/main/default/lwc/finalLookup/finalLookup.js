@@ -28,6 +28,11 @@ const MIN_TERM = 2;
  */
 export default class FinalLookup extends LightningElement {
     @api questionLabels;
+    @api contentSized = false;
+
+    get comboboxClass() {
+        return this.contentSized ? 'fl-combobox inline-results' : 'fl-combobox';
+    }
     _t(name, ...args) {
         return questionText(this.questionLabels, name, ...args);
     }
@@ -298,7 +303,15 @@ export default class FinalLookup extends LightningElement {
             // LWC rewrites ids, so read the rendered one back rather than
             // guessing it — a stale idref silently breaks the announcement.
             input.setAttribute('aria-activedescendant', active.id);
-            if (active.scrollIntoView) {
+            if (this.contentSized) {
+                // Scrolling a descendant into view can also move the outer website.
+                const list = this.template.querySelector('.fl-listbox');
+                const box = list.getBoundingClientRect();
+                const row = active.getBoundingClientRect();
+                if (row.top < box.top) list.scrollTop += row.top - box.top;
+                else if (row.bottom > box.bottom)
+                    list.scrollTop += row.bottom - box.bottom;
+            } else if (active.scrollIntoView) {
                 active.scrollIntoView({ block: 'nearest' });
             }
         } else {

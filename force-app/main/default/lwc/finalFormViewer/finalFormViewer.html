@@ -8,6 +8,7 @@
             max-width={model.maxWidth}
             bleed={model.bleed}
             embedded={embedded}
+            content-sized={contentSized}
             size-set={model.sizeSet}
             single={model.single}
             onuploadoperation={handleUploadOperation}
@@ -145,7 +146,7 @@
                                 pages={visiblePages}
                                 current-page-index={pageIndex}
                                 page-validity={pageValidity}
-                                options={model.layoutOptions}
+                                options={navOptions}
                                 lockup={model.paneLockup}
                                 locked={surfaceBusy}
                                 arrangement={model.buttonArrangement}

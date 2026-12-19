@@ -1,3 +1,13 @@
+.guest-root--sized {
+    display: flow-root;
+}
+
+.guest-root--sized .guest-unavailable,
+.guest-root--sized .guest-loading {
+    min-height: 0;
+    padding: 2rem;
+}
+
 .guest-unavailable {
     display: flex;
     align-items: center;

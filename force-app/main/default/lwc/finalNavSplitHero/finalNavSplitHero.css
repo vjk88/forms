@@ -413,6 +413,16 @@
     justify-content: flex-start;
 }
 
+/* The external page owns vertical scrolling across both columns. */
+.layout.content-sized {
+    height: auto;
+}
+
+.layout.content-sized .form {
+    overflow: visible;
+    overscroll-behavior: auto;
+}
+
 /* The slotted submit bar shrink-wrapped (~414px) inside the wide form column,
    so its arrangement moved buttons inside an invisible box — owner QA
    2026-07-07 "Button Arrangement not working in splitHero". ::slotted doesn't

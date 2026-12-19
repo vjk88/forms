@@ -536,6 +536,12 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      * hosted outside /lightning/ (the VF full-page studio).
      */
     @api embedded;
+    @api contentSized = false;
+
+    get navOptions() {
+        // Only the host can opt in. Never take this flag from a saved layout.
+        return { ...this.model.layoutOptions, contentSized: this.contentSized };
+    }
 
     /**
      * Delegated submit (guest host, Phase A2). When true, a validated submit
@@ -3533,6 +3539,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                         ) {
                                             base = {
                                                 ...base,
+                                                contentSized: this.contentSized,
                                                 lookup: {
                                                     formId:
                                                         this.effectiveFormId ||
@@ -3594,6 +3601,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                                 null;
                                             base = {
                                                 ...base,
+                                                contentSized: this.contentSized,
                                                 address: {
                                                     formId: addressFormId,
                                                     searchable:

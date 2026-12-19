@@ -30,6 +30,24 @@ describe('c-final-nav-split-hero', () => {
         }
     });
 
+    it.each([true, false])(
+        'content sizing keeps pane settings with bleed %s',
+        async (fullBleed) => {
+            const cmp = await mount({
+                contentSized: true,
+                fullBleed,
+                side: 'right',
+                ratio: 'third'
+            });
+            const cls = cmp.shadowRoot.querySelector('.layout').classList;
+            expect(cls.contains('content-sized')).toBe(true);
+            expect(cls.contains(fullBleed ? 'mode-bleed' : 'mode-card')).toBe(
+                true
+            );
+            expect(cls.contains('side-right')).toBe(true);
+            expect(cls.contains('ratio-third')).toBe(true);
+        }
+    );
     it('re-assigning pages preserves the screen position (review F10)', async () => {
         const cmp = await mount({ paneFlow: 'oneAtATime' });
         const text = () =>

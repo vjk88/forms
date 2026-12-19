@@ -12,6 +12,13 @@
     <targetConfigs>
         <targetConfig targets="lightningCommunity__Default">
             <property
+                name="autoHeightEmbed"
+                type="Boolean"
+                label="Auto-height website embed"
+                default="false"
+                description="For the dedicated website embed page only. Direct links keep the full-page layout."
+            />
+            <property
                 name="formId"
                 type="String"
                 label="Form Id"

@@ -74,6 +74,40 @@ describe('c-final-lookup', () => {
         jest.clearAllMocks();
     });
 
+    it.each([false, true])(
+        'keeps arrow navigation inside the list when contentSized is %s',
+        async (contentSized) => {
+            const el = mount({ contentSized });
+            await type(el, 'Mar');
+            const list = el.shadowRoot.querySelector('[role="listbox"]');
+            expect(
+                el.shadowRoot
+                    .querySelector('.fl-combobox')
+                    .classList.contains('inline-results')
+            ).toBe(contentSized);
+            list.getBoundingClientRect = () => ({ top: 10, bottom: 110 });
+            const last = options(el).at(-1);
+            last.getBoundingClientRect = () => ({ top: 100, bottom: 135 });
+            last.scrollIntoView = jest.fn();
+            key(el, 'End');
+            await flush();
+            expect(list.scrollTop).toBe(contentSized ? 25 : 0);
+            expect(last.scrollIntoView).toHaveBeenCalledTimes(
+                contentSized ? 0 : 1
+            );
+            expect(input(el).getAttribute('aria-activedescendant')).toBe(
+                last.id
+            );
+            const first = options(el)[0];
+            first.getBoundingClientRect = () => ({ top: -15, bottom: 20 });
+            key(el, 'Home');
+            await flush();
+            expect(list.scrollTop).toBe(0);
+            key(el, 'Escape');
+            await flush();
+            expect(el.shadowRoot.querySelector('[role="listbox"]')).toBeNull();
+        }
+    );
     it('draws no visible label of its own, but keeps the assistive one', async () => {
         // The host renders the themeable label (aria-hidden) and this control
         // carries the accessible name, so a screen reader announces the field

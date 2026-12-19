@@ -144,7 +144,8 @@ export default class FinalNavSplitHero extends LightningElement {
         // column scrolls. Replaces the sticky pane of 2026-07-11, whose
         // steps floated mid-column beside a long form.
         const mode = this.bleedOn ? ' mode-bleed' : ' mode-card';
-        return `layout ${side} ${ratio}${mode}`;
+        const sizing = this.opts.contentSized ? ' content-sized' : '';
+        return `layout ${side} ${ratio}${mode}${sizing}`;
     }
 
     /** Split is this layout's registry default — unknown values land there. */

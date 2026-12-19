@@ -108,6 +108,7 @@ const NOT_TEXT = [
     'calculated', // computed answer, not a question label
     'childObject',
     'coloring',
+    'contentSized', // Runtime sizing flag supplied by the embed host.
     'countsTowardRepeatMinimum', // guest repeat question eligibility
     'decimals', // numeric formatting precision
     'dock',
