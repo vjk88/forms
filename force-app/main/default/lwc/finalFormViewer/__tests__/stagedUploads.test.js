@@ -408,6 +408,133 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
         }
     );
 
+    it.each(['scroll', 'oneAtATime'])(
+        '%s shows the pending upload when only one of two refusals is corrected',
+        async (layout) => {
+            const form = JSON.parse(JSON.stringify(spec));
+            form.layout.type = layout;
+            form.pages[0].sections[0].elements.unshift(
+                {
+                    id: 'email',
+                    type: 'field',
+                    label: 'Email',
+                    binding: { object: 'Contact', field: 'Email' },
+                    render: { inputType: 'email' }
+                },
+                {
+                    id: 'phone',
+                    type: 'field',
+                    label: 'Phone',
+                    binding: { object: 'Contact', field: 'Phone' },
+                    render: { inputType: 'tel' }
+                }
+            );
+            let finishStatus;
+            const { viewer, payloads } = await mountRuntime(
+                host,
+                true,
+                ({ action }) => {
+                    if (action === 'create') return { sessionToken: 'attempt' };
+                    if (action === 'reserve') return slot;
+                    if (action === 'status')
+                        return new Promise((resolve) => {
+                            finishStatus = resolve;
+                        });
+                    return {};
+                },
+                {
+                    form,
+                    firstErrors: [
+                        { elementId: 'email', message: 'Check email.' },
+                        { elementId: 'phone', message: 'Check phone.' }
+                    ]
+                }
+            );
+            const get = (selector) => find(viewer.shadowRoot, selector);
+            const findAll = (root, selector, out = []) => {
+                out.push(...root.querySelectorAll(selector));
+                root.querySelectorAll('*').forEach((child) => {
+                    if (child.shadowRoot)
+                        findAll(child.shadowRoot, selector, out);
+                });
+                return out;
+            };
+            const answer = async (index, value) => {
+                const input = findAll(viewer.shadowRoot, 'lightning-input')[
+                    index
+                ];
+                input.value = value;
+                input.dispatchEvent(new CustomEvent('change'));
+                await flush();
+            };
+            const submit = async () => {
+                get(
+                    layout === 'scroll'
+                        ? 'button.primary'
+                        : 'button.primary-btn'
+                ).click();
+                await flush();
+            };
+            const link =
+                layout === 'scroll' ? '.blocked-link' : '.viewer-blocked-link';
+            const inlineErrors = () =>
+                findAll(viewer.shadowRoot, '.field-error').map((node) =>
+                    node.textContent.trim()
+                );
+
+            await answer(0, 'first@example.org');
+            await answer(1, '555');
+            await submit();
+            const refused = findAll(viewer.shadowRoot, link).map(
+                (node) => node.textContent
+            );
+            expect(refused).toHaveLength(2);
+
+            // Correct the email only; the phone is still refused.
+            await answer(0, 'corrected@example.org');
+            get('lightning-file-upload').dispatchEvent(
+                new CustomEvent('uploadfinished')
+            );
+            await flush();
+            await submit();
+
+            // The upload is why nothing was sent, so its message is the one
+            // status shown. The phone keeps its own red line on the form, but
+            // leaves the named list until the next attempt.
+            expect(payloads).toHaveLength(1);
+            expect(get(link)).toBeNull();
+            const bar = get('c-final-submit-bar');
+            const messages = [
+                ...viewer.shadowRoot.querySelectorAll('.viewer-banner-text'),
+                ...(bar?.shadowRoot.querySelectorAll('.blocked') || [])
+            ].filter((node) => node.textContent.trim());
+            expect(messages).toHaveLength(1);
+            expect(messages[0].textContent).toBe(
+                'Finish or cancel the pending upload before submitting.'
+            );
+            expect(inlineErrors()).toContain('Check phone.');
+            expect(inlineErrors()).not.toContain('Check email.');
+
+            finishStatus({
+                files: [
+                    {
+                        elementId: 'docs',
+                        key: 'file-a',
+                        state: 'READY',
+                        name: 'one.pdf'
+                    }
+                ]
+            });
+            await flush();
+            await submit();
+            // The server, not the browser, decides on the phone again.
+            expect(payloads).toHaveLength(2);
+            expect(payloads[1].meta.submissionKey).toBe(
+                payloads[0].meta.submissionKey
+            );
+        }
+    );
+
     it('never sends an initial submit when opening an upload session fails', async () => {
         const { viewer, payloads, submit } = await mountRuntime(
             host,
