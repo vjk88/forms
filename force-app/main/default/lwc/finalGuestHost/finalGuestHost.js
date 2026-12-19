@@ -153,7 +153,67 @@ export default class FinalGuestHost extends LightningElement {
         }
     }
 
+    // ----- redraw a form wiped from the page -----
+    // Seen live (2026-12-19): with a password-manager extension installed, a
+    // form loaded in a background tab came back as an empty wrapper. The
+    // extension's own element crashed inside the site's sandbox while the form
+    // drew, and the form's element was dropped. Rebuilding the form recovers.
+    // Only that exact state is detected: the form is loaded, nothing else
+    // replaced it, yet its element is missing.
+    _redrawing = false;
+    _redrawn = false;
+    offerReload = false;
+
+    get mounted() {
+        return !this._redrawing;
+    }
+
+    get tryAgainLabel() {
+        return t('Final_Run_TryAgain');
+    }
+
+    handleReload() {
+        window.location.reload();
+    }
+
+    _onVisibility = () => {
+        if (document.visibilityState !== 'hidden') this._checkViewer();
+    };
+
+    _checkViewer() {
+        const root = this.refs?.root;
+        if (
+            !this.isConnected ||
+            !root ||
+            !this.spec ||
+            this.error ||
+            this._redrawing ||
+            root.querySelector('c-final-form-viewer')
+        )
+            return;
+        const giveUp = this._redrawn;
+        this._redrawn = true;
+        // The whole root is swapped out: patching inside it would try to
+        // remove the viewer element that is already gone.
+        this._redrawing = true;
+        const generation = this._loadGen;
+        // A later task, so the empty render lands before the root returns.
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            if (generation !== this._loadGen) return;
+            if (giveUp) {
+                // Wiped again: say so instead of leaving an empty page.
+                this._dropTicket();
+                this.spec = undefined;
+                this.error = t('Final_Run_FormCouldNotLoad');
+                this.offerReload = true;
+            }
+            this._redrawing = false;
+        }, 0);
+    }
+
     connectedCallback() {
+        document.addEventListener('visibilitychange', this._onVisibility);
         this._load();
         // A page the platform kept alive across a tab switch comes back with
         // its puzzle cancelled; start it again (same ticket, same age).
@@ -165,6 +225,7 @@ export default class FinalGuestHost extends LightningElement {
     // ----- iframe embed height bridge (A4) -----
 
     renderedCallback() {
+        this._checkViewer();
         if (typeof ResizeObserver === 'undefined' || window.parent === window) {
             return;
         }
@@ -174,6 +235,11 @@ export default class FinalGuestHost extends LightningElement {
         }
         if (!this._ro) {
             this._ro = new ResizeObserver(() => this._scheduleHeight());
+        }
+        if (this._observedRoot !== root) {
+            // A redraw replaces the root element.
+            if (this._observedRoot) this._ro.unobserve(this._observedRoot);
+            this._observedRoot = root;
             this._ro.observe(root, { box: 'border-box' });
         }
         // A ready form or closed notice can occupy exactly the loading box.
@@ -181,12 +247,14 @@ export default class FinalGuestHost extends LightningElement {
     }
 
     disconnectedCallback() {
+        document.removeEventListener('visibilitychange', this._onVisibility);
         if (this._entry) {
             this._entry.controller.abort();
         }
         if (this._ro) {
             this._ro.disconnect();
             this._ro = null;
+            this._observedRoot = null;
         }
         this._resetHeight();
     }
@@ -357,6 +425,9 @@ export default class FinalGuestHost extends LightningElement {
         this._loadedKey = loadKey;
         const currentGen = ++this._loadGen;
         this._viewerReady = false;
+        this._redrawing = false;
+        this._redrawn = false;
+        this.offerReload = false;
         this._resetHeight();
         // Anything started for the previous form / respondent is dead: its
         // puzzle stops and its submit sequence (if any) is released.

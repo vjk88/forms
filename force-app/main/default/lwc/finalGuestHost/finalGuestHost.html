@@ -1,50 +1,59 @@
 <template>
-    <div lwc:ref="root" class={rootClass}>
-        <template lwc:if={error}>
-            <div class="guest-unavailable" role="alert">
-                <p class="guest-unavailable__message">{error}</p>
-            </div>
-        </template>
-        <template lwc:elseif={spec}>
-            <template lwc:if={showHoneypot}>
-                <!-- Honeypot: off-screen bait a real user never sees; a filled
-                     value = a bot (server returns a fake success). -->
-                <input
-                    lwc:ref="honeypot"
-                    class="hp-field"
-                    type="text"
-                    name="website"
-                    tabindex="-1"
-                    autocomplete="off"
-                    aria-hidden="true"
-                />
+    <!-- Re-created whole by a redraw: see _checkViewer in the JS. -->
+    <template lwc:if={mounted}>
+        <div lwc:ref="root" class={rootClass}>
+            <template lwc:if={error}>
+                <div class="guest-unavailable" role="alert">
+                    <p class="guest-unavailable__message">{error}</p>
+                    <template lwc:if={offerReload}>
+                        <lightning-button
+                            label={tryAgainLabel}
+                            onclick={handleReload}
+                        ></lightning-button>
+                    </template>
+                </div>
             </template>
-            <c-final-form-viewer
-                lwc:ref="viewer"
-                content-sized={contentSized}
-                spec={spec}
-                form-id={effectiveFormId}
-                version-id={versionId}
-                record-context={recordContext}
-                autofill-plan={autofillPlan}
-                link-plan={linkPlan}
-                link-plan-pending={linkPlanPending}
-                upload-context-version={uploadContextVersion}
-                guest-ticket={currentTicket}
-                delegate-submit
-                onviewerready={handleViewerReady}
-                onviewscroll={handleViewScroll}
-                onuploadrequest={handleUploadRequest}
-                onsubmitrequest={handleSubmitRequest}
-            ></c-final-form-viewer>
-        </template>
-        <template lwc:else>
-            <div class="guest-loading">
-                <lightning-spinner
-                    alternative-text={loadingText}
-                    size="medium"
-                ></lightning-spinner>
-            </div>
-        </template>
-    </div>
+            <template lwc:elseif={spec}>
+                <template lwc:if={showHoneypot}>
+                    <!-- Honeypot: off-screen bait a real user never sees; a filled
+                     value = a bot (server returns a fake success). -->
+                    <input
+                        lwc:ref="honeypot"
+                        class="hp-field"
+                        type="text"
+                        name="website"
+                        tabindex="-1"
+                        autocomplete="off"
+                        aria-hidden="true"
+                    />
+                </template>
+                <c-final-form-viewer
+                    lwc:ref="viewer"
+                    content-sized={contentSized}
+                    spec={spec}
+                    form-id={effectiveFormId}
+                    version-id={versionId}
+                    record-context={recordContext}
+                    autofill-plan={autofillPlan}
+                    link-plan={linkPlan}
+                    link-plan-pending={linkPlanPending}
+                    upload-context-version={uploadContextVersion}
+                    guest-ticket={currentTicket}
+                    delegate-submit
+                    onviewerready={handleViewerReady}
+                    onviewscroll={handleViewScroll}
+                    onuploadrequest={handleUploadRequest}
+                    onsubmitrequest={handleSubmitRequest}
+                ></c-final-form-viewer>
+            </template>
+            <template lwc:else>
+                <div class="guest-loading">
+                    <lightning-spinner
+                        alternative-text={loadingText}
+                        size="medium"
+                    ></lightning-spinner>
+                </div>
+            </template>
+        </div>
+    </template>
 </template>
