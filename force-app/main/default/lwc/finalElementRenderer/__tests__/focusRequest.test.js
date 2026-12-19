@@ -48,7 +48,37 @@ function mount(element) {
 }
 
 describe('the renderer takes the cursor for a blocked click', () => {
-    it('focuses its control and scrolls it to the middle, smoothly', async () => {
+    it('reports one automatic target without an inner glide', async () => {
+        const cmp = mount(ELEMENT({ contentSized: true }));
+        const ready = jest.fn();
+        cmp.addEventListener('formtargetready', ready);
+        cmp.getBoundingClientRect = () => ({
+            top: 72,
+            width: 300,
+            height: 90,
+            bottom: 162
+        });
+        cmp.element = ELEMENT({ contentSized: true, focusRequest: 5010 });
+        await flush();
+        expect(ready).toHaveBeenCalledTimes(1);
+        expect(ready.mock.calls[0][0].detail).toEqual({ n: 5010, top: 72 });
+        expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+        expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    });
+    it('leaves a visible question in place when an error link focuses the field', async () => {
+        const cmp = mount(ELEMENT());
+        cmp.getBoundingClientRect = () => ({
+            top: 80,
+            bottom: 180,
+            width: 280,
+            height: 100
+        });
+        cmp.element = ELEMENT({ focusRequest: 5011 });
+        await flush();
+        expect(focusSpy).toHaveBeenCalledTimes(1);
+        expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    });
+    it('aligns a Lightning input immediately before focusing', async () => {
         const cmp = mount(ELEMENT({ focusRequest: 5001 }));
         await flush();
         const input = cmp.shadowRoot.querySelector('lightning-input');
@@ -58,7 +88,7 @@ describe('the renderer takes the cursor for a blocked click', () => {
         expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
             block: 'center',
             inline: 'nearest',
-            behavior: 'smooth'
+            behavior: 'instant'
         });
     });
 
@@ -137,12 +167,12 @@ describe('the renderer takes the cursor for a blocked click', () => {
         expect(order).toEqual(['glide', 'focus']);
     });
 
-    it('a base component takes the cursor first, then the glide (its focus() cannot skip the scroll)', async () => {
+    it('aligns a Lightning question before native focus can move the outer website', async () => {
         const order = [];
         Element.prototype.scrollIntoView = jest.fn(() => order.push('glide'));
         focusSpy.mockImplementation(() => order.push('focus'));
         mount(ELEMENT({ focusRequest: 5007 }));
         await flush();
-        expect(order).toEqual(['focus', 'glide']);
+        expect(order).toEqual(['glide', 'focus']);
     });
 });

@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { relayFormTarget, placeValidationTarget } from 'c/finalViewDestination';
 import { repeatLimits, isAnswerable } from 'c/finalRepeatGroups';
 import { t, questionText } from 'c/finalTranslate';
 import { sectionIcon } from 'c/finalSectionIcon';
@@ -319,6 +320,7 @@ export default class FinalSectionRenderer extends LightningElement {
                         e = {
                             ...e,
                             focusRequest: info.focus.n,
+                            contentSized: this.sec.contentSized,
                             inlineIfVisible: this.sec.inlineIfVisible
                         };
                     } else if (addFocus && addFocus.id === el.id) {
@@ -630,7 +632,10 @@ export default class FinalSectionRenderer extends LightningElement {
         const key = `${n}:${this.sec.id}`;
         if (n && !repFocusDone.has(key)) {
             repFocusDone.add(key);
-            this._focusAdd();
+            const add = this.template.querySelector('.rep-add');
+            const anchor =
+                add || this.template.querySelector('.sec-head, .rep-entries');
+            if (anchor) placeValidationTarget(this, anchor, add, n, this.sec);
         }
     }
 
@@ -749,6 +754,10 @@ export default class FinalSectionRenderer extends LightningElement {
      *  plain non-composed events — every hop re-dispatches deliberately).
      *  Repeat entries fold their instanced answers into the section's ONE
      *  consolidated value instead. */
+    handleTargetReady(event) {
+        relayFormTarget(this, event.detail);
+    }
+
     handleValueChange(event) {
         if (this.isRepeat) {
             const { elementId, value } = event.detail;

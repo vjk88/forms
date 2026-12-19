@@ -3450,6 +3450,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                 ...(focus && focus.sectionId === s.id
                                     ? {
                                           screenFocusRequest: focus.n,
+                                          contentSized: this.contentSized,
                                           inlineIfVisible: focus.inlineIfVisible
                                       }
                                     : {}),
@@ -3654,6 +3655,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                             base = {
                                                 ...base,
                                                 focusRequest: focus.n,
+                                                contentSized: this.contentSized,
                                                 inlineIfVisible:
                                                     focus.inlineIfVisible
                                             };
@@ -4347,14 +4349,34 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     // One action owns both focus and the website request. A focus handler can
     // trigger a newer action synchronously, so check ownership again on return.
     _viewSequence = 0;
+    _pendingField;
     _viewFrame;
 
     _cancelViewMove() {
         this._viewSequence += 1;
+        this._pendingField = undefined;
         if (this._viewFrame !== undefined) {
             cancelAnimationFrame(this._viewFrame);
             this._viewFrame = undefined;
         }
+    }
+
+    // A blocked move supersedes any pending panel. Only its own renderer
+    // can supply the field position, once the section is open.
+    handleTargetReady(event) {
+        const { n, top } = event.detail || {};
+        if (
+            !this.contentSized ||
+            !this.isConnected ||
+            this.completed ||
+            event.target !== this.refs.navigation ||
+            !Number.isFinite(n) ||
+            n !== this._pendingField ||
+            !Number.isFinite(top)
+        )
+            return;
+        this._pendingField = undefined;
+        this.dispatchEvent(new CustomEvent('viewscroll', { detail: { top } }));
     }
 
     _queueViewMove(kind) {
@@ -4498,6 +4520,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this.model.ownsAdvance &&
             target?.sectionId === this.refs.navigation?.currentSectionId;
         focusSeq += 1;
+        this._pendingField = target && this.contentSized ? focusSeq : undefined;
         this._focusTarget = target
             ? { n: focusSeq, ...target, sectionIds, inlineIfVisible }
             : null;
@@ -4716,6 +4739,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         if (!item || !item.target) {
             return;
         }
+        this._cancelViewMove();
         const target = item.target;
         // Find the page by the QUESTION first: one-per-screen surveys rename
         // their screen sections (secId~elKey), so the spec's section id
@@ -4746,6 +4770,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this._reveal(at);
         }
         focusSeq += 1;
+        this._pendingField = this.contentSized ? focusSeq : undefined;
         this._focusTarget = {
             n: focusSeq,
             ...target,

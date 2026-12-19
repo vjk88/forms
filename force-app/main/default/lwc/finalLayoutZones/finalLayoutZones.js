@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { relayFormTarget } from 'c/finalViewDestination';
 
 /**
  * finalLayoutZones — arranges one page's sections into columns / grid (catalog §1).
@@ -39,6 +40,10 @@ export default class FinalLayoutZones extends LightningElement {
 
     /** Re-emit the answer intent across this shadow boundary (catalog rule:
      *  plain non-composed events — every hop re-dispatches deliberately). */
+    handleTargetReady(event) {
+        relayFormTarget(this, event.detail);
+    }
+
     handleValueChange(event) {
         this.dispatchEvent(
             new CustomEvent('valuechange', { detail: event.detail })

@@ -14,6 +14,41 @@ export function focusTarget(element) {
     return element.getRootNode().activeElement === element;
 }
 
+// Keep this event inside the component chain. No DOM reference or field
+// identity crosses a shadow boundary.
+export function relayFormTarget(owner, detail) {
+    owner.dispatchEvent(new CustomEvent('formtargetready', { detail }));
+}
+
+export function placeValidationTarget(owner, anchor, control, n, model) {
+    // Local repeat Add/Remove uses string keys and never navigates a website.
+    if (model.contentSized && Number.isFinite(n)) {
+        control?.focus({ preventScroll: true });
+        const top = targetTop(anchor);
+        if (top !== null) relayFormTarget(owner, { n, top });
+        return;
+    }
+
+    const rect = anchor.getBoundingClientRect();
+    const visible =
+        rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight;
+    if (visible && model.inlineIfVisible) return;
+    if (!visible && anchor.scrollIntoView) {
+        // Lightning can scroll as soon as it receives focus. Finish local
+        // alignment first so WebKit doesn't interrupt it at a clipped edge.
+        const lightning = control?.tagName.startsWith('LIGHTNING-');
+        const reduced = window.matchMedia?.(
+            '(prefers-reduced-motion: reduce)'
+        ).matches;
+        anchor.scrollIntoView({
+            block: rect.height > window.innerHeight ? 'start' : 'center',
+            inline: 'nearest',
+            behavior: reduced ? 'auto' : lightning ? 'instant' : 'smooth'
+        });
+    }
+    control?.focus({ preventScroll: true });
+}
+
 // ----- floating result lists in a website frame -----
 
 /** Scrolls only the list so `row` is visible. Scrolling the row itself into

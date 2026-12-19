@@ -115,6 +115,12 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
     let frames, focus;
     beforeEach(() => {
         frames = new Map();
+        // jsdom's selector engine cannot resolve inherited visibility across
+        // the nested question shadows. Real CSS is exercised in browser QA.
+        jest.spyOn(window, 'getComputedStyle').mockReturnValue({
+            visibility: 'visible',
+            getPropertyValue: () => ''
+        });
         let id = 0;
         jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
             frames.set(++id, cb);
@@ -223,7 +229,7 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
             }
             nav.shadowRoot.querySelector('.primary-btn,.advance-btn').click();
             await tick();
-            expect(requests).toHaveLength(contentSized ? 2 : 0);
+            expect(requests).toHaveLength(contentSized ? 3 : 0);
         }
     );
     it('cancels stale focus and scroll when an advance is immediately blocked', async () => {
@@ -235,8 +241,26 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
         move(bar, 'next');
         await tick();
         expect(pending).not.toHaveBeenCalled();
-        expect(requests).toEqual([]);
+        expect(requests).toEqual(contentSized ? [96] : []);
     });
+    it.each(['stepper', 'tabs', 'rail', 'splitHero', 'accordion', 'scroll'])(
+        'routes a mapped field refusal once in %s',
+        async (type) => {
+            const { viewer, nav, requests, move } = await navigate(type);
+            viewer.failSubmit(null, {
+                errors: [
+                    { elementId: 'field1a', message: 'Correct this answer.' }
+                ]
+            });
+            await tick();
+            const question = find(nav.shadowRoot, 'c-final-element-renderer');
+            const n = question.element.focusRequest;
+            expect(n).toBeTruthy();
+            move(nav, 'formtargetready', { n, top: 100 });
+            move(nav, 'formtargetready', { n: n - 1, top: 2 });
+            expect(requests).toEqual(contentSized ? [96] : []);
+        }
+    );
     it('drops removed or hidden targets and superseded moves', async () => {
         const { bar, viewer, requests, move, nav } = await navigate('stepper');
         move(bar, 'next');
