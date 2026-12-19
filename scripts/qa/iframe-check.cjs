@@ -4,6 +4,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
+const {
+    snippet: guideSnippet,
+    checkSnippets
+} = require('./iframe-snippets.cjs');
 const { parseArgs } = require('node:util');
 const testSite = 'https://rev-5e-dev-ed.develop.my.site.com';
 const ids = {
@@ -101,7 +105,7 @@ function options() {
     fs.mkdirSync(o.out, { recursive: true });
     return o;
 }
-function parentHtml(mode, url, secondary) {
+function parentHtml(mode, url, secondary, direct = url) {
     const template = fs.readFileSync(
         path.join(__dirname, 'fixtures/iframe-parent.html'),
         'utf8'
@@ -119,7 +123,11 @@ function parentHtml(mode, url, secondary) {
         );
     };
     return template
-        .replace('<!-- insert -->', () => snippet(mode, url))
+        .replace('<!-- insert -->', () =>
+            mode === 'legacy'
+                ? snippet('auto', url)
+                : guideSnippet(mode, direct, url)
+        )
         .replace('<!-- second -->', () =>
             secondary ? snippet('fixed', secondary) : ''
         );
@@ -186,7 +194,7 @@ async function parentCheck(browser) {
     for (const secure of [false, true]) {
         const mock = 'https://forms.example/prefix/form?formId=qa&lang=fr';
         await withParent(
-            parentHtml('auto', mock, mock),
+            parentHtml('legacy', mock, mock),
             secure,
             async (url, setup) => {
                 const p = await browser.newPage();
@@ -245,9 +253,11 @@ function metrics() {
     return {
         height: innerHeight,
         range: document.documentElement.scrollHeight - innerHeight,
+        horizontal: document.documentElement.scrollWidth - innerWidth,
         y: scrollY,
         focus: el?.localName,
         focusType: el?.getAttribute('role') || el?.type,
+        panelFocus: !!el?.matches('.page-panel,.screen-panel'),
         events: window.__iframeTrace.slice()
     };
 }
@@ -363,8 +373,15 @@ async function perform(ctx, p, f) {
             label
         );
     if (form === 'step') {
+        const advance = async (button) => {
+            if (mode === 'fixed') {
+                await button.focus();
+                await button.press('Enter');
+            } else if (p.viewportSize().width === 320) await button.tap();
+            else await button.click();
+        };
         await mark('invalid');
-        await next.click();
+        await advance(next);
         await viewer
             .locator('.blocked-link')
             .first()
@@ -385,16 +402,16 @@ async function perform(ctx, p, f) {
             .fill('4');
         await snap('corrected');
         await mark('Next');
-        await next.click();
+        await advance(next);
         await first.waitFor({ state: 'hidden' });
         const moved = await snap('next');
         if (!moved.question) throw Error('Missing question on the new step');
         ctx.destination = moved.question.top + moved.frame.top;
         await mark('Back');
-        await viewer
+        const back = viewer
             .getByRole('button', { name: /^(Back|Previous|1 About you)$/ })
-            .last()
-            .click();
+            .last();
+        await advance(back);
         await first.waitFor({ state: 'visible' });
         await snap('back');
     } else if (form === 'tabs') {
@@ -454,6 +471,31 @@ async function perform(ctx, p, f) {
     );
     if (automatic && ctx.shots.some((s) => s.inner.range > 1))
         issues.push('inner overflow');
+    // A short second page can move into view by browser clamping alone.
+    // Count requests and verify focus independently of the visible question.
+    let expected = 0;
+    for (const s of ctx.shots) {
+        const move = ['next', 'back', 'ratings', 'preferences'].includes(
+            s.state
+        );
+        if (automatic && move) expected++;
+        const requests = s.outer.events.filter((e) => e.kind === 'target');
+        if (requests.length !== expected)
+            issues.push(
+                s.state +
+                    ' request count ' +
+                    requests.length +
+                    ' vs ' +
+                    expected
+            );
+        if (!automatic) continue;
+        if (move && (tabs ? s.inner.focusType !== 'tab' : !s.inner.panelFocus))
+            issues.push(s.state + ' focus');
+        if (s.inner.y || s.inner.horizontal > 1 || s.outer.horizontal > 1)
+            issues.push(s.state + ' unexpected scrolling');
+        if (Math.abs(s.root.bottom - s.root.top - s.inner.height) > 1)
+            issues.push(s.state + ' root mismatch');
+    }
 }
 async function runCase(browser, engine, o, form, mode, secure, width = 390) {
     const name = [
@@ -469,6 +511,7 @@ async function runCase(browser, engine, o, form, mode, secure, width = 390) {
     const run = async (url, setup) => {
         const p = await browser.newPage({
             viewport: { width, height: width < 600 ? 844 : 900 },
+            hasTouch: width === 320,
             locale: 'en-US'
         });
         p.setDefaultTimeout(18000);
@@ -513,7 +556,15 @@ async function runCase(browser, engine, o, form, mode, secure, width = 390) {
     };
     try {
         if (mode === 'direct') await run(src.href, async () => {});
-        else await withParent(parentHtml(mode, src.href), secure, run);
+        else {
+            const direct = new URL(o.direct);
+            direct.searchParams.set('formId', o.ids[form]);
+            await withParent(
+                parentHtml(mode, src.href, undefined, direct.href),
+                secure,
+                run
+            );
+        }
     } catch (error) {
         ctx.blocked = error.message
             .split('\n')[0]
@@ -799,6 +850,7 @@ async function main() {
         try {
             if (o['parent-only']) {
                 await parentCheck(browser);
+                await checkSnippets(browser, withParent);
                 await geometryControls(browser);
             } else {
                 const matrix = [
@@ -810,6 +862,7 @@ async function main() {
                     ['survey', 'fixed', true],
                     ['closed', 'fixed', false],
                     ['step', 'auto', true, 1280],
+                    ['step', 'auto', true, 320],
                     ['step', 'fixed', false]
                 ];
                 for (let i = 0; i < matrix.length; i += 2) {
@@ -843,6 +896,10 @@ async function main() {
     process.exitCode = status;
 }
 main().catch((e) => {
-    console.error(e.message.split('\n')[0]);
+    console.error(
+        process.argv.includes('--parent-only')
+            ? e.stack
+            : e.message.split('\n')[0]
+    );
     process.exitCode = e.code === 'ERR_ASSERTION' ? 1 : 2;
 });

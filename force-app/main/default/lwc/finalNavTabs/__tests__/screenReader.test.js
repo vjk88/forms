@@ -37,6 +37,50 @@ function sectionHeadings(root) {
 }
 
 describe('Tabbed pages: the panel is tied to its tab', () => {
+    it('leaves arrow, Home and End focus to the viewer and only scrolls the strip horizontally', async () => {
+        const cmp = mount('c-final-nav-tabs', FinalNavTabs, {
+            pages: PAGES,
+            options: { contentSized: true },
+            currentPageIndex: 0
+        });
+        const root = cmp.shadowRoot,
+            list = root.querySelector('[role=tablist]');
+        const tabs = root.querySelectorAll('[role=tab]');
+        list.getBoundingClientRect = () => ({
+            top: 44,
+            left: 0,
+            right: 200,
+            width: 200,
+            height: 40
+        });
+        root.querySelector('.tab-strip').getBoundingClientRect =
+            list.getBoundingClientRect;
+        cmp.addEventListener('pagechange', (e) => {
+            cmp.currentPageIndex = e.detail.index;
+        });
+        for (const [key, index] of [
+            ['End', 1],
+            ['Home', 0],
+            ['ArrowRight', 1],
+            ['ArrowLeft', 0]
+        ]) {
+            list.dispatchEvent(new KeyboardEvent('keydown', { key }));
+            // Each key starts from the tab selected by the preceding key.
+            // eslint-disable-next-line no-await-in-loop
+            await flush();
+            tabs[index].getBoundingClientRect = () => ({
+                top: 44,
+                left: index ? 190 : -80,
+                right: index ? 280 : 10,
+                width: 90,
+                height: 40
+            });
+            cmp.focusDestination('tab');
+            expect(root.activeElement).toBe(tabs[index]);
+            expect(list.scrollLeft).toBe(index ? 80 : 0);
+            expect(cmp.getPanelTop('tab')).toBe(44);
+        }
+    });
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);

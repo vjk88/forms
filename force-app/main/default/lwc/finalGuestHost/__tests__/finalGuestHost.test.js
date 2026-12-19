@@ -249,6 +249,53 @@ describe('c-final-guest-host (guest site host, A2)', () => {
         const messages = () =>
             parentWindow.postMessage.mock.calls.map(([msg]) => msg);
         const heights = () => messages().map((m) => m.height);
+
+        it.each([true, false])(
+            'flushes height before each current root-relative request (opt in %s)',
+            async (opted) => {
+                getGuestRuntimeSpec.mockResolvedValue({
+                    versionId: 'v1',
+                    spec: SPEC
+                });
+                const el = mount('a0Xembed', opted);
+                await flush();
+                tick();
+                const viewer = el.shadowRoot.querySelector(
+                    'c-final-form-viewer'
+                );
+                const send = (top) =>
+                    viewer.dispatchEvent(
+                        new CustomEvent('viewscroll', { detail: { top } })
+                    );
+                el.shadowRoot.querySelector(
+                    '.guest-root'
+                ).getBoundingClientRect = () => ({
+                    top: -50,
+                    width: 390,
+                    height: sample
+                });
+                parentWindow.postMessage.mockClear();
+                sample = 480;
+                observer.notify();
+                send(46.2);
+                tick();
+                send(46);
+                send(-81);
+                send(900);
+                for (const top of [NaN, Infinity, '10', undefined]) send(top);
+                sample = 0;
+                send(1);
+                expect(messages()).toEqual([
+                    { type: 'finalforms:height', height: 480 },
+                    ...(opted
+                        ? [96, 96, 0, 479].map((top) => ({
+                              type: 'finalforms:scrollto',
+                              top
+                          }))
+                        : [])
+                ]);
+            }
+        );
         beforeEach(() => {
             parentWindow = { postMessage: jest.fn() };
             jest.spyOn(window, 'parent', 'get').mockReturnValue(parentWindow);

@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { focusTarget } from 'c/finalViewDestination';
 import { t } from 'c/finalTranslate';
 
 /**
@@ -32,6 +33,11 @@ export default class FinalAfterSubmit extends LightningElement {
     @api redirectAvailable;
     /** Bleed layouts dropped the panel surface — paint our own card. */
     @api bleed = false;
+
+    @api
+    focusStatus() {
+        return focusTarget(this.template.querySelector('[role="status"]'));
+    }
 
     get cfg() {
         return this.config || {};

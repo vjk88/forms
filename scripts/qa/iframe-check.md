@@ -1,6 +1,6 @@
 # External iframe checks
 
-Release 1A uses a signed-out browser to compare the original height listener with a direct page and the 800 px fallback. These checks reproduce the [original TestSite findings](../../docs/FinalDesign/qa/external-iframe-2026-12-14/README.md). They never select a file or submit a form. Use public QA forms with synthetic data only. Screenshots record the visible page.
+Use a fresh signed-out browser to test the [guest setup guide](../../docs/FinalDesign/GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe). The live runner never selects a file or submits an answer. Use only synthetic data and public QA fixtures.
 
 ## Local checks
 
@@ -13,15 +13,15 @@ node scripts/qa/iframe-check.cjs --parent-only
 
 The first command verifies a healthy example and independently detects a clipped control, a 1 px collapse, a frame that fails to shrink and an offscreen question. It exits 0 only when all four are caught; disabling any one detector makes it exit 1. The second loads two local stand-ins from the same child origin in a loopback page and an intercepted HTTPS page. It checks the initial height, reveals a hidden fixed frame, then confirms that resizing the first frame leaves the fixed one at 800 px.
 
-The [parent fixture](fixtures/iframe-parent.html) freezes both guide snippets at `7d17abc6`. Keep them intact as legacy controls. The original listener is for reproduction only. The external site never reads the guest DOM. Playwright observes the documents separately. Following the distinction between [height and screen events in Typeform](https://github.com/Typeform/embed/blob/main/packages/embed/src/utils/create-iframe/get-form-event-handler.ts), capture resize and navigation independently. This fixture traces the existing numeric messages and the position of each window without adding an SDK or changing the application.
+The [parent fixture](fixtures/iframe-parent.html) keeps the original listener as a legacy control. `--parent-only` also extracts both marked HTML blocks from the current guide. It tests stripping the script, opening the fallback link, two independent forms, delayed updates at 0, 90 and 320 ms, height caps, removal, hidden frames, sticky headers and invalid messages. The live matrix uses the current guide. The 64 px sticky header is configured on the fixture’s `main` element.
 
-## Published baseline
+## Published pilot
 
-Point both arguments at the ordinary route to reproduce the pre-change behavior. Reserve the automatic pilot for TestSite.
+Reserve automatic embedding for TestSite. Choose a new output directory for each run.
 
 ```powershell
 $direct = 'https://rev-5e-dev-ed.develop.my.site.com/form'
-node scripts/qa/iframe-check.cjs --direct $direct --embed $direct --browsers chromium --out scratch/iframe-before
+node scripts/qa/iframe-check.cjs --direct $direct --embed https://rev-5e-dev-ed.develop.my.site.com/embed --browsers chromium,firefox,webkit --out scratch/iframe-release-1
 $LASTEXITCODE
 ```
 
@@ -31,13 +31,13 @@ $LASTEXITCODE
 
 Choose a new or empty output folder on each run. Omit `--out` for a timestamped folder in `scratch`. The default browser is Chromium. Use `--browsers chromium,firefox,webkit` when all three are installed. The HTTPS parent at `riverside.example` is supplied directly by Playwright. The HTTP parent binds only to loopback.
 
-`--direct` selects the direct and fixed page. `--embed` selects the page under the old automatic listener. Supply complete HTTPS page URLs. The runner sets only `formId` and retains the configured path prefix and other parameters. For an independent QA org supply `--fixtures path/to/fixtures.json` with an object mapping `step`, `tabs`, `survey` and `closed` to equivalent published form IDs. Only TestSite receives built-in IDs. Fixtures must match the original English field names, page order and closed status.
+`--direct` selects the direct and fixed page. `--embed` selects the isolated page for automatic sizing. Supply complete HTTPS page URLs. The runner sets only `formId` and retains the configured path prefix and other parameters. For an independent QA org supply `--fixtures path/to/fixtures.json` with an object mapping `step`, `tabs`, `survey` and `closed` to equivalent published form IDs. Only TestSite receives built-in IDs. Fixtures must match the original English field names, page order and closed status.
 
 ## Reading the results
 
-Each browser runs thirteen cases. At 390 × 844 the stepper runs directly, in a fixed frame and in an automatic frame. The survey and closed message run in both frame types. The tabbed form exercises growth and shrinkage in automatic mode. At 1280 × 900 the stepper repeats in automatic mode.
+Each browser runs fourteen cases. At 390 × 844 the stepper runs directly, in a fixed frame and in an automatic frame. The survey and closed message run in both frame types. The tabbed form exercises growth and shrinkage in automatic mode. The automatic stepper repeats at 1280 × 900 and at 320 × 844 with touch input. The fixed stepper uses the keyboard. Check the number of scroll requests after every action and verify that focus lands on the new panel or active tab. A shorter page can appear to pass by clamping browser scroll without ever sending a navigation request.
 
-The last four are **geometry** cases. They load `--embed` inside the frozen fixed snippet over HTTPS: the tabbed form in the 800 px frame, the stepper in a 320 px frame, and the closed form in 800 px and 160 px frames. The harness shortens the frame itself; the snippet stays frozen. Each case passes only when the guest root starts at document Y = 0 ±1 px and, whenever the root or the document is taller than the frame, the root ends at the document end ±1 px after scrolling to the bottom. Reports name these `<engine>-<form>-geometry-https-<frame height>` and keep `top` and `end` measurements plus `-top` and `-end` screenshots.
+The last four are **geometry** cases. They load `--embed` inside the fixed block over HTTPS for measurement only. These controls use the tabbed form in the 800 px frame, the stepper in a 320 px frame, and the closed form in 800 px and 160 px frames. The harness shortens the frame itself; the guide stays unchanged. Each case passes only when the guest root starts at document Y = 0 ±1 px and, whenever the root or the document is taller than the frame, the root ends at the document end ±1 px after scrolling to the bottom. Reports name these `<engine>-<form>-geometry-https-<frame height>` and keep `top` and `end` measurements plus `-top` and `-end` screenshots.
 
 Each case writes one JSON report plus screenshots of the relevant states. Compare the `next` screenshot to the direct and fixed controls. For the tabbed form the final screenshot covers the full page to show unused space below the form. The reports include the following measurements.
 

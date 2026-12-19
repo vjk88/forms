@@ -1,4 +1,5 @@
 import { LightningElement, api, track } from 'lwc';
+import { focusTarget, targetTop } from 'c/finalViewDestination';
 import {
     buildScreens,
     clampIndex,
@@ -59,6 +60,20 @@ export default class FinalNavSplitHero extends LightningElement {
      * paneBgOpacity.
      */
     @api options;
+
+    @api
+    focusDestination() {
+        return focusTarget(
+            this.template.querySelector('.screen-panel, .page-panel')
+        );
+    }
+
+    @api
+    getPanelTop() {
+        return targetTop(
+            this.template.querySelector('.screen-panel, .page-panel')
+        );
+    }
     @api backLabel;
 
     get backButtonLabel() {
@@ -571,6 +586,10 @@ export default class FinalNavSplitHero extends LightningElement {
             this.dispatchEvent(
                 new CustomEvent('pagechange', { detail: { index: toPage } })
             );
+        }
+        if (this.opts.contentSized) {
+            this.dispatchEvent(new CustomEvent('screenchange'));
+            return;
         }
         const screenKey = this._screens[index].key;
         // eslint-disable-next-line @lwc/lwc/no-async-operation

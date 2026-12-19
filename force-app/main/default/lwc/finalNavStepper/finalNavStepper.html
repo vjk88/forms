@@ -46,7 +46,7 @@
             </nav>
             <div class="content">
                 <template for:each={currentPageList} for:item="page">
-                    <div class="page-panel" key={page.key}>
+                    <div class="page-panel" key={page.key} tabindex="-1">
                         <c-final-layout-zones
                             onvaluechange={handleValueChange}
                             sections={page.sections}

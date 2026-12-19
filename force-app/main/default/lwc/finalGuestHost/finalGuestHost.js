@@ -225,12 +225,22 @@ export default class FinalGuestHost extends LightningElement {
         });
     }
 
-    /**
-     * Tell the embedding page how tall the form is so it can size the iframe
-     * (Typeform pattern). Outbound ONE-WAY, a number only — no inbound message
-     * handling. The parent opts in with the GUEST_SITE_SETUP embed snippet.
-     */
-    _postHeight() {
+    handleViewScroll(event) {
+        const top = event.detail?.top;
+        if (
+            this.isConnected &&
+            this.contentSized &&
+            this._viewerReady &&
+            event.target === this.refs.viewer &&
+            Number.isFinite(top)
+        ) {
+            this._postHeight(top);
+        }
+    }
+
+    // Measure once. A new height always precedes the requested offset, even
+    // when the observer callback for this render hasn't fired yet.
+    _postHeight(viewportTop) {
         const root = this.refs.root;
         if (!root) {
             return;
@@ -247,6 +257,16 @@ export default class FinalGuestHost extends LightningElement {
             this._lastHeight = height;
             window.parent.postMessage(
                 { type: 'finalforms:height', height },
+                '*'
+            );
+        }
+        if (Number.isFinite(viewportTop) && Number.isFinite(box.top)) {
+            const top = Math.min(
+                height - 1,
+                Math.max(0, Math.round(viewportTop - box.top))
+            );
+            window.parent.postMessage(
+                { type: 'finalforms:scrollto', top },
                 '*'
             );
         }

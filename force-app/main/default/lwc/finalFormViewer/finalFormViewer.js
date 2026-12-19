@@ -1,6 +1,7 @@
 import uploadRequest from '@salesforce/apex/FinalUploadController.uploadRequest';
 import { createFileUploadSession } from './fileUploadSession';
 import { LightningElement, api, wire } from 'lwc';
+import { targetTop } from 'c/finalViewDestination';
 import {
     t,
     tn,
@@ -1047,6 +1048,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      *  (An LWR reconnect re-arms nothing: completion state survives, and the
      *  respondent can still use the completion screen's own controls.) */
     disconnectedCallback() {
+        this._cancelViewMove();
         clearTimeout(this._calcTimer);
         this._cancelFileReads();
         this._fileUploadSession?.dispose();
@@ -1260,6 +1262,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     async _apply(incoming, { preserveNav, keepSession } = {}) {
+        this._cancelViewMove();
         const seq = (this._applySeq = (this._applySeq || 0) + 1);
         if (!keepSession) {
             this._cancelFileReads();
@@ -4148,6 +4151,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     handleValueChange(event) {
+        this._cancelViewMove();
         if (this._submitting) return;
         this._applyValueChange(event.detail);
     }
@@ -4335,16 +4339,82 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         );
     }
 
+    // One action owns both focus and the website request. A focus handler can
+    // trigger a newer action synchronously, so check ownership again on return.
+    _viewSequence = 0;
+    _viewFrame;
+
+    _cancelViewMove() {
+        this._viewSequence += 1;
+        if (this._viewFrame !== undefined) {
+            cancelAnimationFrame(this._viewFrame);
+            this._viewFrame = undefined;
+        }
+    }
+
+    _queueViewMove(kind) {
+        if (!this.contentSized || !this.isConnected) return;
+        this._cancelViewMove();
+        const sequence = this._viewSequence;
+        const confirmation = kind === 'confirmation';
+        const nav = this.refs.navigation;
+        const page = this.pageIndex;
+        const section = this.model.ownsAdvance && nav?.currentSectionId;
+        const current = () =>
+            sequence === this._viewSequence &&
+            this.contentSized &&
+            this.isConnected &&
+            (confirmation
+                ? this.completed
+                : !this.completed &&
+                  nav &&
+                  nav === this.refs.navigation &&
+                  page === this.pageIndex &&
+                  (!section || section === nav.currentSectionId));
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._viewFrame = requestAnimationFrame(() => {
+            if (sequence !== this._viewSequence) return;
+            this._viewFrame = undefined;
+            if (!current()) return;
+            const target = confirmation ? this.refs.confirmation : nav;
+            if (!target) return;
+            const focused = confirmation
+                ? target.focusStatus()
+                : nav.focusDestination(kind);
+            if (!focused || !current()) return;
+            const top = confirmation
+                ? targetTop(target)
+                : nav.getPanelTop(kind);
+            if (Number.isFinite(top) && current()) {
+                this.dispatchEvent(
+                    new CustomEvent('viewscroll', { detail: { top } })
+                );
+            }
+        });
+    }
+
+    handleScreenChange() {
+        if (!this._submitting && this.model.ownsAdvance)
+            this._queueViewMove('panel');
+    }
+
     handlePageChange(event) {
         if (this._submitting) return;
+        this._cancelViewMove();
         this._releaseCalc();
         const index = event.detail ? event.detail.index : undefined;
         if (
-            typeof index === 'number' &&
+            Number.isInteger(index) &&
+            index !== this.pageIndex &&
             index >= 0 &&
             index <= this.lastPageIndex
         ) {
             this.pageIndex = index;
+            if (['stepper', 'tabs', 'rail'].includes(this._appliedLayoutType)) {
+                this._queueViewMove(
+                    this._appliedLayoutType === 'tabs' ? 'tab' : 'panel'
+                );
+            }
         }
     }
 
@@ -4684,6 +4754,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     handleNext() {
         if (this._submitting) return;
+        this._cancelViewMove();
         this._releaseCalc();
         // F8 advance-denial: an invalid page refuses Next and shows why.
         if (this.pageValidity[this.pageIndex] === false) {
@@ -4693,19 +4764,23 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         if (this.pageIndex < this.lastPageIndex) {
             this.pageIndex += 1;
+            this._queueViewMove('panel');
         }
     }
 
     handleBack() {
         if (this._submitting) return;
+        this._cancelViewMove();
         if (this.pageIndex > 0) {
             this.pageIndex -= 1;
+            this._queueViewMove('panel');
         }
     }
 
     /** ownsAdvance primitives deny their own forward moves (same F8 rule)
      *  and announce the blocked page — the viewer reveals its failures. */
     handleAdvanceBlocked(event) {
+        this._cancelViewMove();
         if (this._submitting) return;
         this._releaseCalc();
         const index = event.detail ? event.detail.pageIndex : undefined;
@@ -5031,6 +5106,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     async handleSubmit() {
+        this._cancelViewMove();
         if (!this.model || this.error || this.isSubmitBlocked) return;
         this._releaseCalc();
         // Submit checks EVERY visible page. A page is bad when it fails
@@ -5205,6 +5281,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._submitting = false;
         this.submittedRecordId = null;
         this.completed = true;
+        this._queueViewMove('confirmation');
         this._scheduleCompletion();
     }
 
@@ -5213,6 +5290,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
      *  the rest of the visit (this page's response was already sent). */
     @api
     failSubmit(message, options) {
+        this._cancelViewMove();
         this._submitting = false;
         if (options && options.locked) {
             this._submitLocked = true;
@@ -5546,6 +5624,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     handleAfterContinue(event) {
+        this._cancelViewMove();
         clearTimeout(this._redirectTimer);
         const { goesTo, url } = event.detail || {};
         this._navigate(goesTo, url);

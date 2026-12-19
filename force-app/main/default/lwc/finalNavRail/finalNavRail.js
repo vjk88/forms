@@ -1,4 +1,5 @@
 import { LightningElement, api, track } from 'lwc';
+import { focusTarget, targetTop } from 'c/finalViewDestination';
 import { observeStuck, observePinTop } from 'c/finalStuck';
 import { t } from 'c/finalTranslate';
 
@@ -30,6 +31,16 @@ export default class FinalNavRail extends LightningElement {
      *  narrowBehavior, navigation. DORMANT (no Design-panel writer; defaults
      *  apply): sticky (default on), dock (default on). */
     @api options;
+
+    @api
+    focusDestination() {
+        return focusTarget(this.template.querySelector('.page-panel'));
+    }
+
+    @api
+    getPanelTop() {
+        return targetTop(this.template.querySelector('.page-panel'));
+    }
 
     @track drawerOpen = false;
     /** True only while the narrow chip row is pinned — its only painted state. */

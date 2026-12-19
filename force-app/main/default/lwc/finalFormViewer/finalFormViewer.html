@@ -39,6 +39,7 @@
             <div slot="body">
                 <template lwc:if={completed}>
                     <c-final-after-submit
+                        lwc:ref="confirmation"
                         config={model.afterSubmit}
                         button-available={completionButtonAvailable}
                         redirect-available={completionRedirectAvailable}
@@ -156,6 +157,7 @@
                                 submit-disabled={isSubmitBlocked}
                                 back-label={model.submit.backLabel}
                                 onpagechange={handlePageChange}
+                                onscreenchange={handleScreenChange}
                                 onsubmit={handleSubmit}
                                 onvaluechange={handleValueChange}
                                 onadvanceblocked={handleAdvanceBlocked}

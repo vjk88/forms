@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { focusTarget, targetTop } from 'c/finalViewDestination';
 import { observeStuck, observePinTop } from 'c/finalStuck';
 import { t } from 'c/finalTranslate';
 
@@ -34,6 +35,31 @@ export default class FinalNavTabs extends LightningElement {
     /** Spec layout.options. PRODUCT-SET: tabAlignment, tabStyle.
      *  (showTabIcons deleted 2026-07-18 — sweep DELETE ruling.) */
     @api options;
+
+    @api
+    focusDestination(kind) {
+        if (kind !== 'tab')
+            return focusTarget(this.template.querySelector('.page-panel'));
+        const tab = this.template.querySelector('[aria-selected="true"]');
+        const strip = this.template.querySelector('.tab-list');
+        if (!strip || !focusTarget(tab)) return false;
+        const bounds = strip.getBoundingClientRect();
+        const selected = tab.getBoundingClientRect();
+        if (selected.left < bounds.left)
+            strip.scrollLeft += selected.left - bounds.left;
+        else if (selected.right > bounds.right)
+            strip.scrollLeft += selected.right - bounds.right;
+        return true;
+    }
+
+    @api
+    getPanelTop(kind) {
+        return targetTop(
+            this.template.querySelector(
+                kind === 'tab' ? '.tab-strip' : '.page-panel'
+            )
+        );
+    }
 
     /** True only while the strip is pinned — the ONLY time it paints a surface. */
     stuck = false;
@@ -158,7 +184,7 @@ export default class FinalNavTabs extends LightningElement {
         this.dispatchEvent(
             new CustomEvent('pagechange', { detail: { index } })
         );
-        if (focus) {
+        if (focus && !this.opts.contentSized) {
             // Roving tabindex: move focus with activation once the host updates.
             // eslint-disable-next-line @lwc/lwc/no-async-operation
             requestAnimationFrame(() => {

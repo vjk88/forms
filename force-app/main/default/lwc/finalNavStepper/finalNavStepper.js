@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { focusTarget, targetTop } from 'c/finalViewDestination';
 import { observeStuck, observePinTop } from 'c/finalStuck';
 import { t } from 'c/finalTranslate';
 
@@ -55,6 +56,16 @@ export default class FinalNavStepper extends LightningElement {
     @api pageValidity = [];
     /** Spec layout.options: { mode, navigation, showStepCount, narrowMode } */
     @api options;
+
+    @api
+    focusDestination() {
+        return focusTarget(this.template.querySelector('.page-panel'));
+    }
+
+    @api
+    getPanelTop() {
+        return targetTop(this.template.querySelector('.page-panel'));
+    }
 
     /** True only while the strip is pinned — the ONLY time it paints a surface. */
     stuck = false;
