@@ -15,20 +15,16 @@
  *   Chips / Cards      Radio_Buttons   chips | cards   (Checkbox_Group = several)
  */
 
-import { t } from 'c/finalTranslate';
+import { t, agreementPoints } from 'c/finalTranslate';
 
 /** Both the form and its submission reader use the published matrix scale. */
 export function matrixPoints(config, translate = t) {
     if (Array.isArray(config?.points) && config.points.length) {
         return config.points;
     }
-    // Older versions omitted the scale and displayed these four choices.
-    return [
-        { value: 1, label: translate('Final_Run_Disagree') },
-        { value: 2, label: translate('Final_Run_Neutral') },
-        { value: 3, label: translate('Final_Run_Agree') },
-        { value: 4, label: translate('Final_Run_StronglyAgree') }
-    ];
+    // Older versions omitted the scale and displayed four choices. Translate
+    // lists the same scale, so both read it from one place.
+    return agreementPoints('matrix', translate);
 }
 
 export const LOOKS = ['default', 'dropdown', 'radio', 'chips', 'cards'];

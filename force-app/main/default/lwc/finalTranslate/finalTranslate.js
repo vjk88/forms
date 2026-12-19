@@ -391,8 +391,11 @@ export function questionText(labels, name, ...args) {
     return formatLabel(labels?.[name] || raw(name), args);
 }
 
-export function agreementPoints(type) {
-    return defaultPoints(type, t);
+/** The built-in scale an older Likert or Matrix shows when it saved none.
+ *  `translate` turns a label name into words (the submission reader passes
+ *  its own). */
+export function agreementPoints(type, translate = t) {
+    return defaultPoints(type, translate);
 }
 
 export function emojiName(labels, index) {
