@@ -4046,6 +4046,48 @@ describe('c-final-form-studio', () => {
             ).toBe('https://customer.example/site/forms/feedback');
         });
 
+        it('nudges toward short links until an admin sets them up', async () => {
+            loadStudio.mockResolvedValueOnce({
+                name: 'Feedback',
+                specJson: JSON.stringify(SPEC),
+                stamp: 'stamp-load',
+                publicPage: 'https://customer.example/site/forms',
+                isPublished: true,
+                isPublic: true,
+                linkName: 'feedback',
+                linkSuffix: '?f=feedback',
+                shortLinks: false,
+                everPublished: true
+            });
+            const element = await ready();
+            const bar = element.shadowRoot.querySelector('.st-share-bar');
+            expect(bar.querySelector('a').href).toBe(
+                'https://customer.example/site/forms?f=feedback'
+            );
+            expect(bar.querySelector('.st-share-hint').textContent).toContain(
+                'https://customer.example/site/forms/feedback'
+            );
+        });
+
+        it('hides the short-links nudge once short links are on', async () => {
+            loadStudio.mockResolvedValueOnce({
+                name: 'Feedback',
+                specJson: JSON.stringify(SPEC),
+                stamp: 'stamp-load',
+                publicPage: 'https://customer.example/site/forms',
+                isPublished: true,
+                isPublic: true,
+                linkName: 'feedback',
+                linkSuffix: '/feedback',
+                shortLinks: true,
+                everPublished: true
+            });
+            const element = await ready();
+            expect(
+                element.shadowRoot.querySelector('.st-share-hint')
+            ).toBeNull();
+        });
+
         it('shows the public link immediately after publishing a public draft', async () => {
             const publicPage = 'https://example.com/forms';
             const draft = {

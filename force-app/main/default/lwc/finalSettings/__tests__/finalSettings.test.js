@@ -4,6 +4,13 @@ import getAddressSettings from '@salesforce/apex/FinalSettingsController.getAddr
 import saveAddressSettings from '@salesforce/apex/FinalSettingsController.saveAddressSettings';
 import testAddressConnection from '@salesforce/apex/FinalSettingsController.testAddressConnection';
 import savePublicPage from '@salesforce/apex/FinalSettingsController.savePublicPage';
+import saveShortLinks from '@salesforce/apex/FinalSettingsController.saveShortLinks';
+
+jest.mock(
+    '@salesforce/apex/FinalSettingsController.saveShortLinks',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
 
 jest.mock(
     '@salesforce/apex/FinalSettingsController.savePublicPage',
@@ -103,6 +110,50 @@ describe('c-final-settings', () => {
             'Public form page saved.'
         );
         expect(save.disabled).toBe(true);
+    });
+
+    it('saves the short-links switch and shows both link shapes from the saved page', async () => {
+        saveShortLinks.mockResolvedValue(undefined);
+        const el = await mount({
+            publicPage: 'https://acme.example/support/forms'
+        });
+        const box = q(el, '.fs-short-toggle');
+        expect(box.checked).toBe(false);
+        expect(text(el)).toContain(
+            'https://acme.example/support/forms?f=service-feedback'
+        );
+        expect(text(el)).toContain('/support/forms');
+
+        box.checked = true;
+        box.dispatchEvent(new CustomEvent('change'));
+        await flush();
+
+        expect(saveShortLinks).toHaveBeenCalledWith({ ready: true });
+        expect(q(el, '.fs-short-links [role="status"]').textContent).toBe(
+            'Short links are on. New links use https://acme.example/support/forms/service-feedback.'
+        );
+    });
+
+    it('puts the short-links switch back when saving fails', async () => {
+        saveShortLinks.mockRejectedValue({ body: { message: 'Nope.' } });
+        const el = await mount({
+            publicPage: 'https://acme.example/forms',
+            shortLinks: true
+        });
+        const box = q(el, '.fs-short-toggle');
+        expect(box.checked).toBe(true);
+        box.checked = false;
+        box.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(box.checked).toBe(true);
+        expect(q(el, '.fs-short-links [role="status"]').textContent).toBe(
+            'Nope.'
+        );
+    });
+
+    it('lets read-only people see but not change the short-links switch', async () => {
+        const el = await mount({ canManage: false });
+        expect(q(el, '.fs-short-toggle').disabled).toBe(true);
     });
 
     it('shows loading, then the loaded Google settings with its four steps', async () => {

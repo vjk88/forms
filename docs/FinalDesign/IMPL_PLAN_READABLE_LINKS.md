@@ -146,6 +146,14 @@ Step 0 ~20 min · data + `FinalLinkName` + trigger + tests ~40 min · guest reso
 - Studio's Copy public link opened the service feedback sample. An invitation created in Studio filled the synthetic name. The published rename warning, previous-name refusal, archived-owner confirmation, transferred address and automatic draft retitling were verified with disposable records. The Link name field fit at 390 px.
 - Guest checks covered the readable path, legacy ID address, ID precedence, unknown and private addresses, query fallback, and unrelated missing pages. The chosen path keeps Salesforce’s HTTP 404 status. This is intentional and affects link previews.
 
-## 11. Owner decision
+## 11. Follow-up: short-links switch (owner 2026-12-20)
+
+Review found path links were handed out on every site, but they only work where the Error page is set up. Fix:
+- `Final_Settings__c.Short_Links_Ready__c` (**Short links are set up**, Final Settings › Public form links), off by default, saved by `FinalSettingsController.saveShortLinks` (Manage form settings permission).
+- `FinalLinkName.publicPath` uses `/<name>` only when it's on, otherwise `?f=<name>`. Studio's Link name prefix follows it; while it's off, Studio's share bar says *"Want shorter links like …/forms/name? Ask your Salesforce admin to set up short links in Form Settings."*
+- A hand-typed name with capitals (`/form/Guest-Live-Proof`) now resolves (lowercased in `finalGuestHost` and `resolveLinkName`).
+- revclouddev: ticked (its Error pages are set up). TestSite republished for the capitals fix; Nosy POC and site345 still serve the old guest host until their next publish.
+
+## 12. Owner decision
 
 Use readable paths even with HTTP 404 previews if the human visitor can open the form. Retain the query fallback if the site cannot render a usable path.

@@ -88,11 +88,35 @@ public with sharing class FinalLinkName {
         }
     }
 
+    /** Test seam: pretend the org's Error page is (not) set up for short links. */
+    @TestVisible
+    private static Boolean shortLinksOverride;
+
+    /**
+     * Short links (`/forms/name`) only work once an admin has put the guest
+     * host on the site's Error page. Until they say so in Form Settings, links
+     * use `?f=name`, which every site serves.
+     */
+    public static Boolean shortLinks() {
+        if (shortLinksOverride != null) {
+            return shortLinksOverride;
+        }
+        Final_Settings__c settings = Final_Settings__c.getInstance('org');
+        return settings?.Short_Links_Ready__c == true;
+    }
+
     /** Append the identifier to the administrator's existing public page. */
     public static String publicPath(String publicPage, Form__c form) {
-        return String.isBlank(form.Link_Name__c)
-            ? publicPage + '?c__formId=' + form.Id
-            : publicPage.replaceAll('/+$', '') + '/' + form.Link_Name__c;
+        if (String.isBlank(form.Link_Name__c)) {
+            return publicPage + '?c__formId=' + form.Id;
+        }
+        String base = publicPage.replaceAll('/+$', '');
+        return shortLinks()
+            ? base + '/' + form.Link_Name__c
+            : base +
+              (base.contains('?') ? '&' : '?') +
+              'f=' +
+              form.Link_Name__c;
     }
 
     /** Tokens are URL-safe and remain bound to the form ID. */

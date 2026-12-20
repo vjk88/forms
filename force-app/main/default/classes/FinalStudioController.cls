@@ -218,6 +218,8 @@ public with sharing class FinalStudioController {
                 'linkName' => forms[0].Link_Name__c,
                 'everPublished' => forms[0].Published_Date__c != null,
                 'linkSuffix' => FinalLinkName.publicPath('', forms[0]),
+                // false until an admin confirms the site's Error page is set up
+                'shortLinks' => FinalLinkName.shortLinks(),
                 'settingsUrl' => URL.getOrgDomainUrl().toExternalForm() +
                 '/lightning/n/Final_Settings',
                 'isPublished' => forms[0].Status__c == 'Published',

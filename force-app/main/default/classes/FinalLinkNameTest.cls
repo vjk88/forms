@@ -147,6 +147,13 @@ private class FinalLinkNameTest {
         );
     }
     @IsTest
+    static void shortLinksFollowTheOrgSetting() {
+        Assert.isFalse(FinalLinkName.shortLinks(), 'Off with no settings row');
+        insert new Final_Settings__c(Name = 'org', Short_Links_Ready__c = true);
+        Assert.isTrue(FinalLinkName.shortLinks(), 'On once the admin ticks it');
+    }
+
+    @IsTest
     static void urlContract() {
         Form__c f = draft('Feedback');
         insert f;
@@ -159,6 +166,15 @@ private class FinalLinkNameTest {
             'Unassigned forms keep ID links'
         );
         f.Link_Name__c = 'feedback';
+        Assert.areEqual(
+            page + '?f=feedback&c__rt=token',
+            FinalLinkName.appendToken(
+                FinalLinkName.publicPath(page + '/', f),
+                'token'
+            ),
+            'Until short links are set up, the name rides in ?f='
+        );
+        FinalLinkName.shortLinksOverride = true;
         Assert.areEqual(
             page + '/feedback?c__rt=token',
             FinalLinkName.appendToken(

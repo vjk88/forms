@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Direction B: Share from the form itself</title>
+        <style>
+            /* Tokens copied from mocks/studio-formwork-system-mock.html (DESIGN_SYSTEM.md §4). */
+            :root {
+                --c-studio-surface: #ffffff;
+                --c-studio-surface-subtle: #f7f9fa;
+                --c-studio-workspace: #eef2f3;
+                --c-studio-hover: #e9eff1;
+                --c-studio-text: #172733;
+                --c-studio-text-weak: #516372;
+                --c-studio-border-strong: #74838d;
+                --c-studio-border: #d9e2e6;
+                --c-studio-border-subtle: #e5ebee;
+                --c-studio-accent: #087568;
+                --c-studio-accent-hover: #095e56;
+                --c-studio-accent-text: #095e56;
+                --c-studio-accent-surface: #e3f5ef;
+                --c-studio-on-accent: #ffffff;
+                --c-studio-focus: #087568;
+                --c-studio-success-text: #21613f;
+                --c-studio-fs-caption: 11px;
+                --c-studio-fs-small: 12px;
+                --c-studio-fs-body: 13px;
+                --c-studio-fs-subhead: 14px;
+                --c-studio-fs-title: 16px;
+                --c-studio-fs-display: 20px;
+                --c-studio-fw-regular: 400;
+                --c-studio-fw-strong: 600;
+                --c-studio-lh-tight: 1.25;
+                --c-studio-lh-body: 1.45;
+                --c-studio-font:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                    'Helvetica Neue', Arial, sans-serif;
+                --c-studio-font-mono:
+                    ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono',
+                    monospace;
+                --c-studio-space-1: 2px;
+                --c-studio-space-2: 4px;
+                --c-studio-space-3: 8px;
+                --c-studio-space-4: 12px;
+                --c-studio-space-5: 16px;
+                --c-studio-space-6: 24px;
+                --c-studio-space-7: 32px;
+                --c-studio-control-h: 32px;
+                --c-studio-bar-h: 56px;
+                --c-studio-radius-sm: 4px;
+                --c-studio-radius-md: 8px;
+                --c-studio-radius-lg: 12px;
+                --c-studio-radius-pill: 999px;
+                --c-studio-shadow-1:
+                    0 1px 2px rgb(23 39 51 / 5%), 0 4px 14px rgb(23 39 51 / 4%);
+                --c-studio-shadow-3: 0 20px 48px rgb(0 0 0 / 28%);
+                --c-studio-duration: 150ms;
+                --c-studio-ease: ease;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                padding: var(--c-studio-space-6);
+                background: #dfe6e9;
+                color: var(--c-studio-text);
+                font: var(--c-studio-fs-body)/var(--c-studio-lh-body)
+                    var(--c-studio-font);
+            }
+            h1,
+            h2,
+            h3,
+            h4,
+            p {
+                margin: 0;
+            }
+            button,
+            input,
+            select,
+            textarea {
+                font: inherit;
+                color: inherit;
+            }
+            button {
+                cursor: pointer;
+            }
+            [hidden] {
+                display: none !important;
+            }
+            svg.i {
+                width: 16px;
+                height: 16px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.7;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                flex: none;
+            }
+            .weak {
+                color: var(--c-studio-text-weak);
+            }
+            .small {
+                font-size: var(--c-studio-fs-small);
+            }
+            .caption {
+                font-size: var(--c-studio-fs-caption);
+            }
+            .mono {
+                font-family: var(--c-studio-font-mono);
+                font-size: var(--c-studio-fs-small);
+            }
+            .grow {
+                flex: 1;
+            }
+            .row {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+            }
+            .mock-label {
+                max-width: 1280px;
+                margin: 0 auto var(--c-studio-space-4);
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+
+            :where(
+                button,
+                input,
+                select,
+                textarea,
+                a,
+                [tabindex]
+            ):focus-visible,
+            .is-focus {
+                outline: 2px solid var(--c-studio-focus);
+                outline-offset: 2px;
+            }
+
+            /* Buttons */
+            .btn {
+                min-height: var(--c-studio-control-h);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: var(--c-studio-space-3);
+                padding: 0 var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                font-weight: var(--c-studio-fw-strong);
+                white-space: nowrap;
+            }
+            .btn:hover {
+                background: var(--c-studio-hover);
+            }
+            .btn.primary {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .btn.primary:hover {
+                background: var(--c-studio-accent-hover);
+            }
+            .btn.quiet {
+                border-color: transparent;
+                background: transparent;
+                color: var(--c-studio-accent-text);
+            }
+            .btn.quiet:hover {
+                background: var(--c-studio-accent-surface);
+            }
+            /* Pressed = the panel this button opened is showing */
+            .btn[aria-pressed='true'] {
+                background: var(--c-studio-accent-surface);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-accent-text);
+                box-shadow: inset 0 0 0 1px var(--c-studio-accent);
+            }
+            .icon-btn {
+                width: var(--c-studio-control-h);
+                height: var(--c-studio-control-h);
+                display: inline-grid;
+                place-items: center;
+                padding: 0;
+                border: 1px solid transparent;
+                border-radius: var(--c-studio-radius-md);
+                background: transparent;
+                color: var(--c-studio-text-weak);
+            }
+            .icon-btn:hover {
+                background: var(--c-studio-hover);
+                color: var(--c-studio-text);
+            }
+            .icon-btn.bordered {
+                border-color: var(--c-studio-border-strong);
+                background: var(--c-studio-surface);
+            }
+
+            /* Controls */
+            .ctl {
+                width: 100%;
+                min-width: 0;
+                min-height: var(--c-studio-control-h);
+                padding: 0 var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                line-height: var(--c-studio-lh-tight);
+            }
+            select.ctl {
+                padding-right: var(--c-studio-space-7);
+                appearance: none;
+                background: var(--c-studio-surface)
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23526071' stroke-width='1.8'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E")
+                    no-repeat right 10px center;
+            }
+            .field {
+                display: grid;
+                gap: var(--c-studio-space-2);
+            }
+            .help {
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+                line-height: var(--c-studio-lh-body);
+            }
+            .badge {
+                display: inline-flex;
+                align-items: center;
+                min-height: 20px;
+                padding: 0 var(--c-studio-space-2);
+                border-radius: var(--c-studio-radius-sm);
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-caption);
+                white-space: nowrap;
+            }
+            .badge.on {
+                background: var(--c-studio-accent-surface);
+                color: var(--c-studio-accent-text);
+            }
+            .toggle-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: var(--c-studio-space-4);
+                min-height: var(--c-studio-control-h);
+            }
+            .switch {
+                appearance: none;
+                flex: none;
+                margin: 0;
+                width: 32px;
+                height: 18px;
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-pill);
+                background: var(--c-studio-border);
+                position: relative;
+                cursor: pointer;
+            }
+            .switch::before {
+                content: '';
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background: #fff;
+                box-shadow: 0 0 0 1px rgb(15 23 42 / 18%);
+                transition: left var(--c-studio-duration) var(--c-studio-ease);
+            }
+            .switch:checked {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+            }
+            .switch:checked::before {
+                left: 16px;
+            }
+
+            /* Group title: plain words + hairline */
+            .group-title {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                margin-bottom: var(--c-studio-space-4);
+                font-size: var(--c-studio-fs-body);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .group-title::after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: var(--c-studio-border);
+            }
+
+            /* Picture tiles (same recipe as the Appearance picker) */
+            .art {
+                width: 64px;
+                height: 32px;
+                display: block;
+                fill: none;
+                stroke: var(--c-studio-text-weak);
+                stroke-width: 1.5;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+            }
+            .art .f {
+                fill: var(--c-studio-accent);
+                stroke: none;
+            }
+            .art .s {
+                fill: var(--c-studio-border);
+                stroke: none;
+            }
+            .pic {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: var(--c-studio-space-3);
+            }
+            .pic [role='radio'] {
+                position: relative;
+                display: grid;
+                justify-items: center;
+                align-content: center;
+                gap: var(--c-studio-space-2);
+                min-height: 136px;
+                padding: var(--c-studio-space-4) var(--c-studio-space-3);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                font-weight: var(--c-studio-fw-strong);
+                text-align: center;
+            }
+            .pic [role='radio']:hover:not([aria-checked='true']) {
+                background: var(--c-studio-hover);
+            }
+            .pic [role='radio'][aria-checked='true'] {
+                border-color: var(--c-studio-accent);
+                background: var(--c-studio-accent-surface);
+                box-shadow: inset 0 0 0 1px var(--c-studio-accent);
+            }
+            .pic .tick {
+                position: absolute;
+                top: 6px;
+                right: 6px;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: var(--c-studio-accent);
+                color: #fff;
+                display: none;
+                place-items: center;
+            }
+            .pic .tick svg {
+                width: 11px;
+                height: 11px;
+                stroke-width: 2.6;
+            }
+            .pic [aria-checked='true'] .tick {
+                display: grid;
+            }
+            .pic .desc {
+                font-weight: var(--c-studio-fw-regular);
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+
+            /* ---------- Studio shell (copied layout) ---------- */
+            .app {
+                position: relative;
+                width: 1280px;
+                max-width: 100%;
+                height: 760px;
+                margin: 0 auto;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                background: var(--c-studio-surface);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-lg);
+                box-shadow: var(--c-studio-shadow-1);
+            }
+            .topbar {
+                flex: none;
+                height: var(--c-studio-bar-h);
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-4);
+                padding: 0 var(--c-studio-space-4);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .ident {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                min-width: 0;
+            }
+            .ident strong {
+                font-weight: var(--c-studio-fw-strong);
+                white-space: nowrap;
+            }
+            .status {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-2);
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+                white-space: nowrap;
+            }
+            .status .dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--c-studio-success-text);
+            }
+            .modes {
+                display: flex;
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                overflow: hidden;
+                margin-left: var(--c-studio-space-3);
+            }
+            .modes button {
+                min-height: 30px;
+                border: 0;
+                background: var(--c-studio-surface);
+                padding: 0 var(--c-studio-space-5);
+                font-weight: var(--c-studio-fw-strong);
+                color: var(--c-studio-text-weak);
+            }
+            .modes button[aria-pressed='true'] {
+                background: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+
+            .workspace {
+                flex: 1;
+                min-height: 0;
+                display: grid;
+                grid-template-columns: 72px 280px minmax(0, 1fr);
+            }
+            .rail {
+                display: flex;
+                flex-direction: column;
+                gap: var(--c-studio-space-2);
+                padding: var(--c-studio-space-3) var(--c-studio-space-2);
+                border-right: 1px solid var(--c-studio-border);
+                background: var(--c-studio-surface-subtle);
+            }
+            .rail button {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: var(--c-studio-space-2);
+                padding: var(--c-studio-space-3) var(--c-studio-space-1);
+                border: 0;
+                border-radius: var(--c-studio-radius-md);
+                background: transparent;
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-small);
+                line-height: var(--c-studio-lh-tight);
+            }
+            .rail button svg {
+                width: 20px;
+                height: 20px;
+            }
+            .rail button[aria-current='true'] {
+                background: var(--c-studio-accent-surface);
+                color: var(--c-studio-accent-text);
+                box-shadow: inset 3px 0 0 var(--c-studio-accent);
+            }
+            .pane {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                min-height: 0;
+                border-right: 1px solid var(--c-studio-border);
+            }
+            .pane-head {
+                flex: none;
+                height: var(--c-studio-bar-h);
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                padding: 0 var(--c-studio-space-5);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .pane-head h2 {
+                font-size: var(--c-studio-fs-subhead);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .pane-head .meta {
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .pane-body {
+                flex: 1;
+                min-height: 0;
+                overflow: auto;
+                padding: var(--c-studio-space-4) var(--c-studio-space-3);
+            }
+            .sel-row {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                width: 100%;
+                min-height: var(--c-studio-control-h);
+                padding: var(--c-studio-space-2) var(--c-studio-space-3);
+                border: 1px solid transparent;
+                border-radius: var(--c-studio-radius-md);
+                background: transparent;
+                text-align: left;
+                color: var(--c-studio-text);
+            }
+            .sel-row > svg {
+                color: var(--c-studio-text-weak);
+            }
+            .sel-row:hover:not([aria-pressed='true']) {
+                background: var(--c-studio-hover);
+            }
+            .sel-row[aria-pressed='true'] {
+                background: var(--c-studio-accent-surface);
+                box-shadow: inset 3px 0 0 var(--c-studio-accent);
+                color: var(--c-studio-accent-text);
+            }
+            .canvas {
+                position: relative;
+                min-width: 0;
+                background: var(--c-studio-workspace);
+                padding: var(--c-studio-space-6);
+                overflow: hidden;
+            }
+            .dim {
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgb(8 15 26 / 14%);
+                z-index: 5;
+            }
+            .dim[hidden] {
+                display: none;
+            }
+
+            /* Respondent specimen (reads only --f-* tokens) */
+            .sheet {
+                --f-bg: #fffdf8;
+                --f-text: #2c3a33;
+                --f-weak: #5f6b63;
+                --f-accent: #3f6656;
+                --f-on-accent: #fff;
+                --f-field: #fff;
+                --f-edge: #86978b;
+                --f-head: Georgia, 'Times New Roman', serif;
+                max-width: 620px;
+                padding: var(--c-studio-space-7);
+                background: var(--f-bg);
+                color: var(--f-text);
+                border-radius: 6px;
+                box-shadow: 0 0 0 1px rgb(15 23 42 / 8%);
+                font-family: system-ui, sans-serif;
+            }
+            .f-brand {
+                font-size: 12px;
+                color: var(--f-weak);
+                margin-bottom: 20px;
+            }
+            .sheet h3 {
+                font: 400 28px/1.15 var(--f-head);
+                margin-bottom: 24px;
+            }
+            .f-field {
+                margin-bottom: 20px;
+            }
+            .f-field label {
+                display: block;
+                font-size: 14px;
+                margin-bottom: 6px;
+            }
+            .f-req {
+                color: var(--f-accent);
+                margin-left: 2px;
+            }
+            .f-input {
+                width: 100%;
+                height: 40px;
+                display: flex;
+                align-items: center;
+                border: 1px solid var(--f-edge);
+                border-radius: 6px;
+                background: var(--f-field);
+                color: var(--f-weak);
+                padding: 0 10px;
+                font-size: 14px;
+            }
+            .f-choices {
+                display: flex;
+                gap: 8px;
+            }
+            .f-choices span {
+                width: 40px;
+                height: 40px;
+                display: grid;
+                place-items: center;
+                border: 1px solid var(--f-edge);
+                border-radius: 20px;
+                font-size: 14px;
+                background: var(--f-field);
+            }
+            .f-submit {
+                border: 0;
+                border-radius: 6px;
+                background: var(--f-accent);
+                color: var(--f-on-accent);
+                padding: 11px 20px;
+                font-size: 14px;
+                font-weight: 600;
+                margin-top: 8px;
+            }
+
+            /* ---------- Share panel (slide-out, 420px, below the top bar) ---------- */
+            .share-panel {
+                position: absolute;
+                top: var(--c-studio-bar-h);
+                right: 0;
+                bottom: 0;
+                width: 420px;
+                z-index: 10;
+                display: flex;
+                flex-direction: column;
+                background: var(--c-studio-surface);
+                border-left: 1px solid var(--c-studio-border);
+                box-shadow: var(--c-studio-shadow-3);
+            }
+            .share-panel[hidden] {
+                display: none;
+            }
+            .sp-head {
+                flex: none;
+                height: var(--c-studio-bar-h);
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                padding: 0 var(--c-studio-space-5) 0 var(--c-studio-space-6);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .sp-head h2 {
+                flex: 1;
+                font-size: var(--c-studio-fs-title);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .sp-body {
+                flex: 1;
+                min-height: 0;
+                overflow: auto;
+                padding: var(--c-studio-space-6);
+            }
+            .sp-block + .sp-block {
+                margin-top: var(--c-studio-space-6);
+            }
+            .linkbox {
+                padding: var(--c-studio-space-3) var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle);
+                font-family: var(--c-studio-font-mono);
+                font-size: var(--c-studio-fs-small);
+                line-height: var(--c-studio-lh-body);
+                overflow-wrap: anywhere;
+                color: var(--c-studio-text);
+            }
+            .link-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: var(--c-studio-space-3);
+                margin-top: var(--c-studio-space-3);
+            }
+            .sp-help {
+                margin-top: var(--c-studio-space-2);
+            }
+            .pd-lines {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: grid;
+                gap: var(--c-studio-space-3);
+            }
+            .pd-lines li {
+                display: flex;
+                gap: var(--c-studio-space-3);
+                align-items: center;
+            }
+            .pd-lines svg {
+                color: var(--c-studio-success-text);
+            }
+            .quiet-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                min-height: 44px;
+                padding: 0 var(--c-studio-space-2);
+                border: 0;
+                border-top: 1px solid var(--c-studio-border-subtle);
+                background: transparent;
+                text-align: left;
+                color: var(--c-studio-text);
+            }
+            .quiet-row:hover {
+                background: var(--c-studio-hover);
+            }
+            .quiet-row svg {
+                color: var(--c-studio-text-weak);
+            }
+            .quiet-list {
+                border-bottom: 1px solid var(--c-studio-border-subtle);
+            }
+            .copied {
+                color: var(--c-studio-success-text);
+                font-size: var(--c-studio-fs-small);
+            }
+            .copied[hidden] {
+                display: none;
+            }
+        </style>
+    </head>
+    <body>
+        <svg aria-hidden="true" style="position: absolute; width: 0; height: 0">
+            <defs>
+                <symbol id="i-back" viewBox="0 0 24 24">
+                    <path d="M20 12H4m6-6-6 6 6 6" />
+                </symbol>
+                <symbol id="i-fields" viewBox="0 0 24 24">
+                    <rect x="4" y="4" width="16" height="5" rx="1.5" />
+                    <rect x="4" y="13" width="16" height="7" rx="1.5" />
+                </symbol>
+                <symbol id="i-blocks" viewBox="0 0 24 24">
+                    <rect x="4" y="4" width="7" height="7" rx="1.5" />
+                    <rect x="13" y="4" width="7" height="7" rx="1.5" />
+                    <rect x="4" y="13" width="16" height="7" rx="1.5" />
+                </symbol>
+                <symbol id="i-logic" viewBox="0 0 24 24">
+                    <path d="M6 4v6a4 4 0 0 0 4 4h8M14 10l4 4-4 4M6 20v-2" />
+                </symbol>
+                <symbol id="i-theme" viewBox="0 0 24 24">
+                    <path
+                        d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2s-.9-1.5-.9-2.5S14 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z"
+                    />
+                    <circle cx="7.5" cy="11" r="1" />
+                    <circle cx="11" cy="7" r="1" />
+                    <circle cx="16" cy="8.5" r="1" />
+                </symbol>
+                <symbol id="i-map" viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="7" height="6" rx="1.5" />
+                    <rect x="14" y="14" width="7" height="6" rx="1.5" />
+                    <path d="M6.5 10v4a3 3 0 0 0 3 3H14" />
+                </symbol>
+                <symbol id="i-text" viewBox="0 0 24 24">
+                    <path d="M5 6h14M12 6v13M9 19h6" />
+                </symbol>
+                <symbol id="i-mail" viewBox="0 0 24 24">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m3 7 9 6 9-6" />
+                </symbol>
+                <symbol id="i-choice" viewBox="0 0 24 24">
+                    <circle cx="7" cy="8" r="2.5" />
+                    <circle cx="7" cy="16" r="2.5" />
+                    <path d="M12 8h8M12 16h8" />
+                </symbol>
+                <symbol id="i-para" viewBox="0 0 24 24">
+                    <path d="M4 6h16M4 10h16M4 14h16M4 18h10" />
+                </symbol>
+                <symbol id="i-check" viewBox="0 0 24 24">
+                    <path d="m5 12 4.5 4.5L19 7" />
+                </symbol>
+                <symbol id="i-close" viewBox="0 0 24 24">
+                    <path d="m6 6 12 12M18 6 6 18" />
+                </symbol>
+                <symbol id="i-right" viewBox="0 0 24 24">
+                    <path d="m10 7 5 5-5 5" />
+                </symbol>
+                <symbol id="i-share" viewBox="0 0 24 24">
+                    <path d="M12 3v12M8 7l4-4 4 4M5 13v6h14v-6" />
+                </symbol>
+                <symbol id="i-settings" viewBox="0 0 24 24">
+                    <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                    <circle cx="16" cy="7" r="2" />
+                    <circle cx="8" cy="17" r="2" />
+                </symbol>
+                <symbol id="i-undo" viewBox="0 0 24 24">
+                    <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
+                </symbol>
+                <symbol id="i-redo" viewBox="0 0 24 24">
+                    <path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />
+                </symbol>
+                <symbol id="i-chev" viewBox="0 0 24 24">
+                    <path d="m7 10 5 5 5-5" />
+                </symbol>
+                <symbol id="i-copy" viewBox="0 0 24 24">
+                    <rect x="8" y="8" width="12" height="12" rx="2" />
+                    <path
+                        d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"
+                    />
+                </symbol>
+            </defs>
+        </svg>
+
+        <p class="mock-label">
+            Direction B: Share from the form itself. Desktop mock, nothing is
+            wired up.
+        </p>
+
+        <section class="app" aria-label="Studio, Nosy POC service feedback">
+            <header class="topbar">
+                <button class="icon-btn" aria-label="Back to forms">
+                    <svg class="i"><use href="#i-back" /></svg>
+                </button>
+                <div class="ident">
+                    <strong>Nosy POC – Service feedback</strong>
+                    <span class="badge on">Published</span>
+                </div>
+                <div class="modes" role="group" aria-label="Studio mode">
+                    <button type="button" aria-pressed="true">Build</button>
+                    <button type="button" aria-pressed="false">Design</button>
+                </div>
+                <span class="status"
+                    ><span class="dot"></span><span>Saved</span></span
+                >
+                <span class="grow"></span>
+                <button
+                    class="icon-btn bordered"
+                    aria-label="Undo"
+                    title="Undo"
+                >
+                    <svg class="i"><use href="#i-undo" /></svg>
+                </button>
+                <button
+                    class="icon-btn bordered"
+                    aria-label="Redo"
+                    title="Redo"
+                    disabled
+                >
+                    <svg class="i"><use href="#i-redo" /></svg>
+                </button>
+                <button
+                    class="icon-btn bordered"
+                    aria-label="Form settings"
+                    title="Form settings"
+                >
+                    <svg class="i"><use href="#i-settings" /></svg>
+                </button>
+                <button
+                    class="btn"
+                    id="shareBtn"
+                    aria-pressed="true"
+                    aria-controls="sharePanel"
+                >
+                    <svg class="i"><use href="#i-share" /></svg>Share
+                </button>
+                <button class="btn">
+                    Actions<svg class="i"><use href="#i-chev" /></svg>
+                </button>
+                <button class="btn">Publish</button>
+            </header>
+
+            <div class="workspace">
+                <nav class="rail" aria-label="Tools">
+                    <button>
+                        <svg class="i"><use href="#i-fields" /></svg>Fields
+                    </button>
+                    <button>
+                        <svg class="i"><use href="#i-blocks" /></svg>Blocks
+                    </button>
+                    <button aria-current="true">
+                        <svg class="i"><use href="#i-theme" /></svg>Design
+                    </button>
+                    <button>
+                        <svg class="i"><use href="#i-logic" /></svg>Logic
+                    </button>
+                    <button>
+                        <svg class="i"><use href="#i-map" /></svg>Mapping
+                    </button>
+                </nav>
+
+                <section class="pane" aria-label="Form structure">
+                    <header class="pane-head">
+                        <div>
+                            <h2>Structure</h2>
+                            <p class="meta">1 page, 3 questions</p>
+                        </div>
+                    </header>
+                    <div class="pane-body">
+                        <button class="sel-row" aria-pressed="true">
+                            <svg class="i"><use href="#i-choice" /></svg>How was
+                            your visit?
+                        </button>
+                        <button class="sel-row">
+                            <svg class="i"><use href="#i-para" /></svg>What went
+                            well?
+                        </button>
+                        <button class="sel-row">
+                            <svg class="i"><use href="#i-mail" /></svg>Email
+                        </button>
+                    </div>
+                </section>
+
+                <section class="canvas" aria-label="Form builder canvas">
+                    <div class="sheet">
+                        <p class="f-brand">Nosy POC</p>
+                        <h3>Tell us about your visit</h3>
+                        <div class="f-field">
+                            <label
+                                >How was your visit?
+                                <span class="f-req">*</span></label
+                            >
+                            <div class="f-choices">
+                                <span>1</span><span>2</span><span>3</span
+                                ><span>4</span><span>5</span>
+                            </div>
+                        </div>
+                        <div class="f-field">
+                            <label>What went well?</label>
+                            <div
+                                class="f-input"
+                                style="
+                                    height: 72px;
+                                    align-items: flex-start;
+                                    padding-top: 10px;
+                                "
+                            >
+                                Tell us more (optional)
+                            </div>
+                        </div>
+                        <div class="f-field">
+                            <label>Email <span class="f-req">*</span></label>
+                            <div class="f-input">name@example.com</div>
+                        </div>
+                        <button class="f-submit" type="button">
+                            Send feedback
+                        </button>
+                    </div>
+                </section>
+
+                <div class="dim" id="dim"></div>
+
+                <aside
+                    class="share-panel"
+                    id="sharePanel"
+                    role="dialog"
+                    aria-labelledby="shareTitle"
+                >
+                    <header class="sp-head">
+                        <h2 id="shareTitle">Share</h2>
+                        <button
+                            class="icon-btn"
+                            id="shareClose"
+                            aria-label="Close share panel"
+                        >
+                            <svg class="i"><use href="#i-close" /></svg>
+                        </button>
+                    </header>
+
+                    <div class="sp-body">
+                        <section class="sp-block">
+                            <div class="linkbox">
+                                https://example-site.my.site.com/forms?f=service-feedback
+                            </div>
+                            <div class="link-actions">
+                                <button class="btn primary" id="copyBtn">
+                                    <svg class="i"><use href="#i-copy" /></svg
+                                    >Copy link
+                                </button>
+                                <button class="btn">
+                                    Open in a private window ↗
+                                </button>
+                            </div>
+                            <p class="copied" id="copied" role="status" hidden>
+                                Link copied
+                            </p>
+                        </section>
+
+                        <section class="sp-block">
+                            <label class="toggle-row">
+                                <span>Anyone with the link can answer</span>
+                                <input
+                                    type="checkbox"
+                                    class="switch"
+                                    checked
+                                    aria-label="Anyone with the link can answer"
+                                />
+                            </label>
+                            <p class="help sp-help">
+                                Visitors don't need to sign in.
+                            </p>
+                        </section>
+
+                        <section class="sp-block">
+                            <h3 class="group-title">Where it opens</h3>
+                            <div class="field" style="margin-bottom: 12px">
+                                <label for="siteSel" class="small weak"
+                                    >Website</label
+                                >
+                                <select
+                                    class="ctl"
+                                    id="siteSel"
+                                    aria-label="Website"
+                                >
+                                    <option>Website: Nosy POC</option>
+                                </select>
+                            </div>
+                            <div
+                                class="pic"
+                                role="radiogroup"
+                                aria-label="Where it opens"
+                                id="opensPic"
+                            >
+                                <div
+                                    role="radio"
+                                    aria-checked="true"
+                                    tabindex="0"
+                                >
+                                    <span class="tick"
+                                        ><svg class="i">
+                                            <use href="#i-check" /></svg
+                                    ></span>
+                                    <svg
+                                        class="art"
+                                        viewBox="0 0 64 32"
+                                        aria-hidden="true"
+                                    >
+                                        <rect
+                                            x="2"
+                                            y="2"
+                                            width="60"
+                                            height="28"
+                                            rx="3"
+                                        />
+                                        <rect
+                                            class="s"
+                                            x="2"
+                                            y="2"
+                                            width="60"
+                                            height="5"
+                                        />
+                                        <rect
+                                            class="s"
+                                            x="2"
+                                            y="25"
+                                            width="60"
+                                            height="5"
+                                        />
+                                        <rect
+                                            x="18"
+                                            y="10"
+                                            width="28"
+                                            height="12"
+                                            rx="1.5"
+                                        />
+                                        <rect
+                                            class="f"
+                                            x="22"
+                                            y="13"
+                                            width="20"
+                                            height="2"
+                                            rx="1"
+                                        />
+                                    </svg>
+                                    <span>Inside your website</span>
+                                    <span class="desc"
+                                        >Nosy POC · keeps header and
+                                        footer</span
+                                    >
+                                </div>
+                                <div
+                                    role="radio"
+                                    aria-checked="false"
+                                    tabindex="-1"
+                                >
+                                    <span class="tick"
+                                        ><svg class="i">
+                                            <use href="#i-check" /></svg
+                                    ></span>
+                                    <svg
+                                        class="art"
+                                        viewBox="0 0 64 32"
+                                        aria-hidden="true"
+                                    >
+                                        <rect
+                                            x="2"
+                                            y="2"
+                                            width="60"
+                                            height="28"
+                                            rx="3"
+                                        />
+                                        <rect
+                                            x="18"
+                                            y="8"
+                                            width="28"
+                                            height="16"
+                                            rx="1.5"
+                                        />
+                                        <rect
+                                            class="f"
+                                            x="22"
+                                            y="12"
+                                            width="20"
+                                            height="2"
+                                            rx="1"
+                                        />
+                                    </svg>
+                                    <span>On its own page</span>
+                                    <span class="desc">Full-screen form</span>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="sp-block">
+                            <ul class="pd-lines">
+                                <li>
+                                    <svg class="i"><use href="#i-check" /></svg
+                                    ><span>Form is published</span>
+                                </li>
+                                <li>
+                                    <svg class="i"><use href="#i-check" /></svg
+                                    ><span>Visitors don't sign in</span>
+                                </li>
+                                <li>
+                                    <svg class="i"><use href="#i-check" /></svg
+                                    ><span>Website page is live</span>
+                                </li>
+                            </ul>
+                        </section>
+
+                        <section class="sp-block quiet-list">
+                            <button class="quiet-row">
+                                Footer for the standalone page<svg class="i">
+                                    <use href="#i-right" />
+                                </svg>
+                            </button>
+                            <button class="quiet-row">
+                                Set up a new website<svg class="i">
+                                    <use href="#i-right" />
+                                </svg>
+                            </button>
+                        </section>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <script>
+            const shareBtn = document.getElementById('shareBtn');
+            const panel = document.getElementById('sharePanel');
+            const dim = document.getElementById('dim');
+
+            function setShare(open) {
+                panel.hidden = !open;
+                dim.hidden = !open;
+                shareBtn.setAttribute('aria-pressed', String(open));
+            }
+            shareBtn.addEventListener('click', () => setShare(panel.hidden));
+            document
+                .getElementById('shareClose')
+                .addEventListener('click', () => setShare(false));
+
+            document
+                .querySelectorAll('#opensPic [role="radio"]')
+                .forEach((tile) => {
+                    tile.addEventListener('click', () => {
+                        document
+                            .querySelectorAll('#opensPic [role="radio"]')
+                            .forEach((t) => {
+                                t.setAttribute(
+                                    'aria-checked',
+                                    String(t === tile)
+                                );
+                                t.tabIndex = t === tile ? 0 : -1;
+                            });
+                    });
+                });
+
+            document.getElementById('copyBtn').addEventListener('click', () => {
+                const msg = document.getElementById('copied');
+                msg.hidden = false;
+                setTimeout(() => (msg.hidden = true), 1600);
+            });
+        </script>
+    </body>
+</html>

@@ -809,6 +809,8 @@ public without sharing class FinalGuestController {
     @SuppressWarnings('PMD.ApexCRUDViolation')
     @AuraEnabled
     public static Id resolveLinkName(String name) {
+        // Links typed by hand (from a poster, say) often carry capitals.
+        name = name?.trim().toLowerCase();
         if (!FinalLinkName.valid(name))
             throw refuse(UNAVAILABLE);
         List<Form__c> forms = [

@@ -338,6 +338,19 @@
                             value={publicUrl}
                         />
                     </template>
+                    <template lwc:if={showShortLinksHint}>
+                        <span class="st-share-hint"
+                            >Want shorter links like {shortLinkExample}? Ask
+                            your Salesforce admin to set up short links in</span
+                        >
+                        <a
+                            href={settingsUrl}
+                            target="_blank"
+                            rel="noopener"
+                            onclick={handleOpenSiteSettings}
+                            >Form Settings</a
+                        >
+                    </template>
                 </template>
                 <template lwc:else>
                     <span

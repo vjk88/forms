@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Short_Links_Ready__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description
+    >Checked by an admin once the site's Error page hosts the Final Guest Form Host with its Readable link path set. Until then public links use ?f=name, which works on every site.</description>
+    <label>Short links are set up</label>
+    <type>Checkbox</type>
+</CustomField>

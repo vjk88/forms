@@ -136,6 +136,16 @@ describe('c-final-guest-host (guest site host, A2)', () => {
         }
     );
 
+    it('lowercases a hand-typed readable name before looking it up', async () => {
+        resolveLinkName.mockResolvedValue('named');
+        getGuestRuntimeSpec.mockResolvedValue({ versionId: 'v1', spec: SPEC });
+        getGuestAutofillContext.mockResolvedValue(null);
+        errorHost('/help/forms/Support-Desk');
+        CurrentPageReference.emit({ state: {} });
+        await flush();
+        expect(resolveLinkName).toHaveBeenCalledWith({ name: 'support-desk' });
+    });
+
     it('does not show a configured default for a refused readable name', async () => {
         window.history.replaceState({}, '', '/forms?f=retired');
         resolveLinkName.mockRejectedValueOnce(new Error('no'));
