@@ -430,7 +430,9 @@ export default class FinalGuestHost extends LightningElement {
             name = path.startsWith(prefix) ? path.slice(prefix.length) : '';
             this.invalidPage = !name || name.includes('/');
         }
-        this._linkName = this._urlFormId ? null : name;
+        // Names are stored lowercase; a hand-typed link may carry capitals.
+        this._linkName =
+            this._urlFormId || name == null ? null : String(name).toLowerCase();
     }
 
     /**

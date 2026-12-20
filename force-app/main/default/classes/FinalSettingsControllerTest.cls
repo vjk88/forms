@@ -238,4 +238,44 @@ private class FinalSettingsControllerTest {
         Assert.isFalse(r.ok);
         Assert.areEqual('NOT_SET_UP', r.code);
     }
+
+    @IsTest
+    static void shortLinksSwitchSavesWithoutTouchingThePage() {
+        FinalSettingsController.manageOverride = true;
+        FinalSettingsController.savePublicPage('https://example.com/forms');
+        Assert.isFalse(
+            FinalSettingsController.getAddressSettings().shortLinks,
+            'Short links start off.'
+        );
+
+        Test.startTest();
+        FinalSettingsController.saveShortLinks(true);
+        Test.stopTest();
+
+        FinalSettingsController.AddressSettings s = FinalSettingsController.getAddressSettings();
+        Assert.isTrue(s.shortLinks, 'The admin turned short links on.');
+        Assert.areEqual(
+            'https://example.com/forms',
+            s.publicPage,
+            'The public page is kept.'
+        );
+        Assert.isTrue(FinalLinkName.shortLinks(), 'Links now use the path.');
+    }
+
+    @IsTest
+    static void shortLinksSwitchNeedsManagePermission() {
+        FinalSettingsController.manageOverride = false;
+        Test.startTest();
+        try {
+            FinalSettingsController.saveShortLinks(true);
+            Assert.fail('Changing link style requires manage permission.');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(
+                e.getMessage().contains('Manage form settings'),
+                'Explains the missing permission.'
+            );
+        }
+        Test.stopTest();
+        Assert.isFalse(FinalLinkName.shortLinks(), 'Nothing changed.');
+    }
 }

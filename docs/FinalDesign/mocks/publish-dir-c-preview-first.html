@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=1280" />
+        <title>Publish: See it as visitors will (direction C mock)</title>
+        <style>
+            /* Tokens copied from mocks/studio-formwork-system-mock.html (DESIGN_SYSTEM.md section 4) */
+            :root {
+                --c-studio-surface: #ffffff;
+                --c-studio-surface-subtle: #f7f9fa;
+                --c-studio-workspace: #eef2f3;
+                --c-studio-hover: #e9eff1;
+                --c-studio-text: #172733;
+                --c-studio-text-weak: #516372;
+                --c-studio-border-strong: #74838d;
+                --c-studio-border: #d9e2e6;
+                --c-studio-border-subtle: #e5ebee;
+                --c-studio-accent: #087568;
+                --c-studio-accent-hover: #095e56;
+                --c-studio-accent-text: #095e56;
+                --c-studio-accent-surface: #e3f5ef;
+                --c-studio-on-accent: #ffffff;
+                --c-studio-focus: #087568;
+                --c-studio-success-text: #21613f;
+                --c-studio-success-surface: #eaf6ee;
+                --c-studio-fs-caption: 11px;
+                --c-studio-fs-small: 12px;
+                --c-studio-fs-body: 13px;
+                --c-studio-fs-subhead: 14px;
+                --c-studio-fs-title: 16px;
+                --c-studio-fs-display: 20px;
+                --c-studio-fw-regular: 400;
+                --c-studio-fw-strong: 600;
+                --c-studio-lh-tight: 1.25;
+                --c-studio-lh-body: 1.45;
+                --c-studio-font:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                    'Helvetica Neue', Arial, sans-serif;
+                --c-studio-font-mono:
+                    ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono',
+                    monospace;
+                --c-studio-space-2: 4px;
+                --c-studio-space-3: 8px;
+                --c-studio-space-4: 12px;
+                --c-studio-space-5: 16px;
+                --c-studio-space-6: 24px;
+                --c-studio-space-7: 32px;
+                --c-studio-control-h: 32px;
+                --c-studio-bar-h: 56px;
+                --c-studio-radius-sm: 4px;
+                --c-studio-radius-md: 8px;
+                --c-studio-radius-lg: 12px;
+                --c-studio-radius-pill: 999px;
+                --c-studio-shadow-1:
+                    0 1px 2px rgb(23 39 51 / 5%), 0 4px 14px rgb(23 39 51 / 4%);
+                --c-studio-duration: 150ms;
+                --c-studio-ease: ease;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+            }
+            body {
+                width: 1280px;
+                height: 800px;
+                overflow: hidden;
+                font-family: var(--c-studio-font);
+                font-size: var(--c-studio-fs-body);
+                line-height: var(--c-studio-lh-body);
+                color: var(--c-studio-text);
+                background: var(--c-studio-workspace);
+                display: flex;
+                flex-direction: column;
+            }
+            button,
+            input,
+            textarea,
+            select {
+                font: inherit;
+                color: inherit;
+            }
+            button {
+                cursor: pointer;
+            }
+            :focus-visible {
+                outline: 2px solid var(--c-studio-focus);
+                outline-offset: 2px;
+            }
+
+            /* Top bar */
+            .topbar {
+                height: var(--c-studio-bar-h);
+                flex: none;
+                background: var(--c-studio-surface);
+                border-bottom: 1px solid var(--c-studio-border);
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
+                align-items: center;
+                padding: 0 var(--c-studio-space-6);
+            }
+            .crumbs {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                min-width: 0;
+            }
+            .crumbs .muted {
+                color: var(--c-studio-text-weak);
+            }
+            .picker {
+                height: var(--c-studio-control-h);
+                display: inline-flex;
+                align-items: center;
+                gap: var(--c-studio-space-2);
+                padding: 0 var(--c-studio-space-3);
+                border: 1px solid transparent;
+                border-radius: var(--c-studio-radius-md);
+                background: none;
+                font-size: var(--c-studio-fs-subhead);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .picker:hover {
+                background: var(--c-studio-hover);
+            }
+            .picker .chev {
+                color: var(--c-studio-text-weak);
+                font-size: 11px;
+            }
+
+            .seg {
+                display: inline-flex;
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                overflow: hidden;
+                background: var(--c-studio-surface);
+            }
+            .seg button {
+                height: var(--c-studio-control-h);
+                padding: 0 var(--c-studio-space-5);
+                border: 0;
+                background: var(--c-studio-surface);
+                color: var(--c-studio-text);
+                font-weight: var(--c-studio-fw-regular);
+                transition: background var(--c-studio-duration)
+                    var(--c-studio-ease);
+            }
+            .seg button + button {
+                border-left: 1px solid var(--c-studio-border-strong);
+            }
+            .seg button:hover {
+                background: var(--c-studio-hover);
+            }
+            .seg button[aria-pressed='true'] {
+                background: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+                font-weight: var(--c-studio-fw-strong);
+            }
+
+            .linkbar {
+                display: flex;
+                justify-content: flex-end;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                min-width: 0;
+            }
+            .urlpill {
+                height: var(--c-studio-control-h);
+                display: inline-flex;
+                align-items: center;
+                gap: var(--c-studio-space-2);
+                padding: 0 var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-pill);
+                background: var(--c-studio-surface-subtle);
+                color: var(--c-studio-text-weak);
+                font-family: var(--c-studio-font-mono);
+                font-size: var(--c-studio-fs-small);
+                white-space: nowrap;
+                max-width: 300px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .btn {
+                height: var(--c-studio-control-h);
+                padding: 0 var(--c-studio-space-4);
+                border-radius: var(--c-studio-radius-md);
+                white-space: nowrap;
+                transition: background var(--c-studio-duration)
+                    var(--c-studio-ease);
+            }
+            .btn-primary {
+                border: 1px solid var(--c-studio-accent);
+                background: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .btn-primary:hover {
+                background: var(--c-studio-accent-hover);
+            }
+            .btn-quiet {
+                border: 0;
+                background: none;
+                color: var(--c-studio-accent-text);
+            }
+            .btn-quiet:hover {
+                background: var(--c-studio-hover);
+            }
+            .btn-secondary {
+                border: 1px solid var(--c-studio-border-strong);
+                background: var(--c-studio-surface);
+            }
+            .btn-secondary:hover {
+                background: var(--c-studio-hover);
+            }
+
+            /* Body */
+            .body {
+                flex: 1;
+                display: flex;
+                min-height: 0;
+            }
+            .stage {
+                flex: 0 0 960px; /* ~75% */
+                padding: var(--c-studio-space-6) var(--c-studio-space-7);
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+            .stage-meta {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-small);
+                margin-bottom: var(--c-studio-space-3);
+            }
+            .stage-meta strong {
+                color: var(--c-studio-text);
+                font-weight: var(--c-studio-fw-strong);
+                font-size: var(--c-studio-fs-subhead);
+            }
+
+            .browser {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                background: var(--c-studio-surface);
+                border-radius: var(--c-studio-radius-lg);
+                box-shadow:
+                    var(--c-studio-shadow-1),
+                    0 0 0 1px var(--c-studio-border);
+                overflow: hidden;
+            }
+            .chrome {
+                height: 44px;
+                flex: none;
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-4);
+                padding: 0 var(--c-studio-space-4);
+                background: var(--c-studio-surface-subtle);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .dots {
+                display: flex;
+                gap: 6px;
+            }
+            .dots i {
+                width: 11px;
+                height: 11px;
+                border-radius: 50%;
+                display: block;
+            }
+            .dots i:nth-child(1) {
+                background: #e0695f;
+            }
+            .dots i:nth-child(2) {
+                background: #e3b43c;
+            }
+            .dots i:nth-child(3) {
+                background: #5fb85a;
+            }
+            .address {
+                flex: 1;
+                height: 28px;
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                padding: 0 var(--c-studio-space-4);
+                background: var(--c-studio-surface);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-pill);
+                font-family: var(--c-studio-font-mono);
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .address .lock {
+                color: var(--c-studio-success-text);
+                font-family: var(--c-studio-font);
+            }
+
+            .site {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                background: #fbf6ef;
+            }
+            .site-header {
+                flex: none;
+                height: 64px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0 var(--c-studio-space-7);
+                background: #fffdf9;
+                border-bottom: 1px solid #ebe1d3;
+            }
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                font-family: Georgia, 'Times New Roman', serif;
+                font-size: 20px;
+                font-weight: 700;
+                color: #3a2a1d;
+            }
+            .brand .mark {
+                width: 28px;
+                height: 28px;
+                border-radius: 8px;
+                background: #d9643a;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                color: #fff;
+                font-family: var(--c-studio-font);
+                font-size: 15px;
+                font-weight: 700;
+            }
+            .site-nav {
+                display: flex;
+                gap: var(--c-studio-space-6);
+                font-size: 14px;
+                color: #6b5646;
+            }
+            .site-nav a {
+                color: inherit;
+                text-decoration: none;
+                padding: 6px 0;
+                border-bottom: 2px solid transparent;
+            }
+            .site-nav a.on {
+                color: #3a2a1d;
+                border-bottom-color: #d9643a;
+                font-weight: 600;
+            }
+            .site-nav .cta {
+                border: 1px solid #d9643a;
+                border-radius: 999px;
+                padding: 6px 14px;
+                color: #b84f26;
+            }
+
+            .site-main {
+                flex: 1;
+                min-height: 0;
+                overflow: hidden;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                padding: 40px 24px;
+            }
+            .formcard {
+                width: 560px;
+                background: #fffdf9;
+                border: 1px solid #ebe1d3;
+                border-radius: 16px;
+                padding: 32px 40px 36px;
+                box-shadow: 0 10px 30px rgb(92 60 30 / 8%);
+            }
+            .eyebrow {
+                font-size: 12px;
+                letter-spacing: 0.04em;
+                color: #b84f26;
+                font-weight: 600;
+                margin: 0 0 6px;
+            }
+            .formcard h1 {
+                font-family: Georgia, 'Times New Roman', serif;
+                font-size: 30px;
+                line-height: 1.2;
+                margin: 0 0 6px;
+                color: #3a2a1d;
+                font-weight: 700;
+            }
+            .formcard .intro {
+                margin: 0 0 24px;
+                color: #6b5646;
+                font-size: 15px;
+            }
+            .field {
+                margin-bottom: 20px;
+            }
+            .field > label,
+            .field > .lbl {
+                display: block;
+                font-size: 14px;
+                font-weight: 600;
+                color: #3a2a1d;
+                margin-bottom: 8px;
+            }
+            .field .req {
+                color: #b84f26;
+                font-weight: 600;
+            }
+            .rating {
+                display: flex;
+                gap: 10px;
+            }
+            .rating button {
+                width: 52px;
+                height: 52px;
+                border-radius: 50%;
+                border: 1.5px solid #d8c7b1;
+                background: #fff;
+                color: #6b5646;
+                font-size: 17px;
+                font-weight: 600;
+            }
+            .rating button:hover {
+                border-color: #d9643a;
+                color: #b84f26;
+            }
+            .rating button[aria-pressed='true'] {
+                background: #b84f26;
+                border-color: #b84f26;
+                color: #fff;
+            }
+            .rating-hint {
+                display: flex;
+                justify-content: space-between;
+                font-size: 12px;
+                color: #6e5a48;
+                margin-top: 6px;
+                width: 100%;
+                max-width: 330px;
+            }
+            .txt,
+            .inp {
+                width: 100%;
+                border: 1.5px solid #d8c7b1;
+                border-radius: 10px;
+                background: #fff;
+                padding: 10px 14px;
+                font-size: 15px;
+                color: #3a2a1d;
+            }
+            .txt {
+                min-height: 96px;
+                resize: none;
+            }
+            .txt::placeholder,
+            .inp::placeholder {
+                color: #a8957f;
+            }
+            .txt:focus,
+            .inp:focus {
+                outline: 2px solid #d9643a;
+                outline-offset: 1px;
+                border-color: transparent;
+            }
+            .submit {
+                width: 100%;
+                height: 48px;
+                margin-top: 4px;
+                border: 0;
+                border-radius: 10px;
+                background: #b84f26;
+                color: #fff;
+                font-size: 16px;
+                font-weight: 700;
+            }
+            .submit:hover {
+                background: #9e4120;
+            }
+            .fine {
+                text-align: center;
+                font-size: 12px;
+                color: #6e5a48;
+                margin: 12px 0 0;
+            }
+
+            .site-footer {
+                flex: none;
+                height: 56px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0 var(--c-studio-space-7);
+                background: #3a2a1d;
+                color: #e9dccd;
+                font-size: 13px;
+            }
+            .site-footer nav {
+                display: flex;
+                gap: 20px;
+            }
+            .site-footer a {
+                color: #e9dccd;
+                text-decoration: none;
+                opacity: 0.85;
+            }
+
+            /* Right strip */
+            .strip {
+                flex: 0 0 280px;
+                background: var(--c-studio-surface);
+                border-left: 1px solid var(--c-studio-border);
+                display: flex;
+                flex-direction: column;
+                padding: var(--c-studio-space-6) var(--c-studio-space-6)
+                    var(--c-studio-space-5);
+                min-height: 0;
+            }
+            .strip-label {
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+                margin-bottom: var(--c-studio-space-2);
+            }
+            .site-pick {
+                height: var(--c-studio-control-h);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0 var(--c-studio-space-3) 0 var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                font-weight: var(--c-studio-fw-strong);
+                width: 100%;
+                text-align: left;
+            }
+            .site-pick .chev {
+                color: var(--c-studio-text-weak);
+                font-size: 11px;
+            }
+            .section-title {
+                margin: var(--c-studio-space-7) 0 var(--c-studio-space-3);
+                font-size: var(--c-studio-fs-subhead);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .checks {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: var(--c-studio-space-4);
+            }
+            .checks li {
+                display: flex;
+                gap: var(--c-studio-space-3);
+                align-items: flex-start;
+                font-size: var(--c-studio-fs-body);
+            }
+            .tick {
+                flex: none;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: var(--c-studio-success-surface);
+                color: var(--c-studio-success-text);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 11px;
+                font-weight: 700;
+                margin-top: 1px;
+            }
+            .checks small {
+                display: block;
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-small);
+            }
+            .footer-box {
+                border: 1px solid var(--c-studio-border-subtle);
+                border-radius: var(--c-studio-radius-md);
+                padding: var(--c-studio-space-4);
+                background: var(--c-studio-surface-subtle);
+            }
+            .footer-box p {
+                margin: 0 0 var(--c-studio-space-3);
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .footer-box .btn-quiet {
+                padding: 0;
+                height: auto;
+            }
+            .strip-foot {
+                margin-top: auto;
+                padding-top: var(--c-studio-space-5);
+                border-top: 1px solid var(--c-studio-border-subtle);
+            }
+            .strip-foot a {
+                color: var(--c-studio-accent-text);
+                font-size: var(--c-studio-fs-small);
+                text-decoration: none;
+            }
+            .strip-foot a:hover {
+                text-decoration: underline;
+            }
+            .copied {
+                color: var(--c-studio-success-text);
+            }
+        </style>
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="crumbs">
+                <span class="muted">Forms</span>
+                <span class="muted">/</span>
+                <button class="picker" type="button" aria-haspopup="listbox">
+                    Nosy POC – Service feedback <span class="chev">▾</span>
+                </button>
+            </div>
+
+            <div
+                class="seg"
+                role="group"
+                aria-label="Where visitors find the form"
+            >
+                <button type="button" aria-pressed="true" data-where="inside">
+                    Inside your website
+                </button>
+                <button type="button" aria-pressed="false" data-where="own">
+                    On its own page
+                </button>
+            </div>
+
+            <div class="linkbar">
+                <span class="urlpill" title="Form link"
+                    >…my.site.com/forms?f=service-feedback</span
+                >
+                <button class="btn btn-primary" type="button" id="copy">
+                    Copy link
+                </button>
+                <button class="btn btn-quiet" type="button">Open ↗</button>
+            </div>
+        </header>
+
+        <div class="body">
+            <main class="stage">
+                <div class="stage-meta">
+                    <strong>What visitors see</strong>
+                    <span
+                        >Preview of the live page. Updates when you
+                        publish.</span
+                    >
+                </div>
+
+                <div class="browser">
+                    <div class="chrome">
+                        <div class="dots" aria-hidden="true">
+                            <i></i><i></i><i></i>
+                        </div>
+                        <div class="address">
+                            <span class="lock" aria-hidden="true">🔒</span>
+                            <span>…my.site.com/forms?f=service-feedback</span>
+                        </div>
+                    </div>
+
+                    <div class="site">
+                        <header class="site-header">
+                            <div class="brand">
+                                <span class="mark">N</span>Nosy POC
+                            </div>
+                            <nav class="site-nav" aria-label="Website">
+                                <a href="#" onclick="return false;">Home</a>
+                                <a href="#" onclick="return false;">Services</a>
+                                <a href="#" onclick="return false;" class="on"
+                                    >Feedback</a
+                                >
+                                <a href="#" onclick="return false;">About</a>
+                                <a href="#" onclick="return false;" class="cta"
+                                    >Contact</a
+                                >
+                            </nav>
+                        </header>
+
+                        <div class="site-main">
+                            <form class="formcard" onsubmit="return false;">
+                                <p class="eyebrow">Tell us how we did</p>
+                                <h1>Service feedback</h1>
+                                <p class="intro">
+                                    It takes about a minute. Your answers go
+                                    straight to our team.
+                                </p>
+
+                                <div class="field">
+                                    <span class="lbl" id="rate-lbl"
+                                        >How would you rate your visit?
+                                        <span class="req">*</span></span
+                                    >
+                                    <div
+                                        class="rating"
+                                        role="group"
+                                        aria-labelledby="rate-lbl"
+                                    >
+                                        <button
+                                            type="button"
+                                            aria-pressed="false"
+                                        >
+                                            1
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed="false"
+                                        >
+                                            2
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed="false"
+                                        >
+                                            3
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed="true"
+                                        >
+                                            4
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed="false"
+                                        >
+                                            5
+                                        </button>
+                                    </div>
+                                    <div class="rating-hint">
+                                        <span>Poor</span><span>Excellent</span>
+                                    </div>
+                                </div>
+
+                                <div class="field">
+                                    <label for="went-well"
+                                        >What went well?</label
+                                    >
+                                    <textarea
+                                        id="went-well"
+                                        class="txt"
+                                        placeholder="A friendly greeting, a quick fix, anything…"
+                                    ></textarea>
+                                </div>
+
+                                <div class="field">
+                                    <label for="email">Email</label>
+                                    <input
+                                        id="email"
+                                        class="inp"
+                                        type="email"
+                                        placeholder="you@example.com"
+                                    />
+                                </div>
+
+                                <button class="submit" type="submit">
+                                    Submit feedback
+                                </button>
+                                <p class="fine">
+                                    We only use your email to reply to this
+                                    feedback.
+                                </p>
+                            </form>
+                        </div>
+
+                        <footer class="site-footer">
+                            <span>© Nosy POC</span>
+                            <nav aria-label="Footer">
+                                <a href="#" onclick="return false;">Privacy</a>
+                                <a href="#" onclick="return false;">Terms</a>
+                                <a href="#" onclick="return false;">Contact</a>
+                            </nav>
+                        </footer>
+                    </div>
+                </div>
+            </main>
+
+            <aside class="strip" aria-label="Publishing settings">
+                <div class="strip-label">Website</div>
+                <button class="site-pick" type="button" aria-haspopup="listbox">
+                    Nosy POC <span class="chev">▾</span>
+                </button>
+
+                <h2 class="section-title">Checks</h2>
+                <ul class="checks">
+                    <li>
+                        <span class="tick" aria-hidden="true">✓</span
+                        ><span
+                            >Form is public<small
+                                >Anyone with the link can open it.</small
+                            ></span
+                        >
+                    </li>
+                    <li>
+                        <span class="tick" aria-hidden="true">✓</span
+                        ><span
+                            >Visitors don't sign in<small
+                                >No login needed to submit.</small
+                            ></span
+                        >
+                    </li>
+                    <li>
+                        <span class="tick" aria-hidden="true">✓</span
+                        ><span
+                            >Website page is live<small
+                                >Last published a few minutes ago.</small
+                            ></span
+                        >
+                    </li>
+                </ul>
+
+                <h2 class="section-title">Footer</h2>
+                <div class="footer-box">
+                    <p>Shown at the bottom of every page on this website.</p>
+                    <button class="btn btn-quiet" type="button">
+                        Edit footer
+                    </button>
+                </div>
+
+                <div class="strip-foot">
+                    <a href="#" onclick="return false;">Set up a new website</a>
+                </div>
+            </aside>
+        </div>
+
+        <script>
+            // Mock only: segmented toggle and rating row state, copy-link feedback.
+            document.querySelectorAll('.seg button').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    document
+                        .querySelectorAll('.seg button')
+                        .forEach(function (x) {
+                            x.setAttribute('aria-pressed', 'false');
+                        });
+                    b.setAttribute('aria-pressed', 'true');
+                });
+            });
+            document.querySelectorAll('.rating button').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    document
+                        .querySelectorAll('.rating button')
+                        .forEach(function (x) {
+                            x.setAttribute('aria-pressed', 'false');
+                        });
+                    b.setAttribute('aria-pressed', 'true');
+                });
+            });
+            document
+                .getElementById('copy')
+                .addEventListener('click', function () {
+                    var btn = this;
+                    btn.textContent = 'Copied';
+                    btn.classList.add('copied');
+                    setTimeout(function () {
+                        btn.textContent = 'Copy link';
+                        btn.classList.remove('copied');
+                    }, 1500);
+                });
+        </script>
+    </body>
+</html>

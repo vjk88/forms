@@ -26,6 +26,8 @@ public with sharing class FinalSettingsController {
         @AuraEnabled
         public String publicPage;
         @AuraEnabled
+        public Boolean shortLinks;
+        @AuraEnabled
         public String provider;
         @AuraEnabled
         public String apexClass;
@@ -155,6 +157,29 @@ public with sharing class FinalSettingsController {
         upsert change;
     }
 
+    /**
+     * The admin's word that the site's Error page hosts the guest form host,
+     * so `/forms/name` links work. Off: links use `?f=name` (works everywhere).
+     */
+    // Protected org configuration: the explicit Manage form settings permission is the write boundary.
+    @AuraEnabled
+    @SuppressWarnings('PMD.ApexCRUDViolation')
+    public static void saveShortLinks(Boolean ready) {
+        if (!canManage()) {
+            throw refuse(NEED_PERMISSION);
+        }
+        Final_Settings__c existing = Final_Settings__c.getInstance(
+            SETTINGS_NAME
+        );
+        Final_Settings__c change = new Final_Settings__c(
+            Name = SETTINGS_NAME,
+            Short_Links_Ready__c = ready == true
+        );
+        if (existing != null)
+            change.Id = existing.Id;
+        upsert change;
+    }
+
     private static Boolean canManage() {
         return manageOverride != null
             ? manageOverride
@@ -172,6 +197,7 @@ public with sharing class FinalSettingsController {
         Final_Settings__c s = Final_Settings__c.getInstance(SETTINGS_NAME);
         AddressSettings r = new AddressSettings();
         r.publicPage = s?.Public_Form_Page__c;
+        r.shortLinks = s?.Short_Links_Ready__c == true;
         r.provider = s == null || String.isBlank(s.Address_Provider__c)
             ? 'None'
             : s.Address_Provider__c;

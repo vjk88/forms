@@ -1,0 +1,1158 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Get a public link (mock)</title>
+        <style>
+            /* Formwork Studio tokens, copied from mocks/studio-formwork-system-mock.html (DESIGN_SYSTEM.md 4.x). */
+            :root {
+                --c-studio-surface: #ffffff;
+                --c-studio-surface-subtle: #f7f9fa;
+                --c-studio-workspace: #eef2f3;
+                --c-studio-hover: #e9eff1;
+                --c-studio-text: #172733;
+                --c-studio-text-weak: #516372;
+                --c-studio-border-strong: #74838d;
+                --c-studio-border: #d9e2e6;
+                --c-studio-border-subtle: #e5ebee;
+                --c-studio-accent: #087568;
+                --c-studio-accent-hover: #095e56;
+                --c-studio-accent-text: #095e56;
+                --c-studio-accent-surface: #e3f5ef;
+                --c-studio-on-accent: #ffffff;
+                --c-studio-focus: #087568;
+                --c-studio-info-text: #315a98;
+                --c-studio-info-surface: #eaf1ff;
+                --c-studio-violet-text: #6844ac;
+                --c-studio-violet-surface: #f1ecff;
+                --c-studio-success-text: #21613f;
+                --c-studio-success-surface: #eaf6ee;
+                --c-studio-fs-caption: 11px;
+                --c-studio-fs-small: 12px;
+                --c-studio-fs-body: 13px;
+                --c-studio-fs-subhead: 14px;
+                --c-studio-fs-title: 16px;
+                --c-studio-fs-display: 20px;
+                --c-studio-fw-regular: 400;
+                --c-studio-fw-strong: 600;
+                --c-studio-lh-tight: 1.25;
+                --c-studio-lh-body: 1.45;
+                --c-studio-font:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                    'Helvetica Neue', Arial, sans-serif;
+                --c-studio-font-mono:
+                    ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono',
+                    monospace;
+                --c-studio-space-1: 2px;
+                --c-studio-space-2: 4px;
+                --c-studio-space-3: 8px;
+                --c-studio-space-4: 12px;
+                --c-studio-space-5: 16px;
+                --c-studio-space-6: 24px;
+                --c-studio-space-7: 32px;
+                --c-studio-space-8: 48px;
+                --c-studio-control-h: 32px;
+                --c-studio-bar-h: 56px;
+                --c-studio-radius-sm: 4px;
+                --c-studio-radius-md: 8px;
+                --c-studio-radius-lg: 12px;
+                --c-studio-radius-pill: 999px;
+                --c-studio-shadow-1:
+                    0 1px 2px rgb(23 39 51 / 5%), 0 4px 14px rgb(23 39 51 / 4%);
+                --c-studio-duration: 150ms;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text);
+                font: var(--c-studio-fs-body)/var(--c-studio-lh-body)
+                    var(--c-studio-font);
+                min-width: 1280px;
+            }
+            h1,
+            h2,
+            h3,
+            p {
+                margin: 0;
+            }
+            button,
+            input,
+            select {
+                font: inherit;
+                color: inherit;
+            }
+            button {
+                cursor: pointer;
+            }
+            [hidden] {
+                display: none !important;
+            }
+            svg.i {
+                width: 16px;
+                height: 16px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.7;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                flex: none;
+            }
+            :where(button, input, select, summary):focus-visible {
+                outline: 2px solid var(--c-studio-focus);
+                outline-offset: 2px;
+            }
+            .weak {
+                color: var(--c-studio-text-weak);
+            }
+            .small {
+                font-size: var(--c-studio-fs-small);
+            }
+            .mono {
+                font-family: var(--c-studio-font-mono);
+            }
+
+            /* Top bar (56px) */
+            .topbar {
+                height: var(--c-studio-bar-h);
+                background: var(--c-studio-surface);
+                border-bottom: 1px solid var(--c-studio-border);
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                padding: 0 var(--c-studio-space-6);
+            }
+            .topbar .name {
+                font-weight: var(--c-studio-fw-strong);
+                font-size: var(--c-studio-fs-subhead);
+            }
+            .topbar .crumb {
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-small);
+            }
+            .topbar .grow {
+                flex: 1;
+            }
+
+            /* Buttons (control height) */
+            .btn {
+                min-height: var(--c-studio-control-h);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: var(--c-studio-space-3);
+                padding: 0 var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                font-weight: var(--c-studio-fw-strong);
+                white-space: nowrap;
+                transition: background var(--c-studio-duration) ease;
+            }
+            .btn:hover {
+                background: var(--c-studio-hover);
+            }
+            .btn.primary {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .btn.primary:hover {
+                background: var(--c-studio-accent-hover);
+            }
+            .btn.block {
+                width: 100%;
+            }
+            .btn.quiet {
+                border-color: transparent;
+                background: transparent;
+                color: var(--c-studio-accent-text);
+            }
+            .btn.quiet:hover {
+                background: var(--c-studio-accent-surface);
+            }
+
+            /* Controls */
+            .ctl {
+                width: 100%;
+                min-width: 0;
+                min-height: var(--c-studio-control-h);
+                padding: 0 var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                line-height: var(--c-studio-lh-tight);
+            }
+            select.ctl {
+                padding-right: var(--c-studio-space-7);
+                appearance: none;
+                background: var(--c-studio-surface)
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23526071' stroke-width='1.8'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E")
+                    no-repeat right 10px center;
+            }
+            .search {
+                position: relative;
+            }
+            .search svg.i {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: var(--c-studio-text-weak);
+            }
+            .search .ctl {
+                padding-left: 34px;
+            }
+            .switch {
+                appearance: none;
+                flex: none;
+                margin: 0;
+                width: 32px;
+                height: 18px;
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-pill);
+                background: var(--c-studio-border);
+                position: relative;
+                cursor: pointer;
+            }
+            .switch::before {
+                content: '';
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background: #fff;
+                box-shadow: 0 0 0 1px rgb(15 23 42 / 18%);
+            }
+            .switch:checked {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+            }
+            .switch:checked::before {
+                left: 16px;
+            }
+            .toggle-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: var(--c-studio-space-4);
+                min-height: var(--c-studio-control-h);
+            }
+
+            /* Chips and badges */
+            .chip {
+                display: inline-flex;
+                align-items: center;
+                gap: var(--c-studio-space-2);
+                height: 20px;
+                padding: 0 var(--c-studio-space-3);
+                border-radius: var(--c-studio-radius-pill);
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+                background: var(--c-studio-surface-subtle);
+                color: var(--c-studio-text-weak);
+                border: 1px solid var(--c-studio-border);
+                white-space: nowrap;
+            }
+            .chip.survey {
+                background: var(--c-studio-info-surface);
+                color: var(--c-studio-info-text);
+                border-color: transparent;
+            }
+            .chip.object {
+                background: var(--c-studio-violet-surface);
+                color: var(--c-studio-violet-text);
+                border-color: transparent;
+            }
+            .chip.ok {
+                background: var(--c-studio-success-surface);
+                color: var(--c-studio-success-text);
+                border-color: transparent;
+            }
+
+            /* Group title: plain words + hairline */
+            .group-title {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                margin-bottom: var(--c-studio-space-4);
+                font-size: var(--c-studio-fs-body);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .group-title::after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: var(--c-studio-border);
+            }
+
+            /* Tabs: underline = where you are (replaces the content below) */
+            .tabs {
+                display: flex;
+                gap: var(--c-studio-space-5);
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .tabs [role='tab'] {
+                position: relative;
+                border: 0;
+                background: none;
+                padding: var(--c-studio-space-2) var(--c-studio-space-3);
+                min-height: var(--c-studio-control-h);
+                color: var(--c-studio-text-weak);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .tabs [role='tab']:hover:not([aria-selected='true']) {
+                color: var(--c-studio-text);
+            }
+            .tabs [role='tab']::after {
+                content: '';
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: -1px;
+                height: 2px;
+                border-radius: 2px 2px 0 0;
+                background: transparent;
+            }
+            .tabs [role='tab'][aria-selected='true'] {
+                color: var(--c-studio-accent-text);
+            }
+            .tabs [role='tab'][aria-selected='true']::after {
+                background: var(--c-studio-accent);
+            }
+            .tabs [role='tab']:focus-visible {
+                outline-offset: -2px;
+            }
+
+            /* Page */
+            .page {
+                max-width: 1200px;
+                margin: 0 auto;
+                padding: var(--c-studio-space-6) var(--c-studio-space-6)
+                    var(--c-studio-space-8);
+            }
+            .page-head h1 {
+                font-size: var(--c-studio-fs-display);
+                line-height: var(--c-studio-lh-tight);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .page-head p {
+                margin-top: var(--c-studio-space-2);
+                color: var(--c-studio-text-weak);
+            }
+            .tabs-wrap {
+                margin-top: var(--c-studio-space-5);
+            }
+            .layout {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 360px;
+                gap: var(--c-studio-space-6);
+                margin-top: var(--c-studio-space-6);
+                align-items: start;
+            }
+            .card {
+                background: var(--c-studio-surface);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-lg);
+                box-shadow: var(--c-studio-shadow-1);
+                padding: var(--c-studio-space-6);
+            }
+            .card + .card {
+                margin-top: var(--c-studio-space-6);
+            }
+            .stack > * + * {
+                margin-top: var(--c-studio-space-5);
+            }
+            .side {
+                position: sticky;
+                top: var(--c-studio-space-5);
+            }
+            .field-label {
+                font-weight: var(--c-studio-fw-strong);
+                margin-bottom: var(--c-studio-space-2);
+                display: block;
+            }
+            .help {
+                margin-top: var(--c-studio-space-2);
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+
+            /* Result list: selected = 3px teal edge + accent fill */
+            .results {
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-md);
+                overflow: hidden;
+                margin-top: var(--c-studio-space-3);
+            }
+            .result {
+                position: relative;
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                min-height: 44px;
+                padding: var(--c-studio-space-3) var(--c-studio-space-4);
+                border-top: 1px solid var(--c-studio-border-subtle);
+                background: var(--c-studio-surface);
+            }
+            .result:first-child {
+                border-top: 0;
+            }
+            .result:hover {
+                background: var(--c-studio-hover);
+            }
+            .result.selected {
+                background: var(--c-studio-accent-surface);
+            }
+            .result.selected::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 3px;
+                background: var(--c-studio-accent);
+            }
+            .result .name {
+                flex: 1;
+                min-width: 0;
+                font-weight: var(--c-studio-fw-strong);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .result.selected .name {
+                color: var(--c-studio-accent-text);
+            }
+            .result .date {
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-small);
+                white-space: nowrap;
+            }
+            .result .tick {
+                color: var(--c-studio-accent-text);
+                visibility: hidden;
+            }
+            .result.selected .tick {
+                visibility: visible;
+            }
+            .count {
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+                margin-top: var(--c-studio-space-2);
+            }
+
+            /* Chips under the picker */
+            .status-chips {
+                display: flex;
+                flex-wrap: wrap;
+                gap: var(--c-studio-space-2);
+                margin-top: var(--c-studio-space-3);
+            }
+
+            /* Destination cards: radio pattern, selected = 1px inset teal ring + check badge */
+            .dest-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: var(--c-studio-space-4);
+            }
+            .dest {
+                position: relative;
+                display: grid;
+                gap: var(--c-studio-space-3);
+                padding: var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                text-align: left;
+            }
+            .dest:hover:not([aria-checked='true']) {
+                background: var(--c-studio-hover);
+            }
+            .dest[aria-checked='true'] {
+                border-color: var(--c-studio-accent);
+                box-shadow: inset 0 0 0 1px var(--c-studio-accent);
+            }
+            .dest .title {
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .dest .caption {
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .dest .badge {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                background: var(--c-studio-accent);
+                color: #fff;
+                display: none;
+                place-items: center;
+            }
+            .dest[aria-checked='true'] .badge {
+                display: grid;
+            }
+            .dest .badge svg {
+                width: 12px;
+                height: 12px;
+                stroke: #fff;
+                stroke-width: 2.2;
+                fill: none;
+            }
+            .thumb {
+                width: 100%;
+                height: auto;
+                display: block;
+                border-radius: var(--c-studio-radius-sm);
+                background: var(--c-studio-workspace);
+            }
+
+            /* Public link card */
+            .url-box {
+                font-family: var(--c-studio-font-mono);
+                font-size: var(--c-studio-fs-small);
+                padding: var(--c-studio-space-3) var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle);
+                word-break: break-all;
+                line-height: var(--c-studio-lh-body);
+            }
+            .checks {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                display: grid;
+                gap: var(--c-studio-space-3);
+            }
+            .checks li {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+            }
+            .checks .yes {
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: var(--c-studio-success-surface);
+                color: var(--c-studio-success-text);
+                display: grid;
+                place-items: center;
+                flex: none;
+            }
+            .checks .yes svg {
+                width: 11px;
+                height: 11px;
+                stroke: currentColor;
+                stroke-width: 2.4;
+                fill: none;
+            }
+            .btn-stack {
+                display: grid;
+                gap: var(--c-studio-space-3);
+            }
+            .note {
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+                padding-top: var(--c-studio-space-4);
+                border-top: 1px solid var(--c-studio-border-subtle);
+            }
+            details.tech {
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            details.tech summary {
+                cursor: pointer;
+                padding: var(--c-studio-space-2) 0;
+                color: var(--c-studio-accent-text);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            details.tech .mono {
+                margin-top: var(--c-studio-space-2);
+            }
+
+            .placeholder {
+                text-align: center;
+                padding: var(--c-studio-space-8) var(--c-studio-space-6);
+                color: var(--c-studio-text-weak);
+            }
+            .placeholder strong {
+                display: block;
+                color: var(--c-studio-text);
+                font-size: var(--c-studio-fs-title);
+                margin-bottom: var(--c-studio-space-2);
+            }
+
+            .footer-line {
+                margin-top: var(--c-studio-space-6);
+                padding-top: var(--c-studio-space-4);
+                border-top: 1px solid var(--c-studio-border);
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-small);
+            }
+        </style>
+    </head>
+    <body>
+        <header class="topbar">
+            <button class="btn quiet" type="button" aria-label="Back">
+                <svg class="i" viewBox="0 0 24 24">
+                    <path d="M15 6l-6 6 6 6" />
+                </svg>
+            </button>
+            <span class="name">Forms</span>
+            <span class="crumb">/ Nosy POC – Service feedback / Publish</span>
+            <span class="grow"></span>
+            <button class="btn" type="button">Close</button>
+        </header>
+
+        <main class="page">
+            <div class="page-head">
+                <h1>Get a public link</h1>
+                <p>
+                    Pick a form and where it lives. The link updates as you
+                    choose.
+                </p>
+            </div>
+
+            <div class="tabs-wrap">
+                <div
+                    class="tabs"
+                    role="tablist"
+                    aria-label="Where the form lives"
+                >
+                    <button
+                        role="tab"
+                        type="button"
+                        aria-selected="true"
+                        aria-controls="panel-existing"
+                        id="tab-existing"
+                    >
+                        Existing site
+                    </button>
+                    <button
+                        role="tab"
+                        type="button"
+                        aria-selected="false"
+                        aria-controls="panel-placeholder"
+                        id="tab-new"
+                        data-label="New site"
+                    >
+                        New site
+                    </button>
+                    <button
+                        role="tab"
+                        type="button"
+                        aria-selected="false"
+                        aria-controls="panel-placeholder"
+                        id="tab-footer"
+                        data-label="Footer"
+                    >
+                        Footer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Existing site panel (fully drawn) -->
+            <section
+                id="panel-existing"
+                role="tabpanel"
+                aria-labelledby="tab-existing"
+                class="layout"
+            >
+                <div>
+                    <div class="card">
+                        <h2 class="group-title">Choose a form</h2>
+                        <label class="field-label" for="form-search"
+                            >Find a form</label
+                        >
+                        <div class="search">
+                            <svg class="i" viewBox="0 0 24 24">
+                                <circle cx="11" cy="11" r="6.5" />
+                                <path d="M20 20l-4-4" />
+                            </svg>
+                            <input
+                                id="form-search"
+                                class="ctl"
+                                type="search"
+                                value="serv"
+                                aria-describedby="count"
+                            />
+                        </div>
+                        <p class="count" id="count">
+                            5 of 38 forms match “serv”
+                        </p>
+
+                        <div
+                            class="results"
+                            role="listbox"
+                            aria-label="Matching forms"
+                        >
+                            <div
+                                class="result selected"
+                                role="option"
+                                aria-selected="true"
+                            >
+                                <span class="name"
+                                    >Nosy POC – Service feedback</span
+                                >
+                                <span class="chip survey">Survey</span>
+                                <span class="date">Updated 3 Dec</span>
+                                <svg class="i tick" viewBox="0 0 24 24">
+                                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                                </svg>
+                            </div>
+                            <div
+                                class="result"
+                                role="option"
+                                aria-selected="false"
+                            >
+                                <span class="name">Service request intake</span>
+                                <span class="chip object">Object</span>
+                                <span class="date">Updated 28 Nov</span>
+                                <svg class="i tick" viewBox="0 0 24 24">
+                                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                                </svg>
+                            </div>
+                            <div
+                                class="result"
+                                role="option"
+                                aria-selected="false"
+                            >
+                                <span class="name"
+                                    >Service visit checklist</span
+                                >
+                                <span class="chip object">Object</span>
+                                <span class="date">Updated 21 Nov</span>
+                                <svg class="i tick" viewBox="0 0 24 24">
+                                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                                </svg>
+                            </div>
+                            <div
+                                class="result"
+                                role="option"
+                                aria-selected="false"
+                            >
+                                <span class="name"
+                                    >Service satisfaction (Q3)</span
+                                >
+                                <span class="chip survey">Survey</span>
+                                <span class="date">Updated 14 Oct</span>
+                                <svg class="i tick" viewBox="0 0 24 24">
+                                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                                </svg>
+                            </div>
+                            <div
+                                class="result"
+                                role="option"
+                                aria-selected="false"
+                            >
+                                <span class="name">Serviceability check</span>
+                                <span class="chip" style="background: #f1f5f7"
+                                    >Freeform</span
+                                >
+                                <span class="date">Updated 1 Dec</span>
+                                <svg class="i tick" viewBox="0 0 24 24">
+                                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="toggle-row" style="margin-top: 16px">
+                            <label for="hide-test"
+                                >Hide test and retired forms</label
+                            >
+                            <input
+                                id="hide-test"
+                                class="switch"
+                                type="checkbox"
+                                role="switch"
+                                checked
+                                aria-checked="true"
+                                onchange="
+                                    this.setAttribute(
+                                        'aria-checked',
+                                        this.checked
+                                    )
+                                "
+                            />
+                        </div>
+
+                        <div
+                            class="status-chips"
+                            aria-label="Selected form status"
+                        >
+                            <span class="chip ok">Public link on</span>
+                            <span class="chip survey">Survey</span>
+                            <span class="chip">Published version</span>
+                        </div>
+                        <p class="help">
+                            Missing a form? Publish it in Studio and turn on
+                            Public link.
+                        </p>
+                    </div>
+
+                    <div class="card">
+                        <h2 class="group-title">Choose a destination</h2>
+                        <label class="field-label" for="site">Site</label>
+                        <select id="site" class="ctl">
+                            <option selected>Nosy POC</option>
+                            <option>Another site</option>
+                        </select>
+
+                        <div
+                            class="dest-grid"
+                            role="radiogroup"
+                            aria-label="Where the form lives on the site"
+                            style="margin-top: 16px"
+                        >
+                            <button
+                                class="dest"
+                                type="button"
+                                role="radio"
+                                aria-checked="true"
+                                data-group="dest"
+                            >
+                                <span class="badge"
+                                    ><svg viewBox="0 0 24 24">
+                                        <path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+                                ></span>
+                                <svg
+                                    class="thumb"
+                                    viewBox="0 0 200 120"
+                                    aria-hidden="true"
+                                >
+                                    <rect
+                                        x="10"
+                                        y="8"
+                                        width="180"
+                                        height="104"
+                                        rx="6"
+                                        fill="#fff"
+                                        stroke="#d9e2e6"
+                                    />
+                                    <rect
+                                        x="10"
+                                        y="8"
+                                        width="180"
+                                        height="18"
+                                        rx="6"
+                                        fill="#e5ebee"
+                                    />
+                                    <rect
+                                        x="20"
+                                        y="14"
+                                        width="44"
+                                        height="6"
+                                        rx="3"
+                                        fill="#74838d"
+                                    />
+                                    <rect
+                                        x="120"
+                                        y="14"
+                                        width="56"
+                                        height="6"
+                                        rx="3"
+                                        fill="#b7c3cb"
+                                    />
+                                    <rect
+                                        x="34"
+                                        y="36"
+                                        width="132"
+                                        height="44"
+                                        rx="4"
+                                        fill="#f7f9fa"
+                                        stroke="#74838d"
+                                        stroke-dasharray="3 2"
+                                    />
+                                    <rect
+                                        x="44"
+                                        y="45"
+                                        width="70"
+                                        height="5"
+                                        rx="2.5"
+                                        fill="#b7c3cb"
+                                    />
+                                    <rect
+                                        x="44"
+                                        y="56"
+                                        width="112"
+                                        height="5"
+                                        rx="2.5"
+                                        fill="#d9e2e6"
+                                    />
+                                    <rect
+                                        x="44"
+                                        y="66"
+                                        width="40"
+                                        height="8"
+                                        rx="3"
+                                        fill="#087568"
+                                    />
+                                    <rect
+                                        x="10"
+                                        y="90"
+                                        width="180"
+                                        height="22"
+                                        rx="6"
+                                        fill="#e5ebee"
+                                    />
+                                    <rect
+                                        x="20"
+                                        y="97"
+                                        width="60"
+                                        height="6"
+                                        rx="3"
+                                        fill="#b7c3cb"
+                                    />
+                                    <rect
+                                        x="130"
+                                        y="97"
+                                        width="50"
+                                        height="6"
+                                        rx="3"
+                                        fill="#b7c3cb"
+                                    />
+                                </svg>
+                                <span class="title">Inside your site</span>
+                                <span class="caption"
+                                    >Keeps the site's header and footer ·
+                                    /forms</span
+                                >
+                            </button>
+                            <button
+                                class="dest"
+                                type="button"
+                                role="radio"
+                                aria-checked="false"
+                                data-group="dest"
+                            >
+                                <span class="badge"
+                                    ><svg viewBox="0 0 24 24">
+                                        <path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+                                ></span>
+                                <svg
+                                    class="thumb"
+                                    viewBox="0 0 200 120"
+                                    aria-hidden="true"
+                                >
+                                    <rect
+                                        x="10"
+                                        y="8"
+                                        width="180"
+                                        height="104"
+                                        rx="6"
+                                        fill="#fff"
+                                        stroke="#d9e2e6"
+                                    />
+                                    <rect
+                                        x="30"
+                                        y="20"
+                                        width="140"
+                                        height="10"
+                                        rx="3"
+                                        fill="#b7c3cb"
+                                    />
+                                    <rect
+                                        x="30"
+                                        y="38"
+                                        width="140"
+                                        height="34"
+                                        rx="4"
+                                        fill="#f7f9fa"
+                                        stroke="#74838d"
+                                        stroke-dasharray="3 2"
+                                    />
+                                    <rect
+                                        x="40"
+                                        y="46"
+                                        width="80"
+                                        height="5"
+                                        rx="2.5"
+                                        fill="#b7c3cb"
+                                    />
+                                    <rect
+                                        x="40"
+                                        y="57"
+                                        width="120"
+                                        height="5"
+                                        rx="2.5"
+                                        fill="#d9e2e6"
+                                    />
+                                    <rect
+                                        x="30"
+                                        y="80"
+                                        width="56"
+                                        height="8"
+                                        rx="3"
+                                        fill="#087568"
+                                    />
+                                    <rect
+                                        x="10"
+                                        y="96"
+                                        width="180"
+                                        height="16"
+                                        rx="6"
+                                        fill="#e5ebee"
+                                    />
+                                    <rect
+                                        x="20"
+                                        y="101"
+                                        width="50"
+                                        height="6"
+                                        rx="3"
+                                        fill="#b7c3cb"
+                                    />
+                                </svg>
+                                <span class="title">Form on its own</span>
+                                <span class="caption"
+                                    >Full-screen form with your footer · /</span
+                                >
+                            </button>
+                        </div>
+                        <p class="help">
+                            One page serves many forms. Each form gets its own
+                            link.
+                        </p>
+                    </div>
+                </div>
+
+                <aside class="side">
+                    <div class="card stack">
+                        <div>
+                            <h2 class="group-title" style="margin-bottom: 8px">
+                                Public link
+                            </h2>
+                            <p style="font-weight: 600">
+                                Nosy POC – Service feedback
+                            </p>
+                            <p class="weak small">Survey · Published version</p>
+                        </div>
+                        <div class="url-box" aria-label="Public link">
+                            https://example-site.example.com/forms/service-feedback
+                        </div>
+                        <ul class="checks">
+                            <li>
+                                <span class="yes"
+                                    ><svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M5 12.5l4.5 4.5L19 7.5"
+                                        /></svg></span
+                                >Form is published and public
+                            </li>
+                            <li>
+                                <span class="yes"
+                                    ><svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M5 12.5l4.5 4.5L19 7.5"
+                                        /></svg></span
+                                >Visitors don't need to sign in
+                            </li>
+                            <li>
+                                <span class="yes"
+                                    ><svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M5 12.5l4.5 4.5L19 7.5"
+                                        /></svg></span
+                                >Site page is live
+                            </li>
+                        </ul>
+                        <div class="btn-stack">
+                            <button class="btn primary block" type="button">
+                                <svg class="i" viewBox="0 0 24 24">
+                                    <rect
+                                        x="9"
+                                        y="9"
+                                        width="11"
+                                        height="11"
+                                        rx="2"
+                                    />
+                                    <path d="M5 15V6a1 1 0 0 1 1-1h9" />
+                                </svg>
+                                Copy link
+                            </button>
+                            <button class="btn block" type="button">
+                                Open in a private window ↗
+                            </button>
+                        </div>
+                        <p class="note">
+                            Check the questions before you share it.
+                        </p>
+                        <details class="tech">
+                            <summary>Technical details (for admins)</summary>
+                            <p class="mono">Site API 200 · Metadata API 200</p>
+                        </details>
+                    </div>
+                </aside>
+            </section>
+
+            <!-- Placeholder panel for New site / Footer -->
+            <section
+                id="panel-placeholder"
+                role="tabpanel"
+                aria-labelledby=""
+                class="card placeholder"
+                hidden
+            >
+                <strong id="ph-title">New site</strong>
+                <p>
+                    Placeholder only. This tab's setup is not part of this mock.
+                </p>
+            </section>
+
+            <p class="footer-line">
+                This only changes the Nosy POC site. Your forms stay as they
+                are.
+            </p>
+        </main>
+
+        <script>
+            (function () {
+                var tabs = document.querySelectorAll('[role="tab"]');
+                var existing = document.getElementById('panel-existing');
+                var placeholder = document.getElementById('panel-placeholder');
+                var phTitle = document.getElementById('ph-title');
+
+                function select(tab) {
+                    tabs.forEach(function (t) {
+                        t.setAttribute(
+                            'aria-selected',
+                            t === tab ? 'true' : 'false'
+                        );
+                    });
+                    var isExisting = tab.id === 'tab-existing';
+                    existing.hidden = !isExisting;
+                    placeholder.hidden = isExisting;
+                    if (!isExisting) {
+                        phTitle.textContent = tab.getAttribute('data-label');
+                        placeholder.setAttribute('aria-labelledby', tab.id);
+                    }
+                }
+                tabs.forEach(function (t) {
+                    t.addEventListener('click', function () {
+                        select(t);
+                    });
+                });
+
+                var dests = document.querySelectorAll('[data-group="dest"]');
+                dests.forEach(function (d) {
+                    d.addEventListener('click', function () {
+                        dests.forEach(function (x) {
+                            x.setAttribute(
+                                'aria-checked',
+                                x === d ? 'true' : 'false'
+                            );
+                        });
+                    });
+                });
+            })();
+        </script>
+    </body>
+</html>

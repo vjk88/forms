@@ -10,6 +10,15 @@ private class FinalGuestControllerTest {
     }
 
     @IsTest
+    static void handTypedCapitalsStillResolve() {
+        Form__c f = publishedForm();
+        Test.startTest();
+        Id found = FinalGuestController.resolveLinkName(' Guest-Test ');
+        Test.stopTest();
+        Assert.areEqual(f.Id, found, 'Capitals and spaces are ignored');
+    }
+
+    @IsTest
     static void refusesNamesWithoutRevealingExistence() {
         makeForm('Draft', true, false, null);
         makeForm('Published', false, false, null);

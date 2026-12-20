@@ -3,6 +3,7 @@ import getAddressSettings from '@salesforce/apex/FinalSettingsController.getAddr
 import saveAddressSettings from '@salesforce/apex/FinalSettingsController.saveAddressSettings';
 import testAddressConnection from '@salesforce/apex/FinalSettingsController.testAddressConnection';
 import savePublicPage from '@salesforce/apex/FinalSettingsController.savePublicPage';
+import saveShortLinks from '@salesforce/apex/FinalSettingsController.saveShortLinks';
 
 /**
  * finalSettings: the org-wide Settings tab (IMPL_PLAN_ADDRESS_INPUT, slice 2).
@@ -183,6 +184,61 @@ export default class FinalSettings extends LightningElement {
         }
     }
 
+    // ----- short links (/forms/name) -----
+
+    shortLinks = false;
+    savingShort = false;
+    shortNotice = '';
+
+    get shortLinksDisabled() {
+        return this.isReadOnly || this.savingShort;
+    }
+
+    get _pageBase() {
+        return (
+            this.savedPage || 'https://your-site.example.com/forms'
+        ).replace(/\/+$/, '');
+    }
+
+    get standardExample() {
+        return this._pageBase + '?f=service-feedback';
+    }
+
+    get shortExample() {
+        return this._pageBase + '/service-feedback';
+    }
+
+    get examplePath() {
+        try {
+            return new URL(this._pageBase).pathname || '/forms';
+        } catch {
+            return '/forms';
+        }
+    }
+
+    async handleShortLinks(event) {
+        // keep the box: after an await, the event no longer points at it
+        const box = event.target;
+        const ready = Boolean(box.checked);
+        this.savingShort = true;
+        this.shortNotice = '';
+        try {
+            await saveShortLinks({ ready });
+            this.shortLinks = ready;
+            this.shortNotice = ready
+                ? 'Short links are on. New links use ' + this.shortExample + '.'
+                : 'Short links are off. Links use ' +
+                  this.standardExample +
+                  '.';
+        } catch (error) {
+            box.checked = this.shortLinks;
+            this.shortNotice =
+                error?.body?.message || 'The setting could not be saved.';
+        } finally {
+            this.savingShort = false;
+        }
+    }
+
     async load() {
         this.loadState = 'loading';
         try {
@@ -194,6 +250,7 @@ export default class FinalSettings extends LightningElement {
             this.canManage = !!s.canManage;
             this.publicPage = s.publicPage || '';
             this.savedPage = this.publicPage;
+            this.shortLinks = Boolean(s.shortLinks);
             this.loadState = 'ready';
         } catch {
             this.loadState = 'failed';

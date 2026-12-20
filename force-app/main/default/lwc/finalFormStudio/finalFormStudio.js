@@ -197,6 +197,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     publicPage;
     linkName;
     linkSuffix;
+    shortLinks = false;
     everPublished = false;
     savingLinkName = false;
     settingsUrl;
@@ -233,7 +234,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 encodeURIComponent(this.formId)
             );
         }
-        return this.publicBase + (this.linkSuffix || '/' + this.linkName);
+        return (
+            this.publicBase +
+            (this.linkSuffix || (this.shortLinks ? '/' : '?f=') + this.linkName)
+        );
     }
 
     get publicBase() {
@@ -241,7 +245,21 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     get linkPrefix() {
-        return this.publicBase ? this.publicBase + '/' : '';
+        if (!this.publicBase) return '';
+        return this.publicBase + (this.shortLinks ? '/' : '?f=');
+    }
+
+    /** Short links need the site's Error page set up; until then, say so. */
+    get showShortLinksHint() {
+        return (
+            Boolean(this.publicUrl) &&
+            !this.shortLinks &&
+            Boolean(this.linkName)
+        );
+    }
+
+    get shortLinkExample() {
+        return this.publicBase + '/' + this.linkName;
     }
 
     async handleLinkNameSave(event) {
@@ -531,6 +549,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.publicPage = out.publicPage;
             this.linkName = out.linkName;
             this.linkSuffix = out.linkSuffix;
+            this.shortLinks = Boolean(out.shortLinks);
             this.everPublished = Boolean(out.everPublished);
             this.savingLinkName = false;
             this.settingsUrl = out.settingsUrl;

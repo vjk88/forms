@@ -48,6 +48,24 @@
 .fs-public-page lightning-input {
     width: min(100%, 38rem);
 }
+/* Short links: a sub-group under the page address, split by a rule. */
+.fs-short-links {
+    display: grid;
+    gap: var(--c-studio-space-2);
+    width: 100%;
+    margin-top: var(--c-studio-space-3);
+    padding-top: var(--c-studio-space-4);
+    border-top: 1px solid var(--c-studio-border);
+}
+.fs-short-links .fs-help {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.fs-short-links .fs-steps li {
+    margin-bottom: var(--c-studio-space-1);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}
 
 .fs-pane {
     flex: 1 1 0;

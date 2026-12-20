@@ -573,7 +573,7 @@ private class FinalGuestLinkTest {
             'Existing Flow callers still receive the same query format.'
         );
         Assert.areEqual(
-            publicPage + '/invoke?c__rt=' + results[0].token,
+            publicPage + '?f=invoke&c__rt=' + results[0].token,
             results[0].url,
             'Public survey invitations also have a complete URL.'
         );
@@ -598,7 +598,8 @@ private class FinalGuestLinkTest {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             insert new Final_Settings__c(
                 Name = 'org',
-                Public_Form_Page__c = publicPage
+                Public_Form_Page__c = publicPage,
+                Short_Links_Ready__c = true
             );
             Job_Application__c record = makeRecord();
 

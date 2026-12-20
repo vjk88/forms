@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=1280" />
+        <title>Share a form: Direction A (one step at a time)</title>
+        <style>
+            /* Tokens copied from mocks/studio-formwork-system-mock.html (Formwork). */
+            :root {
+                --c-studio-surface: #ffffff;
+                --c-studio-surface-subtle: #f7f9fa;
+                --c-studio-workspace: #eef2f3;
+                --c-studio-hover: #e9eff1;
+                --c-studio-text: #172733;
+                --c-studio-text-weak: #516372;
+                --c-studio-border-strong: #74838d;
+                --c-studio-border: #d9e2e6;
+                --c-studio-border-subtle: #e5ebee;
+                --c-studio-accent: #087568;
+                --c-studio-accent-hover: #095e56;
+                --c-studio-accent-text: #095e56;
+                --c-studio-accent-surface: #e3f5ef;
+                --c-studio-on-accent: #ffffff;
+                --c-studio-focus: #087568;
+                --c-studio-success-text: #21613f;
+                --c-studio-success-surface: #eaf6ee;
+                --c-studio-fs-caption: 11px;
+                --c-studio-fs-small: 12px;
+                --c-studio-fs-body: 13px;
+                --c-studio-fs-subhead: 14px;
+                --c-studio-fs-title: 16px;
+                --c-studio-fs-display: 20px;
+                --c-studio-fw-regular: 400;
+                --c-studio-fw-strong: 600;
+                --c-studio-lh-tight: 1.25;
+                --c-studio-lh-body: 1.45;
+                --c-studio-font:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                    'Helvetica Neue', Arial, sans-serif;
+                --c-studio-font-mono:
+                    ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono',
+                    monospace;
+                --c-studio-space-2: 4px;
+                --c-studio-space-3: 8px;
+                --c-studio-space-4: 12px;
+                --c-studio-space-5: 16px;
+                --c-studio-space-6: 24px;
+                --c-studio-space-7: 32px;
+                --c-studio-space-8: 48px;
+                --c-studio-control-h: 32px;
+                --c-studio-bar-h: 56px;
+                --c-studio-radius-sm: 4px;
+                --c-studio-radius-md: 8px;
+                --c-studio-radius-lg: 12px;
+                --c-studio-radius-pill: 999px;
+                --c-studio-shadow-1:
+                    0 1px 2px rgb(23 39 51 / 5%), 0 4px 14px rgb(23 39 51 / 4%);
+                --c-studio-duration: 150ms;
+                --c-studio-ease: ease;
+                /* Mock-only: the one big heading size for this flow (not a Studio role). */
+                --mock-h1: 28px;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text);
+                font: var(--c-studio-fs-body)/var(--c-studio-lh-body)
+                    var(--c-studio-font);
+                min-width: 1280px;
+            }
+            h1,
+            h2,
+            h3,
+            p {
+                margin: 0;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+            }
+            svg.i {
+                width: 16px;
+                height: 16px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.7;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                flex: none;
+            }
+            .weak {
+                color: var(--c-studio-text-weak);
+            }
+            :where(button, a):focus-visible {
+                outline: 2px solid var(--c-studio-focus);
+                outline-offset: 2px;
+            }
+
+            /* Buttons: same four variants as the Studio system */
+            .btn {
+                min-height: var(--c-studio-control-h);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: var(--c-studio-space-3);
+                padding: 0 var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                font-weight: var(--c-studio-fw-strong);
+                white-space: nowrap;
+                transition: background var(--c-studio-duration)
+                    var(--c-studio-ease);
+            }
+            .btn:hover {
+                background: var(--c-studio-hover);
+            }
+            .btn.primary {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .btn.primary:hover {
+                background: var(--c-studio-accent-hover);
+            }
+            .btn.quiet {
+                border-color: transparent;
+                background: transparent;
+                color: var(--c-studio-accent-text);
+            }
+            .btn.quiet:hover {
+                background: var(--c-studio-accent-surface);
+            }
+            .btn.xl {
+                min-height: 52px;
+                font-size: 16px;
+                padding: 0 var(--c-studio-space-7);
+                border-radius: var(--c-studio-radius-lg);
+            }
+            .btn.wide {
+                width: 100%;
+            }
+
+            /* Top bar */
+            .topbar {
+                height: var(--c-studio-bar-h);
+                background: var(--c-studio-surface);
+                border-bottom: 1px solid var(--c-studio-border);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0 var(--c-studio-space-6);
+            }
+            .crumbs {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                font-size: var(--c-studio-fs-subhead);
+            }
+            .crumbs .sep {
+                color: var(--c-studio-text-weak);
+            }
+            .crumbs .here {
+                font-weight: var(--c-studio-fw-strong);
+            }
+
+            /* Stepper */
+            .stepper {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                padding: var(--c-studio-space-6) 0 var(--c-studio-space-7);
+            }
+            .step {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                color: var(--c-studio-text-weak);
+            }
+            .step .dot {
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                border: 1px solid var(--c-studio-border-strong);
+                background: var(--c-studio-surface);
+                font-size: 12px;
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .step.done .dot {
+                background: var(--c-studio-accent-surface);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-accent-text);
+            }
+            .step.current {
+                color: var(--c-studio-text);
+            }
+            .step.current .dot {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .step .label {
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .step-sep {
+                width: 56px;
+                height: 1px;
+                background: var(--c-studio-border);
+            }
+
+            /* Centre column */
+            .column {
+                width: 640px;
+                margin: 0 auto;
+            }
+            .card-panel {
+                background: var(--c-studio-surface);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-lg);
+                box-shadow: var(--c-studio-shadow-1);
+                padding: var(--c-studio-space-7);
+            }
+            .done-row {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                padding: var(--c-studio-space-4) var(--c-studio-space-5);
+                border: 1px solid var(--c-studio-border-subtle);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle, #f7f9fa);
+                margin-bottom: var(--c-studio-space-6);
+            }
+            .done-row .tick {
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                background: var(--c-studio-success-surface);
+                color: var(--c-studio-success-text);
+            }
+            .done-row .tick svg {
+                width: 13px;
+                height: 13px;
+                stroke-width: 2.4;
+            }
+            .done-row .name {
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .done-row .change {
+                margin-left: auto;
+            }
+
+            .site-chooser {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                margin-bottom: var(--c-studio-space-6);
+            }
+            .site-chooser .lbl {
+                color: var(--c-studio-text-weak);
+            }
+            .site-chooser .pick {
+                min-height: var(--c-studio-control-h);
+                padding: 0 var(--c-studio-space-4);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                display: inline-flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                font-weight: var(--c-studio-fw-strong);
+            }
+
+            h1.ask {
+                font-size: var(--mock-h1);
+                line-height: 1.2;
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .help-line {
+                margin-top: var(--c-studio-space-3);
+                font-size: 14px;
+                color: var(--c-studio-text-weak);
+            }
+
+            /* Picture cards */
+            .choices {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: var(--c-studio-space-5);
+                margin: var(--c-studio-space-6) 0 var(--c-studio-space-7);
+            }
+            .pic {
+                position: relative;
+                text-align: left;
+                background: var(--c-studio-surface);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-lg);
+                padding: var(--c-studio-space-5);
+                display: grid;
+                gap: var(--c-studio-space-4);
+                transition: background var(--c-studio-duration)
+                    var(--c-studio-ease);
+            }
+            .pic:hover {
+                background: var(--c-studio-hover);
+            }
+            .pic.selected {
+                border: 1px solid var(--c-studio-accent);
+                box-shadow: inset 0 0 0 1px var(--c-studio-accent);
+                background: var(--c-studio-accent-surface);
+            }
+            .pic.selected:hover {
+                background: var(--c-studio-accent-surface);
+            }
+            .pic .thumb {
+                height: 176px;
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle, #f7f9fa);
+                border: 1px solid var(--c-studio-border-subtle);
+                display: grid;
+                place-items: center;
+                padding: var(--c-studio-space-4);
+            }
+            .pic .thumb svg {
+                width: 100%;
+                height: 100%;
+            }
+            .pic .title {
+                font-size: var(--c-studio-fs-title);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .pic .caption {
+                font-size: var(--c-studio-fs-body);
+                color: var(--c-studio-text-weak);
+            }
+            .pic .check {
+                position: absolute;
+                top: var(--c-studio-space-4);
+                right: var(--c-studio-space-4);
+                width: 24px;
+                height: 24px;
+                border-radius: 50%;
+                background: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+                display: none;
+                place-items: center;
+            }
+            .pic.selected .check {
+                display: grid;
+            }
+            .pic .check svg {
+                width: 14px;
+                height: 14px;
+                stroke-width: 2.4;
+            }
+
+            .foot {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            /* Step 3 frame (below the fold) */
+            .frame-wrap {
+                width: 1280px;
+                margin: 0 auto;
+                padding: var(--c-studio-space-8) 0 var(--c-studio-space-8);
+            }
+            .frame-label {
+                display: inline-block;
+                margin-bottom: var(--c-studio-space-3);
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .frame {
+                background: var(--c-studio-surface);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-lg);
+                box-shadow: var(--c-studio-shadow-1);
+                overflow: hidden;
+            }
+            .frame .topbar {
+                height: var(--c-studio-bar-h);
+            }
+            .success {
+                width: 640px;
+                margin: 0 auto;
+                padding: var(--c-studio-space-8) 0 var(--c-studio-space-7);
+                text-align: center;
+            }
+            .big-tick {
+                width: 64px;
+                height: 64px;
+                border-radius: 50%;
+                margin: 0 auto var(--c-studio-space-5);
+                background: var(--c-studio-success-surface);
+                color: var(--c-studio-success-text);
+                display: grid;
+                place-items: center;
+            }
+            .big-tick svg {
+                width: 30px;
+                height: 30px;
+                stroke-width: 2.4;
+            }
+            .success h2 {
+                font-size: var(--mock-h1);
+                font-weight: var(--c-studio-fw-strong);
+                line-height: 1.2;
+            }
+            .success .sub {
+                margin-top: var(--c-studio-space-3);
+                color: var(--c-studio-text-weak);
+                font-size: 14px;
+            }
+            .link-box {
+                margin: var(--c-studio-space-6) 0 var(--c-studio-space-5);
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle, #f7f9fa);
+                padding: var(--c-studio-space-5);
+                font-family: var(--c-studio-font-mono);
+                font-size: 14px;
+                word-break: break-all;
+            }
+            .copy-row {
+                display: grid;
+                gap: var(--c-studio-space-3);
+                justify-items: center;
+            }
+            .secondary-row {
+                margin-top: var(--c-studio-space-2);
+            }
+            .checks {
+                list-style: none;
+                padding: 0;
+                margin: var(--c-studio-space-7) auto 0;
+                width: 360px;
+                text-align: left;
+                display: grid;
+                gap: var(--c-studio-space-3);
+            }
+            .checks li {
+                display: flex;
+                align-items: center;
+                gap: var(--c-studio-space-3);
+                font-size: 14px;
+            }
+            .checks .ok {
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                background: var(--c-studio-success-surface);
+                color: var(--c-studio-success-text);
+                display: grid;
+                place-items: center;
+            }
+            .checks .ok svg {
+                width: 12px;
+                height: 12px;
+                stroke-width: 2.4;
+            }
+            .again {
+                margin-top: var(--c-studio-space-7);
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- ============ FRAME 1 / STEP 2 (the screen being reviewed) ============ -->
+        <header class="topbar">
+            <nav class="crumbs" aria-label="Breadcrumb">
+                <span class="weak">Forms</span>
+                <span class="sep">/</span>
+                <span class="here">Share a form</span>
+            </nav>
+            <button class="btn quiet" type="button">
+                <svg class="i" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M4 4l8 8M12 4l-8 8" />
+                </svg>
+                Close
+            </button>
+        </header>
+
+        <div class="stepper" role="list" aria-label="Steps">
+            <div class="step done" role="listitem">
+                <span class="dot">
+                    <svg
+                        class="i"
+                        viewBox="0 0 16 16"
+                        style="width: 12px; height: 12px; stroke-width: 2.4"
+                        aria-hidden="true"
+                    >
+                        <path d="M3 8.5l3 3 7-7" />
+                    </svg>
+                </span>
+                <span class="label">Pick a form</span>
+            </div>
+            <span class="step-sep"></span>
+            <div class="step current" role="listitem" aria-current="step">
+                <span class="dot">2</span>
+                <span class="label">Pick where it lives</span>
+            </div>
+            <span class="step-sep"></span>
+            <div class="step" role="listitem">
+                <span class="dot">3</span>
+                <span class="label">Your link</span>
+            </div>
+        </div>
+
+        <main class="column">
+            <div class="card-panel">
+                <div class="done-row">
+                    <span class="tick">
+                        <svg class="i" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M3 8.5l3 3 7-7" />
+                        </svg>
+                    </span>
+                    <span class="name">Nosy POC – Service feedback</span>
+                    <span class="weak">Form picked</span>
+                    <button
+                        class="btn quiet change"
+                        type="button"
+                        style="
+                            min-height: 28px;
+                            padding: 0 var(--c-studio-space-3);
+                        "
+                    >
+                        Change
+                    </button>
+                </div>
+
+                <div class="site-chooser">
+                    <span class="lbl">Website</span>
+                    <button class="pick" type="button" aria-haspopup="listbox">
+                        Nosy POC
+                        <svg
+                            class="i"
+                            viewBox="0 0 16 16"
+                            style="width: 12px; height: 12px"
+                            aria-hidden="true"
+                        >
+                            <path d="M4 6l4 4 4-4" />
+                        </svg>
+                    </button>
+                </div>
+
+                <h1 class="ask">Where should people open it?</h1>
+                <p class="help-line">
+                    Pick the one that fits the page you're putting it on. You
+                    can change this later.
+                </p>
+
+                <div
+                    class="choices"
+                    role="radiogroup"
+                    aria-label="Where people open the form"
+                >
+                    <!-- Selected -->
+                    <button
+                        class="pic selected"
+                        type="button"
+                        role="radio"
+                        aria-checked="true"
+                        onclick="pick(this)"
+                    >
+                        <span class="check">
+                            <svg
+                                class="i"
+                                viewBox="0 0 16 16"
+                                aria-hidden="true"
+                            >
+                                <path d="M3 8.5l3 3 7-7" />
+                            </svg>
+                        </span>
+                        <span class="thumb">
+                            <svg viewBox="0 0 240 150" aria-hidden="true">
+                                <!-- browser frame -->
+                                <rect
+                                    x="4"
+                                    y="4"
+                                    width="232"
+                                    height="142"
+                                    rx="6"
+                                    fill="#ffffff"
+                                    stroke="#74838d"
+                                    stroke-width="1.5"
+                                />
+                                <!-- site header -->
+                                <rect
+                                    x="4"
+                                    y="4"
+                                    width="232"
+                                    height="24"
+                                    rx="6"
+                                    fill="#d9e2e6"
+                                />
+                                <rect
+                                    x="4"
+                                    y="20"
+                                    width="232"
+                                    height="8"
+                                    fill="#d9e2e6"
+                                />
+                                <rect
+                                    x="14"
+                                    y="11"
+                                    width="34"
+                                    height="10"
+                                    rx="2"
+                                    fill="#74838d"
+                                />
+                                <rect
+                                    x="170"
+                                    y="11"
+                                    width="56"
+                                    height="10"
+                                    rx="2"
+                                    fill="#a9b6be"
+                                />
+                                <!-- form card -->
+                                <rect
+                                    x="40"
+                                    y="38"
+                                    width="160"
+                                    height="74"
+                                    rx="4"
+                                    fill="#e3f5ef"
+                                    stroke="#087568"
+                                    stroke-width="1.5"
+                                />
+                                <rect
+                                    x="52"
+                                    y="48"
+                                    width="70"
+                                    height="6"
+                                    rx="3"
+                                    fill="#087568"
+                                />
+                                <rect
+                                    x="52"
+                                    y="62"
+                                    width="136"
+                                    height="10"
+                                    rx="2"
+                                    fill="#ffffff"
+                                    stroke="#74838d"
+                                />
+                                <rect
+                                    x="52"
+                                    y="78"
+                                    width="136"
+                                    height="10"
+                                    rx="2"
+                                    fill="#ffffff"
+                                    stroke="#74838d"
+                                />
+                                <rect
+                                    x="150"
+                                    y="94"
+                                    width="38"
+                                    height="10"
+                                    rx="3"
+                                    fill="#087568"
+                                />
+                                <!-- site footer -->
+                                <rect
+                                    x="4"
+                                    y="120"
+                                    width="232"
+                                    height="26"
+                                    rx="6"
+                                    fill="#d9e2e6"
+                                />
+                                <rect
+                                    x="4"
+                                    y="120"
+                                    width="232"
+                                    height="8"
+                                    fill="#d9e2e6"
+                                />
+                                <rect
+                                    x="14"
+                                    y="130"
+                                    width="60"
+                                    height="6"
+                                    rx="2"
+                                    fill="#a9b6be"
+                                />
+                                <rect
+                                    x="160"
+                                    y="130"
+                                    width="66"
+                                    height="6"
+                                    rx="2"
+                                    fill="#a9b6be"
+                                />
+                            </svg>
+                        </span>
+                        <span class="title">Inside your website</span>
+                        <span class="caption"
+                            >Keeps your site's header and footer</span
+                        >
+                    </button>
+
+                    <!-- Not selected -->
+                    <button
+                        class="pic"
+                        type="button"
+                        role="radio"
+                        aria-checked="false"
+                        onclick="pick(this)"
+                    >
+                        <span class="check">
+                            <svg
+                                class="i"
+                                viewBox="0 0 16 16"
+                                aria-hidden="true"
+                            >
+                                <path d="M3 8.5l3 3 7-7" />
+                            </svg>
+                        </span>
+                        <span class="thumb">
+                            <svg viewBox="0 0 240 150" aria-hidden="true">
+                                <rect
+                                    x="4"
+                                    y="4"
+                                    width="232"
+                                    height="142"
+                                    rx="6"
+                                    fill="#ffffff"
+                                    stroke="#74838d"
+                                    stroke-width="1.5"
+                                />
+                                <!-- full-screen form -->
+                                <rect
+                                    x="20"
+                                    y="16"
+                                    width="200"
+                                    height="98"
+                                    rx="4"
+                                    fill="#e3f5ef"
+                                    stroke="#087568"
+                                    stroke-width="1.5"
+                                />
+                                <rect
+                                    x="34"
+                                    y="28"
+                                    width="90"
+                                    height="7"
+                                    rx="3"
+                                    fill="#087568"
+                                />
+                                <rect
+                                    x="34"
+                                    y="44"
+                                    width="172"
+                                    height="12"
+                                    rx="2"
+                                    fill="#ffffff"
+                                    stroke="#74838d"
+                                />
+                                <rect
+                                    x="34"
+                                    y="62"
+                                    width="172"
+                                    height="12"
+                                    rx="2"
+                                    fill="#ffffff"
+                                    stroke="#74838d"
+                                />
+                                <rect
+                                    x="34"
+                                    y="80"
+                                    width="172"
+                                    height="12"
+                                    rx="2"
+                                    fill="#ffffff"
+                                    stroke="#74838d"
+                                />
+                                <rect
+                                    x="160"
+                                    y="96"
+                                    width="46"
+                                    height="10"
+                                    rx="3"
+                                    fill="#087568"
+                                />
+                                <!-- small footer -->
+                                <rect
+                                    x="4"
+                                    y="128"
+                                    width="232"
+                                    height="18"
+                                    rx="6"
+                                    fill="#d9e2e6"
+                                />
+                                <rect
+                                    x="4"
+                                    y="128"
+                                    width="232"
+                                    height="6"
+                                    fill="#d9e2e6"
+                                />
+                                <rect
+                                    x="14"
+                                    y="134"
+                                    width="50"
+                                    height="5"
+                                    rx="2"
+                                    fill="#a9b6be"
+                                />
+                            </svg>
+                        </span>
+                        <span class="title">Form on its own page</span>
+                        <span class="caption"
+                            >Full-screen, nothing else around it</span
+                        >
+                    </button>
+                </div>
+
+                <div class="foot">
+                    <button class="btn quiet" type="button">
+                        <svg class="i" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M10 4L6 8l4 4" />
+                        </svg>
+                        Back
+                    </button>
+                    <button class="btn primary" type="button">
+                        Continue
+                        <svg class="i" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M6 4l4 4-4 4" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ============ FRAME 2 / STEP 3 PREVIEW (below the fold) ============ -->
+        <section class="frame-wrap">
+            <span class="frame-label">Step 3 preview</span>
+            <div class="frame">
+                <header class="topbar">
+                    <nav class="crumbs" aria-label="Breadcrumb">
+                        <span class="weak">Forms</span>
+                        <span class="sep">/</span>
+                        <span class="here">Share a form</span>
+                    </nav>
+                    <button class="btn quiet" type="button">
+                        <svg class="i" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M4 4l8 8M12 4l-8 8" />
+                        </svg>
+                        Close
+                    </button>
+                </header>
+
+                <div class="stepper" role="list" aria-label="Steps">
+                    <div class="step done" role="listitem">
+                        <span class="dot"
+                            ><svg
+                                class="i"
+                                viewBox="0 0 16 16"
+                                style="
+                                    width: 12px;
+                                    height: 12px;
+                                    stroke-width: 2.4;
+                                "
+                                aria-hidden="true"
+                            >
+                                <path d="M3 8.5l3 3 7-7" /></svg
+                        ></span>
+                        <span class="label">Pick a form</span>
+                    </div>
+                    <span class="step-sep"></span>
+                    <div class="step done" role="listitem">
+                        <span class="dot"
+                            ><svg
+                                class="i"
+                                viewBox="0 0 16 16"
+                                style="
+                                    width: 12px;
+                                    height: 12px;
+                                    stroke-width: 2.4;
+                                "
+                                aria-hidden="true"
+                            >
+                                <path d="M3 8.5l3 3 7-7" /></svg
+                        ></span>
+                        <span class="label">Pick where it lives</span>
+                    </div>
+                    <span class="step-sep"></span>
+                    <div
+                        class="step current"
+                        role="listitem"
+                        aria-current="step"
+                    >
+                        <span class="dot">3</span>
+                        <span class="label">Your link</span>
+                    </div>
+                </div>
+
+                <div class="success">
+                    <div class="big-tick">
+                        <svg class="i" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M3 8.5l3 3 7-7" />
+                        </svg>
+                    </div>
+                    <h2>Your link is ready</h2>
+                    <p class="sub">
+                        Nosy POC – Service feedback, on the Nosy POC website
+                    </p>
+
+                    <div class="link-box">
+                        https://nosy-poc.example.com/forms/service-feedback
+                    </div>
+
+                    <div class="copy-row">
+                        <button
+                            class="btn primary xl"
+                            type="button"
+                            style="min-width: 320px"
+                        >
+                            <svg
+                                class="i"
+                                viewBox="0 0 16 16"
+                                aria-hidden="true"
+                            >
+                                <rect
+                                    x="5"
+                                    y="5"
+                                    width="8"
+                                    height="8"
+                                    rx="1.5"
+                                />
+                                <path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H11" />
+                            </svg>
+                            Copy link
+                        </button>
+                        <div class="secondary-row">
+                            <button class="btn" type="button">
+                                Open in a private window ↗
+                            </button>
+                        </div>
+                    </div>
+
+                    <ul class="checks">
+                        <li>
+                            <span class="ok"
+                                ><svg
+                                    class="i"
+                                    viewBox="0 0 16 16"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M3 8.5l3 3 7-7" /></svg></span
+                            >Form is public
+                        </li>
+                        <li>
+                            <span class="ok"
+                                ><svg
+                                    class="i"
+                                    viewBox="0 0 16 16"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M3 8.5l3 3 7-7" /></svg></span
+                            >Visitors don't sign in
+                        </li>
+                        <li>
+                            <span class="ok"
+                                ><svg
+                                    class="i"
+                                    viewBox="0 0 16 16"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M3 8.5l3 3 7-7" /></svg></span
+                            >Website page is live
+                        </li>
+                    </ul>
+
+                    <div class="again">
+                        <button class="btn quiet" type="button">
+                            Share another form
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <script>
+            // Minimal: moves the selected state between the two picture cards.
+            function pick(el) {
+                document.querySelectorAll('.pic').forEach(function (b) {
+                    var on = b === el;
+                    b.classList.toggle('selected', on);
+                    b.setAttribute('aria-checked', on ? 'true' : 'false');
+                });
+            }
+        </script>
+    </body>
+</html>

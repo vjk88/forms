@@ -20,9 +20,9 @@ private class FinalStudioControllerTest {
         Assert.areEqual(false, loaded.get('everPublished'), 'New draft');
         Assert.areEqual(true, saved.get('ok'), 'Name saved');
         Assert.areEqual(
-            '/contact-us',
+            '?f=contact-us',
             saved.get('linkSuffix'),
-            'Normalized path'
+            'Normalized name; ?f= until short links are set up'
         );
         Assert.areEqual(
             'contact-us',
@@ -929,6 +929,11 @@ private class FinalStudioControllerTest {
         makeVersion(pub.Id, 1, 'Published', '{"specVersion":1}');
         Map<String, Object> outPub = FinalStudioController.loadStudio(pub.Id);
         Assert.areEqual(true, outPub.get('isPublic'), 'public form → isPublic');
+        Assert.areEqual(
+            false,
+            outPub.get('shortLinks'),
+            'Short links stay off until an admin sets up the Error page.'
+        );
         Assert.areEqual(
             publicPage,
             outPub.get('publicPage'),

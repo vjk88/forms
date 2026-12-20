@@ -37,6 +37,33 @@
                 disabled={pageSaveDisabled}
             ></lightning-button>
             <p role="status">{pageNotice}</p>
+            <div class="fs-short-links">
+                <lightning-input
+                    type="checkbox"
+                    class="fs-short-toggle"
+                    label="Short links are set up"
+                    checked={shortLinks}
+                    disabled={shortLinksDisabled}
+                    onchange={handleShortLinks}
+                ></lightning-input>
+                <p class="fs-help">
+                    Public links look like {standardExample} until you tick
+                    this. For shorter links like {shortExample}, set up the site
+                    first:
+                </p>
+                <ol class="fs-steps">
+                    <li>
+                        In Experience Builder, open the site's "Error" page.
+                    </li>
+                    <li>
+                        Add the "Final Guest Form Host" and set "Readable link
+                        path" to the public form page's path, for example
+                        {examplePath}.
+                    </li>
+                    <li>Publish the site, then tick the box above.</li>
+                </ol>
+                <p role="status">{shortNotice}</p>
+            </div>
         </section>
         <div class="fs-frame fw-panel">
             <c-final-studio-rail
