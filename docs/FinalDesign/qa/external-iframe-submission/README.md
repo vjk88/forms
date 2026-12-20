@@ -66,6 +66,23 @@ Admins are responsible for testing conditional visibility against Salesforce val
 
 Verify package-owned cache partitions before managed packaging under [packaging groundwork 51](../../DEFERRED.md).
 
+## Retry visibility and error announcements, December 20
+
+The submit bar and the step banner put general refusals directly in their existing live text. Only questions with a destination appear as links. With a mixed response, the general refusal stays after the respondent edits the named question. The five-item limit still applies. The [GOV.UK summary template](https://github.com/alphagov/govuk-frontend/blob/main/packages/govuk-frontend/src/govuk/components/error-summary/template.njk) likewise separates text from links. Here the live text carries the reason and the links stay outside it. Browser checks inspected live regions, focus and keyboard interaction. Speech output on physical devices was not tested.
+
+For the same five-line simulated refusal on the published 390 × 650 TestSite form, Submit kept focus throughout. Measurements are CSS pixels from the top of the screen. The screenshots show the result without manual scrolling.
+
+| Page | Submit before | Submit after | Movement |
+| --- | --- | --- | --- |
+| [Direct form](testsite-retry-direct.png) | 650–694 | 590–634 | 60 px in the form |
+| [Automatic embed](testsite-retry-auto.png) | 620–664 | 590–634 | 30 px on the website |
+
+The bar is measured with the enabled Submit button. A locked response still uses the message. The local scroll follows the nearest-edge behavior illustrated by [compute-scroll-into-view](https://github.com/scroll-into-view/compute-scroll-into-view/blob/main/src/index.ts), using the browser directly. The [pilot snippet](../../GUEST_SITE_SETUP.md) handles a measured status after resizing and allows 16 px of clearance when space permits. Refresh the snippet on the pilot website to pick up that change. When the message alone exceeds the available space, its beginning takes priority and reaching Submit requires scrolling.
+
+The earlier viewer deployment for general messages was `0Afhk000002zeIjCAI`. Final check-only `0Afhk0000030D5BCAU` and deployment `0Afhk0000030DA1CAM` covered `finalSubmitBar`, `finalSubmitFeedback` and `finalGuestHost`. Publication `08Phk000009AoD5EAK` completed. All 19 retrieved files across the four bundles matched local source. No Apex changed.
+
+All 6,163 Jest tests passed across 264 suites. The four focused suites also passed 165 tests with open-handle detection. The iframe harness, formatting, ESLint and 39 local browser checks passed. Published checks covered direct, fixed and automatic modes in Chromium, Firefox and WebKit. The 36 base cases included one Firefox fixed-frame offline check with no message at the two-second sample. Five fresh Firefox checks waiting for the message passed, including three fixed-frame attempts. Two additional Chromium checks verified the top of an oversized refusal. No submissions were saved. The tests disconnected the browser before pressing Submit or simulating an error on the published page.
+
 ## Implementation references and rollback
 
 The [GOV.UK error summary](https://github.com/alphagov/govuk-frontend/blob/main/packages/govuk-frontend/src/govuk/components/error-summary/error-summary.mjs) illustrates focus and links to actionable controls. Here the first actionable field wins, and a message without a field stays plain text. [LWC Recipes](https://github.com/trailheadapps/lwc-recipes/blob/main/force-app/main/default/lwc/ldsUtils/ldsUtils.js) demonstrates extracting platform messages. This implementation additionally replaces known network diagnostics with the existing translated retry message. It preserves server guidance such as a required reload.

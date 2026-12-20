@@ -56,9 +56,13 @@ export default class FinalSubmitBar extends LightningElement {
     @api
     revealBlocked(contentSized) {
         if (!this.blockedMessage?.trim()) return null;
-        const { submit, message, feedback } = this.refs;
-        const target = submit && !submit.disabled ? submit : message;
+        const { bar, submit, message, feedback } = this.refs;
+        const canRetry = submit && !submit.disabled;
+        const target = canRetry ? submit : message;
         if (this.template.activeElement !== target) focusTarget(target);
+        // A refusal can push the focused button below a fully visible message.
+        // Reveal them together, leaving a locked response on its message alone.
+        if (canRetry) return revealStatus(bar, contentSized, 'nearest');
         return revealStatus(feedback, contentSized);
     }
 

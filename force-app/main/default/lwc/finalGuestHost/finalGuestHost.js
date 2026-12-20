@@ -380,7 +380,7 @@ export default class FinalGuestHost extends LightningElement {
                 {
                     type: 'finalforms:scrollto',
                     top,
-                    ...(Number.isSafeInteger(extent) && extent > 120
+                    ...(Number.isSafeInteger(extent) && extent > 0
                         ? { extent: Math.min(height - top, extent) }
                         : {})
                 },

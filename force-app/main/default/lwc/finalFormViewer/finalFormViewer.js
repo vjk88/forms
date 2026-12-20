@@ -4727,26 +4727,44 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         });
     }
 
-    /** Heading + bullets: first five, then "and N more". */
+    /** The bar and the step banner announce only their message. Put general
+     *  refusals there once and reserve the list for links to questions. */
     _listView(items, headingNext) {
         const shown = items.slice(0, BLOCKED_LIST_MAX);
-        return {
-            message: headingNext
+        const more =
+            items.length > shown.length
+                ? t('Final_Run_AndMore', items.length - shown.length)
+                : '';
+        const messages = shown
+            .filter((item) => item.plain)
+            .map((item) => item.text);
+        const links = shown.filter((item) => !item.plain);
+        if (!links.length) {
+            // With no list there is no separate "and N more" row.
+            if (more) messages.push(more);
+            return { message: messages.join(' '), items: [], more: '' };
+        }
+        const count =
+            items.length > shown.length
+                ? items.filter((item) => !item.plain).length
+                : links.length;
+        messages.push(
+            headingNext
                 ? tn(
                       'Final_Run_FixFieldsContinueOne',
                       'Final_Run_FixFieldsContinueMany',
-                      items.length
+                      count
                   )
                 : tn(
                       'Final_Run_FixFieldsSubmitOne',
                       'Final_Run_FixFieldsSubmitMany',
-                      items.length
-                  ),
-            items: shown,
-            more:
-                items.length > shown.length
-                    ? t('Final_Run_AndMore', items.length - shown.length)
-                    : ''
+                      count
+                  )
+        );
+        return {
+            message: messages.join(' '),
+            items: links,
+            more
         };
     }
 

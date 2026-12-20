@@ -208,8 +208,13 @@ Keep this pilot on TestSite. A successful move can bring the new panel into view
           const inset = Number(header?.dataset.stickyHeader) || 0;
           const start = Math.max(0, inset) + 16;
           const y = frame.getBoundingClientRect().top + top;
-          if (y >= start && y <= innerHeight - Math.max(120, state.extent || 0)) return;
-          window.scrollTo({ top: scrollY + y - start, behavior: 'instant' });
+          if (y >= start && y + (state.extent || 120) <= innerHeight) return;
+          // A measured submission message includes the enabled retry button.
+          // Move just enough to reveal it. Start long messages below the header.
+          const destination = state.extent && y >= start
+            ? Math.max(start, innerHeight - state.extent - 16)
+            : start;
+          window.scrollTo({ top: scrollY + y - destination, behavior: 'instant' });
         }
 
         function receive(event) {
@@ -264,6 +269,8 @@ Keep this pilot on TestSite. A successful move can bring the new panel into view
   </script>
 </div>
 ```
+
+**Submission errors.** Refresh the automatic snippet on the host page to use the measured height of the message and its enabled Submit button. If both are visible, the page stays put. If they cannot fit together, the message starts below the website header. Fixed frames and direct links need no snippet update.
 
 **Migration and rollback.** Replace the old height-only listener and its iframe together on a fresh visit. Leaving the old listener active can resize the wrong form. The new listener checks the sending window and exact HTTPS origin. It receives only height and position numbers. It never sends data back to Salesforce. A height change by itself leaves the visitor's place alone. If a CMS caps the frame, the visitor can still scroll it manually. Leave the current attempt intact. Switch future visits to the fixed block if the website cannot honor the reported height.
 

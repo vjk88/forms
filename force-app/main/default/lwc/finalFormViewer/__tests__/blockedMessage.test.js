@@ -568,9 +568,11 @@ describe('step-flow validation and submission feedback', () => {
             nav(el).dispatchEvent(new CustomEvent('submit'));
             await flush();
             await flush();
-            expect(
-                deepQuery(el.shadowRoot, '.viewer-submit-error').textContent
-            ).toContain('You may not create contacts today.');
+            const banner = deepQuery(el.shadowRoot, '.viewer-submit-error');
+            expect(banner.querySelector('[role="alert"]').textContent).toBe(
+                'You may not create contacts today.'
+            );
+            expect(banner.querySelector('ul')).toBeNull();
             expect(line(el)).toBe('');
         }
     );
@@ -655,7 +657,56 @@ describe('the list of questions by Submit / Next (DEFERRED #68, blocked list)', 
             )
         ]);
 
-    it('a refusal names the question and its message; one that names no question is its message only', async () => {
+    it('puts the refusal itself in the existing live region when no question was named', async () => {
+        const el = await mount(OPTIONAL());
+        const root = bar(el).shadowRoot;
+        const live = root.querySelector('.blocked[aria-live="polite"]');
+        const message =
+            'Registration has closed. Contact the organizer to join the waitlist.';
+        el.failSubmit(null, { errors: [{ message }] });
+        await flush();
+        expect(live.textContent).toBe(message);
+        expect(root.querySelector('.blocked-list')).toBeNull();
+        expect(root.textContent.match(/Registration has closed/g)).toHaveLength(
+            1
+        );
+        expect(
+            bar(el).shadowRoot.querySelector('button.primary').disabled
+        ).toBe(false);
+    });
+
+    it('keeps the five-message limit and announces the remainder without an empty list', async () => {
+        const el = await mount(OPTIONAL());
+        el.failSubmit(null, {
+            errors: Array.from({ length: 7 }, (_, i) => ({
+                message: `Reason ${i + 1}.`
+            }))
+        });
+        await flush();
+        expect(line(el)).toBe(
+            'Reason 1. Reason 2. Reason 3. Reason 4. Reason 5. and 2 more'
+        );
+        expect(items(el)).toEqual([]);
+        expect(bar(el).blockedMore).toBe('');
+        el.failSubmit('Please try again.');
+        await flush();
+        expect(line(el)).toBe('Please try again.');
+    });
+
+    it('announces multiple general errors in order, including unrecognized field names', async () => {
+        const el = await published(OPTIONAL());
+        submitForm.mockResolvedValue({
+            errors: [
+                { message: 'Registration has closed.', fields: [] },
+                { message: 'Join the waitlist.', fields: ['Unknown'] }
+            ]
+        });
+        await click(el, 'submit');
+        expect(line(el)).toBe('Registration has closed. Join the waitlist.');
+        expect(items(el)).toEqual([]);
+    });
+
+    it('announces the general refusal and links only the question that can be fixed', async () => {
         const el = await mount(OPTIONAL());
         el.failSubmit(null, {
             errors: [
@@ -664,16 +715,18 @@ describe('the list of questions by Submit / Next (DEFERRED #68, blocked list)', 
             ]
         });
         await flush();
-        expect(line(el)).toBe('Please fix these to submit:');
-        expect(items(el)).toEqual([
-            'Question B: Not allowed.',
-            'The form is full today.'
-        ]);
+        expect(line(el)).toBe(
+            'The form is full today. Please fix this to submit:'
+        );
+        expect(items(el)).toEqual(['Question B: Not allowed.']);
         const bullets = bar(el).shadowRoot.querySelectorAll('.blocked-list li');
+        expect(bullets).toHaveLength(1);
         expect(bullets[0].querySelector('button')).not.toBeNull();
-        expect(bullets[1].querySelector('button')).toBeNull();
-        expect(bullets[1].textContent).toContain('The form is full today.');
         expect(stamped(el).map((e) => e.id)).toEqual(['el_B']);
+
+        await answer(el, 'el_B', 'changed');
+        expect(line(el)).toBe('The form is full today.');
+        expect(items(el)).toEqual([]);
     });
 
     it('a guest refusal routes by question id alone (no field names, no binding in the guest spec)', async () => {

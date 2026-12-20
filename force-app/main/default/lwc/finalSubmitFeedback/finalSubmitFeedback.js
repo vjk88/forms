@@ -21,7 +21,7 @@ export function submissionFailure(error, fallback = 'Final_Run_SaveFailed') {
 // Only the component that rendered the message measures it. An automatic
 // frame delegates scrolling to its website. Other layouts use the browser's
 // scroll chain, including the outer page when the frame itself is clipped.
-export function revealStatus(element, contentSized) {
+export function revealStatus(element, contentSized, alignment = 'center') {
     if (!element?.isConnected || element.hidden) return null;
     const { top, height, width } = element.getBoundingClientRect();
     if (
@@ -35,11 +35,24 @@ export function revealStatus(element, contentSized) {
         top < 0 ||
         top + height > window.innerHeight
     ) {
-        element.scrollIntoView?.({
-            block: height > window.innerHeight ? 'start' : 'center',
-            inline: 'nearest',
-            behavior: 'instant'
-        });
+        // A fixed frame can be clipped by its parent even when the bar fits
+        // inside the frame. A permanent scroll margin would move an already
+        // visible button in that case. Only add clearance for bottom overflow.
+        const pad =
+            alignment === 'nearest' &&
+            top + height > window.innerHeight &&
+            height + 16 <= window.innerHeight;
+        const previous = element.style.scrollMarginBlockEnd;
+        if (pad) element.style.scrollMarginBlockEnd = '16px';
+        try {
+            element.scrollIntoView?.({
+                block: height > window.innerHeight ? 'start' : alignment,
+                inline: 'nearest',
+                behavior: 'instant'
+            });
+        } finally {
+            if (pad) element.style.scrollMarginBlockEnd = previous;
+        }
     }
     return null;
 }

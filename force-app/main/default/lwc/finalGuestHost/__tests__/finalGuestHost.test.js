@@ -284,6 +284,7 @@ describe('c-final-guest-host (guest site host, A2)', () => {
                 send(46);
                 send(-81);
                 send(900);
+                send(40, 96);
                 send(40, 215);
                 send(40, '215');
                 for (const top of [NaN, Infinity, '10', undefined]) send(top);
@@ -298,6 +299,11 @@ describe('c-final-guest-host (guest site host, A2)', () => {
                                   top
                               }))
                               .concat([
+                                  {
+                                      type: 'finalforms:scrollto',
+                                      top: 90,
+                                      extent: 96
+                                  },
                                   {
                                       type: 'finalforms:scrollto',
                                       top: 90,
