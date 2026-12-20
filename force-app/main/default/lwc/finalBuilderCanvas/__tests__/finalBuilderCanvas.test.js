@@ -71,6 +71,70 @@ function mount(props = {}) {
 }
 
 describe('c-final-builder-canvas', () => {
+    it.each(['form', 'freeform', 'survey'])(
+        'suggests short sections without changing the %s draft',
+        async (type) => {
+            const canvas = mount();
+            const tip = () =>
+                canvas.shadowRoot.querySelector('.bc-section-tip');
+            async function show(n, layout, settings = {}, extra = {}) {
+                const elements = [
+                    ...Array.from({ length: n }, (_, i) => ({
+                        id: 'f' + i,
+                        label: 'Field ' + i,
+                        type: 'field'
+                    })),
+                    { id: 'info', type: 'richText' },
+                    { id: 'calc', type: 'formula' },
+                    { id: 'img', type: 'image' }
+                ];
+                const spec = {
+                    form: { type },
+                    layout,
+                    settings,
+                    pages: [
+                        { id: 'p', sections: [{ id: 's', elements, ...extra }] }
+                    ]
+                };
+                const original = JSON.stringify(spec);
+                canvas.spec = spec;
+                await Promise.resolve();
+                expect(JSON.stringify(spec)).toBe(original);
+            }
+            const single = { type: 'oneAtATime' };
+            await show(3, single);
+            expect(tip()).toBeNull();
+            await show(4, single);
+            expect(tip().textContent).toContain('1–3');
+            await show(3, single);
+            expect(tip()).toBeNull();
+            await show(4, { type: 'splitHero' });
+            expect(tip()).toBeNull();
+            await show(4, {
+                type: 'splitHero',
+                options: { paneFlow: 'oneAtATime' }
+            });
+            expect(tip()).toBeTruthy();
+            await show(4, single, { onePerScreen: true });
+            expect(Boolean(tip())).toBe(type !== 'survey');
+            await show(
+                4,
+                single,
+                { onePerScreen: true },
+                { keepTogether: true }
+            );
+            expect(tip()).toBeTruthy();
+            await show(
+                4,
+                single,
+                { onePerScreen: true },
+                { repeat: { min: 1 } }
+            );
+            expect(tip()).toBeTruthy();
+            await show(4, { type: 'stepper' });
+            expect(tip()).toBeNull();
+        }
+    );
     it('switches from ordinary sections to a page mixing repeaters and standalone blocks', async () => {
         const spec = JSON.parse(JSON.stringify(SPEC));
         spec.pages[1].sections = [

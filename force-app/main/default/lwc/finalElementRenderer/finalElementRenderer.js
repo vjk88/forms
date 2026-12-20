@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { placeValidationTarget } from 'c/finalViewDestination';
 import {
     shouldAdvanceOnKey,
     isMultilineTarget,
@@ -378,8 +379,24 @@ export default class FinalElementRenderer extends LightningElement {
     /** The question-level error list. An address question's part messages are
      *  already drawn on the parts themselves, so the list stays for the
      *  generic all-blank message and for server refusals. */
+    get fieldErrors() {
+        if (this.isAddress && this.addressInvalidPart) return [];
+        // The searchable lookup owns its first error. Its locked pill and
+        // guest notice have no alert, so keep the full list in those cases.
+        if (
+            this.isLookup &&
+            !this.lookupGuestBlocked &&
+            !((this.el.readOnly || this.el.disabled) && this.el.value)
+        ) {
+            return this.errors.filter(
+                (message) => message !== this.lookupError
+            );
+        }
+        return this.errors;
+    }
+
     get showFieldErrors() {
-        return this.hasErrors && !(this.isAddress && this.addressInvalidPart);
+        return this.hasErrors && this.fieldErrors.length > 0;
     }
 
     // ---- Display-as variants (BUILDER_SURFACES §2: config.renderAs) ----
@@ -901,6 +918,14 @@ export default class FinalElementRenderer extends LightningElement {
     get isStagedFile() {
         return this.el.type === 'file' && this.el.upload?.staged === true;
     }
+    get uploadQuestionLabel() {
+        return this.el.label || this.filePrompt;
+    }
+
+    get uploadDescription() {
+        return this.hasErrors ? 'upload-error' : null;
+    }
+
     get uploadContext() {
         return this.el.upload?.context;
     }
@@ -1453,6 +1478,7 @@ export default class FinalElementRenderer extends LightningElement {
     }
 
     disconnectedCallback() {
+        this._cancelFocus?.();
         this._unwatchScaleField();
         this._endRankDrag();
     }
@@ -1966,52 +1992,25 @@ export default class FinalElementRenderer extends LightningElement {
         this._takeRankFocus();
     }
 
-    /** A blocked click named this question (`el.focusRequest`): put the
-     *  cursor in it and bring it to the middle of its scroll area — smoothly,
-     *  or at once for people who switched motion off. Once per number. */
+    /** Deliver each blocked action once, even if the panel is mounted again. */
     _takeFocusRequest() {
         const n = this.el.focusRequest;
-        if (!n || focusDone.has(n)) {
-            return;
-        }
+        if (!n || focusDone.has(n)) return;
         focusDone.add(n);
-        let target = null;
+        let target = this.isStagedFile ? this.refs.stagedQuestion : null;
         for (const tier of FOCUS_TIERS) {
+            if (target) break;
             target = this.template.querySelector(tier);
-            if (target) {
-                break;
-            }
         }
-        const host = this.template.host;
-        const glide = () => {
-            if (!host || typeof host.scrollIntoView !== 'function') {
-                return;
-            }
-            const still =
-                typeof window !== 'undefined' &&
-                typeof window.matchMedia === 'function' &&
-                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            host.scrollIntoView({
-                block: 'center',
-                inline: 'nearest',
-                behavior: still ? 'auto' : 'smooth'
-            });
-        };
-        if (!target || typeof target.focus !== 'function') {
-            glide();
-            return;
-        }
-        // A plain control can take the cursor without scrolling, so the
-        // glide runs alone (no snap first). A base component's focus() takes
-        // no options and scrolls instantly — started after the glide it
-        // would cut it short at the nearest edge, so it goes first there.
-        if (target.tagName.includes('-')) {
-            target.focus();
-            glide();
-        } else {
-            glide();
-            target.focus({ preventScroll: true });
-        }
+        this._cancelFocus?.();
+        this._cancelFocus = placeValidationTarget(
+            this,
+            this.template.host,
+            target,
+            n,
+            this.el,
+            () => this.el.focusRequest === n
+        );
     }
 
     get chipChoiceItems() {

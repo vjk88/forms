@@ -3448,7 +3448,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                     ? { unfoldRequest: focus.n }
                                     : {}),
                                 ...(focus && focus.sectionId === s.id
-                                    ? { screenFocusRequest: focus.n }
+                                    ? {
+                                          screenFocusRequest: focus.n,
+                                          contentSized: this.contentSized,
+                                          inlineIfVisible: focus.inlineIfVisible
+                                      }
                                     : {}),
                                 ...(this.preservePreview
                                     ? { previewRevision: this._previewRevision }
@@ -3650,7 +3654,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                         ) {
                                             base = {
                                                 ...base,
-                                                focusRequest: focus.n
+                                                focusRequest: focus.n,
+                                                contentSized: this.contentSized,
+                                                inlineIfVisible:
+                                                    focus.inlineIfVisible
                                             };
                                         }
                                         const fromServer =
@@ -3803,19 +3810,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             return { key, values, hidden, errors, started, shown };
         });
         const answerStore = usesAnswerStore(this._editSpec?.form?.type);
-        // Cached guest specs may predate the eligibility flag. The server
-        // still checks those submissions using the published bindings.
-        const guestProjection = this.delegateSubmit && !sec.repeat.childObject;
         const startedCount = entries.filter(
             (entry) =>
                 entry.started &&
                 (answerStore ||
                     entry.shown.some(
                         (el) =>
-                            (el.binding?.field != null ||
-                                (guestProjection &&
-                                    el.countsTowardRepeatMinimum !== false)) &&
-                            isAnswerable(el) &&
+                            this._countsForMinimum(sec, el) &&
                             !isBlankAnswer(entry.values[el.id])
                     ))
         ).length;
@@ -3825,6 +3826,19 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             // on a record page Min judges deletes only (none before slice 3)
             minUnmet: !this._onRecordPage && startedCount < store.limits.min
         };
+    }
+
+    // Choose the correction with the same eligibility as the count. Older
+    // projected guest specs can omit the flag. The server checks bindings.
+    _countsForMinimum(sec, el) {
+        return (
+            isAnswerable(el) &&
+            (usesAnswerStore(this._editSpec?.form?.type) ||
+                el.binding?.field != null ||
+                (this.delegateSubmit &&
+                    !sec.repeat.childObject &&
+                    el.countsTowardRepeatMinimum !== false))
+        );
     }
 
     _entryLookups(elements, values, key) {
@@ -4122,18 +4136,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const hiddenOf = (e) => new Set(e.hidden || []);
         for (const e of sec.entries || []) {
             const hidden = hiddenOf(e);
-            const shown = (sec.elements || []).filter(
-                (el) => !hidden.has(el.id)
+            const eligible = (sec.elements || []).filter(
+                (el) => !hidden.has(el.id) && this._countsForMinimum(sec, el)
             );
-            const started = shown.some(
-                (el) =>
-                    isAnswerable(el) && !isBlankAnswer((e.values || {})[el.id])
-            );
-            if (started) {
-                continue;
+            if (
+                eligible.length &&
+                !eligible.some((el) => !isBlankAnswer((e.values || {})[el.id]))
+            ) {
+                return { key: e.key, elementId: eligible[0].id };
             }
-            const first = shown.find((el) => isAnswerable(el));
-            return first ? { key: e.key, elementId: first.id } : { add: true };
         }
         return { add: true };
     }
@@ -4342,14 +4353,34 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     // One action owns both focus and the website request. A focus handler can
     // trigger a newer action synchronously, so check ownership again on return.
     _viewSequence = 0;
+    _pendingField;
     _viewFrame;
 
     _cancelViewMove() {
         this._viewSequence += 1;
+        this._pendingField = undefined;
         if (this._viewFrame !== undefined) {
             cancelAnimationFrame(this._viewFrame);
             this._viewFrame = undefined;
         }
+    }
+
+    // A blocked move supersedes any pending panel. Only its own renderer
+    // can supply the field position, once the section is open.
+    handleTargetReady(event) {
+        const { n, top } = event.detail || {};
+        if (
+            !this.contentSized ||
+            !this.isConnected ||
+            this.completed ||
+            event.target !== this.refs.navigation ||
+            !Number.isFinite(n) ||
+            n !== this._pendingField ||
+            !Number.isFinite(top)
+        )
+            return;
+        this._pendingField = undefined;
+        this.dispatchEvent(new CustomEvent('viewscroll', { detail: { top } }));
     }
 
     _queueViewMove(kind) {
@@ -4455,8 +4486,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     /**
      * Fix the jump target for THIS blocked click: the first red question in
      * view, plus every section holding one (a folded section unfolds so each
-     * counted question can be seen). Step flows keep their inline treatment
-     * when a failure is already on the current screen.
+     * counted question can be seen). Only the renderer knows if the field fits
+     * in the current step after the errors appear.
      */
     _requestFocus() {
         if (!this.model) return;
@@ -4489,15 +4520,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 }
             });
         });
-        if (
+        const inlineIfVisible =
             this.model.ownsAdvance &&
-            sectionIds.includes(this.refs.navigation?.currentSectionId)
-        ) {
-            return;
-        }
+            target?.sectionId === this.refs.navigation?.currentSectionId;
         focusSeq += 1;
+        this._pendingField = target && this.contentSized ? focusSeq : undefined;
         this._focusTarget = target
-            ? { n: focusSeq, ...target, sectionIds }
+            ? { n: focusSeq, ...target, sectionIds, inlineIfVisible }
             : null;
     }
 
@@ -4714,6 +4743,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         if (!item || !item.target) {
             return;
         }
+        this._cancelViewMove();
         const target = item.target;
         // Find the page by the QUESTION first: one-per-screen surveys rename
         // their screen sections (secId~elKey), so the spec's section id
@@ -4744,6 +4774,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this._reveal(at);
         }
         focusSeq += 1;
+        this._pendingField = this.contentSized ? focusSeq : undefined;
         this._focusTarget = {
             n: focusSeq,
             ...target,

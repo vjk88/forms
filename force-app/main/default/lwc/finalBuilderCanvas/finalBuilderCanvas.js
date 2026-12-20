@@ -1,4 +1,5 @@
 import { LightningElement, api, wire } from 'lwc';
+import { isOnePerScreen } from 'c/finalLayoutRegistry';
 import { getObjectInfos } from 'lightning/uiObjectInfoApi';
 import { canMoveElement, findItem } from './movement';
 export { canMoveElement } from './movement';
@@ -88,6 +89,29 @@ const SURVEY_QUESTION_TYPES = new Set([
 
 /** Always span the whole grid (mirrors finalSectionRenderer — runtime parity). */
 const FULL_WIDTH_TYPES = new Set(['divider', 'spacer']);
+
+function suggestShortSection(section, spec) {
+    const layout = spec.layout || {};
+    const bySection =
+        layout.type === 'oneAtATime' ||
+        (layout.type === 'splitHero' &&
+            layout.options?.paneFlow === 'oneAtATime');
+    if (!bySection || section.block || section.repeat?.readOnly) return false;
+    // Match the viewer's splitOnePerScreen exceptions. Repeated sections
+    // count once regardless of how many entries the visitor adds.
+    if (isOnePerScreen(spec) && !section.keepTogether && !section.repeat)
+        return false;
+    return (
+        (section.elements || []).filter(
+            (el) =>
+                !el.readOnly &&
+                (el.type === 'field' ||
+                    el.type === 'file' ||
+                    el.type === 'consent' ||
+                    SURVEY_QUESTION_TYPES.has(el.type))
+        ).length > 3
+    );
+}
 
 export default class FinalBuilderCanvas extends LightningElement {
     @api spec;
@@ -440,6 +464,7 @@ export default class FinalBuilderCanvas extends LightningElement {
                         ? `↻ repeats · ${this._objectLabel(s.repeat.childObject)}`
                         : null,
                 title: s.title || 'Untitled section',
+                shortSectionTip: suggestShortSection(s, this.spec),
                 desc: !isBlock && s.description ? s.description : null,
                 // the blueprint re-renders the REAL grid (owner: FormBuilder
                 // did; a single-column schematic hides the layout being built)

@@ -458,9 +458,18 @@ describe('step-flow validation and submission feedback', () => {
         ['oneAtATime', {}],
         ['splitHero', { paneFlow: 'oneAtATime' }]
     ])(
-        '%s %j: a blocked advance writes no line and names no question',
+        '%s %j: a blocked advance stays inline if visible and reaches a clipped input',
         async (type, options) => {
             const el = await mount(TWO_ON_ONE(type, options));
+            const host = deepQuery(el.shadowRoot, 'c-final-element-renderer');
+            const input = host.shadowRoot.querySelector('lightning-input');
+            const focus = jest.spyOn(input, 'focus');
+            host.getBoundingClientRect = () => ({
+                top: 50,
+                bottom: 142,
+                width: 300,
+                height: 92
+            });
             nav(el).dispatchEvent(
                 new CustomEvent('advanceblocked', {
                     detail: { pageIndex: 0 }
@@ -468,7 +477,19 @@ describe('step-flow validation and submission feedback', () => {
             );
             await flush();
             expect(line(el)).toBe('');
-            expect(stamped(el)).toEqual([]);
+            expect(focus).not.toHaveBeenCalled();
+            host.getBoundingClientRect = () => ({
+                top: -160,
+                bottom: -68,
+                width: 300,
+                height: 92
+            });
+            nav(el).dispatchEvent(
+                new CustomEvent('advanceblocked', { detail: { pageIndex: 0 } })
+            );
+            await flush();
+            expect(focus).toHaveBeenCalledTimes(1);
+            expect(stamped(el).map((e) => e.id)).toEqual(['el_a']);
         }
     );
 

@@ -163,9 +163,11 @@ Use this version for customers and for websites that restrict scripts or iframe 
 ></iframe>
 ```
 
+**Short screens with a sticky website header.** If the top of the fixed frame can slide behind that header, add `max-height:calc(100svh - 80px)` to the iframe style above. Use the header height plus 16 px in place of 80 px. This keeps the 800 px height on taller screens and lets the frame scroll within the space available on smaller ones. Check the first required field on a phone. Keep the direct link for visitors who prefer to open the form separately.
+
 ### Automatic height and navigation (TestSite pilot only)
 
-Keep this off customer sites until Release 2 passes. A successful move can bring the new panel into view. An error on a blocked move can still sit above the visible area.
+Keep this pilot on TestSite. A successful move can bring the new panel into view. When a field needs correction, the form can also request the position of the question, the selected repeated entry or the group action. The website can leave a visible target in place. A submission failure with no field to correct remains outside this navigation behavior. See the [Release 2 checks](qa/external-iframe-validation/README.md).
 
 1. Use a dedicated, chrome-free embed page with one guest host and **Auto-height website embed** enabled. Keep that option off on the ordinary form page.
 2. Replace the two example URLs independently with the complete HTTPS links supplied by the site administrator. Keep any path prefix, form ID, language and other query parameters. Encode query separators as `&amp;` in HTML attributes. Give the frame a descriptive title.

@@ -150,6 +150,23 @@ describe('the Accordion switches still apply live in the Studio preview', () => 
 });
 
 describe('Accordion opens the panel holding the jump target', () => {
+    it.each([true, false])(
+        'reveals a repeat target once (multiple %s)',
+        async (allowMultiple) => {
+            const cmp = mount({ allowMultiple });
+            const n = allowMultiple ? 9701 : 9702;
+            const pages = PAGES();
+            pages[1].sections[0].screenFocusRequest = n;
+            pages[2].sections[0].unfoldRequest = n;
+            cmp.pages = pages;
+            await flush();
+            expect(openIds(cmp)).toEqual(allowMultiple ? ['p1', 'p2'] : ['p2']);
+            await toggle(cmp, 'p2');
+            cmp.pages = [...pages];
+            await flush();
+            expect(openIds(cmp)).not.toContain('p2');
+        }
+    );
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);

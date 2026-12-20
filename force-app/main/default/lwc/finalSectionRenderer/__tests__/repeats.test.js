@@ -61,6 +61,35 @@ function answer(renderer, value) {
 }
 
 describe('c-final-section-renderer repeats', () => {
+    it.each([
+        [2, true, '.rep-add'],
+        [1, true, '.sec-title'],
+        [1, false, '.rep-min']
+    ])(
+        'targets a minimum with max %i and header %s',
+        async (max, showHeader, selector) => {
+            const section = SECTION({
+                showHeader,
+                minMessage: 'Enter a team member.',
+                repeatLimits: { min: 1, max },
+                focusAdd: 6100 + max + (showHeader ? 10 : 0)
+            });
+            const el = await mount(section);
+            const target = el.shadowRoot.querySelector(selector);
+            expect(target).not.toBeNull();
+            expect(el.shadowRoot.activeElement).toBe(target);
+            const minimum = el.shadowRoot.querySelector('.rep-min');
+            expect(minimum.id).toBeTruthy();
+            expect(target.getAttribute('aria-describedby')).toBe(
+                showHeader ? minimum.id : null
+            );
+            target.blur();
+            el.section = { ...section };
+            await flush();
+            expect(el.shadowRoot.activeElement).not.toBe(target);
+        }
+    );
+
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
@@ -212,6 +241,67 @@ describe('c-final-section-renderer repeats', () => {
         el.shadowRoot.querySelector('.rep-remove').click();
         await flush();
         expect(events.at(-1).value).toEqual([{ el_name: 'Kim' }]);
+    });
+
+    it('delivers entry focus only to the measured table, never the temporary cards', async () => {
+        const rect = jest
+            .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+            .mockReturnValue({
+                top: 110,
+                width: 1024,
+                bottom: 170,
+                height: 60
+            });
+        const focus = jest.spyOn(HTMLElement.prototype, 'focus');
+        try {
+            const el = createElement('c-final-section-renderer', {
+                is: FinalSectionRenderer
+            });
+            const report = jest.fn();
+            el.addEventListener('formtargetready', report);
+            el.section = SECTION({
+                contentSized: true,
+                repeat: { ...SECTION().repeat, style: 'table' },
+                entries: [
+                    { key: 'en_0', values: {} },
+                    {
+                        key: 'en_1',
+                        values: {},
+                        focus: { n: 6230, elementId: 'el_mail' }
+                    }
+                ]
+            });
+            document.body.appendChild(el);
+            await flush();
+            await flush();
+            expect(el.shadowRoot.querySelector('table')).not.toBeNull();
+            expect(report).toHaveBeenCalledTimes(1);
+            expect(focus).toHaveBeenCalledTimes(1);
+            expect(focus.mock.instances[0].isConnected).toBe(true);
+            expect(focus.mock.instances[0].getRootNode().host.element.id).toBe(
+                'el_mail::en_1'
+            );
+        } finally {
+            rect.mockRestore();
+            focus.mockRestore();
+        }
+    });
+
+    it('targets the minimum when the theme hides headings and Add is unavailable', async () => {
+        const el = createElement('c-final-section-renderer', {
+            is: FinalSectionRenderer
+        });
+        el.style.setProperty('--c-sec-head-display', 'none');
+        el.section = SECTION({
+            minMessage: 'Enter a member.',
+            repeatLimits: { min: 1, max: 1 },
+            focusAdd: 6290
+        });
+        document.body.appendChild(el);
+        await flush();
+        expect(el.shadowRoot.activeElement).toBe(
+            el.shadowRoot.querySelector('.rep-min')
+        );
     });
 
     it('per entry: hidden questions are left out, errors and the focus number reach only the named question', async () => {

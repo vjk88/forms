@@ -79,7 +79,8 @@ true}` ContentVersion path in system context.
 
 - `finalGuestHost` observes its rendered root and sends `{ type: 'finalforms:height', height }` once content or a notice is ready. The bridge is outbound only.
 - In a framed, opted-in guest host, a successful transition focuses its destination with `preventScroll`. The viewer emits a local `viewscroll` carrying the viewport top. The host sends any changed height first, then `{ type: 'finalforms:scrollto', top }` with the integer offset from the root, including on equal-height moves. Form data and target identities never cross the bridge.
-- [Guest setup §6](../GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe) contains both supported blocks. The fixed block uses the ordinary URL. The TestSite pilot uses an isolated URL and a shared listener keyed by source window and origin. Only the website owns automatic scrolling. Error navigation is deferred to Releases 2 and 3.
+- For an actionable error, the renderer reports a viewport position through local `formtargetready` events. The viewer accepts one position for the current request and uses the same `viewscroll` path. The selected field, repeat key and local request number stay inside the form. Submission failures without an actionable field belong to Release 3.
+- [Guest setup §6](../GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe) contains both supported blocks. The fixed block uses the ordinary URL. The TestSite pilot uses an isolated URL and a shared listener keyed by source window and origin. Only the website owns automatic scrolling.
 - Setup doc: the site's clickjacking **domain allow-list** step (framing is blocked
   until the embedding domain is explicitly allowed — that's the desired posture).
 - This IS the "iframe" row of HOSTING_ADAPTERS_SPEC — mark that row satisfied.

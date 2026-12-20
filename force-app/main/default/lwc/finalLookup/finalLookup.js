@@ -151,12 +151,12 @@ export default class FinalLookup extends LightningElement {
      *  record and its clear button — and a lookup marked for a fix always
      *  holds one, so the clear button takes the cursor then. */
     @api
-    focus() {
+    focus(options) {
         const target =
             this.template.querySelector('.fl-input') ||
             this.template.querySelector('.fl-clear');
         if (target) {
-            target.focus();
+            target.focus(options);
         }
     }
 
@@ -221,6 +221,14 @@ export default class FinalLookup extends LightningElement {
         return this.label
             ? this._t('Final_Run_ResultsNamed', this.label)
             : this._t('Final_Run_SearchResults');
+    }
+
+    get inputDescription() {
+        return this.errorMessage ? 'status lookup-error' : 'status';
+    }
+
+    get clearDescription() {
+        return this.errorMessage ? 'lookup-error' : null;
     }
 
     get errorMessage() {

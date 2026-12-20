@@ -1,5 +1,9 @@
 import { LightningElement, api } from 'lwc';
-import { focusTarget, targetTop } from 'c/finalViewDestination';
+import {
+    focusTarget,
+    targetTop,
+    relayFormTarget
+} from 'c/finalViewDestination';
 import { observeStuck, observePinTop } from 'c/finalStuck';
 import { t } from 'c/finalTranslate';
 
@@ -200,6 +204,10 @@ export default class FinalNavTabs extends LightningElement {
 
     /** Re-emit the answer intent across this shadow boundary (catalog rule:
      *  plain non-composed events — every hop re-dispatches deliberately). */
+    handleTargetReady(event) {
+        relayFormTarget(this, event.detail);
+    }
+
     handleValueChange(event) {
         this.dispatchEvent(
             new CustomEvent('valuechange', { detail: event.detail })

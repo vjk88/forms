@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { relayFormTarget, placeValidationTarget } from 'c/finalViewDestination';
 import { repeatLimits, isAnswerable } from 'c/finalRepeatGroups';
 import { t, questionText } from 'c/finalTranslate';
 import { sectionIcon } from 'c/finalSectionIcon';
@@ -315,8 +316,17 @@ export default class FinalSectionRenderer extends LightningElement {
                     if (errors[el.id] && errors[el.id].length) {
                         e = { ...e, errors: errors[el.id] };
                     }
-                    if (info.focus && info.focus.elementId === el.id) {
-                        e = { ...e, focusRequest: info.focus.n };
+                    if (
+                        info.focus &&
+                        info.focus.elementId === el.id &&
+                        this._layoutReady
+                    ) {
+                        e = {
+                            ...e,
+                            focusRequest: info.focus.n,
+                            contentSized: this.sec.contentSized,
+                            inlineIfVisible: this.sec.inlineIfVisible
+                        };
                     } else if (addFocus && addFocus.id === el.id) {
                         e = { ...e, focusRequest: pending.n };
                     }
@@ -467,6 +477,14 @@ export default class FinalSectionRenderer extends LightningElement {
         return this.repeatCfg.removeLabel || t('Final_Run_RemoveEntry');
     }
 
+    get headingTabIndex() {
+        return this.isRepeat ? '-1' : null;
+    }
+
+    get minimumDescription() {
+        return this.minMessage ? 'repeat-minimum' : null;
+    }
+
     get minMessage() {
         return this.sec.minMessage || '';
     }
@@ -490,6 +508,13 @@ export default class FinalSectionRenderer extends LightningElement {
 
     /** Measured, never guessed: does a column per question fit here? */
     tableFits = false;
+    _tableMeasured = false;
+
+    // A newly opened accordion first mounts cards. Do not consume a
+    // correction on a card that the width measurement will replace.
+    get _layoutReady() {
+        return this.repeatCfg.style !== 'table' || this._tableMeasured;
+    }
 
     /** Table when the builder chose it AND it fits this component's own
      *  width; Cards otherwise (a phone, a narrow column, many questions). */
@@ -513,6 +538,7 @@ export default class FinalSectionRenderer extends LightningElement {
             : (this._hasLoadedRows ? TABLE_NAMED_NUM_WIDTH : TABLE_NUM_WIDTH) +
               TABLE_EDIT_COLUMN_WIDTH * this.tableQuestions.length +
               (this._anyDeletable ? TABLE_DELETE_WIDTH : TABLE_ACTION_WIDTH);
+        this._tableMeasured = true;
         const fits = width >= needed;
         if (fits !== this.tableFits) {
             this.tableFits = fits;
@@ -520,6 +546,7 @@ export default class FinalSectionRenderer extends LightningElement {
     }
 
     disconnectedCallback() {
+        this._cancelFocus?.();
         if (this._resize) {
             this._resize.disconnect();
             this._resize = null;
@@ -621,12 +648,29 @@ export default class FinalSectionRenderer extends LightningElement {
             }
         }
         // The viewer's fallback for a minimum it can't point inside an
-        // entry: the Add button, else the heading scrolled into view.
+        // entry: Add, then the heading or the message for a hidden title.
         const n = this.sec.focusAdd;
         const key = `${n}:${this.sec.id}`;
         if (n && !repFocusDone.has(key)) {
             repFocusDone.add(key);
-            this._focusAdd();
+            const heading =
+                !this.headersHidden &&
+                !this.sec.titleRepeatsPage &&
+                this.template.querySelector('.sec-title');
+            const target =
+                this.template.querySelector('.rep-add') ||
+                heading ||
+                this.template.querySelector('.rep-entries > .rep-min');
+            this._cancelFocus?.();
+            if (target)
+                this._cancelFocus = placeValidationTarget(
+                    this,
+                    target,
+                    target,
+                    n,
+                    this.sec,
+                    () => this.sec.focusAdd === n
+                );
         }
     }
 
@@ -676,16 +720,17 @@ export default class FinalSectionRenderer extends LightningElement {
     headersHidden = false;
 
     renderedCallback() {
-        if (this.isRepeat) {
-            this._placeRepeatFocus();
-            this._measureTable();
-        }
         const hidden =
             getComputedStyle(this.template.host)
                 .getPropertyValue('--c-sec-head-display')
                 .trim() === 'none';
         if (hidden !== this.headersHidden) {
             this.headersHidden = hidden;
+        }
+        if (this.isRepeat) {
+            const wasTable = this.tableFits;
+            this._measureTable();
+            if (wasTable === this.tableFits) this._placeRepeatFocus();
         }
     }
 
@@ -745,6 +790,10 @@ export default class FinalSectionRenderer extends LightningElement {
      *  plain non-composed events — every hop re-dispatches deliberately).
      *  Repeat entries fold their instanced answers into the section's ONE
      *  consolidated value instead. */
+    handleTargetReady(event) {
+        relayFormTarget(this, event.detail);
+    }
+
     handleValueChange(event) {
         if (this.isRepeat) {
             const { elementId, value } = event.detail;

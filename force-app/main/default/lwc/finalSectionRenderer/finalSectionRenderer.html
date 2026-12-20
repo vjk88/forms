@@ -10,7 +10,13 @@
                         ></c-final-section-icon>
                     </template>
                     <template lwc:if={sec.title}>
-                        <h3 class="sec-title">{sec.title}</h3>
+                        <h3
+                            class="sec-title"
+                            tabindex={headingTabIndex}
+                            aria-describedby={minimumDescription}
+                        >
+                            {sec.title}
+                        </h3>
                     </template>
                     <template lwc:if={isCollapsible}>
                         <button
@@ -190,7 +196,14 @@
                     <template lwc:if={minMessage}>
                         <!-- polite: the "Fix N fields" line by the button is
                              the one alert of a blocked click -->
-                        <p class="rep-min" role="status">{minMessage}</p>
+                        <p
+                            class="rep-min"
+                            id="repeat-minimum"
+                            tabindex="-1"
+                            role="status"
+                        >
+                            {minMessage}
+                        </p>
                     </template>
                     <template lwc:if={showEntryTable}>
                         <div class="rl-table-wrap">
@@ -295,6 +308,7 @@
                                                 <td key={cell.key}>
                                                     <template lwc:if={cell.el}>
                                                         <c-final-element-renderer
+                                                            onformtargetready={handleTargetReady}
                                                             onvaluechange={handleValueChange}
                                                             element={cell.el}
                                                         ></c-final-element-renderer>
@@ -424,6 +438,7 @@
                                         for:item="g"
                                     >
                                         <c-final-element-renderer
+                                            onformtargetready={handleTargetReady}
                                             onvaluechange={handleValueChange}
                                             key={g.el.id}
                                             element={g.el}
@@ -438,6 +453,7 @@
                         <button
                             type="button"
                             class="rep-add"
+                            aria-describedby={minimumDescription}
                             onclick={handleAddEntry}
                         >
                             <span aria-hidden="true">+ </span>{addLabel}
@@ -464,6 +480,7 @@
                 <div class={gridClass}>
                     <template for:each={gridElements} for:item="g">
                         <c-final-element-renderer
+                            onformtargetready={handleTargetReady}
                             onvaluechange={handleValueChange}
                             key={g.el.id}
                             element={g.el}

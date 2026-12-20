@@ -1,4 +1,5 @@
 import { LightningElement, api, track } from 'lwc';
+import { relayFormTarget } from 'c/finalViewDestination';
 
 /**
  * finalNavAccordion — expandable-panels nav primitive (catalog §2).
@@ -20,6 +21,8 @@ const panelFocusDone = new Set();
 /** The jump number one of this page's questions carries, if any. */
 function focusNumber(page) {
     for (const section of page.sections || []) {
+        // A repeat entry's inputs exist only after its panel is mounted.
+        if (section.screenFocusRequest) return section.screenFocusRequest;
         for (const el of section.elements || []) {
             if (el && el.focusRequest) {
                 return el.focusRequest;
@@ -167,6 +170,10 @@ export default class FinalNavAccordion extends LightningElement {
 
     /** Re-emit the answer intent across this shadow boundary (catalog rule:
      *  plain non-composed events — every hop re-dispatches deliberately). */
+    handleTargetReady(event) {
+        relayFormTarget(this, event.detail);
+    }
+
     handleValueChange(event) {
         this.dispatchEvent(
             new CustomEvent('valuechange', { detail: event.detail })

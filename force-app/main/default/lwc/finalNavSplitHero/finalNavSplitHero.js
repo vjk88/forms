@@ -1,5 +1,9 @@
 import { LightningElement, api, track } from 'lwc';
-import { focusTarget, targetTop } from 'c/finalViewDestination';
+import {
+    focusTarget,
+    targetTop,
+    relayFormTarget
+} from 'c/finalViewDestination';
 import {
     buildScreens,
     clampIndex,
@@ -592,10 +596,13 @@ export default class FinalNavSplitHero extends LightningElement {
             return;
         }
         const screenKey = this._screens[index].key;
+        const correction = this._lastScreenFocusRequest;
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         requestAnimationFrame(() => {
-            // Validation may already have moved focus into a different screen.
+            // A blocked action can also claim focus on this same screen.
             if (
+                !this.isConnected ||
+                correction !== this._lastScreenFocusRequest ||
                 this.locked ||
                 this._screens[this.screenIndex]?.key !== screenKey
             )
@@ -609,6 +616,10 @@ export default class FinalNavSplitHero extends LightningElement {
 
     /** Re-emit the answer intent across this shadow boundary (catalog rule:
      *  plain non-composed events — every hop re-dispatches deliberately). */
+    handleTargetReady(event) {
+        relayFormTarget(this, event.detail);
+    }
+
     handleValueChange(event) {
         this.dispatchEvent(
             new CustomEvent('valuechange', { detail: event.detail })

@@ -313,6 +313,25 @@ async function capture(ctx, p, f, state) {
     const question = await maybe(
         'c-final-element-renderer:visible :is(input,textarea,select,[role="combobox"],[role="radiogroup"],[role="slider"]):visible'
     );
+    // In these fixtures First name is the first missing answer. Verify
+    // its label, input and message together, including the focused input.
+    let correction;
+    if (state === 'blocked') {
+        const field = f
+            .getByRole('textbox', { name: 'First name', exact: true })
+            .first();
+        const renderer = f
+            .locator('c-final-element-renderer')
+            .filter({
+                has: f.getByRole('textbox', { name: 'First name', exact: true })
+            })
+            .first();
+        correction = {
+            ...(await bounds(renderer)),
+            focused: await field.evaluate((el) => el.matches(':focus')),
+            error: await renderer.locator('.field-error').first().isVisible()
+        };
+    }
     const closed = await maybe('.guest-unavailable__message:visible');
     const button = await maybe(
         'button.primary:visible, button.primary-btn:visible'
@@ -326,6 +345,7 @@ async function capture(ctx, p, f, state) {
         frame,
         inset,
         question,
+        correction,
         closed,
         button,
         list
@@ -511,7 +531,8 @@ async function perform(ctx, p, f) {
         const move = ['next', 'back', 'ratings', 'preferences'].includes(
             s.state
         );
-        if (automatic && move) expected++;
+        const blocked = s.state === 'blocked';
+        if (automatic && (move || blocked)) expected++;
         const requests = s.outer.events.filter((e) => e.kind === 'target');
         if (requests.length !== expected)
             issues.push(
@@ -522,6 +543,14 @@ async function perform(ctx, p, f) {
                     expected
             );
         if (!automatic) continue;
+        if (
+            blocked &&
+            (!s.correction?.focused ||
+                !s.correction.error ||
+                s.frame.top + s.correction.top < s.inset - 1 ||
+                s.frame.top + s.correction.bottom > s.outer.height + 1)
+        )
+            issues.push('blocked question missing focus or visible feedback');
         if (move && (tabs ? s.inner.focusType !== 'tab' : !s.inner.panelFocus))
             issues.push(s.state + ' focus');
         if (s.inner.y || s.inner.horizontal > 1 || s.outer.horizontal > 1)

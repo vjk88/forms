@@ -36,6 +36,46 @@ function mount(props = {}) {
 const focusedInside = (el) => el.shadowRoot.activeElement;
 
 describe('c-final-lookup focus()', () => {
+    it.each([false, true])(
+        'associates the active control with its own error (selected %s)',
+        async (selected) => {
+            const el = mount({
+                value: selected ? '003a' : null,
+                validationError: 'Choose another contact.'
+            });
+            await flush();
+            const root = el.shadowRoot;
+            const control = root.querySelector(
+                selected ? '.fl-clear' : '.fl-input'
+            );
+            const alert = root.querySelector('[role=alert]');
+            expect(alert.id).toBeTruthy();
+            const ids = control.getAttribute('aria-describedby').split(' ');
+            const status = root.querySelector('[role=status]').id;
+            expect(ids).toEqual(selected ? [alert.id] : [status, alert.id]);
+            el.validationError = '';
+            await flush();
+            expect(
+                control.getAttribute('aria-describedby') || ''
+            ).not.toContain(alert.id);
+        }
+    );
+
+    it.each([false, true])(
+        'forwards preventScroll to the current control (selected %s)',
+        async (selected) => {
+            const el = mount(
+                selected ? { value: '003a', displayLabel: 'Rose' } : {}
+            );
+            await flush();
+            const input = el.shadowRoot.querySelector(
+                selected ? '.fl-clear' : '.fl-input'
+            );
+            const focus = jest.spyOn(input, 'focus');
+            el.focus({ preventScroll: true });
+            expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+        }
+    );
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
