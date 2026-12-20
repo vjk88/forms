@@ -304,7 +304,9 @@ export default class FinalPreviewStage extends LightningElement {
         if (surface.style.height !== height) {
             surface.style.height = height;
         }
-        if (this.zoom === 'fit') {
+        // Only when it moved: writing a scroll position, even an unchanged
+        // one, stops a glide the form has just started in this box.
+        if (this.zoom === 'fit' && viewport.scrollLeft) {
             viewport.scrollLeft = 0;
         }
         // The CSS caps the preview box at one screen under the toolbar
