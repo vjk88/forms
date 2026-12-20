@@ -31,7 +31,10 @@ public with sharing class FinalAddressController {
         String container
     ) {
         try {
-            checkQuestion(formId, elementId);
+            Id versionId = checkQuestion(formId, elementId);
+            if (FinalAddressService.willCallProvider(text, container)) {
+                FinalFormActivity.recordActivity(versionId);
+            }
             return FinalAddressService.suggest(text, sessionToken, container);
         } catch (FinalAddressService.AddressException e) {
             throw FinalAddressService.toAura(e);
@@ -46,14 +49,15 @@ public with sharing class FinalAddressController {
         String sessionToken
     ) {
         try {
-            checkQuestion(formId, elementId);
+            Id versionId = checkQuestion(formId, elementId);
+            FinalFormActivity.recordActivity(versionId);
             return FinalAddressService.details(placeId, sessionToken);
         } catch (FinalAddressService.AddressException e) {
             throw FinalAddressService.toAura(e);
         }
     }
 
-    private static void checkQuestion(Id formId, String elementId) {
+    private static Id checkQuestion(Id formId, String elementId) {
         // A site guest searches through FinalGuestController (bot ticket +
         // per-ticket caps). This uncapped endpoint never serves one, whatever
         // the guest can read in a customer's org (review 1-8).
@@ -81,12 +85,12 @@ public with sharing class FinalAddressController {
             );
         }
         if (canEdit(formId)) {
-            return;
+            return null; // Author preview can use an unpublished question.
         }
         List<Form_Version__c> versions;
         try {
             versions = [
-                SELECT Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
+                SELECT Id, Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
                 FROM Form_Version__c
                 WHERE Form__c = :formId AND Status__c = 'Published'
                 WITH USER_MODE
@@ -118,6 +122,7 @@ public with sharing class FinalAddressController {
                 : null,
             elementId
         );
+        return versions[0].Id;
     }
 
     /** Edit access = an author, who may preview an unpublished question. */
@@ -129,6 +134,7 @@ public with sharing class FinalAddressController {
             SELECT RecordId, HasEditAccess
             FROM UserRecordAccess
             WHERE UserId = :UserInfo.getUserId() AND RecordId = :formId
+            WITH USER_MODE
         ]) {
             return a.HasEditAccess;
         }

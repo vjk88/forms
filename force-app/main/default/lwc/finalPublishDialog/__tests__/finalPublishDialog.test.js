@@ -15,6 +15,8 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function mount({
     formName = 'Untitled Freeform',
+    republishing = false,
+    recentActivity = false,
     warnings = [],
     blockers = [],
     items = []
@@ -23,6 +25,8 @@ function mount({
         is: FinalPublishDialog
     });
     el.formName = formName;
+    el.republishing = republishing;
+    el.recentActivity = recentActivity;
     el.warnings = warnings;
     el.blockers = blockers;
     el.items = items;
@@ -48,6 +52,32 @@ describe('c-final-publish-dialog', () => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
         }
+    });
+
+    it('offers a nonblocking recent activity warning alongside existing findings', async () => {
+        const el = mount({
+            republishing: true,
+            recentActivity: true,
+            warnings: ['Another warning']
+        });
+        await flush();
+        expect(el.shadowRoot.textContent).toContain('last 15 minutes');
+        expect(rows(el)).toEqual(['Another warning']);
+        expect(confirmButton(el).label).toBe('Publish anyway');
+        expect(confirmButton(el).disabled).toBeFalsy();
+        expect(el.shadowRoot.querySelector('lightning-button').label).toBe(
+            'Keep as draft'
+        );
+    });
+
+    it('never equates a cache miss with no visitors', async () => {
+        const el = mount({ republishing: true });
+        await flush();
+        expect(el.shadowRoot.querySelector('.pd-note').textContent).toContain(
+            'may lose their answers'
+        );
+        expect(el.shadowRoot.textContent).not.toContain('15 minutes');
+        expect(confirmButton(el).label).toBe('Publish');
     });
 
     it('gives every warning its own row instead of one paragraph', async () => {

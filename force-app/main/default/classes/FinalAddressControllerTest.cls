@@ -137,7 +137,8 @@ private class FinalAddressControllerTest {
     static void missingOrUnreadableFormIsNotAllowed() {
         useFake();
         Id ghost = Id.valueOf(
-            Form__c.SObjectType.getDescribe().getKeyPrefix() + '000000000001'
+            Form__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+                .getKeyPrefix() + '000000000001'
         );
         Assert.areEqual('FINAL_ADDR:NOT_ALLOWED', suggestError(ghost, 'addr1'));
         Assert.areEqual('FINAL_ADDR:NOT_ALLOWED', suggestError(null, 'addr1'));
@@ -147,6 +148,7 @@ private class FinalAddressControllerTest {
     @IsTest
     static void respondentNeedsASearchQuestionOnThePublishedSpec() {
         useFake();
+        FinalFormActivity.memory = new Map<Id, Long>();
         FinalAddressController.editOverride = false;
         Form__c f = makeForm(true, ADDRESS_SPEC);
 
@@ -156,6 +158,11 @@ private class FinalAddressControllerTest {
             'main street',
             'token-12345',
             null
+        );
+        Assert.areEqual(
+            1,
+            FinalFormActivity.memory.size(),
+            'Respondent search records activity'
         );
         Assert.areEqual(1, out.size());
         FinalAddress.Result r = FinalAddressController.details(

@@ -4537,6 +4537,31 @@ describe('c-final-form-studio', () => {
             ).toBe('Edited during check');
         });
 
+        it('checks activity with each publish attempt and keeps a deferred version in draft', async () => {
+            const element = await ready();
+            publishWarnings
+                .mockResolvedValueOnce({ recentActivity: true })
+                .mockResolvedValueOnce({ recentActivity: false });
+            FinalPublishDialog.open
+                .mockResolvedValueOnce(false)
+                .mockResolvedValueOnce(true);
+            publish(element);
+            await micro(12);
+            expect(FinalPublishDialog.open.mock.calls[0][0]).toMatchObject({
+                recentActivity: true,
+                republishing: true,
+                label: 'Publish anyway?'
+            });
+            expect(publishSpec).not.toHaveBeenCalled();
+            publish(element);
+            await micro(15);
+            expect(publishWarnings).toHaveBeenCalledTimes(2);
+            expect(
+                FinalPublishDialog.open.mock.calls[1][0].recentActivity
+            ).toBe(false);
+            expect(publishSpec).toHaveBeenCalledTimes(1);
+        });
+
         it('hands consequences to the dialog that can list them', async () => {
             publishWarnings.mockResolvedValue({
                 blockers: [],

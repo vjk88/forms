@@ -112,6 +112,7 @@ private class FinalGuestAddressTest {
     @IsTest
     static void suggestAndDetailsWork() {
         setup();
+        FinalFormActivity.memory = new Map<Id, Long>();
         Form__c f = makeForm(true);
         // fresh and unsolved (difficulty 16, 0.5 s old): enough for search
         String ticket = FinalGuestTicketTestUtil.ticketAged(f.Id, 500, 16);
@@ -135,6 +136,11 @@ private class FinalGuestAddressTest {
         Assert.areEqual(1, rows.size());
         Assert.areEqual('1 Main St', rows[0].title);
         Assert.areEqual('1 Main St', r.street);
+        Assert.areEqual(
+            1,
+            FinalFormActivity.memory.size(),
+            'Guest search and details use one marker'
+        );
         Assert.areEqual(2, providerCalls);
     }
 

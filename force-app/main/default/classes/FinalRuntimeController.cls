@@ -4,7 +4,12 @@ public with sharing class FinalRuntimeController {
     @AuraEnabled
     public static Map<String, Object> getSpecEnvelope(Id formId, Id versionId) {
         if (versionId == null) {
-            return FinalSpecController.getSpecEnvelope(formId, null);
+            Map<String, Object> served = FinalSpecController.getSpecEnvelope(
+                formId,
+                null
+            );
+            FinalFormActivity.recordActivity((Id) served.get('versionId'));
+            return served;
         }
 
         // Studio can open a draft or an archived version for authoring and
@@ -31,6 +36,7 @@ public with sharing class FinalRuntimeController {
                 'No published specification found for this form.'
             );
         }
+        FinalFormActivity.recordActivity(version.Id);
         return new Map<String, Object>{
             'versionId' => version.Id,
             'formId' => version.Form__c,

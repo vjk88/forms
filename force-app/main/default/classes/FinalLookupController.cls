@@ -43,7 +43,13 @@ public with sharing class FinalLookupController {
             return new List<FinalLookupService.Row>();
         }
         try {
-            return FinalLookupService.search(cfg, term, answersOf(answersJson));
+            List<FinalLookupService.Row> rows = FinalLookupService.search(
+                cfg,
+                term,
+                answersOf(answersJson)
+            );
+            FinalFormActivity.recordActivity(versionId);
+            return rows;
         } catch (FinalLookupService.LookupException e) {
             throw new AuraHandledException(e.getMessage());
         }
@@ -58,6 +64,7 @@ public with sharing class FinalLookupController {
      * still read as the guest (USER_MODE, FinalLookupService).
      */
     public static List<FinalLookupService.Row> guestSearch(
+        Id versionId,
         Map<String, Object> spec,
         String elementId,
         String term,
@@ -70,7 +77,13 @@ public with sharing class FinalLookupController {
             return new List<FinalLookupService.Row>();
         }
         try {
-            return FinalLookupService.search(cfg, term, answersOf(answersJson));
+            List<FinalLookupService.Row> rows = FinalLookupService.search(
+                cfg,
+                term,
+                answersOf(answersJson)
+            );
+            FinalFormActivity.recordActivity(versionId);
+            return rows;
         } catch (Exception e) {
             // Any failure, including a guest who can't read the object (the
             // platform's message would name it): nothing, never a reason.
@@ -406,6 +419,7 @@ public with sharing class FinalLookupController {
                 AND Form__c = :formId
                 AND Status__c = 'Published'
                 AND Form__r.Status__c = 'Published'
+            WITH USER_MODE
             LIMIT 1
         ];
         if (

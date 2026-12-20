@@ -12,6 +12,9 @@
 public with sharing class FinalPublishWarnings {
     /** What the publish dialog shows: what refuses, then what to know. */
     public class PublishCheck {
+        /** Null for first publication. False means no recent signal, not proof of inactivity. */
+        @AuraEnabled
+        public Boolean recentActivity;
         @AuraEnabled
         public List<String> blockers = new List<String>();
         @AuraEnabled
@@ -95,7 +98,7 @@ public with sharing class FinalPublishWarnings {
 
         Map<String, Map<String, Object>> newQuestions = questionsOf(draft);
         Map<String, Map<String, Object>> liveQuestions = questionsOf(
-            liveSpec(formId)
+            liveSpec(formId, check)
         );
         Set<String> answered = answeredElementKeys(formId);
 
@@ -1028,9 +1031,9 @@ public with sharing class FinalPublishWarnings {
     }
 
     /** The spec currently live for this form, or null when nothing is. */
-    private static Map<String, Object> liveSpec(Id formId) {
+    private static Map<String, Object> liveSpec(Id formId, PublishCheck check) {
         List<Form_Version__c> live = [
-            SELECT Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
+            SELECT Id, Spec_JSON__c, Spec_JSON_2__c, Spec_JSON_3__c
             FROM Form_Version__c
             WHERE Form__c = :formId AND Status__c = 'Published'
             WITH USER_MODE
@@ -1040,6 +1043,7 @@ public with sharing class FinalPublishWarnings {
         if (live.isEmpty() || String.isBlank(FinalSpecStore.read(live[0]))) {
             return null;
         }
+        check.recentActivity = FinalFormActivity.isRecent(live[0].Id);
         try {
             return (Map<String, Object>) JSON.deserializeUntyped(
                 FinalSpecStore.read(live[0])

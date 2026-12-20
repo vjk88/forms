@@ -4301,11 +4301,13 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      */
     async _publishCheck() {
         let check;
+        let activity;
         try {
             const found = await publishWarnings({
                 formId: this.formId,
                 specJson: JSON.stringify(this.spec)
             });
+            activity = found?.recentActivity;
             check = {
                 blockers: (found && found.blockers) || [],
                 warnings: (found && found.warnings) || [],
@@ -4314,7 +4316,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         } catch (e) {
             // publishSpec is the gate (F2 D38), so a failed check only costs
             // the author the preview of what publish would refuse.
-            // eslint-disable-next-line no-console
             console.error('Publish warnings unavailable:', e);
             check = { blockers: [], warnings: [], items: [] };
         }
@@ -4342,7 +4343,12 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 items: [...items, ...gone.map((g) => g.item)]
             };
         }
-        return check;
+        // Preserve the general interruption notice even if the preflight fails.
+        return {
+            ...check,
+            republishing: this.isPublished || typeof activity === 'boolean',
+            recentActivity: activity === true
+        };
     }
 
     /** "Go there" from the publish dialog: the tab, then the thing on it. */
@@ -4384,17 +4390,21 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             // and accept a confirmation for the revision that was checked.
             // Sequential on purpose: each pass re-checks the newest revision.
             // eslint-disable-next-line no-await-in-loop
-            const { blockers, warnings, items } = await this._publishCheck();
+            const check = await this._publishCheck();
+            const { blockers, warnings, items, republishing, recentActivity } =
+                check;
             if (!stillCurrent()) continue;
             // eslint-disable-next-line no-await-in-loop
             const choice = await FinalPublishDialog.open({
                 size: 'small',
                 label: blockers.length
                     ? 'Can’t publish yet'
-                    : warnings.length
+                    : warnings.length || recentActivity
                       ? 'Publish anyway?'
                       : 'Publish form',
                 formName: this.formName,
+                republishing,
+                recentActivity,
                 blockers,
                 warnings,
                 items
