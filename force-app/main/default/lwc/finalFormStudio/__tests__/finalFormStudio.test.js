@@ -4559,7 +4559,11 @@ describe('c-final-form-studio', () => {
         it('checks activity again when the author returns after choosing Publish later', async () => {
             const element = await ready();
             publishWarnings
-                .mockResolvedValueOnce({ recentActivity: true })
+                .mockResolvedValueOnce({
+                    recentActivity: true,
+                    lastActivityMinutes: 4,
+                    fillingMinutes: 2
+                })
                 .mockResolvedValueOnce({ recentActivity: false });
             FinalPublishDialog.open
                 .mockResolvedValueOnce(false)
@@ -4568,6 +4572,8 @@ describe('c-final-form-studio', () => {
             await micro(12);
             expect(FinalPublishDialog.open.mock.calls[0][0]).toMatchObject({
                 recentActivity: true,
+                lastActivityMinutes: 4,
+                fillingMinutes: 2,
                 republishing: true,
                 label: 'Publish anyway?'
             });

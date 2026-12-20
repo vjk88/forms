@@ -17,6 +17,8 @@ function mount({
     formName = 'Untitled Freeform',
     republishing = false,
     recentActivity = false,
+    lastActivityMinutes,
+    fillingMinutes,
     warnings = [],
     blockers = [],
     items = []
@@ -27,6 +29,8 @@ function mount({
     el.formName = formName;
     el.republishing = republishing;
     el.recentActivity = recentActivity;
+    el.lastActivityMinutes = lastActivityMinutes;
+    el.fillingMinutes = fillingMinutes;
     el.warnings = warnings;
     el.blockers = blockers;
     el.items = items;
@@ -70,6 +74,33 @@ describe('c-final-publish-dialog', () => {
         );
         expect(el.shadowRoot.textContent).not.toContain('as a draft');
         expect(el.shadowRoot.textContent).toContain('return to publish');
+    });
+
+    it('says how long ago the form was last opened, without a filling line', async () => {
+        const el = mount({
+            republishing: true,
+            recentActivity: true,
+            lastActivityMinutes: 3
+        });
+        await flush();
+        const text = el.shadowRoot.textContent;
+        expect(text).toContain('Last opened or used 3 minutes ago.');
+        expect(text).not.toContain('Someone was filling it out');
+        expect(text).not.toContain('last 15 minutes');
+    });
+
+    it('says when someone was part-way through filling it out', async () => {
+        const el = mount({
+            republishing: true,
+            recentActivity: true,
+            lastActivityMinutes: 0,
+            fillingMinutes: 1
+        });
+        await flush();
+        const text = el.shadowRoot.textContent;
+        expect(text).toContain('Last opened or used less than a minute ago.');
+        expect(text).toContain('Someone was filling it out 1 minute ago');
+        expect(text).toContain('may lose their answers');
     });
 
     it('never equates a cache miss with no visitors', async () => {

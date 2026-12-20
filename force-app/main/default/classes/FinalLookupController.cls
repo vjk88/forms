@@ -48,7 +48,7 @@ public with sharing class FinalLookupController {
                 term,
                 answersOf(answersJson)
             );
-            FinalFormActivity.recordActivity(versionId);
+            FinalFormActivity.recordFilling(versionId);
             return rows;
         } catch (FinalLookupService.LookupException e) {
             throw new AuraHandledException(e.getMessage());
@@ -82,7 +82,7 @@ public with sharing class FinalLookupController {
                 term,
                 answersOf(answersJson)
             );
-            FinalFormActivity.recordActivity(versionId);
+            FinalFormActivity.recordFilling(versionId);
             return rows;
         } catch (Exception e) {
             // Any failure, including a guest who can't read the object (the

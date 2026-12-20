@@ -143,11 +143,21 @@ function countOf(groups, blocker) {
  * Closing resolves `true` to publish, `false` to cancel, and
  * `{ goTo }` when the author picks Go there on a group.
  */
+/** "3 minutes ago", or '' when the server sent no number. */
+function minutesAgo(minutes) {
+    if (!Number.isInteger(minutes) || minutes < 0) return '';
+    if (minutes < 1) return 'less than a minute ago';
+    return minutes === 1 ? '1 minute ago' : `${minutes} minutes ago`;
+}
+
 export default class FinalPublishDialog extends LightningModal {
     /** The form's name, for the question being asked. */
     @api formName;
     @api republishing = false;
     @api recentActivity = false;
+    /** Whole minutes since the last visit / sign of someone filling it out. */
+    @api lastActivityMinutes;
+    @api fillingMinutes;
 
     /** Plain sentences from FinalPublishWarnings; may be empty. */
     @api warnings = [];
@@ -266,6 +276,21 @@ export default class FinalPublishDialog extends LightningModal {
     /** Nothing reaches the live form while something blocks the publish. */
     get showLiveNote() {
         return !this.hasBlockers;
+    }
+
+    get activitySeen() {
+        const ago = minutesAgo(this.lastActivityMinutes);
+        return ago
+            ? `Last opened or used ${ago}.`
+            : 'This form was opened or used in the last 15 minutes.';
+    }
+
+    /** A lookup search, address search or upload: someone part-way through. */
+    get activityFilling() {
+        const ago = minutesAgo(this.fillingMinutes);
+        return ago
+            ? `Someone was filling it out ${ago} (they searched or uploaded a file).`
+            : '';
     }
 
     get liveNote() {

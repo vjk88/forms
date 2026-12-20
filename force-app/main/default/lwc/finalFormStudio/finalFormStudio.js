@@ -4302,12 +4302,16 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     async _publishCheck() {
         let check;
         let activity;
+        let lastActivityMinutes;
+        let fillingMinutes;
         try {
             const found = await publishWarnings({
                 formId: this.formId,
                 specJson: JSON.stringify(this.spec)
             });
             activity = found?.recentActivity;
+            lastActivityMinutes = found?.lastActivityMinutes;
+            fillingMinutes = found?.fillingMinutes;
             check = {
                 blockers: (found && found.blockers) || [],
                 warnings: (found && found.warnings) || [],
@@ -4347,7 +4351,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return {
             ...check,
             republishing: this.isPublished || typeof activity === 'boolean',
-            recentActivity: activity === true
+            recentActivity: activity === true,
+            lastActivityMinutes,
+            fillingMinutes
         };
     }
 
@@ -4391,8 +4397,15 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             // Sequential on purpose: each pass re-checks the newest revision.
             // eslint-disable-next-line no-await-in-loop
             const check = await this._publishCheck();
-            const { blockers, warnings, items, republishing, recentActivity } =
-                check;
+            const {
+                blockers,
+                warnings,
+                items,
+                republishing,
+                recentActivity,
+                lastActivityMinutes,
+                fillingMinutes
+            } = check;
             if (!stillCurrent()) continue;
             // eslint-disable-next-line no-await-in-loop
             const choice = await FinalPublishDialog.open({
@@ -4405,6 +4418,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 formName: this.formName,
                 republishing,
                 recentActivity,
+                lastActivityMinutes,
+                fillingMinutes,
                 blockers,
                 warnings,
                 items

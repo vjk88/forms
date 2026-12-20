@@ -2,6 +2,7 @@
 private with sharing class FinalFormActivityTest {
     private static Form_Version__c fixture(String kind) {
         FinalFormActivity.memory = new Map<Id, Long>();
+        FinalFormActivity.fillingMemory = new Map<Id, Long>();
         FinalFormActivity.clockMs = Datetime.now().getTime();
         return FinalUploadTestData.published(false, kind);
     }
@@ -130,6 +131,71 @@ private with sharing class FinalFormActivityTest {
         );
         Assert.areEqual(0, Limits.getQueries(), 'No new SOQL');
         Assert.areEqual(0, Limits.getDmlStatements(), 'No durable writes');
+        Test.stopTest();
+    }
+
+    private static FinalPublishWarnings.PublishCheck check(
+        Form_Version__c version
+    ) {
+        return FinalPublishWarnings.forPublish(
+            version.Form__c,
+            FinalSpecStore.read(version)
+        );
+    }
+
+    @IsTest
+    static void reportsMinutesSinceLastVisitWithoutFillingSignal() {
+        Form_Version__c version = fixture('Freeform');
+        Test.startTest();
+        FinalGuestController.getGuestRuntimeSpecForLangs(version.Form__c, null);
+        FinalFormActivity.clockMs += 3 * 60000 + 59999;
+        FinalPublishWarnings.PublishCheck found = check(version);
+        Assert.areEqual(3, found.lastActivityMinutes, 'Rounded down');
+        Assert.isNull(found.fillingMinutes, 'Opening is not filling it out');
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void uploadCountsAsFillingAndAsAVisit() {
+        Form_Version__c version = fixture('Form');
+        String token = FinalUploadTestData.attempt(version);
+        FinalFormActivity.clockMs += 900000;
+        Test.startTest();
+        FinalUploadTestData.call(
+            new Map<String, Object>{
+                'action' => 'status',
+                'sessionToken' => token
+            }
+        );
+        FinalFormActivity.clockMs += 120000;
+        FinalFormActivity.recordActivity(version.Id);
+        FinalPublishWarnings.PublishCheck found = check(version);
+        Assert.areEqual(0, found.lastActivityMinutes, 'A later visit');
+        Assert.areEqual(2, found.fillingMinutes, 'The upload two minutes ago');
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void staleFillingSignalIsDroppedButVisitStays() {
+        Form_Version__c version = fixture('Form');
+        FinalFormActivity.recordFilling(version.Id);
+        FinalFormActivity.clockMs += 600000;
+        FinalFormActivity.recordActivity(version.Id);
+        FinalFormActivity.clockMs += 300000;
+        Test.startTest();
+        FinalPublishWarnings.PublishCheck found = check(version);
+        Assert.areEqual(5, found.lastActivityMinutes, 'Visit is 5 minutes old');
+        Assert.isNull(found.fillingMinutes, 'Filling signal is 15 minutes old');
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void noActivityLeavesMinutesBlank() {
+        Form_Version__c version = fixture('Form');
+        Test.startTest();
+        FinalPublishWarnings.PublishCheck found = check(version);
+        Assert.isFalse(found.recentActivity, 'Nobody visited');
+        Assert.isNull(found.lastActivityMinutes, 'No minutes to show');
         Test.stopTest();
     }
 }
