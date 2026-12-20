@@ -15,6 +15,12 @@ public with sharing class FinalPublishWarnings {
         /** Null for first publication. False means no recent signal, not proof of inactivity. */
         @AuraEnabled
         public Boolean recentActivity;
+        /** Whole minutes since the last visit; null without recent activity. */
+        @AuraEnabled
+        public Integer lastActivityMinutes;
+        /** Whole minutes since someone searched or uploaded; null if nobody did. */
+        @AuraEnabled
+        public Integer fillingMinutes;
         @AuraEnabled
         public List<String> blockers = new List<String>();
         @AuraEnabled
@@ -1043,7 +1049,10 @@ public with sharing class FinalPublishWarnings {
         if (live.isEmpty() || String.isBlank(FinalSpecStore.read(live[0]))) {
             return null;
         }
-        check.recentActivity = FinalFormActivity.isRecent(live[0].Id);
+        FinalFormActivity.Recent recent = FinalFormActivity.recent(live[0].Id);
+        check.recentActivity = recent != null;
+        check.lastActivityMinutes = recent?.lastMinutes;
+        check.fillingMinutes = recent?.fillingMinutes;
         try {
             return (Map<String, Object>) JSON.deserializeUntyped(
                 FinalSpecStore.read(live[0])
