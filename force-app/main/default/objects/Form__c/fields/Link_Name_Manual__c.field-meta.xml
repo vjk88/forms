@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Link_Name_Manual__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description
+    >Maintained by FormTrigger. Preserve an author's explicit name across draft title changes, including names with numeric suffixes.</description>
+    <label>Link name manually chosen</label>
+    <type>Checkbox</type>
+</CustomField>

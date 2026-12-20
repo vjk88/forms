@@ -76,6 +76,84 @@ public with sharing class FinalStudioController {
         }
     }
 
+    /** Change only the form-level name, optionally transferring an archived name. */
+    @AuraEnabled
+    public static Map<String, Object> saveLinkName(
+        Id formId,
+        String name,
+        Boolean takeOver
+    ) {
+        String requested = name?.trim().toLowerCase();
+        if (!FinalLinkName.valid(requested)) {
+            throw linkError(FinalLinkName.FORMAT_ERROR);
+        }
+        // Read and lock the target and any visible holder together. Never disclose
+        // a hidden title. The unique index also covers hidden and concurrent writes.
+        Form__c target;
+        Form__c holder;
+        for (Form__c record : [
+            SELECT Id, Name, Status__c, Link_Name__c
+            FROM Form__c
+            WHERE Id = :formId OR Link_Name__c = :requested
+            WITH USER_MODE
+            FOR UPDATE
+        ]) {
+            if (record.Id == formId) {
+                target = record;
+            } else if (record.Link_Name__c == requested) {
+                holder = record;
+            }
+        }
+        if (target == null)
+            throw linkError('The form could not be found.');
+        if (target.Status__c == 'Archived')
+            throw linkError(ARCHIVED_REFUSAL);
+        if (
+            holder != null &&
+            (holder.Status__c != 'Archived' ||
+            takeOver != true)
+        ) {
+            return new Map<String, Object>{
+                'ok' => false,
+                'conflict' => new Map<String, Object>{
+                    'title' => holder.Name,
+                    'status' => holder.Status__c
+                }
+            };
+        }
+        Savepoint checkpoint = Database.setSavepoint();
+        try {
+            if (holder != null) {
+                update as user new Form__c(Id = holder.Id, Link_Name__c = null);
+            }
+            if (target.Link_Name__c != requested) {
+                update as user new Form__c(
+                    Id = formId,
+                    Link_Name__c = requested
+                );
+            }
+        } catch (DmlException err) {
+            Database.rollback(checkpoint);
+            throw linkError(
+                err.getDmlType(0) == StatusCode.DUPLICATE_VALUE
+                    ? 'That link name is already in use.'
+                    : 'The link name could not be saved. Check your access and try again.'
+            );
+        }
+        target.Link_Name__c = requested;
+        return new Map<String, Object>{
+            'ok' => true,
+            'linkName' => requested,
+            'linkSuffix' => FinalLinkName.publicPath('', target)
+        };
+    }
+
+    private static AuraHandledException linkError(String message) {
+        AuraHandledException refusal = new AuraHandledException(message);
+        refusal.setMessage(message);
+        return refusal;
+    }
+
     /** Studio bootstrap: form identity + the spec to edit (draft, else active). */
     @AuraEnabled
     public static Map<String, Object> loadStudio(Id formId) {
@@ -89,6 +167,8 @@ public with sharing class FinalStudioController {
                     Name,
                     Primary_Context_Object__c,
                     Status__c,
+                    Link_Name__c,
+                    Published_Date__c,
                     Is_Public__c
                 FROM Form__c
                 WHERE Id = :formId
@@ -135,6 +215,9 @@ public with sharing class FinalStudioController {
                 // guest-access state for the studio's Public-link toggle (A1.5b)
                 'isPublic' => isPublic,
                 'publicPage' => FinalSettingsController.publicPage(),
+                'linkName' => forms[0].Link_Name__c,
+                'everPublished' => forms[0].Published_Date__c != null,
+                'linkSuffix' => FinalLinkName.publicPath('', forms[0]),
                 'settingsUrl' => URL.getOrgDomainUrl().toExternalForm() +
                 '/lightning/n/Final_Settings',
                 'isPublished' => forms[0].Status__c == 'Published',
@@ -655,7 +738,21 @@ public with sharing class FinalStudioController {
         return new Map<String, Object>{
             'token' => token,
             'query' => query,
-            'url' => page == null ? null : page + query
+            'url' => page == null
+                ? null
+                : FinalLinkName.appendToken(
+                      FinalLinkName.publicPath(
+                          page,
+                          [
+                              SELECT Id, Link_Name__c
+                              FROM Form__c
+                              WHERE Id = :formId
+                              WITH USER_MODE
+                              LIMIT 1
+                          ]
+                      ),
+                      token
+                  )
         };
     }
 

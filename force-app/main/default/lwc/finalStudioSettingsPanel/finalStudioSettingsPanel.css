@@ -85,6 +85,33 @@
     gap: var(--c-studio-space-3);
 }
 
+.sp-link-block {
+    overflow-wrap: anywhere;
+}
+
+.sp-link-address {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--c-studio-space-2);
+    margin-top: var(--c-studio-space-3);
+}
+
+.sp-link-prefix {
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-text-weak);
+    overflow-wrap: anywhere;
+}
+
+.sp-link-name {
+    min-width: 0;
+    flex: 1 1 12rem;
+}
+
+.sp-link-block .sp-public-ask-actions {
+    flex-wrap: wrap;
+}
+
 .sp-access-row {
     display: flex;
     gap: 1rem;

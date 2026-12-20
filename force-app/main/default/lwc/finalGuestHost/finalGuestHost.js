@@ -4,6 +4,7 @@ import { CurrentPageReference } from 'lightning/navigation';
 import getGuestRuntimeSpec from '@salesforce/apex/FinalGuestController.getGuestRuntimeSpecForLangs';
 import getGuestAutofillContext from '@salesforce/apex/FinalGuestController.getGuestAutofillContext';
 import submitGuest from '@salesforce/apex/FinalGuestController.submitGuest';
+import resolveLinkName from '@salesforce/apex/FinalGuestController.resolveLinkName';
 import guestTicket from '@salesforce/apex/FinalGuestController.guestTicket';
 import getLookupPlan from '@salesforce/apex/FinalAutofillController.getLookupPlan';
 import getLinkPlan from '@salesforce/apex/FinalAutofillController.getLinkPlan';
@@ -54,8 +55,9 @@ function botCode(error) {
  * it back through the viewer's completeSubmit/failSubmit API.
  *
  * Placed on an LWR Experience Cloud page. `formId` comes from the Experience
- * Builder property, or a `?formId=` / `?c__formId=` URL parameter (URL wins, so
- * one host page can serve any form). A gate failure renders a standalone
+ * Builder property or a legacy URL ID. An explicit ID wins over a link name.
+ * An Error page host handles only a single segment below its configured path.
+ * A gate failure renders a standalone
  * "not available" message and the viewer never mounts.
  */
 export default class FinalGuestHost extends LightningElement {
@@ -97,7 +99,12 @@ export default class FinalGuestHost extends LightningElement {
     /** DEFERRED 56: the members-only link plan, and whether it's on its way. */
     linkPlan;
     linkPlanPending = false;
+    // Set ONLY on an LWR Error page. Unrelated URLs keep the Invalid Page notice.
+    @api linkPagePath;
+    invalidPage = false;
     _urlFormId;
+    _resolvedFormId;
+    _linkName;
     /** The page state as the wire gave it (link parameters included). */
     _pageState;
     _token;
@@ -126,10 +133,6 @@ export default class FinalGuestHost extends LightningElement {
     wiredPageRef(ref) {
         if (!ref) return;
         this._pageState = ref.state || {};
-        this._urlFormId = this._pageState.formId || this._pageState.c__formId;
-        this._token = this._pageState.c__rt || this._pageState.rt || null;
-        this._langParam =
-            this._pageState.c__lang || this._pageState.lang || null;
         this._load();
     }
 
@@ -405,7 +408,29 @@ export default class FinalGuestHost extends LightningElement {
     }
 
     get effectiveFormId() {
-        return this._urlFormId || this.formId;
+        if (this.invalidPage) return null;
+        if (this._urlFormId) return this._urlFormId;
+        return this._linkName != null ? this._resolvedFormId : this.formId;
+    }
+
+    // Error views can omit the original query from the page reference. Read
+    // the address too, including on first render before the wire is ready.
+    _readAddress() {
+        const state = this._pageState || {};
+        const query = new URLSearchParams(window.location.search);
+        const param = (key) => state[key] ?? query.get(key);
+        this._urlFormId = param('c__formId') || param('formId');
+        this._token = param('c__rt') || param('rt');
+        this._langParam = param('c__lang') || param('lang');
+        this.invalidPage = false;
+        let name = param('f');
+        if (this.linkPagePath) {
+            const prefix = this.linkPagePath.replace(/\/+$/, '') + '/';
+            const path = window.location.pathname.replace(/\/$/, '');
+            name = path.startsWith(prefix) ? path.slice(prefix.length) : '';
+            this.invalidPage = !name || name.includes('/');
+        }
+        this._linkName = this._urlFormId ? null : name;
     }
 
     /**
@@ -416,7 +441,7 @@ export default class FinalGuestHost extends LightningElement {
      * it (independent review, finding 3).
      */
     _linkCarriesValues() {
-        const own = new Set(['formid', 'rt', 'lang']);
+        const own = new Set(['formid', 'rt', 'lang', 'f']);
         const keys = new Set(Object.keys(this._pageState || {}));
         try {
             const search = window.location && window.location.search;
@@ -463,15 +488,25 @@ export default class FinalGuestHost extends LightningElement {
     }
 
     async _load() {
-        const formId = this.effectiveFormId;
+        this._readAddress();
+        const name = this._linkName;
         const token = this._token;
-        // the link language is part of the key: the page reference can land
-        // after the first load, and the closed message depends on it
-        const loadKey = `${formId}:${token || ''}:${this._langParam || ''}`;
-        if ((!formId && !this._pageState) || loadKey === this._loadedKey) {
+        let formId = name == null ? this.effectiveFormId : null;
+        const loadKey = JSON.stringify([
+            formId,
+            name,
+            token,
+            this._langParam,
+            this.invalidPage
+        ]);
+        if (
+            (!formId && name == null && !this._pageState) ||
+            loadKey === this._loadedKey
+        ) {
             return;
         }
         this._loadedKey = loadKey;
+        this._resolvedFormId = null;
         const currentGen = ++this._loadGen;
         this._viewerReady = false;
         this._redrawing = false;
@@ -502,6 +537,20 @@ export default class FinalGuestHost extends LightningElement {
         this.linkPlanPending = false;
         this.error = undefined;
 
+        if (this.invalidPage) return;
+        if (name != null) {
+            try {
+                formId = await resolveLinkName({ name });
+            } catch {
+                formId = null;
+            }
+            if (this._loadGen !== currentGen) return;
+            if (!formId) {
+                this.error = t('Final_Run_FormUnavailable');
+                return;
+            }
+            this._resolvedFormId = formId;
+        }
         if (!formId) {
             const preview =
                 /\.(?:live-)?preview\.salesforce-experience\.com$/i.test(

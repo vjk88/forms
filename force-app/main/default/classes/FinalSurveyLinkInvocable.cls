@@ -93,6 +93,7 @@ public with sharing class FinalSurveyLinkInvocable {
                     Id,
                     Form_Type__c,
                     Primary_Context_Object__c,
+                    Link_Name__c,
                     Is_Public__c,
                     Status__c
                 FROM Form__c
@@ -180,6 +181,7 @@ public with sharing class FinalSurveyLinkInvocable {
             SELECT RecordId, HasReadAccess
             FROM UserRecordAccess
             WHERE UserId = :UserInfo.getUserId() AND RecordId IN :recordIds
+            WITH USER_MODE
         ]) {
             if (a.HasReadAccess) {
                 readable.add(a.RecordId);
@@ -310,7 +312,10 @@ public with sharing class FinalSurveyLinkInvocable {
                 form.Is_Public__c &&
                 form.Status__c == 'Published'
             ) {
-                p.result.url = publicPage + p.result.query;
+                p.result.url = FinalLinkName.appendToken(
+                    FinalLinkName.publicPath(publicPage, form),
+                    p.result.token
+                );
             }
         }
         return out;

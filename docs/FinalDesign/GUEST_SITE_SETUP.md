@@ -128,6 +128,15 @@ A form that isn't published, doesn't have Public link on, or has no active versi
 renders a single generic **"This form is not available."** — never a reason (no
 gate oracle).
 
+### 4a. Readable form links on a fixed LWR page
+
+1. Keep the regular form page and all existing ID-based links. In **Final Settings → Public form links**, use its base address, for example `https://acme.my.site.com/support/forms`. Keep **Readable link path** blank on the regular host.
+2. In Experience Builder, open the **Error** page. On a standard site with the default “Invalid Page” text, replace that text with **Final Guest Form Host**. Leave **Form Id** blank and set **Readable link path (Error page only)** to the exact path, for example `/support/forms` or `/forms`. For a dedicated homepage like `https://acme.my.site.com/surveys/`, enter `/surveys`. Review any custom error content with the site owner before changing it.
+3. Review other pending site edits and publish. Test signed out with a known public name, an unknown name, an unrelated missing page, and a previously sent ID link. The new host resolves one path segment under the specified prefix. Unknown or private forms show the unavailable message. Other missing paths keep the Invalid Page message.
+4. Use **Studio → Settings → Access & invitations → Link name** to change the name. The public guest toggle and the published version still control access. Renaming breaks the old named address. Taking over an archived name directs its old address to the new owner. ID-based links keep identifying the original form.
+
+Salesforce sends HTTP 404 for a missing LWR route even when the Error page renders the form in a browser. Link previews and automated link checkers may report an error. For these clients, use the regular page with `?f=service-feedback` or keep using the ID link. Reserve a page prefix that does not overlap actual site routes. A real page takes priority over the Error view.
+
 ## 5. Images
 
 Config images (logo, background) uploaded **while the form was private** are

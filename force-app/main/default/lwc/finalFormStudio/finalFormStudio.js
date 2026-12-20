@@ -7,6 +7,7 @@ import readPublicPage from '@salesforce/apex/FinalSettingsController.publicPage'
 import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
 import setContextObject from '@salesforce/apex/FinalStudioController.setContextObject';
 import listVersions from '@salesforce/apex/FinalStudioController.listVersions';
+import saveLinkName from '@salesforce/apex/FinalStudioController.saveLinkName';
 import setGuestAccess from '@salesforce/apex/FinalStudioController.setGuestAccess';
 import {
     createLink,
@@ -194,6 +195,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     @track isPublic = false;
     isPublished = false;
     publicPage;
+    linkName;
+    linkSuffix;
+    everPublished = false;
+    savingLinkName = false;
     settingsUrl;
     copyStatus = '';
     showCopyAddress = false;
@@ -220,9 +225,56 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     get publicUrl() {
-        return this.canSharePublic && this.publicPage
-            ? this.publicPage + '?c__formId=' + encodeURIComponent(this.formId)
-            : '';
+        if (!this.canSharePublic || !this.publicPage) return '';
+        if (!this.linkName) {
+            return (
+                this.publicPage +
+                '?c__formId=' +
+                encodeURIComponent(this.formId)
+            );
+        }
+        return this.publicBase + (this.linkSuffix || '/' + this.linkName);
+    }
+
+    get publicBase() {
+        return (this.publicPage || '').replace(/\/+$/, '');
+    }
+
+    get linkPrefix() {
+        return this.publicBase ? this.publicBase + '/' : '';
+    }
+
+    async handleLinkNameSave(event) {
+        if (this.savingLinkName) return;
+        const session = this._saveSession;
+        const panel = event.target;
+        this.savingLinkName = true;
+        try {
+            const result = await saveLinkName({
+                formId: session.formId,
+                name: event.detail.name,
+                takeOver: event.detail.takeOver
+            });
+            if (session !== this._saveSession) return;
+            if (result.ok) {
+                this.linkName = result.linkName;
+                this.linkSuffix = result.linkSuffix;
+                this.copyStatus = '';
+                this.showCopyAddress = false;
+                this.mintedLink = null;
+            }
+            panel.finishLinkSave(result);
+        } catch (error) {
+            if (session === this._saveSession) {
+                panel.finishLinkSave({
+                    error:
+                        error?.body?.message ||
+                        'Could not save the link name. Try again.'
+                });
+            }
+        } finally {
+            if (session === this._saveSession) this.savingLinkName = false;
+        }
     }
 
     async copyPublicLink() {
@@ -477,6 +529,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.isPublic = pendingAccess?.committed ?? Boolean(out.isPublic);
             this.isPublished = Boolean(out.isPublished);
             this.publicPage = out.publicPage;
+            this.linkName = out.linkName;
+            this.linkSuffix = out.linkSuffix;
+            this.everPublished = Boolean(out.everPublished);
+            this.savingLinkName = false;
             this.settingsUrl = out.settingsUrl;
             this.copyStatus = '';
             this.objectApi =

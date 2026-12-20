@@ -5,10 +5,16 @@ import { getLayout } from 'c/finalLayoutRegistry';
 import getGuestRuntimeSpec from '@salesforce/apex/FinalGuestController.getGuestRuntimeSpecForLangs';
 import getGuestAutofillContext from '@salesforce/apex/FinalGuestController.getGuestAutofillContext';
 import submitGuest from '@salesforce/apex/FinalGuestController.submitGuest';
+import resolveLinkName from '@salesforce/apex/FinalGuestController.resolveLinkName';
 import guestTicket from '@salesforce/apex/FinalGuestController.guestTicket';
 import { solveTicket } from 'c/finalProofOfWork';
 import { t, setLabelOverrides, clearLabelOverrides } from 'c/finalTranslate';
 
+jest.mock(
+    '@salesforce/apex/FinalGuestController.resolveLinkName',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
 }));
@@ -89,6 +95,78 @@ describe('c-final-guest-host (guest site host, A2)', () => {
         jest.clearAllMocks();
         jest.restoreAllMocks();
         delete global.ResizeObserver;
+    });
+
+    afterEach(() => window.history.replaceState({}, '', '/'));
+
+    function errorHost(path) {
+        window.history.replaceState({}, '', path);
+        const host = createElement('c-final-guest-host', {
+            is: FinalGuestHost
+        });
+        host.linkPagePath = '/help/forms/';
+        document.body.appendChild(host);
+        return host;
+    }
+
+    it('resolves the exact readable path with the original invitation token', async () => {
+        resolveLinkName.mockResolvedValue('named');
+        getGuestRuntimeSpec.mockResolvedValue({ versionId: 'v1', spec: SPEC });
+        getGuestAutofillContext.mockResolvedValue(null);
+        const el = errorHost('/help/forms/support?c__rt=invite');
+        CurrentPageReference.emit({ state: {} });
+        await flush();
+        expect(resolveLinkName).toHaveBeenCalledWith({ name: 'support' });
+        expect(el.shadowRoot.querySelector('c-final-form-viewer').formId).toBe(
+            'named'
+        );
+        expect(getGuestAutofillContext).toHaveBeenCalledWith(
+            expect.objectContaining({ formId: 'named', token: 'invite' })
+        );
+    });
+
+    it.each(['/other/support', '/help/forms/a/b', '/help/formsExtra/name'])(
+        'leaves unrelated errors alone at %s',
+        async (path) => {
+            const el = errorHost(path);
+            await flush();
+            expect(el.shadowRoot.textContent).toContain('Invalid Page');
+            expect(resolveLinkName).not.toHaveBeenCalled();
+            expect(getGuestRuntimeSpec).not.toHaveBeenCalled();
+        }
+    );
+
+    it('does not show a configured default for a refused readable name', async () => {
+        window.history.replaceState({}, '', '/forms?f=retired');
+        resolveLinkName.mockRejectedValueOnce(new Error('no'));
+        const el = mount('default');
+        CurrentPageReference.emit({ state: { f: 'retired' } });
+        await flush();
+        expect(
+            el.shadowRoot.querySelector('[role="alert"]').textContent
+        ).toContain(t('Final_Run_FormUnavailable'));
+        expect(getGuestRuntimeSpec).not.toHaveBeenCalled();
+    });
+
+    it('gives a legacy ID priority over the name and drops late resolutions', async () => {
+        let finish;
+        resolveLinkName.mockImplementationOnce(
+            () =>
+                new Promise((r) => {
+                    finish = r;
+                })
+        );
+        getGuestRuntimeSpec.mockResolvedValue({ versionId: 'v1', spec: SPEC });
+        const el = mount();
+        CurrentPageReference.emit({ state: { f: 'old' } });
+        CurrentPageReference.emit({ state: { c__formId: 'new', f: 'other' } });
+        finish('old');
+        await flush();
+        expect(resolveLinkName).toHaveBeenCalledTimes(1);
+        expect(getGuestRuntimeSpec).toHaveBeenCalledTimes(1);
+        expect(el.shadowRoot.querySelector('c-final-form-viewer').formId).toBe(
+            'new'
+        );
     });
 
     it('resolves an incomplete route without a request and recovers on a valid URL', async () => {

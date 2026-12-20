@@ -1,5 +1,47 @@
 @IsTest
 private class FinalGuestControllerTest {
+    @IsTest
+    static void nameResolvesThroughGuestGate() {
+        Form__c f = publishedForm();
+        Test.startTest();
+        Id found = FinalGuestController.resolveLinkName('guest-test');
+        Test.stopTest();
+        Assert.areEqual(f.Id, found, 'Name resolves to the published form ID');
+    }
+
+    @IsTest
+    static void refusesNamesWithoutRevealingExistence() {
+        makeForm('Draft', true, false, null);
+        makeForm('Published', false, false, null);
+        makeForm('Archived', true, false, null);
+        Test.startTest();
+        for (
+            String name : new List<String>{
+                null,
+                '',
+                'Bad',
+                'bad--name',
+                'a'.repeat(81),
+                'missing',
+                'guest-test',
+                'guest-test-2',
+                'guest-test-3'
+            }
+        ) {
+            try {
+                FinalGuestController.resolveLinkName(name);
+                Assert.fail('Unexpected access for ' + name);
+            } catch (AuraHandledException e) {
+                Assert.areEqual(
+                    'This form is not available.',
+                    e.getMessage(),
+                    'Uniform refusal'
+                );
+            }
+        }
+        Test.stopTest();
+    }
+
     // ----- fixtures -----
 
     private static Form__c makeForm(

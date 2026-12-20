@@ -4028,6 +4028,24 @@ describe('c-final-form-studio', () => {
                 .mockResolvedValue({ blockers: [], warnings: [] });
         });
 
+        it('uses the readable name on the customer page with one separator', async () => {
+            loadStudio.mockResolvedValueOnce({
+                name: 'Feedback',
+                specJson: JSON.stringify(SPEC),
+                stamp: 'stamp-load',
+                publicPage: 'https://customer.example/site/forms/',
+                isPublished: true,
+                isPublic: true,
+                linkName: 'feedback',
+                linkSuffix: '/feedback',
+                everPublished: true
+            });
+            const element = await ready();
+            expect(
+                element.shadowRoot.querySelector('.st-share-bar a').href
+            ).toBe('https://customer.example/site/forms/feedback');
+        });
+
         it('shows the public link immediately after publishing a public draft', async () => {
             const publicPage = 'https://example.com/forms';
             const draft = {
