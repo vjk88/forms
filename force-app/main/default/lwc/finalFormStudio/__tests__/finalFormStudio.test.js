@@ -4537,6 +4537,50 @@ describe('c-final-form-studio', () => {
             ).toBe('Edited during check');
         });
 
+        it('Publish later leaves a failed autosave visible for retry', async () => {
+            const element = await ready();
+            saveDraft.mockRejectedValueOnce(new Error('offline'));
+            edit(element, 'Still unsaved');
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            expect(status(element)).toContain('Draft couldn’t be saved');
+            publishWarnings.mockResolvedValueOnce({ recentActivity: true });
+            FinalPublishDialog.open.mockResolvedValueOnce(false);
+            publish(element);
+            await micro(12);
+            expect(FinalPublishDialog.open).toHaveBeenCalled();
+            expect(status(element)).toContain('Draft couldn’t be saved');
+            expect(
+                element.shadowRoot.querySelector('.st-save-status .st-retry')
+            ).not.toBeNull();
+            expect(publishSpec).not.toHaveBeenCalled();
+        });
+
+        it('checks activity again when the author returns after choosing Publish later', async () => {
+            const element = await ready();
+            publishWarnings
+                .mockResolvedValueOnce({ recentActivity: true })
+                .mockResolvedValueOnce({ recentActivity: false });
+            FinalPublishDialog.open
+                .mockResolvedValueOnce(false)
+                .mockResolvedValueOnce(true);
+            publish(element);
+            await micro(12);
+            expect(FinalPublishDialog.open.mock.calls[0][0]).toMatchObject({
+                recentActivity: true,
+                republishing: true,
+                label: 'Publish anyway?'
+            });
+            expect(publishSpec).not.toHaveBeenCalled();
+            publish(element);
+            await micro(15);
+            expect(publishWarnings).toHaveBeenCalledTimes(2);
+            expect(
+                FinalPublishDialog.open.mock.calls[1][0].recentActivity
+            ).toBe(false);
+            expect(publishSpec).toHaveBeenCalledTimes(1);
+        });
+
         it('hands consequences to the dialog that can list them', async () => {
             publishWarnings.mockResolvedValue({
                 blockers: [],

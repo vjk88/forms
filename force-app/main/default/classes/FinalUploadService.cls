@@ -99,14 +99,17 @@ public with sharing class FinalUploadService {
                 throw refuse(null);
             }
             if (action == 'status') {
+                FinalFormActivity.recordActivity(attempt.Form_Version__c);
                 return receipt(attempt);
             }
             if (action == 'reserve') {
-                return reserve(
+                Map<String, Object> slot = reserve(
                     attempt,
                     spec,
                     FinalUploadPolicy.stringOf(request.get('elementId'))
                 );
+                FinalFormActivity.recordActivity(attempt.Form_Version__c);
+                return slot;
             }
             throw refuse(null);
         } catch (AuraHandledException e) {
@@ -160,6 +163,7 @@ public with sharing class FinalUploadService {
         }
         Map<String, Object> result = receipt(attempt);
         result.put('sessionToken', FinalUploadToken.session(c));
+        FinalFormActivity.recordActivity(versionId);
         return result;
     }
 

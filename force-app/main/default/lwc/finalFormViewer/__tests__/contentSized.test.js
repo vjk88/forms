@@ -104,6 +104,7 @@ async function mount(
         }));
     }
     viewer.formId = 'a0F1';
+    viewer.versionId = 'a0V1';
     viewer.contentSized = contentSized;
     viewer.spec = spec;
     document.body.appendChild(viewer);
@@ -261,6 +262,55 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
             expect(requests).toEqual(contentSized ? [96] : []);
         }
     );
+    it.each(['oneAtATime', 'splitHero'])(
+        'focuses only the submit banner for a general refusal in %s',
+        async (type) => {
+            const { viewer, requests } = await navigate(type, 'oneAtATime');
+            viewer.failSubmit(null, {
+                errors: [{ message: 'Registration is full.' }]
+            });
+            await tick();
+            const banner = viewer.shadowRoot.querySelector(
+                '.viewer-submit-error'
+            );
+            expect(banner.textContent).toContain('Registration is full.');
+            expect(banner.querySelector('button')).toBeNull();
+            expect(viewer.shadowRoot.activeElement).toBe(banner);
+            expect(requests).toEqual(contentSized ? [96] : []);
+        }
+    );
+
+    it('restores the submit button on failure and focuses the message on lock', async () => {
+        const { viewer, bar, requests } = await navigate('scroll');
+        viewer.failSubmit(null, { errors: [] });
+        await tick();
+        expect(bar.shadowRoot.activeElement).toBe(
+            bar.shadowRoot.querySelector('button.primary')
+        );
+        viewer.failSubmit('Already received.', { locked: true });
+        await tick();
+        expect(bar.shadowRoot.activeElement).toBe(
+            bar.shadowRoot.querySelector('.blocked')
+        );
+        expect(bar.shadowRoot.querySelector('button.primary').disabled).toBe(
+            true
+        );
+        expect(requests).toEqual(contentSized ? [96, 96] : []);
+        await tick();
+        expect(requests).toHaveLength(contentSized ? 2 : 0);
+    });
+
+    it('supersedes a queued failure when the retry is confirmed', async () => {
+        const { viewer, requests } = await navigate('scroll');
+        viewer.failSubmit('Connection lost.');
+        viewer.completeSubmit();
+        await tick();
+        expect(
+            viewer.shadowRoot.querySelector('c-final-after-submit')
+        ).not.toBeNull();
+        expect(requests).toEqual(contentSized ? [96] : []);
+    });
+
     it('drops removed or hidden targets and superseded moves', async () => {
         const { bar, viewer, requests, move, nav } = await navigate('stepper');
         move(bar, 'next');
@@ -309,6 +359,7 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
                 expect(control).not.toBeNull();
                 expect(control.contentSized).toBe(contentSized);
             }
+            expect(find(root, 'c-final-address-search').versionId).toBe('a0V1');
             expect(JSON.stringify(viewer.answers)).not.toContain(
                 'contentSized'
             );

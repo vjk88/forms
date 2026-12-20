@@ -12,6 +12,19 @@
             >{question}
         </p>
 
+        <template lwc:if={showLiveNote}>
+            <template lwc:if={recentActivity}>
+                <section class="pd-group">
+                    <h3 class="pd-where">Recent activity on the live form</h3>
+                    <p class="pd-lead">
+                        This form was opened or used in the last 15 minutes.
+                        Anyone still filling it out will need to reload and may
+                        lose their answers. You can give them time to finish and
+                        return to publish when you’re ready.
+                    </p>
+                </section>
+            </template>
+        </template>
         <template for:each={groups} for:item="g">
             <section key={g.key} class="pd-group">
                 <template lwc:if={g.hasWhere}>
@@ -58,13 +71,13 @@
         </template>
 
         <template lwc:if={showLiveNote}>
-            <p class="pd-note">The live form updates immediately.</p>
+            <p class="pd-note">{liveNote}</p>
         </template>
     </lightning-modal-body>
 
     <lightning-modal-footer>
         <lightning-button
-            label="Cancel"
+            label={cancelLabel}
             onclick={handleCancel}
             class="slds-m-right_x-small"
         ></lightning-button>

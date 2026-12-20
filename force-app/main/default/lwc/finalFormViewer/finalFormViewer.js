@@ -1,7 +1,8 @@
 import uploadRequest from '@salesforce/apex/FinalUploadController.uploadRequest';
 import { createFileUploadSession } from './fileUploadSession';
 import { LightningElement, api, wire } from 'lwc';
-import { targetTop } from 'c/finalViewDestination';
+import { focusTarget, targetTop } from 'c/finalViewDestination';
+import { revealStatus, submissionFailure } from 'c/finalSubmitFeedback';
 import {
     t,
     tn,
@@ -3611,6 +3612,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                                 contentSized: this.contentSized,
                                                 address: {
                                                     formId: addressFormId,
+                                                    versionId:
+                                                        this
+                                                            .effectiveVersionId ||
+                                                        null,
                                                     searchable:
                                                         base.config
                                                             .addressSearch ===
@@ -4355,9 +4360,12 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _viewSequence = 0;
     _pendingField;
     _viewFrame;
+    _statusObserver;
 
     _cancelViewMove() {
         this._viewSequence += 1;
+        this._statusObserver?.disconnect();
+        this._statusObserver = undefined;
         this._pendingField = undefined;
         if (this._viewFrame !== undefined) {
             cancelAnimationFrame(this._viewFrame);
@@ -4383,17 +4391,55 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this.dispatchEvent(new CustomEvent('viewscroll', { detail: { top } }));
     }
 
+    // A cross-origin fixed iframe can be taller than the phone screen.
+    // WebKit sometimes scrolls only the inner document, leaving a result
+    // at its very top outside the visible part of the website. Use our own
+    // intersection once after that scroll. No parent DOM access or listener.
+    _revealLocalStatus(target, current) {
+        revealStatus(target, false);
+        if (
+            !this.delegateSubmit ||
+            window.parent === window ||
+            typeof IntersectionObserver !== 'function' ||
+            !this.hostElement
+        )
+            return;
+        const observer = new IntersectionObserver(([entry]) => {
+            observer.disconnect();
+            if (observer !== this._statusObserver) return;
+            this._statusObserver = undefined;
+            if (!entry?.isIntersecting || !current() || !target.isConnected)
+                return;
+            const clip = entry.intersectionRect;
+            const rect = target.getBoundingClientRect();
+            if (clip.top <= 0 || rect.top >= clip.top || rect.height <= 0)
+                return;
+            const gap = Math.max(0, (clip.height - rect.height) / 2);
+            target.style.marginBlockStart =
+                Math.ceil(clip.top + gap - rect.top) + 'px';
+        });
+        this._statusObserver = observer;
+        observer.observe(this.hostElement);
+    }
+
     _queueViewMove(kind) {
-        if (!this.contentSized || !this.isConnected) return;
+        const confirmation = kind === 'confirmation';
+        const failure = kind === 'submitError';
+        const sized = this.contentSized;
+        if (
+            !this.isConnected ||
+            !this.model ||
+            (!sized && !confirmation && !failure)
+        )
+            return;
         this._cancelViewMove();
         const sequence = this._viewSequence;
-        const confirmation = kind === 'confirmation';
         const nav = this.refs.navigation;
         const page = this.pageIndex;
         const section = this.model.ownsAdvance && nav?.currentSectionId;
         const current = () =>
             sequence === this._viewSequence &&
-            this.contentSized &&
+            this.contentSized === sized &&
             this.isConnected &&
             (confirmation
                 ? this.completed
@@ -4407,12 +4453,37 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             if (sequence !== this._viewSequence) return;
             this._viewFrame = undefined;
             if (!current()) return;
+            if (failure) {
+                if (this._submitting || !this._submitError) return;
+                const { submitBanner, submitBar } = this.refs;
+                let destination;
+                if (this.model.ownsAdvance) {
+                    if (!focusTarget(submitBanner) || !current()) return;
+                    if (!sized) {
+                        this._revealLocalStatus(submitBanner, current);
+                        return;
+                    }
+                    destination = revealStatus(submitBanner, true);
+                } else {
+                    destination = submitBar?.revealBlocked(sized);
+                }
+                if (destination && current()) {
+                    this.dispatchEvent(
+                        new CustomEvent('viewscroll', { detail: destination })
+                    );
+                }
+                return;
+            }
             const target = confirmation ? this.refs.confirmation : nav;
             if (!target) return;
             const focused = confirmation
                 ? target.focusStatus()
                 : nav.focusDestination(kind);
             if (!focused || !current()) return;
+            if (confirmation && !sized) {
+                this._revealLocalStatus(target, current);
+                return;
+            }
             const top = confirmation
                 ? targetTop(target)
                 : nav.getPanelTop(kind);
@@ -4656,26 +4727,44 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         });
     }
 
-    /** Heading + bullets: first five, then "and N more". */
+    /** The bar and the step banner announce only their message. Put general
+     *  refusals there once and reserve the list for links to questions. */
     _listView(items, headingNext) {
         const shown = items.slice(0, BLOCKED_LIST_MAX);
-        return {
-            message: headingNext
+        const more =
+            items.length > shown.length
+                ? t('Final_Run_AndMore', items.length - shown.length)
+                : '';
+        const messages = shown
+            .filter((item) => item.plain)
+            .map((item) => item.text);
+        const links = shown.filter((item) => !item.plain);
+        if (!links.length) {
+            // With no list there is no separate "and N more" row.
+            if (more) messages.push(more);
+            return { message: messages.join(' '), items: [], more: '' };
+        }
+        const count =
+            items.length > shown.length
+                ? items.filter((item) => !item.plain).length
+                : links.length;
+        messages.push(
+            headingNext
                 ? tn(
                       'Final_Run_FixFieldsContinueOne',
                       'Final_Run_FixFieldsContinueMany',
-                      items.length
+                      count
                   )
                 : tn(
                       'Final_Run_FixFieldsSubmitOne',
                       'Final_Run_FixFieldsSubmitMany',
-                      items.length
-                  ),
-            items: shown,
-            more:
-                items.length > shown.length
-                    ? t('Final_Run_AndMore', items.length - shown.length)
-                    : ''
+                      count
+                  )
+        );
+        return {
+            message: messages.join(' '),
+            items: links,
+            more
         };
     }
 
@@ -4948,6 +5037,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     : message,
                 elementIds,
                 group,
+                plain: !target,
                 target
             });
         };
@@ -5085,11 +5175,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                       );
             })
         );
-        if (bad >= 0) {
+        if (anyField && bad >= 0) {
             this.pageIndex = bad;
             this._reveal(bad);
             this._requestFocus();
+            if (this._focusTarget) return;
         }
+        this._queueViewMove('submitError');
     }
 
     /**
@@ -5195,8 +5287,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             if (pending) {
                 // A corrected refusal can still have a list with no live items.
                 // Retire it so the new upload message can reach the bar or banner.
-                this._serverItems = [];
-                this._submitError = t('Final_Run_UploadPending');
+                this._showSubmitMessage(t('Final_Run_UploadPending'));
                 return;
             }
             this._submitting = true;
@@ -5207,10 +5298,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 if (submitGeneration !== this._submitGeneration) return;
                 if (!this._submissionKeyValue) {
                     this._submitting = false;
-                    this._serverItems = [];
-                    this._submitError =
-                        error?.body?.message ||
-                        t('Final_Run_UploadUnavailable');
+                    this._showSubmitMessage(
+                        submissionFailure(error, 'Final_Run_UploadUnavailable')
+                    );
                     return;
                 }
                 // A saved submission may have spent the guest ticket or
@@ -5270,12 +5360,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             // Only an acknowledged write can finish the upload session or
             // trigger a redirect. Keep this attempt's key for a safe retry.
             if (typeof res?.recordId !== 'string' || !res.recordId.trim()) {
-                this._submitError = t('Final_Run_SaveFailed');
+                this._showSubmitMessage(t('Final_Run_SaveFailed'));
                 return;
             }
             this._fileUploadSession?.complete();
             this.submittedRecordId = res.recordId;
             this.completed = true;
+            this._queueViewMove('confirmation');
             this._scheduleCompletion();
         } catch (e) {
             // A failure that belongs to a record the respondent has already
@@ -5293,8 +5384,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             if (submitGeneration !== this._submitGeneration) {
                 return;
             }
-            this._submitError =
-                (e && e.body && e.body.message) || t('Final_Run_SaveFailed');
+            this._showSubmitMessage(submissionFailure(e));
         } finally {
             if (submitGeneration === this._submitGeneration)
                 this._submitting = false;
@@ -5332,8 +5422,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this._applyServerErrors(options.errors);
             return;
         }
+        this._showSubmitMessage(message || t('Final_Run_SaveFailed'));
+    }
+
+    _showSubmitMessage(message) {
         this._serverItems = [];
-        this._submitError = message || t('Final_Run_SaveFailed');
+        this._submitError = message;
+        this._queueViewMove('submitError');
     }
 
     /** Answer keys the rules currently HIDE. A hidden question keeps its

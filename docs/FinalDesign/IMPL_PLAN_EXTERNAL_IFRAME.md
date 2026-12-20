@@ -10,7 +10,7 @@
 
 **Spec.** [Guest delivery §A2–A3](specs/GUEST_PREFILL_LOOKUP_SPEC.md#a3-iframe-embed-bridge), [guest setup §6](GUEST_SITE_SETUP.md#6-embedding-in-an-external-website-iframe), [runtime rules](RUNTIME_NOTES.md), [public switch decision](IMPL_PLAN_FLOW_AND_PUBLIC.md) and [live iframe QA](qa/external-iframe-2026-12-14/README.md).
 
-**Status.** Releases 1 and 2 are on TestSite in `revclouddev`. See the [Release 1 report](qa/external-iframe-retest/README.md) and [Release 2 results and remaining checks](qa/external-iframe-validation/README.md). Keep the automatic snippet on TestSite. This delivery does not enable customer sites.
+**Status.** Releases 1–3 are on TestSite in `revclouddev`. See the [Release 1 report](qa/external-iframe-retest/README.md), [Release 2 results](qa/external-iframe-validation/README.md) and [Release 3 results and remaining checks](qa/external-iframe-submission/README.md). Keep the automatic snippet on TestSite. This delivery does not enable customer sites.
 
 ## Release order and elapsed time
 
@@ -288,11 +288,11 @@ expect(ordinaryBlockedNext.parentMessages).toEqual([])
 
 ## Release 3. Submission messages
 
-**PR** `codex/iframe-submit-messages`, based on Release 2. Cover final outcomes without a field. Release 0 already fixed the display of upload errors. This release only coordinates their visibility.
+**Implementation** on `codex/final-recent-activity`, based on Release 2. Cover final outcomes without a field. Release 0 already fixed the display of upload errors. The [release report](qa/external-iframe-submission/README.md) records the published tests, the separate 15-minute warning, and the remaining limits.
 
-**Modify** `finalFormViewer` and `finalSubmitBar` JS and templates. Extend `finalFormViewer/__tests__/{contentSized,blockedMessage,delegateSubmit,stagedUploads}.test.js`, `finalSubmitBar/__tests__/finalSubmitBar.test.js` and `finalGuestHost/__tests__/finalGuestHost.test.js`. Reuse 1C's protocol and the existing host decision. No new payloads, error wording or retry transitions.
+**Implementation notes.** `finalFormViewer` and `finalSubmitBar` own focus. `finalSubmitFeedback` reuses the existing translated retry message for transport diagnostics. `finalGuestHost` sends an optional numeric height (`extent`) on the existing scroll request when the message exceeds 120 px. Earlier listeners still read the position. No answers or error text cross the frame boundary. Submission keys, stored data and retries are unchanged.
 
-- [ ] Mock a network failure, empty or unmapped refusal, upload pending or unavailable, closure or republication, and a locked already-sent result. Exercise both ordinary and step layouts in paired modes. Test a mapped refusal followed by correction and an upload still being checked. Use the actual Release 0 regression fixture. Assert on the rendered status, focus, retained answers, current lock and number of sends.
+- [x] Mock a network failure, empty or unmapped refusal, upload pending or unavailable, closure or republication, and a locked already-sent result. Exercise both ordinary and step layouts in paired modes. Test a mapped refusal followed by correction and an upload still being checked. Use the actual Release 0 regression fixture. Assert on the rendered status, focus, retained answers, current lock and number of sends.
 
 ```js
 expect(networkFailure.scrolls).toEqual([bannerTop])
@@ -304,16 +304,16 @@ expect(initialClosed.scrolls).toEqual([])
 expect(confirmedRetry.scrolls).toEqual([confirmationTop])
 ```
 
-- [ ] At the end of a user-initiated Submit, route message-only `failSubmit()`, empty or unmapped `_applyServerErrors()` and pre-send upload refusals through the same destination selection. Do not scroll merely because a message getter changes.
+- [x] At the end of a user-initiated Submit, route message-only `failSubmit()`, empty or unmapped `_applyServerErrors()` and pre-send upload refusals through the same destination selection. Do not scroll merely because a message getter changes.
 - [ ] In a step flow, give the viewer's `topBanner` container its own `lwc:ref="submitBanner"`. Focus that status with `tabindex="-1"` and `preventScroll`, then measure it once. Edit and Autofill errors share the same CSS class. Test with another alert present and verify only the submit banner is targeted.
-- [ ] In ordinary layouts, add two new public methods on the slotted bar. `finalSubmitBar.focusBlocked()` focuses its own nonempty `.blocked` row with `tabindex="-1"` and `preventScroll` when the Submit button is locked or removed. Otherwise retain focus on the active button. After focus settles, call `finalSubmitBar.getBlockedTop(): number | null` once for the row's guest viewport position. A missing or empty row returns null and produces no request. Verify the locked state with keyboard navigation.
-- [ ] Resolve one destination per user action. A field or group from Release 2 takes precedence over its summary. Use the current message only when no actionable field is available. Preserve live-region announcements and avoid double focus. A background retry or initial already-sent state sends nothing. Reuse 1C's confirmation path for a confirmed save.
+- [x] In ordinary layouts, the slotted bar exposes one method, `revealBlocked(contentSized)`. Focus the nonempty `.blocked` row with `tabindex="-1"` and `preventScroll` when the button is locked or absent. Otherwise retain or restore focus on Submit. Measure the message and its details together. A missing or empty row produces no request. Verify the locked state with keyboard navigation.
+- [x] Resolve one destination per user action. A field or group from Release 2 takes precedence over its summary. Use the current message only when no actionable field is available. Preserve live-region announcements and avoid double focus. A background retry or initial already-sent state sends nothing. Reuse 1C's confirmation path for a confirmed save.
 - [ ] Assert that a failure preserves values and existing retry or lock behavior. A failed attempt never shows confirmation. A transparent ticket refresh produces no scroll. A later confirmed retry shows one confirmation with no duplicate write. Leave submission keys, payloads, ticket handling and server decisions untouched.
 
 #### Release 3 acceptance and rollback
 
-- [ ] From the bottom of a tall form verify a multiline failure is readable, including after a delayed resize. Confirm no stale field jump and no confirmation on refusal. Retry a transient failure and see a single confirmation. Verify lock and confirmation-only cases with existing mocked transport tests.
-- [ ] Record the published-site checks separately from mocked cases. Revert only this release if message positioning regresses. The shared upload message fix, sizing, successful navigation and field handling remain in place.
+- [x] From the bottom of a tall form verify a multiline failure is readable, including after a delayed resize. Confirm no stale field jump and no confirmation on refusal. Retry a transient failure and see a single confirmation. Verify lock and confirmation-only cases with existing mocked transport tests.
+- [x] Record the published-site checks separately from mocked cases. Revert only this release if message positioning regresses. The shared upload message fix, sizing, successful navigation and field handling remain in place.
 
 ## General availability checks
 

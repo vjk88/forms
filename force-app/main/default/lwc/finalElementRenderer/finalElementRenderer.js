@@ -691,7 +691,7 @@ export default class FinalElementRenderer extends LightningElement {
         return this._t('Final_Run_AddressSearch');
     }
 
-    /** The viewer stamps `address` ({ formId, searchable, guest, ticket })
+    /** The viewer stamps `address` ({ formId, versionId, searchable, guest, ticket })
      *  on the element: search needs a form to ask the server about, and a
      *  provider; a guest also carries the page's ticket. */
     get addressCtx() {

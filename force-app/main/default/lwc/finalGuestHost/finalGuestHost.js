@@ -9,6 +9,7 @@ import getLookupPlan from '@salesforce/apex/FinalAutofillController.getLookupPla
 import getLinkPlan from '@salesforce/apex/FinalAutofillController.getLinkPlan';
 import isGuest from '@salesforce/user/isGuest';
 import { t } from 'c/finalTranslate';
+import { submissionFailure } from 'c/finalSubmitFeedback';
 import { solveTicket } from 'c/finalProofOfWork';
 
 /** The server refuses a submit whose ticket is younger than this. The wait is
@@ -333,13 +334,13 @@ export default class FinalGuestHost extends LightningElement {
             event.target === this.refs.viewer &&
             Number.isFinite(top)
         ) {
-            this._postHeight(top);
+            this._postHeight(top, event.detail.extent);
         }
     }
 
     // Measure once. A new height always precedes the requested offset, even
     // when the observer callback for this render hasn't fired yet.
-    _postHeight(viewportTop) {
+    _postHeight(viewportTop, extent) {
         const root = this.refs.root;
         if (!root) {
             return;
@@ -376,7 +377,13 @@ export default class FinalGuestHost extends LightningElement {
                 Math.max(0, Math.round(viewportTop - box.top))
             );
             window.parent.postMessage(
-                { type: 'finalforms:scrollto', top },
+                {
+                    type: 'finalforms:scrollto',
+                    top,
+                    ...(Number.isSafeInteger(extent) && extent > 0
+                        ? { extent: Math.min(height - top, extent) }
+                        : {})
+                },
                 '*'
             );
         }
@@ -828,10 +835,7 @@ export default class FinalGuestHost extends LightningElement {
                 // but Submit is off for the rest of the visit
                 return [t('Final_Run_AlreadySent'), { locked: true }];
             case null:
-                return [
-                    (error && error.body && error.body.message) ||
-                        t('Final_Run_SaveFailed')
-                ];
+                return [submissionFailure(error)];
             default:
                 // INVALID, PROOF, a second EXPIRED, or a code from a newer server
                 return [t('Final_Run_SaveFailed')];

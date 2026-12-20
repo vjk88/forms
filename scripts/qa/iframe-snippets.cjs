@@ -169,7 +169,24 @@ async function checkSnippets(browser, withParent) {
             await check(1, 1250);
             assert.equal(await size(), 2000);
             assert.equal(await b.evaluate((el) => el.clientHeight), 800);
-            if (delay) return;
+            if (delay) {
+                // Frame top is -1170. With an 844px viewport, 80px fits at
+                // y=760. A taller retry bar needs only the deficit plus 16px.
+                await send(child, height(3200), {
+                    ...target(1930),
+                    extent: 80
+                });
+                await check(1);
+                await send(child, { ...target(1930), extent: 140 });
+                await check(2);
+                const frameTop = await a.evaluate(
+                    (el) => el.getBoundingClientRect().top
+                );
+                assert.ok(Math.abs(frameTop + 1930 + 140 - (844 - 16)) < 2);
+                await send(child, { ...target(1930), extent: 900 });
+                await check(3, 1930);
+                return;
+            }
             await send(
                 child,
                 target(1250),

@@ -60,6 +60,7 @@ private class FinalAddressControllerTest {
                 elementId,
                 'main street',
                 'token-12345',
+                null,
                 null
             );
         } catch (AuraHandledException e) {
@@ -77,6 +78,7 @@ private class FinalAddressControllerTest {
             'anything-not-in-a-spec',
             'main street',
             'token-12345',
+            null,
             null
         );
         Assert.areEqual(1, out.size());
@@ -85,7 +87,8 @@ private class FinalAddressControllerTest {
             f.Id,
             'anything-not-in-a-spec',
             'p1',
-            'token-12345'
+            'token-12345',
+            null
         );
         Assert.areEqual('1 Main St', r.street);
     }
@@ -103,7 +106,7 @@ private class FinalAddressControllerTest {
         Form__c f = makeForm(false, null);
         Assert.areEqual('FINAL_ADDR:NOT_SET_UP', suggestError(f.Id, 'addr1'));
         try {
-            FinalAddressController.details(f.Id, 'addr1', 'p1', null);
+            FinalAddressController.details(f.Id, 'addr1', 'p1', null, null);
             Assert.fail('expected AuraHandledException');
         } catch (AuraHandledException e) {
             Assert.areEqual('FINAL_ADDR:NOT_SET_UP', e.getMessage());
@@ -137,7 +140,8 @@ private class FinalAddressControllerTest {
     static void missingOrUnreadableFormIsNotAllowed() {
         useFake();
         Id ghost = Id.valueOf(
-            Form__c.SObjectType.getDescribe().getKeyPrefix() + '000000000001'
+            Form__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+                .getKeyPrefix() + '000000000001'
         );
         Assert.areEqual('FINAL_ADDR:NOT_ALLOWED', suggestError(ghost, 'addr1'));
         Assert.areEqual('FINAL_ADDR:NOT_ALLOWED', suggestError(null, 'addr1'));
@@ -145,25 +149,86 @@ private class FinalAddressControllerTest {
     }
 
     @IsTest
-    static void respondentNeedsASearchQuestionOnThePublishedSpec() {
+    static void oldOrUnknownVersionCannotRefreshThePublishedMarker() {
         useFake();
+        FinalFormActivity.memory = new Map<Id, Long>();
         FinalAddressController.editOverride = false;
         Form__c f = makeForm(true, ADDRESS_SPEC);
+        Form_Version__c older = new Form_Version__c(
+            Form__c = f.Id,
+            Version_Number__c = 0,
+            Status__c = 'Archived',
+            Engine_Version__c = 1,
+            Spec_JSON__c = ADDRESS_SPEC
+        );
+        insert as user older;
+        Test.startTest();
+        for (Id served : new List<Id>{ older.Id, null }) {
+            List<FinalAddress.Suggestion> results = FinalAddressController.suggest(
+                f.Id,
+                'addr1',
+                'main street',
+                'token-12345',
+                null,
+                served
+            );
+            Assert.areEqual(1, results.size());
+            FinalAddress.Result address = FinalAddressController.details(
+                f.Id,
+                'addr1',
+                'p1',
+                'token-12345',
+                served
+            );
+            Assert.areEqual('1 Main St', address.street);
+        }
+        Test.stopTest();
+        Assert.isTrue(
+            FinalFormActivity.memory.isEmpty(),
+            'Older or missing version must not stamp any version'
+        );
+    }
+
+    @IsTest
+    static void respondentNeedsASearchQuestionOnThePublishedSpec() {
+        useFake();
+        FinalFormActivity.memory = new Map<Id, Long>();
+        FinalAddressController.editOverride = false;
+        Form__c f = makeForm(true, ADDRESS_SPEC);
+
+        Id liveId = [
+            SELECT Id
+            FROM Form_Version__c
+            WHERE Form__c = :f.Id
+            WITH USER_MODE
+            LIMIT 1
+        ]
+        .Id;
 
         List<FinalAddress.Suggestion> out = FinalAddressController.suggest(
             f.Id,
             'addr1',
             'main street',
             'token-12345',
-            null
+            null,
+            liveId
+        );
+        Assert.areEqual(
+            1,
+            FinalFormActivity.memory.size(),
+            'Respondent search records activity'
         );
         Assert.areEqual(1, out.size());
+        Assert.isTrue(FinalFormActivity.isRecent(liveId));
+        FinalFormActivity.memory.clear();
         FinalAddress.Result r = FinalAddressController.details(
             f.Id,
             'addr1',
             'p1',
-            'token-12345'
+            'token-12345',
+            liveId
         );
+        Assert.isTrue(FinalFormActivity.isRecent(liveId));
         Assert.areEqual('1 Main St', r.street);
 
         Assert.areEqual(

@@ -146,6 +146,8 @@ function countOf(groups, blocker) {
 export default class FinalPublishDialog extends LightningModal {
     /** The form's name, for the question being asked. */
     @api formName;
+    @api republishing = false;
+    @api recentActivity = false;
 
     /** Plain sentences from FinalPublishWarnings; may be empty. */
     @api warnings = [];
@@ -201,7 +203,16 @@ export default class FinalPublishDialog extends LightningModal {
     }
 
     get _warningCount() {
-        return countOf(groupItems(this._found), false);
+        return (
+            countOf(groupItems(this._found), false) +
+            (this.recentActivity && !this.hasBlockers ? 1 : 0)
+        );
+    }
+
+    get cancelLabel() {
+        return this.republishing && !this.hasBlockers
+            ? 'Publish later'
+            : 'Cancel';
     }
 
     get hasBlockers() {
@@ -255,6 +266,12 @@ export default class FinalPublishDialog extends LightningModal {
     /** Nothing reaches the live form while something blocks the publish. */
     get showLiveNote() {
         return !this.hasBlockers;
+    }
+
+    get liveNote() {
+        return this.republishing && !this.recentActivity
+            ? 'The live form updates immediately. Anyone still filling out the previous version will need to reload and may lose their answers.'
+            : 'The live form updates immediately.';
     }
 
     handlePublish() {

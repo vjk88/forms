@@ -67,6 +67,7 @@ export default class FinalAddressSearch extends LightningElement {
     }
 
     @api formId;
+    @api versionId;
     @api elementId;
     /** The box's accessible name; defaults to the placeholder words. */
     @api label;
@@ -340,6 +341,7 @@ export default class FinalAddressSearch extends LightningElement {
         try {
             const params = {
                 formId: this.formId || null,
+                servedVersionId: this.versionId || null,
                 elementId: this.elementId,
                 text: this.term.trim(),
                 sessionToken: this._token,
@@ -424,6 +426,7 @@ export default class FinalAddressSearch extends LightningElement {
         try {
             const params = {
                 formId: this.formId || null,
+                servedVersionId: this.versionId || null,
                 elementId: this.elementId,
                 placeId: row.id,
                 sessionToken: this._token

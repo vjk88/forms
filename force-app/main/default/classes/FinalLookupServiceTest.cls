@@ -755,6 +755,7 @@ private class FinalLookupServiceTest {
     @isTest
     static void guestRouteAnswersWhenTheAuthorAllowsGuests() {
         setup();
+        FinalFormActivity.memory = new Map<Id, Long>();
         Form_Version__c v = publishedForm(true);
         Test.startTest();
         List<FinalLookupService.Row> found = FinalGuestController.lookupSearch(
@@ -765,12 +766,17 @@ private class FinalLookupServiceTest {
             '{}'
         );
         Test.stopTest();
+        Assert.isTrue(
+            FinalFormActivity.isRecent(v.Id),
+            'A permitted lookup refreshed activity'
+        );
         System.assertEquals(2, found.size(), 'both Principals contacts');
     }
 
     @isTest
     static void guestRouteSaysNothingWithoutAllowGuests() {
         setup();
+        FinalFormActivity.memory = new Map<Id, Long>();
         Form_Version__c v = publishedForm(false);
         Test.startTest();
         List<FinalLookupService.Row> found = FinalGuestController.lookupSearch(
@@ -781,6 +787,10 @@ private class FinalLookupServiceTest {
             '{}'
         );
         Test.stopTest();
+        Assert.isFalse(
+            FinalFormActivity.isRecent(v.Id),
+            'Refused lookups must not record activity'
+        );
         System.assert(found.isEmpty(), 'no rows and no reason');
     }
 

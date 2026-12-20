@@ -1,0 +1,541 @@
+Case,Test,Destination,Visible,Focused,Confirmed,Scroll requests,Answer retained,Same key
+chromium-actuallong-auto,Site offline,retry,true,true,false,1,,
+chromium-actuallong-direct,Site offline,retry,true,true,false,0,,
+chromium-actuallong-fixed,Site offline,retry,true,true,false,0,,
+chromium-actualstep-auto,Site offline,message,true,true,false,1,,
+chromium-displayed-auto,Site confirmation callback,confirmation,true,true,true,1,,
+chromium-displayed-direct,Site confirmation callback,confirmation,true,true,true,0,,
+chromium-displayed-fixed,Site confirmation callback,confirmation,true,true,true,0,,
+chromium-fixture-bar-closed,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-edge-auto-320-unmapped,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-empty,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-locked-direct-locked,Local message,message,true,true,false,0,true,true
+chromium-fixture-bar-locked-fixed-locked,Local message,message,true,true,false,0,true,true
+chromium-fixture-bar-locked-locked,Local message,message,true,true,false,1,true,true
+chromium-fixture-bar-multi-auto-320-unmapped,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-multi-direct-unmapped,Local message,retry,true,true,false,0,true,true
+chromium-fixture-bar-multi-fixed-unmapped,Local message,retry,true,true,false,0,true,true
+chromium-fixture-bar-offline,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-pending-direct-mapped,Local field,field,true,true,false,0,true,true
+chromium-fixture-bar-pending-direct-pending,Local message,retry,true,true,false,0,true,true
+chromium-fixture-bar-pending-fixed-mapped,Local field,field,true,true,false,0,true,true
+chromium-fixture-bar-pending-fixed-pending,Local message,retry,true,true,false,0,true,true
+chromium-fixture-bar-pending-mapped,Local field,field,true,true,false,1,true,true
+chromium-fixture-bar-pending-pending,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-retry-auto-320-offline,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-retry-auto-320-success,Local success,confirmation,true,true,true,1,,true
+chromium-fixture-bar-retry-direct-offline,Local message,retry,true,true,false,0,true,true
+chromium-fixture-bar-retry-direct-success,Local success,confirmation,true,true,true,0,,true
+chromium-fixture-bar-retry-fixed-offline,Local message,retry,true,true,false,0,true,true
+chromium-fixture-bar-retry-fixed-success,Local success,confirmation,true,true,true,0,,true
+chromium-fixture-bar-short-offline,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-short-success,Local success,confirmation,true,true,true,1,,true
+chromium-fixture-bar-success,Local success,confirmation,true,true,true,1,,true
+chromium-fixture-bar-three-offline,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-unavailable-direct-unavailable,Local message,retry,true,true,false,0,true,true
+chromium-fixture-bar-unavailable-fixed-unavailable,Local message,retry,true,true,false,0,true,true
+chromium-fixture-bar-unavailable-unavailable,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-unmapped,Local message,retry,true,true,false,1,true,true
+chromium-fixture-bar-version,Local message,retry,true,true,false,1,true,true
+chromium-fixture-hero-closed,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-edge-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-empty,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-locked-direct-locked,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-locked-fixed-locked,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-locked-locked,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-multi-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-multi-direct-unmapped,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-multi-fixed-unmapped,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-offline,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-pending-direct-mapped,Local field,field,true,true,false,0,true,true
+chromium-fixture-hero-pending-direct-pending,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-pending-fixed-mapped,Local field,field,true,true,false,0,true,true
+chromium-fixture-hero-pending-fixed-pending,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-pending-mapped,Local field,field,true,true,false,1,true,true
+chromium-fixture-hero-pending-pending,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-retry-auto-320-offline,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-retry-auto-320-success,Local success,confirmation,true,true,true,1,,true
+chromium-fixture-hero-retry-direct-offline,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-retry-direct-success,Local success,confirmation,true,true,true,0,,true
+chromium-fixture-hero-retry-fixed-offline,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-retry-fixed-success,Local success,confirmation,true,true,true,0,,true
+chromium-fixture-hero-short-offline,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-short-success,Local success,confirmation,true,true,true,1,,true
+chromium-fixture-hero-success,Local success,confirmation,true,true,true,1,,true
+chromium-fixture-hero-three-offline,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-unavailable-direct-unavailable,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-unavailable-fixed-unavailable,Local message,message,true,true,false,0,true,true
+chromium-fixture-hero-unavailable-unavailable,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-unmapped,Local message,message,true,true,false,1,true,true
+chromium-fixture-hero-version,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-closed,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-edge-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-empty,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-locked-direct-locked,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-locked-fixed-locked,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-locked-locked,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-multi-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-multi-direct-unmapped,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-multi-fixed-unmapped,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-offline,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-pending-direct-mapped,Local field,field,true,true,false,0,true,true
+chromium-fixture-one-pending-direct-pending,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-pending-fixed-mapped,Local field,field,true,true,false,0,true,true
+chromium-fixture-one-pending-fixed-pending,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-pending-mapped,Local field,field,true,true,false,1,true,true
+chromium-fixture-one-pending-pending,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-retry-auto-320-offline,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-retry-auto-320-success,Local success,confirmation,true,true,true,1,,true
+chromium-fixture-one-retry-direct-offline,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-retry-direct-success,Local success,confirmation,true,true,true,0,,true
+chromium-fixture-one-retry-fixed-offline,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-retry-fixed-success,Local success,confirmation,true,true,true,0,,true
+chromium-fixture-one-short-offline,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-short-success,Local success,confirmation,true,true,true,1,,true
+chromium-fixture-one-success,Local success,confirmation,true,true,true,1,,true
+chromium-fixture-one-three-offline,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-unavailable-direct-unavailable,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-unavailable-fixed-unavailable,Local message,message,true,true,false,0,true,true
+chromium-fixture-one-unavailable-unavailable,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-unmapped,Local message,message,true,true,false,1,true,true
+chromium-fixture-one-version,Local message,message,true,true,false,1,true,true
+chromium-initial-auto,Closed at load,closed,true,,false,0,,
+chromium-initial-direct,Closed at load,closed,true,,false,0,,
+chromium-initial-fixed,Closed at load,closed,true,,false,0,,
+chromium-net-auto-1,Site offline,retry,true,true,false,1,true,
+chromium-net-auto-2,Site offline,retry,true,true,false,1,true,
+chromium-net-direct-1,Site offline,retry,true,true,false,0,true,
+chromium-net-direct-2,Site offline,retry,true,true,false,0,true,
+chromium-net-fixed-1,Site offline,retry,true,true,false,0,true,
+chromium-net-fixed-2,Site offline,retry,true,true,false,0,true,
+chromium-site-long-auto-1280-0-locked,Site refusal callback,message,true,true,false,1,true,
+chromium-site-long-auto-1280-0-unmapped,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-1280-0-version,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-320-320-locked,Site refusal callback,message,true,true,false,1,true,
+chromium-site-long-auto-320-320-unmapped,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-320-320-version,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-320-90-locked,Site refusal callback,message,true,true,false,1,true,
+chromium-site-long-auto-320-90-unmapped,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-320-90-version,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-390-0-closed,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-390-0-empty,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-390-0-locked,Site refusal callback,message,true,true,false,1,true,
+chromium-site-long-auto-390-0-offline,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-390-0-pending,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-390-0-unavailable,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-390-0-unmapped,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-auto-390-0-version,Site refusal callback,retry,true,true,false,1,true,
+chromium-site-long-direct-390-0-closed,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-direct-390-0-empty,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-direct-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+chromium-site-long-direct-390-0-offline,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-direct-390-0-pending,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-direct-390-0-unavailable,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-direct-390-0-unmapped,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-direct-390-0-version,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-fixed-390-0-closed,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-fixed-390-0-empty,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-fixed-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+chromium-site-long-fixed-390-0-offline,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-fixed-390-0-pending,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-fixed-390-0-unavailable,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-fixed-390-0-unmapped,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-long-fixed-390-0-version,Site refusal callback,retry,true,true,false,0,true,
+chromium-site-proof-auto-390-0-network,Site offline,retry,true,true,false,1,true,
+chromium-site-single-auto-1280-0-locked,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-1280-0-unmapped,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-1280-0-version,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-320-320-locked,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-320-320-unmapped,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-320-320-version,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-320-90-locked,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-320-90-unmapped,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-320-90-version,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-390-0-closed,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-390-0-empty,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-390-0-locked,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-390-0-offline,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-390-0-pending,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-390-0-unavailable,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-390-0-unmapped,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-auto-390-0-version,Site refusal callback,message,true,true,false,1,true,
+chromium-site-single-direct-390-0-closed,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-direct-390-0-empty,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-direct-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-direct-390-0-offline,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-direct-390-0-pending,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-direct-390-0-unavailable,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-direct-390-0-unmapped,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-direct-390-0-version,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-fixed-390-0-closed,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-fixed-390-0-empty,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-fixed-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-fixed-390-0-offline,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-fixed-390-0-pending,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-fixed-390-0-unavailable,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-fixed-390-0-unmapped,Site refusal callback,message,true,true,false,0,true,
+chromium-site-single-fixed-390-0-version,Site refusal callback,message,true,true,false,0,true,
+firefox-actuallong-auto,Site offline,retry,true,true,false,1,,
+firefox-actuallong-direct,Site offline,retry,true,true,false,0,,
+firefox-actuallong-fixed,Site offline,retry,true,true,false,0,,
+firefox-actualstep-auto,Site offline,message,true,true,false,1,,
+firefox-displayed-auto,Site confirmation callback,confirmation,true,true,true,1,,
+firefox-displayed-direct,Site confirmation callback,confirmation,true,true,true,0,,
+firefox-displayed-fixed,Site confirmation callback,confirmation,true,true,true,0,,
+firefox-fixture-bar-closed,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-edge-auto-320-unmapped,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-empty,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-locked-direct-locked,Local message,message,true,true,false,0,true,true
+firefox-fixture-bar-locked-fixed-locked,Local message,message,true,true,false,0,true,true
+firefox-fixture-bar-locked-locked,Local message,message,true,true,false,1,true,true
+firefox-fixture-bar-multi-auto-320-unmapped,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-multi-direct-unmapped,Local message,retry,true,true,false,0,true,true
+firefox-fixture-bar-multi-fixed-unmapped,Local message,retry,true,true,false,0,true,true
+firefox-fixture-bar-offline,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-pending-direct-mapped,Local field,field,true,true,false,0,true,true
+firefox-fixture-bar-pending-direct-pending,Local message,retry,true,true,false,0,true,true
+firefox-fixture-bar-pending-fixed-mapped,Local field,field,true,true,false,0,true,true
+firefox-fixture-bar-pending-fixed-pending,Local message,retry,true,true,false,0,true,true
+firefox-fixture-bar-pending-mapped,Local field,field,true,true,false,1,true,true
+firefox-fixture-bar-pending-pending,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-retry-auto-320-offline,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-retry-auto-320-success,Local success,confirmation,true,true,true,1,,true
+firefox-fixture-bar-retry-direct-offline,Local message,retry,true,true,false,0,true,true
+firefox-fixture-bar-retry-direct-success,Local success,confirmation,true,true,true,0,,true
+firefox-fixture-bar-retry-fixed-offline,Local message,retry,true,true,false,0,true,true
+firefox-fixture-bar-retry-fixed-success,Local success,confirmation,true,true,true,0,,true
+firefox-fixture-bar-short-offline,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-short-success,Local success,confirmation,true,true,true,1,,true
+firefox-fixture-bar-success,Local success,confirmation,true,true,true,1,,true
+firefox-fixture-bar-three-offline,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-unavailable-direct-unavailable,Local message,retry,true,true,false,0,true,true
+firefox-fixture-bar-unavailable-fixed-unavailable,Local message,retry,true,true,false,0,true,true
+firefox-fixture-bar-unavailable-unavailable,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-unmapped,Local message,retry,true,true,false,1,true,true
+firefox-fixture-bar-version,Local message,retry,true,true,false,1,true,true
+firefox-fixture-hero-closed,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-edge-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-empty,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-locked-direct-locked,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-locked-fixed-locked,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-locked-locked,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-multi-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-multi-direct-unmapped,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-multi-fixed-unmapped,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-offline,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-pending-direct-mapped,Local field,field,true,true,false,0,true,true
+firefox-fixture-hero-pending-direct-pending,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-pending-fixed-mapped,Local field,field,true,true,false,0,true,true
+firefox-fixture-hero-pending-fixed-pending,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-pending-mapped,Local field,field,true,true,false,1,true,true
+firefox-fixture-hero-pending-pending,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-retry-auto-320-offline,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-retry-auto-320-success,Local success,confirmation,true,true,true,1,,true
+firefox-fixture-hero-retry-direct-offline,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-retry-direct-success,Local success,confirmation,true,true,true,0,,true
+firefox-fixture-hero-retry-fixed-offline,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-retry-fixed-success,Local success,confirmation,true,true,true,0,,true
+firefox-fixture-hero-short-offline,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-short-success,Local success,confirmation,true,true,true,1,,true
+firefox-fixture-hero-success,Local success,confirmation,true,true,true,1,,true
+firefox-fixture-hero-three-offline,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-unavailable-direct-unavailable,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-unavailable-fixed-unavailable,Local message,message,true,true,false,0,true,true
+firefox-fixture-hero-unavailable-unavailable,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-unmapped,Local message,message,true,true,false,1,true,true
+firefox-fixture-hero-version,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-closed,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-edge-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-empty,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-locked-direct-locked,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-locked-fixed-locked,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-locked-locked,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-multi-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-multi-direct-unmapped,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-multi-fixed-unmapped,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-offline,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-pending-direct-mapped,Local field,field,true,true,false,0,true,true
+firefox-fixture-one-pending-direct-pending,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-pending-fixed-mapped,Local field,field,true,true,false,0,true,true
+firefox-fixture-one-pending-fixed-pending,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-pending-mapped,Local field,field,true,true,false,1,true,true
+firefox-fixture-one-pending-pending,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-retry-auto-320-offline,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-retry-auto-320-success,Local success,confirmation,true,true,true,1,,true
+firefox-fixture-one-retry-direct-offline,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-retry-direct-success,Local success,confirmation,true,true,true,0,,true
+firefox-fixture-one-retry-fixed-offline,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-retry-fixed-success,Local success,confirmation,true,true,true,0,,true
+firefox-fixture-one-short-offline,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-short-success,Local success,confirmation,true,true,true,1,,true
+firefox-fixture-one-success,Local success,confirmation,true,true,true,1,,true
+firefox-fixture-one-three-offline,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-unavailable-direct-unavailable,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-unavailable-fixed-unavailable,Local message,message,true,true,false,0,true,true
+firefox-fixture-one-unavailable-unavailable,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-unmapped,Local message,message,true,true,false,1,true,true
+firefox-fixture-one-version,Local message,message,true,true,false,1,true,true
+firefox-initial-auto,Closed at load,closed,true,,false,0,,
+firefox-initial-direct,Closed at load,closed,true,,false,0,,
+firefox-initial-fixed,Closed at load,closed,true,,false,0,,
+firefox-net-auto-1,Site offline,retry,true,true,false,1,true,
+firefox-net-auto-2,Site offline,retry,true,true,false,1,true,
+firefox-net-direct-1,Site offline,retry,true,true,false,0,true,
+firefox-net-direct-2,Site offline,retry,true,true,false,0,true,
+firefox-net-fixed-1,Site offline,retry,true,true,false,0,true,
+firefox-net-fixed-2,Site offline,retry,true,true,false,0,true,
+firefox-site-long-auto-1280-0-locked,Site refusal callback,message,true,true,false,1,true,
+firefox-site-long-auto-1280-0-unmapped,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-1280-0-version,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-320-320-locked,Site refusal callback,message,true,true,false,1,true,
+firefox-site-long-auto-320-320-unmapped,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-320-320-version,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-320-90-locked,Site refusal callback,message,true,true,false,1,true,
+firefox-site-long-auto-320-90-unmapped,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-320-90-version,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-390-0-closed,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-390-0-empty,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-390-0-locked,Site refusal callback,message,true,true,false,1,true,
+firefox-site-long-auto-390-0-offline,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-390-0-pending,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-390-0-unavailable,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-390-0-unmapped,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-auto-390-0-version,Site refusal callback,retry,true,true,false,1,true,
+firefox-site-long-direct-390-0-closed,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-direct-390-0-empty,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-direct-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+firefox-site-long-direct-390-0-offline,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-direct-390-0-pending,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-direct-390-0-unavailable,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-direct-390-0-unmapped,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-direct-390-0-version,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-fixed-390-0-closed,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-fixed-390-0-empty,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-fixed-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+firefox-site-long-fixed-390-0-offline,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-fixed-390-0-pending,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-fixed-390-0-unavailable,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-fixed-390-0-unmapped,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-long-fixed-390-0-version,Site refusal callback,retry,true,true,false,0,true,
+firefox-site-proof-auto-390-0-network,Site offline,retry,true,true,false,1,true,
+firefox-site-single-auto-1280-0-locked,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-1280-0-unmapped,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-1280-0-version,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-320-320-locked,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-320-320-unmapped,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-320-320-version,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-320-90-locked,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-320-90-unmapped,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-320-90-version,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-390-0-closed,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-390-0-empty,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-390-0-locked,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-390-0-offline,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-390-0-pending,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-390-0-unavailable,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-390-0-unmapped,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-auto-390-0-version,Site refusal callback,message,true,true,false,1,true,
+firefox-site-single-direct-390-0-closed,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-direct-390-0-empty,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-direct-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-direct-390-0-offline,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-direct-390-0-pending,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-direct-390-0-unavailable,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-direct-390-0-unmapped,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-direct-390-0-version,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-fixed-390-0-closed,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-fixed-390-0-empty,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-fixed-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-fixed-390-0-offline,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-fixed-390-0-pending,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-fixed-390-0-unavailable,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-fixed-390-0-unmapped,Site refusal callback,message,true,true,false,0,true,
+firefox-site-single-fixed-390-0-version,Site refusal callback,message,true,true,false,0,true,
+webkit-actuallong-auto,Site offline,retry,true,true,false,1,,
+webkit-actuallong-direct,Site offline,retry,true,true,false,0,,
+webkit-actuallong-fixed,Site offline,retry,true,true,false,0,,
+webkit-actualstep-auto,Site offline,message,true,true,false,1,,
+webkit-capped-bar-pending-fixed-mapped,Adjusted frame field,field,true,true,false,0,true,true
+webkit-capped-bar-pending-fixed-pending,Adjusted frame message,retry,true,true,false,0,true,true
+webkit-capped-bar-retry-fixed-offline,Adjusted frame message,retry,true,true,false,0,true,true
+webkit-capped-bar-retry-fixed-success,Adjusted frame success,confirmation,true,true,true,0,,true
+webkit-capped-hero-pending-fixed-mapped,Adjusted frame field,field,true,true,false,0,true,true
+webkit-capped-hero-pending-fixed-pending,Adjusted frame message,message,true,true,false,0,true,true
+webkit-capped-hero-retry-fixed-offline,Adjusted frame message,message,true,true,false,0,true,true
+webkit-capped-hero-retry-fixed-success,Adjusted frame success,confirmation,true,true,true,0,,true
+webkit-capped-one-pending-fixed-mapped,Adjusted frame field,field,true,true,false,0,true,true
+webkit-capped-one-pending-fixed-pending,Adjusted frame message,message,true,true,false,0,true,true
+webkit-capped-one-retry-fixed-offline,Adjusted frame message,message,true,true,false,0,true,true
+webkit-capped-one-retry-fixed-success,Adjusted frame success,confirmation,true,true,true,0,,true
+webkit-displayed-auto,Site confirmation callback,confirmation,true,true,true,1,,
+webkit-displayed-direct,Site confirmation callback,confirmation,true,true,true,0,,
+webkit-displayed-fixed,Site confirmation callback,confirmation,true,true,true,0,,
+webkit-fixture-bar-closed,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-edge-auto-320-unmapped,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-empty,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-locked-direct-locked,Local message,message,true,true,false,0,true,true
+webkit-fixture-bar-locked-fixed-locked,Local message,message,true,true,false,0,true,true
+webkit-fixture-bar-locked-locked,Local message,message,true,true,false,1,true,true
+webkit-fixture-bar-multi-auto-320-unmapped,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-multi-direct-unmapped,Local message,retry,true,true,false,0,true,true
+webkit-fixture-bar-multi-fixed-unmapped,Local message,retry,true,true,false,0,true,true
+webkit-fixture-bar-offline,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-pending-direct-mapped,Local field,field,true,true,false,0,true,true
+webkit-fixture-bar-pending-direct-pending,Local message,retry,true,true,false,0,true,true
+webkit-fixture-bar-pending-fixed-mapped,Local field,field,false,true,false,0,true,true
+webkit-fixture-bar-pending-fixed-pending,Local message,retry,true,true,false,0,true,true
+webkit-fixture-bar-pending-mapped,Local field,field,true,true,false,1,true,true
+webkit-fixture-bar-pending-pending,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-retry-auto-320-offline,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-retry-auto-320-success,Local success,confirmation,true,true,true,1,,true
+webkit-fixture-bar-retry-direct-offline,Local message,retry,true,true,false,0,true,true
+webkit-fixture-bar-retry-direct-success,Local success,confirmation,true,true,true,0,,true
+webkit-fixture-bar-retry-fixed-offline,Local message,retry,true,true,false,0,true,true
+webkit-fixture-bar-retry-fixed-success,Local success,confirmation,true,true,true,0,,true
+webkit-fixture-bar-short-offline,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-short-success,Local success,confirmation,true,true,true,1,,true
+webkit-fixture-bar-success,Local success,confirmation,true,true,true,1,,true
+webkit-fixture-bar-three-offline,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-unavailable-direct-unavailable,Local message,retry,true,true,false,0,true,true
+webkit-fixture-bar-unavailable-fixed-unavailable,Local message,retry,true,true,false,0,true,true
+webkit-fixture-bar-unavailable-unavailable,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-unmapped,Local message,retry,true,true,false,1,true,true
+webkit-fixture-bar-version,Local message,retry,true,true,false,1,true,true
+webkit-fixture-hero-closed,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-edge-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-empty,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-locked-direct-locked,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-locked-fixed-locked,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-locked-locked,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-multi-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-multi-direct-unmapped,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-multi-fixed-unmapped,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-offline,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-pending-direct-mapped,Local field,field,true,true,false,0,true,true
+webkit-fixture-hero-pending-direct-pending,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-pending-fixed-mapped,Local field,field,true,true,false,0,true,true
+webkit-fixture-hero-pending-fixed-pending,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-pending-mapped,Local field,field,true,true,false,1,true,true
+webkit-fixture-hero-pending-pending,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-retry-auto-320-offline,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-retry-auto-320-success,Local success,confirmation,true,true,true,1,,true
+webkit-fixture-hero-retry-direct-offline,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-retry-direct-success,Local success,confirmation,true,true,true,0,,true
+webkit-fixture-hero-retry-fixed-offline,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-retry-fixed-success,Local success,confirmation,true,true,true,0,,true
+webkit-fixture-hero-short-offline,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-short-success,Local success,confirmation,true,true,true,1,,true
+webkit-fixture-hero-success,Local success,confirmation,true,true,true,1,,true
+webkit-fixture-hero-three-offline,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-unavailable-direct-unavailable,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-unavailable-fixed-unavailable,Local message,message,true,true,false,0,true,true
+webkit-fixture-hero-unavailable-unavailable,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-unmapped,Local message,message,true,true,false,1,true,true
+webkit-fixture-hero-version,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-closed,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-edge-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-empty,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-locked-direct-locked,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-locked-fixed-locked,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-locked-locked,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-multi-auto-320-unmapped,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-multi-direct-unmapped,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-multi-fixed-unmapped,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-offline,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-pending-direct-mapped,Local field,field,true,true,false,0,true,true
+webkit-fixture-one-pending-direct-pending,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-pending-fixed-mapped,Local field,field,true,true,false,0,true,true
+webkit-fixture-one-pending-fixed-pending,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-pending-mapped,Local field,field,true,true,false,1,true,true
+webkit-fixture-one-pending-pending,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-retry-auto-320-offline,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-retry-auto-320-success,Local success,confirmation,true,true,true,1,,true
+webkit-fixture-one-retry-direct-offline,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-retry-direct-success,Local success,confirmation,true,true,true,0,,true
+webkit-fixture-one-retry-fixed-offline,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-retry-fixed-success,Local success,confirmation,true,true,true,0,,true
+webkit-fixture-one-short-offline,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-short-success,Local success,confirmation,true,true,true,1,,true
+webkit-fixture-one-success,Local success,confirmation,true,true,true,1,,true
+webkit-fixture-one-three-offline,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-unavailable-direct-unavailable,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-unavailable-fixed-unavailable,Local message,message,true,true,false,0,true,true
+webkit-fixture-one-unavailable-unavailable,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-unmapped,Local message,message,true,true,false,1,true,true
+webkit-fixture-one-version,Local message,message,true,true,false,1,true,true
+webkit-initial-auto,Closed at load,closed,true,,false,0,,
+webkit-initial-direct,Closed at load,closed,true,,false,0,,
+webkit-initial-fixed,Closed at load,closed,true,,false,0,,
+webkit-net-auto-1,Site offline,retry,true,true,false,1,true,
+webkit-net-auto-2,Site offline,retry,true,true,false,1,true,
+webkit-net-direct-1,Site offline,retry,true,true,false,0,true,
+webkit-net-direct-2,Site offline,retry,true,true,false,0,true,
+webkit-net-fixed-1,Site offline,retry,true,true,false,0,true,
+webkit-net-fixed-2,Site offline,retry,true,true,false,0,true,
+webkit-site-long-auto-1280-0-locked,Site refusal callback,message,true,true,false,1,true,
+webkit-site-long-auto-1280-0-unmapped,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-1280-0-version,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-320-320-locked,Site refusal callback,message,true,true,false,1,true,
+webkit-site-long-auto-320-320-unmapped,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-320-320-version,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-320-90-locked,Site refusal callback,message,true,true,false,1,true,
+webkit-site-long-auto-320-90-unmapped,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-320-90-version,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-390-0-closed,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-390-0-empty,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-390-0-locked,Site refusal callback,message,true,true,false,1,true,
+webkit-site-long-auto-390-0-offline,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-390-0-pending,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-390-0-unavailable,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-390-0-unmapped,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-auto-390-0-version,Site refusal callback,retry,true,true,false,1,true,
+webkit-site-long-direct-390-0-closed,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-direct-390-0-empty,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-direct-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+webkit-site-long-direct-390-0-offline,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-direct-390-0-pending,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-direct-390-0-unavailable,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-direct-390-0-unmapped,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-direct-390-0-version,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-fixed-390-0-closed,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-fixed-390-0-empty,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-fixed-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+webkit-site-long-fixed-390-0-offline,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-fixed-390-0-pending,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-fixed-390-0-unavailable,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-fixed-390-0-unmapped,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-long-fixed-390-0-version,Site refusal callback,retry,true,true,false,0,true,
+webkit-site-proof-auto-390-0-network,Site offline,retry,true,true,false,1,true,
+webkit-site-single-auto-1280-0-locked,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-1280-0-unmapped,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-1280-0-version,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-320-320-locked,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-320-320-unmapped,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-320-320-version,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-320-90-locked,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-320-90-unmapped,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-320-90-version,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-390-0-closed,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-390-0-empty,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-390-0-locked,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-390-0-offline,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-390-0-pending,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-390-0-unavailable,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-390-0-unmapped,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-auto-390-0-version,Site refusal callback,message,true,true,false,1,true,
+webkit-site-single-direct-390-0-closed,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-direct-390-0-empty,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-direct-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-direct-390-0-offline,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-direct-390-0-pending,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-direct-390-0-unavailable,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-direct-390-0-unmapped,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-direct-390-0-version,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-fixed-390-0-closed,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-fixed-390-0-empty,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-fixed-390-0-locked,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-fixed-390-0-offline,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-fixed-390-0-pending,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-fixed-390-0-unavailable,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-fixed-390-0-unmapped,Site refusal callback,message,true,true,false,0,true,
+webkit-site-single-fixed-390-0-version,Site refusal callback,message,true,true,false,0,true,

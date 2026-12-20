@@ -325,6 +325,7 @@ public without sharing class FinalGuestController {
         }
         projectForGuest(spec);
         rewriteImageUrls(spec);
+        FinalFormActivity.recordActivity(version.Id);
         return new Map<String, Object>{
             'versionId' => version.Id,
             'spec' => spec,
@@ -379,14 +380,19 @@ public without sharing class FinalGuestController {
         String text,
         String sessionToken,
         String container,
-        String ticket
+        String ticket,
+        Id servedVersionId
     ) {
         try {
             Form__c f = gate(formId);
-            requireAddressQuestion(f.Id, elementId);
+            Id versionId = requireAddressQuestion(f.Id, elementId);
             FinalGuestTicket.verifySigned(ticket, f.Id);
             if (FinalAddressService.willCallProvider(text, container)) {
                 FinalAddressGuestGuard.spend(ticket, false);
+                FinalFormActivity.recordAddressActivity(
+                    versionId,
+                    servedVersionId
+                );
             }
             return FinalAddressService.suggest(text, sessionToken, container);
         } catch (FinalAddressService.AddressException e) {
@@ -402,14 +408,16 @@ public without sharing class FinalGuestController {
         String elementId,
         String placeId,
         String sessionToken,
-        String ticket
+        String ticket,
+        Id servedVersionId
     ) {
         try {
             Form__c f = gate(formId);
-            requireAddressQuestion(f.Id, elementId);
+            Id versionId = requireAddressQuestion(f.Id, elementId);
             FinalGuestTicket.verifySigned(ticket, f.Id);
             FinalAddressService.validateDetailsInput(placeId, sessionToken);
             FinalAddressGuestGuard.spend(ticket, true);
+            FinalFormActivity.recordAddressActivity(versionId, servedVersionId);
             return FinalAddressService.details(placeId, sessionToken);
         } catch (FinalAddressService.AddressException e) {
             throw FinalAddressService.toAura(e);
@@ -439,6 +447,7 @@ public without sharing class FinalGuestController {
             return new List<FinalLookupService.Row>();
         }
         return FinalLookupController.guestSearch(
+            version.Id,
             parseSpec(FinalSpecStore.read(version)),
             elementId,
             term,
@@ -448,10 +457,11 @@ public without sharing class FinalGuestController {
 
     /** NOT_ALLOWED unless the elementId is an address question with search on
      *  in the form's active spec. */
-    private static void requireAddressQuestion(Id formId, String elementId) {
+    private static Id requireAddressQuestion(Id formId, String elementId) {
         Form_Version__c version = activeVersion(formId);
         Map<String, Object> spec = parseSpec(FinalSpecStore.read(version));
         FinalAddressService.requireSearchQuestion(spec, elementId);
+        return version.Id;
     }
 
     /** Mint a ticket; missing signing keys read as the normal "unavailable"

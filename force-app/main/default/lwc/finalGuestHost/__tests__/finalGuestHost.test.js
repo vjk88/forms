@@ -263,9 +263,11 @@ describe('c-final-guest-host (guest site host, A2)', () => {
                 const viewer = el.shadowRoot.querySelector(
                     'c-final-form-viewer'
                 );
-                const send = (top) =>
+                const send = (top, extent) =>
                     viewer.dispatchEvent(
-                        new CustomEvent('viewscroll', { detail: { top } })
+                        new CustomEvent('viewscroll', {
+                            detail: { top, extent }
+                        })
                     );
                 el.shadowRoot.querySelector(
                     '.guest-root'
@@ -282,16 +284,33 @@ describe('c-final-guest-host (guest site host, A2)', () => {
                 send(46);
                 send(-81);
                 send(900);
+                send(40, 96);
+                send(40, 215);
+                send(40, '215');
                 for (const top of [NaN, Infinity, '10', undefined]) send(top);
                 sample = 0;
                 send(1);
                 expect(messages()).toEqual([
                     { type: 'finalforms:height', height: 480 },
                     ...(opted
-                        ? [96, 96, 0, 479].map((top) => ({
-                              type: 'finalforms:scrollto',
-                              top
-                          }))
+                        ? [96, 96, 0, 479]
+                              .map((top) => ({
+                                  type: 'finalforms:scrollto',
+                                  top
+                              }))
+                              .concat([
+                                  {
+                                      type: 'finalforms:scrollto',
+                                      top: 90,
+                                      extent: 96
+                                  },
+                                  {
+                                      type: 'finalforms:scrollto',
+                                      top: 90,
+                                      extent: 215
+                                  },
+                                  { type: 'finalforms:scrollto', top: 90 }
+                              ])
                         : [])
                 ]);
             }
@@ -942,6 +961,23 @@ describe('c-final-guest-host bot checks and submit', () => {
             expect(JSON.stringify(failSpy.mock.calls)).not.toContain(
                 'FINAL_BOT'
             );
+        }
+    );
+
+    it.each([
+        'Failed to get error from response',
+        'Failed to fetch',
+        'NetworkError when attempting to fetch resource.'
+    ])(
+        'replaces the transport diagnostic %s with translated retry wording',
+        async (message) => {
+            setLabelOverrides({ Final_Run_SaveFailed: 'Veuillez réessayer.' });
+            submitGuest.mockRejectedValue({ body: { message } });
+            const { viewer, failSpy } = await mountReady();
+            request(viewer);
+            await advance(2000);
+            expect(failSpy).toHaveBeenCalledWith('Veuillez réessayer.');
+            expect(submitGuest).toHaveBeenCalledTimes(1);
         }
     );
 
