@@ -163,11 +163,11 @@ Use this version for customers and for websites that restrict scripts or iframe 
 ></iframe>
 ```
 
-**Short screens with a sticky website header.** If the top of the fixed frame can slide behind that header, add `max-height:calc(100svh - 80px)` to the iframe style above. Use the header height plus 16 px in place of 80 px. This keeps the 800 px height on taller screens and lets the frame scroll within the space available on smaller ones. Check the first required field on a phone. Keep the direct link for visitors who prefer to open the form separately.
+**Short screens with a sticky website header.** Reserve the header height, 16 px of clearance and any footer space still visible below the frame when the page reaches the bottom. For example, a 64 px sticky header and 80 px footer need `max-height:calc(100svh - 160px)` in the iframe style above. With no visible footer, the same header needs `max-height:calc(100svh - 80px)`. This preserves the 800 px height on taller screens and lets the frame scroll within the remaining space on shorter ones. On a phone, check both the first required field and the message after Submit. Keep the direct link available.
 
 ### Automatic height and navigation (TestSite pilot only)
 
-Keep this pilot on TestSite. A successful move can bring the new panel into view. When a field needs correction, the form can also request the position of the question, the selected repeated entry or the group action. The website can leave a visible target in place. A submission failure with no field to correct remains outside this navigation behavior. See the [Release 2 checks](qa/external-iframe-validation/README.md).
+Keep this pilot on TestSite. A successful move can bring the new panel into view. When a field needs correction, the form can also request the position of the question, the selected repeated entry or the group action. If submission fails without a field to correct, the form focuses the message or retry button. The website can leave a visible target in place. Replace earlier pilot scripts with the block below so the website also checks whether a long error message fits. See the [Release 2 checks](qa/external-iframe-validation/README.md) and [Release 3 checks](qa/external-iframe-submission/README.md).
 
 1. Use a dedicated, chrome-free embed page with one guest host and **Auto-height website embed** enabled. Keep that option off on the ordinary form page.
 2. Replace the two example URLs independently with the complete HTTPS links supplied by the site administrator. Keep any path prefix, form ID, language and other query parameters. Encode query separators as `&amp;` in HTML attributes. Give the frame a descriptive title.
@@ -208,7 +208,7 @@ Keep this pilot on TestSite. A successful move can bring the new panel into view
           const inset = Number(header?.dataset.stickyHeader) || 0;
           const start = Math.max(0, inset) + 16;
           const y = frame.getBoundingClientRect().top + top;
-          if (y >= start && y <= innerHeight - 120) return;
+          if (y >= start && y <= innerHeight - Math.max(120, state.extent || 0)) return;
           window.scrollTo({ top: scrollY + y - start, behavior: 'instant' });
         }
 
@@ -224,6 +224,8 @@ Keep this pilot on TestSite. A successful move can bring the new panel into view
             } else if (data.type === 'finalforms:scrollto' &&
                        Number.isSafeInteger(data.top) && data.top >= 0 && data.top < state.height) {
               state.top = data.top;
+              state.extent = Number.isSafeInteger(data.extent) && data.extent > 0 &&
+                data.extent <= state.height - data.top ? data.extent : 0;
             } else return;
             if (!state.pending) {
               state.pending = true;

@@ -18,6 +18,45 @@ afterEach(() => {
     }
 });
 
+describe('c-final-submit-bar submission messages', () => {
+    it.each([false, true])(
+        'focuses the retry action or locked message when disabled is %s',
+        async (disabled) => {
+            const el = mount({
+                showSubmit: true,
+                disabled,
+                blockedMessage: 'Please check your details.',
+                blockedItems: [
+                    {
+                        key: 'general',
+                        text: 'Contact the organizer.',
+                        plain: true
+                    }
+                ]
+            });
+            await flush();
+            const row = el.shadowRoot.querySelector('.blocked');
+            const feedback = row.parentNode;
+            feedback.getBoundingClientRect = () => ({
+                top: 412,
+                width: 290,
+                height: 138.4
+            });
+            feedback.scrollIntoView = jest.fn();
+            expect(el.revealBlocked(true)).toEqual({ top: 412, extent: 139 });
+            expect(el.shadowRoot.activeElement).toBe(
+                disabled ? row : el.shadowRoot.querySelector('button.primary')
+            );
+            expect(el.shadowRoot.querySelector('.blocked-link')).toBeNull();
+            expect(feedback.textContent).toContain('Contact the organizer.');
+            expect(feedback.scrollIntoView).not.toHaveBeenCalled();
+            el.blockedMessage = '';
+            await flush();
+            expect(el.revealBlocked(true)).toBeNull();
+        }
+    );
+});
+
 describe('c-final-submit-bar: Next stays right in split', () => {
     it('page 1 (no Back): Next is the pinned-right button', async () => {
         const el = mount({ arrangement: 'split', showNext: true });

@@ -1,5 +1,7 @@
 import { LightningElement, api } from 'lwc';
 import { t } from 'c/finalTranslate';
+import { focusTarget } from 'c/finalViewDestination';
+import { revealStatus } from 'c/finalSubmitFeedback';
 
 /**
  * finalSubmitBar — THE one button implementation (catalog §1) for the paginated
@@ -48,6 +50,17 @@ export default class FinalSubmitBar extends LightningElement {
     @api disabled = false;
     /** Resolved by the viewer: submit.buttonArrangement ?? layout default. */
     @api arrangement = 'split';
+
+    // Restore keyboard focus lost when the in-flight button was disabled.
+    // If locked, the persistent live row is the only useful destination.
+    @api
+    revealBlocked(contentSized) {
+        if (!this.blockedMessage?.trim()) return null;
+        const { submit, message, feedback } = this.refs;
+        const target = submit && !submit.disabled ? submit : message;
+        if (this.template.activeElement !== target) focusTarget(target);
+        return revealStatus(feedback, contentSized);
+    }
 
     get cfg() {
         return this.config || {};

@@ -669,6 +669,10 @@ describe('the list of questions by Submit / Next (DEFERRED #68, blocked list)', 
             'Question B: Not allowed.',
             'The form is full today.'
         ]);
+        const bullets = bar(el).shadowRoot.querySelectorAll('.blocked-list li');
+        expect(bullets[0].querySelector('button')).not.toBeNull();
+        expect(bullets[1].querySelector('button')).toBeNull();
+        expect(bullets[1].textContent).toContain('The form is full today.');
         expect(stamped(el).map((e) => e.id)).toEqual(['el_B']);
     });
 

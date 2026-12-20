@@ -91,6 +91,52 @@ function mount({
 }
 
 describe('c-final-form-viewer delegated submit (guest host, A2)', () => {
+    it('keeps a fixed-frame confirmation below the clipped edge when only the inner page scrolled', async () => {
+        const parent = Object.getOwnPropertyDescriptor(window, 'parent');
+        const observer = window.IntersectionObserver;
+        const callbacks = [];
+        const raf = jest
+            .spyOn(window, 'requestAnimationFrame')
+            .mockImplementation((cb) => callbacks.push(cb));
+        let deliver;
+        const disconnect = jest.fn();
+        try {
+            Object.defineProperty(window, 'parent', {
+                configurable: true,
+                value: {}
+            });
+            window.IntersectionObserver = jest.fn((callback) => {
+                deliver = callback;
+                return { observe: jest.fn(), disconnect };
+            });
+            const viewer = mount();
+            await flush();
+            viewer.completeSubmit();
+            await flush();
+            const after = deepQuery(viewer.shadowRoot, 'c-final-after-submit');
+            after.getBoundingClientRect = () => ({
+                top: 10,
+                height: 160,
+                width: 300
+            });
+            after.scrollIntoView = jest.fn();
+            callbacks.forEach((cb) => cb());
+            expect(after.scrollIntoView).toHaveBeenCalledTimes(1);
+            deliver([
+                {
+                    isIntersecting: true,
+                    intersectionRect: { top: 200, height: 500 }
+                }
+            ]);
+            expect(after.style.marginBlockStart).toBe('360px');
+            expect(disconnect).toHaveBeenCalledTimes(1);
+        } finally {
+            raf.mockRestore();
+            window.IntersectionObserver = observer;
+            Object.defineProperty(window, 'parent', parent);
+        }
+    });
+
     it.each(['screen', 'toast'])(
         'focuses a confirmed %s once without scrolling the frame',
         async (mode) => {

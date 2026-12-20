@@ -102,6 +102,7 @@
 
 .blocked-list li {
     margin: 0;
+    overflow-wrap: anywhere;
     display: list-item;
 }
 
