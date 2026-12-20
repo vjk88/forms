@@ -380,7 +380,8 @@ public without sharing class FinalGuestController {
         String text,
         String sessionToken,
         String container,
-        String ticket
+        String ticket,
+        Id servedVersionId
     ) {
         try {
             Form__c f = gate(formId);
@@ -388,7 +389,10 @@ public without sharing class FinalGuestController {
             FinalGuestTicket.verifySigned(ticket, f.Id);
             if (FinalAddressService.willCallProvider(text, container)) {
                 FinalAddressGuestGuard.spend(ticket, false);
-                FinalFormActivity.recordActivity(versionId);
+                FinalFormActivity.recordAddressActivity(
+                    versionId,
+                    servedVersionId
+                );
             }
             return FinalAddressService.suggest(text, sessionToken, container);
         } catch (FinalAddressService.AddressException e) {
@@ -404,7 +408,8 @@ public without sharing class FinalGuestController {
         String elementId,
         String placeId,
         String sessionToken,
-        String ticket
+        String ticket,
+        Id servedVersionId
     ) {
         try {
             Form__c f = gate(formId);
@@ -412,7 +417,7 @@ public without sharing class FinalGuestController {
             FinalGuestTicket.verifySigned(ticket, f.Id);
             FinalAddressService.validateDetailsInput(placeId, sessionToken);
             FinalAddressGuestGuard.spend(ticket, true);
-            FinalFormActivity.recordActivity(versionId);
+            FinalFormActivity.recordAddressActivity(versionId, servedVersionId);
             return FinalAddressService.details(placeId, sessionToken);
         } catch (FinalAddressService.AddressException e) {
             throw FinalAddressService.toAura(e);

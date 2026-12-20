@@ -102,6 +102,7 @@ function mount(props = {}) {
         is: FinalAddressSearch
     });
     el.formId = 'a0F1';
+    el.versionId = 'a0V1';
     el.elementId = 'el_addr';
     Object.assign(el, props);
     document.body.appendChild(el);
@@ -329,6 +330,7 @@ describe('c-final-address-search', () => {
             const args = suggest.mock.calls[0][0];
             expect(args).toMatchObject({
                 formId: 'a0F1',
+                servedVersionId: 'a0V1',
                 elementId: 'el_addr',
                 text: '1 Market',
                 container: null
@@ -470,6 +472,7 @@ describe('c-final-address-search', () => {
             expect(details).toHaveBeenCalledTimes(1);
             expect(details.mock.calls[0][0]).toMatchObject({
                 formId: 'a0F1',
+                servedVersionId: 'a0V1',
                 elementId: 'el_addr',
                 placeId: 'p1'
             });
@@ -635,6 +638,7 @@ describe('c-final-address-search', () => {
             const args = guestSuggest.mock.calls[0][0];
             expect(args).toEqual({
                 formId: 'a0F1',
+                servedVersionId: 'a0V1',
                 elementId: 'el_addr',
                 text: '1 Market',
                 sessionToken: expect.any(String),
@@ -656,6 +660,7 @@ describe('c-final-address-search', () => {
             expect(guestDetails).toHaveBeenCalledTimes(1);
             expect(guestDetails.mock.calls[0][0]).toEqual({
                 formId: 'a0F1',
+                servedVersionId: 'a0V1',
                 elementId: 'el_addr',
                 placeId: 'p1',
                 sessionToken: expect.any(String),

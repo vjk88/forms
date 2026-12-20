@@ -4537,7 +4537,26 @@ describe('c-final-form-studio', () => {
             ).toBe('Edited during check');
         });
 
-        it('checks activity with each publish attempt and keeps a deferred version in draft', async () => {
+        it('Publish later leaves a failed autosave visible for retry', async () => {
+            const element = await ready();
+            saveDraft.mockRejectedValueOnce(new Error('offline'));
+            edit(element, 'Still unsaved');
+            jest.advanceTimersByTime(900);
+            await micro(12);
+            expect(status(element)).toContain('Draft couldn’t be saved');
+            publishWarnings.mockResolvedValueOnce({ recentActivity: true });
+            FinalPublishDialog.open.mockResolvedValueOnce(false);
+            publish(element);
+            await micro(12);
+            expect(FinalPublishDialog.open).toHaveBeenCalled();
+            expect(status(element)).toContain('Draft couldn’t be saved');
+            expect(
+                element.shadowRoot.querySelector('.st-save-status .st-retry')
+            ).not.toBeNull();
+            expect(publishSpec).not.toHaveBeenCalled();
+        });
+
+        it('checks activity again when the author returns after choosing Publish later', async () => {
             const element = await ready();
             publishWarnings
                 .mockResolvedValueOnce({ recentActivity: true })

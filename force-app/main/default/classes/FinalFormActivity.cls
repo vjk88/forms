@@ -38,6 +38,21 @@ public with sharing class FinalFormActivity {
     }
 
     /**
+     * Address search checks the live question even when a browser is still
+     * displaying an older version. The client ID is only a comparison hint.
+     * @param liveVersionId Published version verified by the controller.
+     * @param servedVersionId Version seen by the respondent, absent on older pages.
+     */
+    public static void recordAddressActivity(
+        Id liveVersionId,
+        Id servedVersionId
+    ) {
+        if (liveVersionId != null && liveVersionId == servedVersionId) {
+            recordActivity(liveVersionId);
+        }
+    }
+
+    /**
      * @param versionId Version being replaced, never the new draft.
      * @return True only on positive evidence within the last 15 minutes.
      * A miss, eviction or unallocated partition leaves the general notice.

@@ -66,8 +66,10 @@ describe('c-final-publish-dialog', () => {
         expect(confirmButton(el).label).toBe('Publish anyway');
         expect(confirmButton(el).disabled).toBeFalsy();
         expect(el.shadowRoot.querySelector('lightning-button').label).toBe(
-            'Keep as draft'
+            'Publish later'
         );
+        expect(el.shadowRoot.textContent).not.toContain('as a draft');
+        expect(el.shadowRoot.textContent).toContain('return to publish');
     });
 
     it('never equates a cache miss with no visitors', async () => {

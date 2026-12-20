@@ -10,9 +10,10 @@ On the last step of the ten-step form, disconnect the network and press Submit. 
 
 ## What authors see
 
-Studio's existing publish check reads a timestamp for the version about to be replaced. If it is less than 15 minutes old, the author can choose **Keep as draft** or **Publish anyway**. The general interruption notice remains when there is no recent signal. A first publication has no prior respondents. Actual publish blockers still take precedence.
+Studio's existing publish check reads a timestamp for the version about to be replaced. If it is less than 15 minutes old, the author can choose **Publish later** or **Publish anyway**. Publish later closes the dialog. It does not schedule a publish or force a save. If an autosave failed, the save error and retry action stay visible. The general interruption notice remains when there is no recent signal. A first publication has no prior respondents. Actual publish blockers still take precedence.
 
 - An eligible form load, lookup, address or upload request updates the marker in that same Apex call. Typing alone cannot refresh it. Closing a tab and submitting do not clear another person's signal. The warning gives no count of active sessions.
+- Guest and signed-in address requests carry the version the viewer opened. Only a match with the published version refreshes the timestamp. An older page or a request without a version can still search if the existing access rules allow it. These calls cannot mark the replacement version active.
 - No poll, per-respondent record, submitted value or visitor ID is needed. The new `FinalActivity` partition uses 1 MB of org cache on this org. If the partition is unavailable, a marker is evicted or no qualifying call reaches Apex, the specific warning may be absent. Check available org cache before installing elsewhere.
 - A changed form still requires a reload. Publishing does not keep older sessions valid. A warning can help an author choose to wait, but it cannot guarantee that everyone has finished.
 
@@ -37,11 +38,33 @@ The unadjusted 800 px fixed frame left the top of the first invalid input 9 px a
 
 ## Salesforce and limits
 
-All 6,153 Jest tests across 264 suites passed on the final run. One earlier run exceeded Jest's five-second default in the existing record-edit lifecycle test. The full rerun used a 30-second per-test timeout. ESLint, source formatting, the iframe harness self-test and the whitespace check passed.
+The original release passed 6,153 Jest tests across 264 suites. One earlier run exceeded Jest's five-second default in the existing record-edit lifecycle test. The full rerun used a 30-second per-test timeout. ESLint, source formatting, the iframe harness self-test and the whitespace check passed.
 
 Check-only `0Afhk000002zaILCAY` passed 451 tests in 23 Apex suites. The same validated 18 components deployed through quick deploy `0Afhk000002zaNBCAY`. TestSite publication `08Phk0000098gBbEAI` completed. The retrieved component source matched the local source. Coverage of changed production classes ranged from 85.2% to 96.6%. Salesforce Code Analyzer reported 94 moderate and 272 low findings across the 11 scoped Apex files, with none at higher severities.
 
-The test run did not create persistent submissions, a Contact or an attachment. Automatic approval review rejected that step. The Apex receipt and submission tests cover duplicate protection in test transactions. Real persisted rows after a live retry, actual phones, a customer CMS and an independent external staging website remain unverified. These checks do not establish general availability.
+### Follow-up with six authorized TestSite saves
+
+On December 19, the signed-out browser run against `ccfcd06f` created exactly six guest submissions. Each showed one visible, focused confirmation inside its frame. Salesforce queries checked the records separately.
+
+| Form | Live result |
+| --- | --- |
+| Survey | Four completed responses, one answer and one receipt each. The count rose from 14 to 18. Chromium, Firefox and WebKit disconnected before Submit, retained the answer and succeeded on retry. Chromium also submitted once in the fixed frame. |
+| Ticket freeform | One additional submission, five parsed answers and a stored submission key. Changing the quantity from two to one hid the group note. Changing it back restored the input. Salesforce saved two VIP tickets, the note, the $120 unit price and the $264 total. |
+| Contact with file | One new Contact with one linked TXT file. Its 68 bytes matched the test input. A separate unused upload from an earlier dialog timeout had no business record link and was left for scheduled cleanup. The internal upload status field was unavailable to the CLI user. |
+
+The first five synthetic notes included a literal `undefined` prefix from the temporary QA script. Salesforce stored the supplied text unchanged. Offline retries tested disconnects before sending. Lost replies after a successful save are covered separately by the Apex receipt tests. Physical devices, a customer CMS and an independent external staging website remain unverified.
+
+### Review decisions
+
+The review follow-up passed 6,155 Jest tests across 264 suites. The tests include an autosave failure followed by **Publish later**, older guest pages without a version, and address search in ordinary and repeated sections. Check-only `0Afhk000002zcGvCAI` passed all 453 Apex tests. Changed production class coverage was 92.4%–95.4%. Code Analyzer found 94 moderate and 274 low findings across the same 11 Apex files, with none at higher severities.
+
+Another org deployment invalidated quick deploy. A fresh retrieval confirmed that all 31 scoped files were unchanged. Standard deployment `0Afhk000002zXXOCA2` passed all 453 tests again and deployed nine components. TestSite publication `08Phk0000098gf1EAA` completed. All 31 retrieved files matched the updated source after normalizing line endings and XML. Chromium, Firefox and WebKit passed 18 offline submissions and nine closed-page checks across direct, fixed and automatic modes. These follow-up browser tests saved no records.
+
+On the existing QA survey, calling the activity helper with archived version 1 or no version left published version 2 clear. Matching version 2 triggered the warning. A fresh transaction confirmed only version 2 had activity. The Apex controller tests used a simulated address provider. The live comparison used the deployed helper and publish check without contacting an address provider.
+
+Admins are responsible for testing conditional visibility against Salesforce validation rules before publishing. Include a path with the question hidden and a path where it becomes hidden after an edit. A mapped refusal may point to an inaccessible hidden question. Correct the form or validation rule before going live. This release leaves that behavior unchanged.
+
+Verify package-owned cache partitions before managed packaging under [packaging groundwork 51](../../DEFERRED.md).
 
 ## Implementation references and rollback
 

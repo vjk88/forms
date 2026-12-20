@@ -3612,6 +3612,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                                 contentSized: this.contentSized,
                                                 address: {
                                                     formId: addressFormId,
+                                                    versionId:
+                                                        this
+                                                            .effectiveVersionId ||
+                                                        null,
                                                     searchable:
                                                         base.config
                                                             .addressSearch ===

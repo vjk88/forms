@@ -211,7 +211,7 @@ export default class FinalPublishDialog extends LightningModal {
 
     get cancelLabel() {
         return this.republishing && !this.hasBlockers
-            ? 'Keep as draft'
+            ? 'Publish later'
             : 'Cancel';
     }
 

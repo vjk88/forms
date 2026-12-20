@@ -104,6 +104,7 @@ async function mount(
         }));
     }
     viewer.formId = 'a0F1';
+    viewer.versionId = 'a0V1';
     viewer.contentSized = contentSized;
     viewer.spec = spec;
     document.body.appendChild(viewer);
@@ -358,6 +359,7 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
                 expect(control).not.toBeNull();
                 expect(control.contentSized).toBe(contentSized);
             }
+            expect(find(root, 'c-final-address-search').versionId).toBe('a0V1');
             expect(JSON.stringify(viewer.answers)).not.toContain(
                 'contentSized'
             );

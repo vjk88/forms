@@ -28,12 +28,16 @@ public with sharing class FinalAddressController {
         String elementId,
         String text,
         String sessionToken,
-        String container
+        String container,
+        Id servedVersionId
     ) {
         try {
             Id versionId = checkQuestion(formId, elementId);
             if (FinalAddressService.willCallProvider(text, container)) {
-                FinalFormActivity.recordActivity(versionId);
+                FinalFormActivity.recordAddressActivity(
+                    versionId,
+                    servedVersionId
+                );
             }
             return FinalAddressService.suggest(text, sessionToken, container);
         } catch (FinalAddressService.AddressException e) {
@@ -46,11 +50,12 @@ public with sharing class FinalAddressController {
         Id formId,
         String elementId,
         String placeId,
-        String sessionToken
+        String sessionToken,
+        Id servedVersionId
     ) {
         try {
             Id versionId = checkQuestion(formId, elementId);
-            FinalFormActivity.recordActivity(versionId);
+            FinalFormActivity.recordAddressActivity(versionId, servedVersionId);
             return FinalAddressService.details(placeId, sessionToken);
         } catch (FinalAddressService.AddressException e) {
             throw FinalAddressService.toAura(e);

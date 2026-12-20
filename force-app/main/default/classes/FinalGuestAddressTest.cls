@@ -75,7 +75,8 @@ private class FinalGuestAddressTest {
                 text,
                 'token-12345',
                 null,
-                ticket
+                ticket,
+                null
             );
         } catch (AuraHandledException e) {
             return e.getMessage();
@@ -99,7 +100,8 @@ private class FinalGuestAddressTest {
                 'addr1',
                 placeId,
                 sessionToken,
-                ticket
+                ticket,
+                null
             );
         } catch (AuraHandledException e) {
             return e.getMessage();
@@ -110,6 +112,71 @@ private class FinalGuestAddressTest {
     // ----- happy path -----
 
     @IsTest
+    static void republishingDoesNotTransferAddressActivityFromAnOldTab() {
+        setup();
+        FinalFormActivity.memory = new Map<Id, Long>();
+        Form__c f = makeForm(true);
+        String ticket = FinalGuestTicketTestUtil.agedTicket(f.Id);
+        Form_Version__c first = [
+            SELECT Id
+            FROM Form_Version__c
+            WHERE Form__c = :f.Id
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        first.Status__c = 'Archived';
+        update as user first;
+        Form_Version__c second = new Form_Version__c(
+            Form__c = f.Id,
+            Version_Number__c = 2,
+            Status__c = 'Published',
+            Engine_Version__c = 1,
+            Spec_JSON__c = ADDRESS_SPEC
+        );
+        insert as user second;
+        Test.startTest();
+        for (Id served : new List<Id>{ first.Id, null }) {
+            List<FinalAddress.Suggestion> results = FinalGuestController.addressSuggest(
+                f.Id,
+                'addr1',
+                'main street',
+                'token-12345',
+                null,
+                ticket,
+                served
+            );
+            Assert.areEqual(1, results.size());
+            FinalAddress.Result address = FinalGuestController.addressDetails(
+                f.Id,
+                'addr1',
+                'p1',
+                'token-12345',
+                ticket,
+                served
+            );
+            Assert.areEqual('1 Main St', address.street);
+        }
+        Assert.isTrue(
+            FinalFormActivity.memory.isEmpty(),
+            'Old and unversioned requests do not light up the new form'
+        );
+        FinalGuestController.addressSuggest(
+            f.Id,
+            'addr1',
+            'main street',
+            'token-12345',
+            null,
+            ticket,
+            second.Id
+        );
+        Test.stopTest();
+        Assert.isTrue(
+            FinalFormActivity.isRecent(second.Id),
+            'Fresh page refreshes activity'
+        );
+    }
+
+    @IsTest
     static void suggestAndDetailsWork() {
         setup();
         FinalFormActivity.memory = new Map<Id, Long>();
@@ -117,21 +184,35 @@ private class FinalGuestAddressTest {
         // fresh and unsolved (difficulty 16, 0.5 s old): enough for search
         String ticket = FinalGuestTicketTestUtil.ticketAged(f.Id, 500, 16);
 
+        Id liveId = [
+            SELECT Id
+            FROM Form_Version__c
+            WHERE Form__c = :f.Id
+            WITH USER_MODE
+            LIMIT 1
+        ]
+        .Id;
+
         List<FinalAddress.Suggestion> rows = FinalGuestController.addressSuggest(
             f.Id,
             'addr1',
             'main street',
             'token-12345',
             null,
-            ticket
+            ticket,
+            liveId
         );
+        Assert.isTrue(FinalFormActivity.isRecent(liveId));
+        FinalFormActivity.memory.clear();
         FinalAddress.Result r = FinalGuestController.addressDetails(
             f.Id,
             'addr1',
             'p1',
             'token-12345',
-            ticket
+            ticket,
+            liveId
         );
+        Assert.isTrue(FinalFormActivity.isRecent(liveId));
 
         Assert.areEqual(1, rows.size());
         Assert.areEqual('1 Main St', rows[0].title);
@@ -352,7 +433,8 @@ private class FinalGuestAddressTest {
             'ma',
             'token-12345',
             null,
-            ticket
+            ticket,
+            null
         );
 
         Assert.isTrue(rows.isEmpty());

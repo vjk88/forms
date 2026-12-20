@@ -58,10 +58,11 @@ const spec = (addressSearch) => ({
     ]
 });
 
-async function mount(addressSearch, guestTicket) {
+async function mount(addressSearch, guestTicket, versionId) {
     const el = createElement('c-final-form-viewer', { is: FinalFormViewer });
     el.spec = spec(addressSearch);
     el.formId = 'a0F1';
+    el.versionId = versionId;
     if (guestTicket !== undefined) {
         el.guestTicket = guestTicket;
     }
@@ -81,10 +82,17 @@ describe('c-final-form-viewer: guest address search', () => {
         }
     });
 
-    it('with search on and a ticket: searchable, guest, carrying the ticket', async () => {
+    it('keeps an unknown version empty on an older guest page', async () => {
         const el = await mount(true, 'tk.sig');
+        expect(stamp(el).versionId).toBeNull();
+        expect(stamp(el).searchable).toBe(true);
+    });
+
+    it('carries the opened version and the guest ticket when search is on', async () => {
+        const el = await mount(true, 'tk.sig', 'a0V1');
         expect(stamp(el)).toEqual({
             formId: 'a0F1',
+            versionId: 'a0V1',
             searchable: true,
             guest: true,
             ticket: 'tk.sig'
