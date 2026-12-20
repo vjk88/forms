@@ -804,6 +804,22 @@ public without sharing class FinalGuestController {
         return hp instanceof String && String.isNotBlank((String) hp);
     }
 
+    /** Resolve a public name without disclosing private, draft or archived forms. */
+    // Only the ID is read in system mode. The normal guest gate still decides.
+    @SuppressWarnings('PMD.ApexCRUDViolation')
+    @AuraEnabled
+    public static Id resolveLinkName(String name) {
+        if (!FinalLinkName.valid(name))
+            throw refuse(UNAVAILABLE);
+        List<Form__c> forms = [
+            SELECT Id
+            FROM Form__c
+            WHERE Link_Name__c = :name
+            LIMIT 1
+        ];
+        return gate(forms.isEmpty() ? null : forms[0].Id).Id;
+    }
+
     // ----- gate + spec load -----
 
     /** The hard gate. Returns the gated Form or throws the generic message. */

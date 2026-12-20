@@ -168,6 +168,64 @@
             {publicSaveText}
         </p>
 
+        <div class="sp-link-block">
+            <p class="sp-label">Link name</p>
+            <p class="sp-description">
+                Use lowercase letters, numbers and single hyphens. Start with a
+                letter. Each form needs a unique name.
+            </p>
+            <div class="sp-link-address">
+                <template lwc:if={linkPrefix}>
+                    <span class="sp-link-prefix">{linkPrefix}</span>
+                </template>
+                <lightning-input
+                    class="sp-link-name"
+                    type="text"
+                    label="Link name"
+                    variant="label-hidden"
+                    maxlength="80"
+                    value={currentLinkName}
+                    disabled={linkInputDisabled}
+                    onkeydown={handleLinkKey}
+                    onchange={handleLinkInput}
+                    onblur={commitLinkName}
+                ></lightning-input>
+            </div>
+            <template lwc:if={linkNameError}>
+                <p class="sp-error" role="alert">{linkNameError}</p>
+            </template>
+            <template lwc:if={linkQuestion}>
+                <div
+                    class="sp-public-ask"
+                    role="alertdialog"
+                    aria-labelledby="sp-link-title"
+                    aria-describedby="sp-link-text"
+                    onkeydown={handleLinkKey}
+                >
+                    <p class="sp-public-ask-title" id="sp-link-title">
+                        Change link name?
+                    </p>
+                    <p class="sp-public-ask-text" id="sp-link-text">
+                        {linkQuestion}
+                    </p>
+                    <div class="sp-public-ask-actions">
+                        <lightning-button
+                            class="sp-link-cancel"
+                            label={linkCancelLabel}
+                            onclick={cancelLinkChange}
+                        ></lightning-button>
+                        <lightning-button
+                            class="sp-link-confirm"
+                            variant="brand"
+                            label={linkConfirmLabel}
+                            onclick={confirmLinkChange}
+                        ></lightning-button>
+                    </div>
+                </div>
+            </template>
+            <p class="sp-save-cue" role="status">{linkStatus}</p>
+        </div>
+
         <template lwc:if={showRecordLinks}>
             <template lwc:if={objectApi}>
                 <c-final-record-link-panel

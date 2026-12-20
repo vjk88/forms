@@ -23,6 +23,88 @@ afterEach(() => {
     }
 });
 
+describe('readable link settings', () => {
+    function edit(name, everPublished = false) {
+        const panel = mount({
+            section: 'access',
+            linkName: 'old-name',
+            linkPrefix: 'https://example.com/forms/',
+            everPublished
+        });
+        const save = jest.fn();
+        panel.addEventListener('linknamesave', save);
+        const field = inputByLabel(panel, 'Link name');
+        field.value = name;
+        field.dispatchEvent(new CustomEvent('change'));
+        return { panel, save, field, root: panel.shadowRoot };
+    }
+
+    it('validates as the author types and refuses invalid input on blur', async () => {
+        const { root, field, save } = edit('bad--link');
+        await flush();
+        expect(root.querySelector('[role="alert"]').textContent).toContain(
+            'lowercase'
+        );
+        field.dispatchEvent(new CustomEvent('blur'));
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    it('asks before changing an ever-published link and lets the author cancel', async () => {
+        const { root, field, save } = edit('another', true);
+        field.dispatchEvent(new CustomEvent('blur'));
+        await flush();
+        expect(
+            root.querySelector('[role="alertdialog"]').textContent
+        ).toContain('old-name');
+        root.querySelector('.sp-link-cancel').click();
+        await flush();
+        expect(field.value).toBe('old-name');
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    it('submits once on Enter and asks separately before a takeover', async () => {
+        const { panel, root, field, save } = edit('another');
+        expect(save).not.toHaveBeenCalled();
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        field.dispatchEvent(new CustomEvent('blur'));
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(save.mock.calls[0][0].detail).toEqual({
+            name: 'another',
+            takeOver: false
+        });
+        panel.finishLinkSave({
+            ok: false,
+            conflict: { title: 'Retired', status: 'Archived' }
+        });
+        await flush();
+        expect(
+            root.querySelector('[role="alertdialog"]').textContent
+        ).toContain('Retired');
+        root.querySelector('.sp-link-confirm').click();
+        expect(save.mock.calls[1][0].detail).toEqual({
+            name: 'another',
+            takeOver: true
+        });
+    });
+
+    it.each(['Published', 'Draft'])(
+        'refuses a name held by a %s form',
+        async (status) => {
+            const { panel, root, field } = edit('another');
+            field.dispatchEvent(new CustomEvent('blur'));
+            panel.finishLinkSave({
+                ok: false,
+                conflict: { title: 'First', status }
+            });
+            await flush();
+            expect(root.querySelector('[role="alert"]').textContent).toContain(
+                'First'
+            );
+            expect(root.querySelector('[role="alertdialog"]')).toBeNull();
+        }
+    );
+});
+
 describe('studio settings panel', () => {
     it('commits normalized availability changes through one event', () => {
         const element = mount({

@@ -22,7 +22,13 @@
                 name="formId"
                 type="String"
                 label="Form Id"
-                description="The published form to render. A ?formId= (or ?c__formId=) URL parameter overrides this, so one host page can serve any form."
+                description="Default published form. An explicit formId or c__formId overrides a readable name. Unavailable names never use this default."
+            />
+            <property
+                name="linkPagePath"
+                type="String"
+                label="Readable link path (Error page only)"
+                description="On the Error page only, enter the public form page path including the site prefix, for example /support/forms. Leave blank on the regular form page."
             />
         </targetConfig>
     </targetConfigs>

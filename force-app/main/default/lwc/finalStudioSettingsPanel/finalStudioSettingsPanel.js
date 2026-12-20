@@ -53,6 +53,10 @@ export default class FinalStudioSettingsPanel extends LightningElement {
     @api publicBusy;
     @api publicSaveText;
     @api publicHelp;
+    @api linkName;
+    @api linkPrefix;
+    @api everPublished;
+    @api savingLinkName;
     @api activeVersionId;
     @api mintedLink;
     @api linkBusy;
@@ -278,6 +282,108 @@ export default class FinalStudioSettingsPanel extends LightningElement {
      * Studio (DESIGN_SYSTEM 5.17). Turning it OFF is safe and immediate.
      */
     confirmingPublic = false;
+    linkDraft;
+    linkNameError = '';
+    linkQuestion = '';
+    linkSaved = false;
+    _submittingName = false;
+
+    get currentLinkName() {
+        return this.linkDraft ?? this.linkName ?? '';
+    }
+
+    get linkInputDisabled() {
+        return Boolean(this.savingLinkName || this.linkQuestion);
+    }
+
+    get linkCancelLabel() {
+        return this._takeOver ? 'Cancel' : 'Keep old name';
+    }
+
+    get linkConfirmLabel() {
+        return this._takeOver ? 'Take it over' : 'Change link';
+    }
+
+    get linkStatus() {
+        if (this.savingLinkName) return 'Saving link name…';
+        return this.linkSaved ? 'Link name saved.' : '';
+    }
+
+    handleLinkInput(event) {
+        this.linkDraft = event.target.value;
+        this.linkSaved = false;
+        this.linkNameError =
+            /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(this.linkDraft) &&
+            this.linkDraft.length <= 80
+                ? ''
+                : 'Use lowercase letters, numbers and single hyphens, starting with a letter.';
+    }
+
+    handleLinkKey(event) {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+            this.cancelLinkChange();
+        } else if (event.key === 'Enter' && !this.linkQuestion) {
+            event.preventDefault();
+            this.commitLinkName();
+        }
+    }
+
+    commitLinkName() {
+        if (
+            this.linkDraft == null ||
+            this.linkDraft === this.linkName ||
+            this.linkNameError ||
+            this.linkInputDisabled ||
+            this._submittingName
+        )
+            return;
+        this._takeOver = false;
+        if (this.everPublished && this.linkName) {
+            this.linkQuestion = `Links you've already shared with ${this.linkName} will stop working.`;
+            this._focusNext = '.sp-link-cancel';
+        } else {
+            this.confirmLinkChange();
+        }
+    }
+
+    cancelLinkChange() {
+        this._focusNext = '.sp-link-name';
+        this.linkQuestion = '';
+        this.linkDraft = undefined;
+        this.linkNameError = '';
+        this._takeOver = false;
+    }
+
+    confirmLinkChange() {
+        if (this._submittingName || this.savingLinkName) return;
+        this._submittingName = true;
+        this.linkQuestion = '';
+        this.dispatchEvent(
+            new CustomEvent('linknamesave', {
+                detail: { name: this.linkDraft, takeOver: this._takeOver }
+            })
+        );
+    }
+
+    @api
+    finishLinkSave(result) {
+        this._submittingName = false;
+        const conflict = result.conflict;
+        if (result.ok) {
+            this.linkSaved = true;
+            this.linkDraft = undefined;
+        } else if (conflict?.status === 'Archived') {
+            this._takeOver = true;
+            this.linkQuestion = `${this.linkDraft} belongs to ${conflict.title} (archived). Take it over? Links already sent will open this form.`;
+            this._focusNext = '.sp-link-cancel';
+        } else {
+            this.linkNameError = conflict
+                ? `That name is already used by ${conflict.title}.`
+                : result.error;
+            this._focusNext = '.sp-link-name';
+        }
+    }
     _focusNext = null;
 
     handlePublicChange(event) {

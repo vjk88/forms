@@ -573,7 +573,7 @@ private class FinalGuestLinkTest {
             'Existing Flow callers still receive the same query format.'
         );
         Assert.areEqual(
-            publicPage + query,
+            publicPage + '/invoke?c__rt=' + results[0].token,
             results[0].url,
             'Public survey invitations also have a complete URL.'
         );
@@ -618,7 +618,9 @@ private class FinalGuestLinkTest {
             'Studio still returns the link query.'
         );
         Assert.areEqual(
-            publicPage + query,
+            publicPage +
+                '/complete-public-invitation?c__rt=' +
+                (String) result.get('token'),
             result.get('url'),
             'An active public survey receives a complete invitation.'
         );

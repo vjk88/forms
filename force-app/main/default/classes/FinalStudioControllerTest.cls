@@ -1,5 +1,138 @@
 @IsTest
 private class FinalStudioControllerTest {
+    @IsTest
+    static void loadsAndEditsLinkName() {
+        Form__c f = makeForm('Request support');
+        makeVersion(f.Id, 1, 'Draft', '{"specVersion":1}');
+        Test.startTest();
+        Map<String, Object> loaded = FinalStudioController.loadStudio(f.Id);
+        Map<String, Object> saved = FinalStudioController.saveLinkName(
+            f.Id,
+            '  Contact-Us ',
+            false
+        );
+        Test.stopTest();
+        Assert.areEqual(
+            'request-support',
+            loaded.get('linkName'),
+            'Generated name'
+        );
+        Assert.areEqual(false, loaded.get('everPublished'), 'New draft');
+        Assert.areEqual(true, saved.get('ok'), 'Name saved');
+        Assert.areEqual(
+            '/contact-us',
+            saved.get('linkSuffix'),
+            'Normalized path'
+        );
+        Assert.areEqual(
+            'contact-us',
+            [SELECT Link_Name__c FROM Form__c WHERE Id = :f.Id].Link_Name__c,
+            'Persisted name'
+        );
+    }
+
+    @IsTest
+    static void invalidLinkNameRefused() {
+        Form__c f = makeForm('Good');
+        Test.startTest();
+        try {
+            FinalStudioController.saveLinkName(f.Id, 'bad--name', false);
+            Assert.fail('Invalid names must be refused');
+        } catch (AuraHandledException e) {
+            Assert.areEqual(
+                FinalLinkName.FORMAT_ERROR,
+                e.getMessage(),
+                'Format guidance'
+            );
+        }
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void publishedNameCannotBeTakenEvenWithConfirmation() {
+        Form__c holder = makeForm('Already live');
+        Form__c target = makeForm('Target');
+        update new Form__c(
+            Id = holder.Id,
+            Status__c = 'Published',
+            Schema_Snapshot__c = '{}',
+            Layout_Config__c = '{}'
+        );
+        Test.startTest();
+        Map<String, Object> response = FinalStudioController.saveLinkName(
+            target.Id,
+            'already-live',
+            true
+        );
+        Test.stopTest();
+        Assert.areEqual(
+            'Published',
+            ((Map<String, Object>) response.get('conflict')).get('status'),
+            'Recheck status on confirmation'
+        );
+        Assert.areEqual(
+            'target',
+            [SELECT Link_Name__c FROM Form__c WHERE Id = :target.Id]
+            .Link_Name__c,
+            'Target unchanged'
+        );
+        Assert.areEqual(
+            'already-live',
+            [SELECT Link_Name__c FROM Form__c WHERE Id = :holder.Id]
+            .Link_Name__c,
+            'Holder unchanged'
+        );
+    }
+
+    @IsTest
+    static void archiveTakeoverOnlyOnConfirmationAndRestoreIsUnique() {
+        Form__c holder = makeForm('Feedback');
+        Form__c target = makeForm('New');
+        update new Form__c(Id = holder.Id, Status__c = 'Archived');
+        Test.startTest();
+        Map<String, Object> first = FinalStudioController.saveLinkName(
+            target.Id,
+            'feedback',
+            false
+        );
+        Assert.areEqual(
+            'Archived',
+            ((Map<String, Object>) first.get('conflict')).get('status'),
+            'Conflict requires confirmation'
+        );
+        Assert.areEqual(
+            'feedback',
+            [SELECT Link_Name__c FROM Form__c WHERE Id = :holder.Id]
+            .Link_Name__c,
+            'Still reserved'
+        );
+        Map<String, Object> second = FinalStudioController.saveLinkName(
+            target.Id,
+            'feedback',
+            true
+        );
+        Assert.areEqual(true, second.get('ok'), 'Confirmed');
+        Assert.isNull(
+            [SELECT Link_Name__c FROM Form__c WHERE Id = :holder.Id]
+            .Link_Name__c,
+            'Trigger leaves released name blank'
+        );
+        update new Form__c(Id = holder.Id, Status__c = 'Draft');
+        Test.stopTest();
+        Assert.areEqual(
+            'feedback-2',
+            [SELECT Link_Name__c FROM Form__c WHERE Id = :holder.Id]
+            .Link_Name__c,
+            'Restored form gets a fresh name'
+        );
+        Assert.areEqual(
+            'feedback',
+            [SELECT Link_Name__c FROM Form__c WHERE Id = :target.Id]
+            .Link_Name__c,
+            'New owner keeps name'
+        );
+    }
+
     private static Form__c makeForm(String name) {
         // Primary_Context_Object__c is required by an org validation rule
         Form__c f = new Form__c(

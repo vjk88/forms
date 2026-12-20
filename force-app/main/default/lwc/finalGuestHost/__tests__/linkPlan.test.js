@@ -2,8 +2,14 @@ import { createElement } from 'lwc';
 import { CurrentPageReference } from 'lightning/navigation';
 import FinalGuestHost from 'c/finalGuestHost';
 import getGuestRuntimeSpec from '@salesforce/apex/FinalGuestController.getGuestRuntimeSpecForLangs';
+import resolveLinkName from '@salesforce/apex/FinalGuestController.resolveLinkName';
 import getLinkPlan from '@salesforce/apex/FinalAutofillController.getLinkPlan';
 
+jest.mock(
+    '@salesforce/apex/FinalGuestController.resolveLinkName',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
 }));
@@ -74,6 +80,25 @@ describe('c-final-guest-host link plan for a signed-in member', () => {
             document.body.removeChild(document.body.firstChild);
         }
         jest.clearAllMocks();
+    });
+
+    it('treats f as a selector even when the page has a default form', async () => {
+        window.history.replaceState({}, '', '/forms?f=feedback');
+        resolveLinkName.mockResolvedValue('named');
+        getGuestRuntimeSpec.mockResolvedValue({ versionId: 'v1', spec: SPEC });
+        const host = createElement('c-final-guest-host', {
+            is: FinalGuestHost
+        });
+        host.formId = 'default';
+        document.body.appendChild(host);
+        CurrentPageReference.emit({ state: { f: 'feedback' } });
+        await flush();
+        window.history.replaceState({}, '', '/');
+        expect(getGuestRuntimeSpec).toHaveBeenCalledTimes(1);
+        expect(getGuestRuntimeSpec).toHaveBeenCalledWith(
+            expect.objectContaining({ formId: 'named' })
+        );
+        expect(getLinkPlan).not.toHaveBeenCalled();
     });
 
     it('fetches the plan for the served version and hands it to the viewer', async () => {

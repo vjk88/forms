@@ -1,3 +1,7 @@
+.guest-invalid-page {
+    text-align: center;
+}
+
 .guest-root--sized {
     display: flow-root;
 }
