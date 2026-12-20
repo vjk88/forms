@@ -100,6 +100,46 @@ export function describeCondition(
     return `${subject} ${op} ${shown}`;
 }
 
+/** Shared by the authoring surfaces. Keep the respondent viewer free
+ * of editor dependencies by passing only the finished sentences. */
+export function visibilityDescriptions(spec) {
+    const labels = new Map(),
+        types = new Map(),
+        owners = [];
+    for (const page of spec?.pages || []) {
+        owners.push(page);
+        for (const sec of page.sections || []) {
+            owners.push(sec);
+            for (const el of sec.elements || []) {
+                owners.push(el);
+                labels.set(el.id, el.label || el.type);
+                types.set(el.id, el.config?.inputType);
+            }
+        }
+    }
+    const sentences = {};
+    for (const owner of owners) {
+        const v = owner.visibility;
+        if (!v?.rules?.length) continue;
+        const parts = v.rules.map((r, i) => {
+            const source = r.source || '';
+            if (source.startsWith('record:'))
+                labels.set(source, source.slice(7));
+            if (source.startsWith('user:'))
+                labels.set(source, 'Current user · ' + source.slice(5));
+            const words = describeCondition(r, labels, types);
+            return v.logic === 'custom' ? i + 1 + '. ' + words : words;
+        });
+        const when =
+            v.logic === 'custom'
+                ? parts.join(' · ') + ' (' + v.customLogic + ')'
+                : parts.join(v.logic === 'any' ? ' or ' : ' and ');
+        sentences[owner.id] =
+            (v.action === 'hide' ? 'Hide when ' : 'Show when ') + when;
+    }
+    return sentences;
+}
+
 export default class FinalConditionsSummary extends LightningElement {
     /** The conditions, in the rule editor's shape ({action, logic, customLogic, rules}). */
     @api value;

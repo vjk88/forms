@@ -63,6 +63,22 @@
                 ></lightning-button>
             </template>
         </div>
+        <div lwc:if={canTest} class="ps-testing">
+            <lightning-button
+                variant="base"
+                label="Fill sample answers"
+                onclick={fillSampleAnswers}
+            ></lightning-button>
+            <lightning-input
+                type="toggle"
+                label="Explain hidden questions"
+                checked={explain}
+                message-toggle-active=""
+                message-toggle-inactive=""
+                onchange={handleExplain}
+            ></lightning-input>
+            <span role="status">{fillStatus}</span>
+        </div>
     </div>
     <div
         class="ps-viewport"
@@ -81,6 +97,9 @@
                         spec={spec}
                         record-context={recordContext}
                         authoring={authoring}
+                        build-preview={canTest}
+                        explain-rules={explain}
+                        preview-reasons={explanations}
                         preview-language={previewLanguage}
                         embedded
                         onelementselect={handleElementSelect}

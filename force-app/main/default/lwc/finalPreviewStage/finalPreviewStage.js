@@ -1,4 +1,6 @@
 import { LightningElement, api } from 'lwc';
+import { visibilityDescriptions } from 'c/finalConditionsSummary';
+import { tabFlag } from 'c/finalSampleAnswers';
 import {
     DEVICES,
     PHONES,
@@ -40,6 +42,38 @@ import {
 export default class FinalPreviewStage extends LightningElement {
     @api spec;
     @api authoring = false;
+    @api buildPreview = false;
+    explain = tabFlag('explainHidden');
+    fillStatus = '';
+    get canTest() {
+        return this.authoring && this.buildPreview;
+    }
+    get explanations() {
+        return this.canTest && this.explain
+            ? visibilityDescriptions(this.spec)
+            : null;
+    }
+    get testViewer() {
+        return this.canTest
+            ? this.template.querySelector('c-final-form-viewer')
+            : null;
+    }
+    handleExplain(event) {
+        this.explain = tabFlag('explainHidden', event.target.checked);
+    }
+    @api
+    fillSampleAnswers() {
+        const viewer = this.testViewer;
+        if (!viewer) return;
+        const count = viewer.fillSampleAnswers();
+        this.fillStatus = count
+            ? '✓ Sample answers filled'
+            : 'No empty questions to fill';
+    }
+    @api
+    setPreviewAnswer(id, value) {
+        return this.testViewer?.setPreviewAnswer(id, value);
+    }
     @api preserveSession = false;
     @api session;
     @api recordContext;
@@ -220,6 +254,7 @@ export default class FinalPreviewStage extends LightningElement {
     }
 
     handleRefresh() {
+        this.fillStatus = '';
         this.previewState = undefined;
         this._seq += 1;
         this.frames = [{ key: `f${this._seq}` }];

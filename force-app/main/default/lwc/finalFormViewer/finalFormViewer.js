@@ -69,6 +69,7 @@ import {
     isUnboundEmail,
     validateElement
 } from 'c/finalExpressionEngine';
+import { sampleAnswer } from 'c/finalSampleAnswers';
 import { reconcileAnswers, pageAnchor, restorePage } from './previewSession';
 import { repeatsPageName } from 'c/finalPageName';
 import {
@@ -514,6 +515,175 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     /** Opt-in only from the Studio stage; guest inline-spec semantics stay unchanged. */
     @api preservePreview = false;
     @api previewState;
+    @api buildPreview = false;
+    @api explainRules = false;
+    @api previewReasons;
+    _tested = {};
+    _previewEdits = {};
+
+    get testing() {
+        return (
+            this.authoring &&
+            this.buildPreview &&
+            this.preservePreview &&
+            !!this._inlineSpec &&
+            !this.delegateSubmit
+        );
+    }
+
+    _testableFields() {
+        return this.visiblePages.flatMap((p) =>
+            (p.sections || [])
+                .filter((s) => !s.repeat)
+                .flatMap((s) =>
+                    (s.elements || []).filter(
+                        (el) =>
+                            isAnswerable(el) &&
+                            !el.readOnly &&
+                            !el.disabled &&
+                            !el.config?.readOnly &&
+                            !el.config?.disabled &&
+                            !['formula', 'file', 'consent'].includes(el.type) &&
+                            !el.lookupConfig &&
+                            !isLookupInput(el)
+                    )
+                )
+        );
+    }
+
+    _tryAnswer(el, value) {
+        // Refresh only the changed widget's local state. Remounting the
+        // preview would lose unrelated edits, including local upload picks.
+        this._previewEdits = {
+            ...this._previewEdits,
+            [el.id]: (this._previewEdits[el.id] || 0) + 1
+        };
+        this.handleValueChange({ detail: { elementId: el.id, value } });
+    }
+
+    @api
+    setPreviewAnswer(id, value) {
+        if (!this.testing || !this.model || this._submitting || this.completed)
+            return false;
+        const el = this._testableFields().find((field) => field.id === id);
+        if (!el) return false;
+        this._tryAnswer(el, value);
+        return true;
+    }
+
+    @api
+    fillSampleAnswers() {
+        if (!this.testing || !this.model || this._submitting || this.completed)
+            return 0;
+        const targets = new Set(
+            extractAutofillRules(this._inlineSpec).flatMap((rule) =>
+                (rule.mappings || []).map((m) => m.to)
+            )
+        );
+        let count = 0;
+        // Snapshot eligibility once. Newly revealed questions wait for the
+        // next click. An earlier answer can also hide a later question.
+        for (const el of this._testableFields()) {
+            if (targets.has(el.id) || !isBlankAnswer(this.answers[el.id]))
+                continue;
+            const value = sampleAnswer(el);
+            if (
+                value === undefined ||
+                (this._hasRules && this._ruleCtx().isHidden?.(el.id))
+            )
+                continue;
+            this._tryAnswer(el, value);
+            count++;
+        }
+        return count;
+    }
+
+    get explaining() {
+        return (
+            this.testing && this.explainRules && this.model && this._hasRules
+        );
+    }
+
+    _hiddenLine(owner, label) {
+        const reason = this.previewReasons?.[owner.id];
+        return (
+            (label || 'Question') +
+            ' is hidden' +
+            (reason ? ' · ' + reason : '')
+        );
+    }
+
+    // The nav receives presentation hints only. visiblePages is still the
+    // authority for progression, validation, focus and the outgoing payload.
+    get displayPages() {
+        const visible = this.visiblePages;
+        if (!this.explaining || this._onePerScreen) return visible;
+        const sources = new Map(
+            this.model.pages.flatMap((p) =>
+                (p.sections || []).map((s) => [s.id, s])
+            )
+        );
+        return visible.map((p) => ({
+            ...p,
+            sections: p.sections.map((s) => {
+                if (s.repeat) return s;
+                const shown = new Set(s.elements.map((el) => el.id));
+                const hidden = [];
+                (sources.get(s.id)?.elements || []).forEach((el, index) => {
+                    if (!shown.has(el.id))
+                        hidden.push({
+                            id: el.id,
+                            index,
+                            text: this._hiddenLine(el, el.label)
+                        });
+                });
+                return hidden.length ? { ...s, previewHidden: hidden } : s;
+            })
+        }));
+    }
+
+    get hiddenSummary() {
+        if (!this.explaining) return [];
+        const ctx = this._ruleCtx();
+        const lines = new Map();
+        const include = (item, label, prefix = '') => {
+            const text = prefix + this._hiddenLine(item, label);
+            lines.set(prefix + item.id, { key: prefix + item.id, text });
+        };
+        for (const page of this.model.pages) {
+            if (!evaluateVisibility(page.visibility, ctx)) {
+                include(page, page.name || 'Page');
+                continue;
+            }
+            for (const s of page.sections || []) {
+                if (!evaluateVisibility(s.visibility, ctx)) {
+                    include(s, s.title || 'Section');
+                } else if (s.repeat && !s.repeat.readOnly) {
+                    this._groupEntries(s, ctx, false).entries.forEach(
+                        (entry, i) => {
+                            for (const el of s.elements || []) {
+                                if (entry.hidden.includes(el.id))
+                                    include(
+                                        el,
+                                        el.label,
+                                        (s.title || 'Group') +
+                                            ' · Entry ' +
+                                            (i + 1) +
+                                            ' · '
+                                    );
+                            }
+                        }
+                    );
+                } else if (this._onePerScreen) {
+                    for (const el of s.elements || []) {
+                        if (!evaluateVisibility(el.visibility, ctx))
+                            include(el, el.label);
+                    }
+                }
+            }
+        }
+        return [...lines.values()];
+    }
     _previewSpec;
     _previewRevision = 0;
 
@@ -3442,6 +3612,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                         this._decorateGroup(
                             {
                                 ...s,
+                                previewHidden: undefined,
                                 ...(titleRepeats
                                     ? { titleRepeatsPage: namesPages }
                                     : {}),
@@ -3638,7 +3809,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                                     ? undefined
                                                     : answered,
                                                 previewRevision:
-                                                    this._previewRevision
+                                                    this.testing &&
+                                                    this._previewEdits[el.id]
+                                                        ? this
+                                                              ._previewRevision +
+                                                          '-' +
+                                                          this._previewEdits[
+                                                              el.id
+                                                          ]
+                                                        : this._previewRevision
                                             };
                                         }
                                         // A group's question is a template: its value,
@@ -3668,7 +3847,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                         const fromServer =
                                             this._serverFieldErrors[el.id] ||
                                             [];
-                                        if (!reveal) {
+                                        if (
+                                            !reveal &&
+                                            !(
+                                                this.testing &&
+                                                this._tested[el.id]
+                                            )
+                                        ) {
                                             return fromServer.length
                                                 ? {
                                                       ...base,
@@ -3787,7 +3972,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             const errors = {};
             for (const el of shown) {
                 const list = [];
-                if (withChecks && started) {
+                if (
+                    (withChecks && started) ||
+                    (this.testing && this._tested[el.id + '::' + key])
+                ) {
                     list.push(
                         ...validateElement(
                             { ...el, value: values[el.id] },
@@ -4174,6 +4362,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     _applyValueChange(detail) {
         const { elementId, value } = detail;
+        if (this.testing) {
+            const ch = detail.change;
+            const edited =
+                ch?.kind === 'answer'
+                    ? ch.elementId + '::' + ch.key
+                    : elementId;
+            this._tested = { ...this._tested, [edited]: true };
+        }
         // A server rejection describes the value that was SENT. The moment the
         // respondent changes that field the message is about something that no
         // longer exists, so it goes — otherwise they fix the field and the

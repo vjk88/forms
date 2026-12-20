@@ -16,6 +16,15 @@
  * query can never style its own container); width + box-sizing guard the
  * container-type width collapse.
  */
+.sec-explain {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: var(--c-space-2, 0.5rem);
+    border-inline-start: 2px solid currentColor;
+    color: var(--c-text, inherit);
+    font-size: var(--c-fs-desc, 1rem);
+    overflow-wrap: anywhere;
+}
 .section {
     border-radius: var(--c-radius);
     container-type: inline-size;

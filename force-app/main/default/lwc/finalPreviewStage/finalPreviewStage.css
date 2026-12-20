@@ -27,6 +27,23 @@
 
 /* The stage's pane header (DESIGN_SYSTEM 5.14): 56px like every pane header.
    Tokens only; the toolbar's groups, options and behavior stay as built. */
+.ps-testing {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--c-studio-space-2);
+    border-top: 1px solid var(--c-studio-border);
+    padding-top: var(--c-studio-space-2);
+    color: var(--c-studio-text-weak);
+}
+.ps-testing span:empty {
+    display: none;
+}
+.ps-testing span {
+    flex-basis: 100%;
+}
 .ps-bar {
     position: sticky;
     /* the Studio's narrow tab bar sets this so the toolbar docks under it */
