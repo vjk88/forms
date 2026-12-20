@@ -85,22 +85,33 @@ export function placeValidationTarget(
         Number.isFinite(n) &&
         typeof IntersectionObserver === 'function'
     ) {
+        let settle = null;
         const observer = new IntersectionObserver(([entry]) => {
             observer.disconnect();
             if (!anchor.isConnected || !current() || !entry) return;
             const { intersectionRect: clip, boundingClientRect: box } = entry;
             const fits = clip.height >= box.height - 1 && clip.height > 0;
-            placeLocalTarget(anchor, control, model, box, fits);
+            settle = placeLocalTarget(
+                anchor,
+                control,
+                model,
+                box,
+                fits,
+                current
+            );
         });
         observer.observe(anchor);
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+            settle?.();
+        };
     }
-    placeLocalTarget(anchor, control, model, rect, visible);
-    return null;
+    return placeLocalTarget(anchor, control, model, rect, visible, current);
 }
 
-function placeLocalTarget(anchor, control, model, rect, visible) {
-    if (visible && model.inlineIfVisible) return;
+function placeLocalTarget(anchor, control, model, rect, visible, current) {
+    if (visible && model.inlineIfVisible) return null;
+    let settle = null;
     if (!visible && anchor.scrollIntoView) {
         // Lightning can scroll as soon as it receives focus. Finish local
         // alignment first so WebKit doesn't interrupt it at a clipped edge.
@@ -108,13 +119,70 @@ function placeLocalTarget(anchor, control, model, rect, visible) {
         const reduced = window.matchMedia?.(
             '(prefers-reduced-motion: reduce)'
         ).matches;
-        anchor.scrollIntoView({
+        const options = {
             block: rect.height > window.innerHeight ? 'start' : 'center',
             inline: 'nearest',
             behavior: reduced ? 'auto' : lightning ? 'instant' : 'smooth'
-        });
+        };
+        anchor.scrollIntoView(options);
+        settle = finishReveal(anchor, options, current);
     }
     control?.focus({ preventScroll: true });
+    return settle;
+}
+
+/**
+ * A panel that has just opened is still being measured. The Studio preview
+ * sizes its scroll box a frame later, so a glide that starts now stops short
+ * of a target far down the panel. Look again once layout has settled and
+ * finish the glide only if the target is still out of view: on a page that
+ * already moved, this does nothing.
+ */
+function finishReveal(anchor, options, current = () => true) {
+    if (typeof requestAnimationFrame !== 'function') return null;
+    let frame = 0;
+    let timer = 0;
+    let observer = null;
+    const live = () => anchor.isConnected && current();
+    const check = () => {
+        timer = 0;
+        if (!live()) return;
+        if (typeof IntersectionObserver !== 'function') {
+            const box = anchor.getBoundingClientRect();
+            if (
+                box.height > 0 &&
+                (box.top < 0 || box.bottom > window.innerHeight)
+            )
+                anchor.scrollIntoView(options);
+            return;
+        }
+        observer = new IntersectionObserver(([entry]) => {
+            observer.disconnect();
+            observer = null;
+            if (!entry || !live()) return;
+            const { intersectionRect: clip, boundingClientRect: box } = entry;
+            const want = Math.min(box.height, window.innerHeight);
+            if (box.height > 0 && clip.height < want - 1)
+                anchor.scrollIntoView(options);
+        });
+        observer.observe(anchor);
+    };
+    // Two frames, then the task after them: the preview's own resize runs in
+    // the second frame, before this check.
+    // eslint-disable-next-line @lwc/lwc/no-async-operation
+    frame = requestAnimationFrame(() => {
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            timer = setTimeout(check, 0);
+        });
+    });
+    return () => {
+        if (frame) cancelAnimationFrame(frame);
+        if (timer) clearTimeout(timer);
+        observer?.disconnect();
+    };
 }
 
 // ----- floating result lists in a website frame -----
