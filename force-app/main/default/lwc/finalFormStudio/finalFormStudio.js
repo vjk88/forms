@@ -604,6 +604,23 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  user touches the select, the live value must be forced back in sync
      *  (e.g. "Back to draft" from the notice). */
     renderedCallback() {
+        if (this._editorRequest) {
+            const { category, id } = this._editorRequest;
+            const panel = this.template.querySelector('c-final-property-panel');
+            if (panel) {
+                this._editorRequest = null;
+                this.template
+                    .querySelector('c-final-builder-canvas')
+                    ?.scrollToOwner(id);
+                const opened = panel.reveal(category);
+                if (category === 'visibility')
+                    Promise.resolve(opened).then(() => this._returnToSource());
+            }
+        }
+        if (this._restoreOrigin) {
+            this._restoreOrigin = false;
+            this._returnToSource();
+        }
         if (this._focusAfterNotice !== undefined) {
             const id = this._focusAfterNotice;
             this._focusAfterNotice = undefined;
@@ -1594,6 +1611,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             ? {
                   actionId: target.actionId,
                   section: target.section || null,
+                  field: target.field,
                   n: (this.mappingFocus ? this.mappingFocus.n : 0) + 1
               }
             : null;
@@ -1651,6 +1669,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.mappingFocus = null;
         this.mappingDirty = false;
         this._mappingOriginal = null;
+        if (this._helpOrigin) {
+            this._restoreOrigin = true;
+            return;
+        }
         const palette = this.template.querySelector('c-final-field-palette');
         if (palette) {
             palette.focusMappingButton();
@@ -2641,6 +2663,21 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return out;
     }
 
+    handleBuildNote(event) {
+        this._helpOrigin = 'note';
+        if (event.detail.category === 'mapping')
+            this._openMapping(event.detail);
+        else this.handleLogicJump(event);
+    }
+
+    _returnToSource() {
+        if (this._helpOrigin === 'note')
+            this.template
+                .querySelector('c-final-builder-canvas')
+                ?.returnToNote();
+        this._helpOrigin = null;
+    }
+
     /** Logic-rail jump: land on the owner's page, select it, open props. */
     handleLogicJump(event) {
         const { kind, id } = event.detail;
@@ -2661,6 +2698,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             }
         });
         this.selection = { kind, id };
+        if (event.detail.category) this._editorRequest = event.detail;
         this._revealProperties();
     }
 
@@ -4168,6 +4206,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     handleBackToPalette() {
         this.propsOpen = false;
+        if (this._helpOrigin) this._restoreOrigin = true;
     }
 
     // ----- edit → autosave -----

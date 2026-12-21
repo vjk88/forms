@@ -147,7 +147,12 @@
                     </thead>
                     <tbody>
                         <template for:each={rows} for:item="row">
-                            <tr key={row.key} data-row={row.key} class="ma-row">
+                            <tr
+                                key={row.key}
+                                data-row={row.key}
+                                class="ma-row"
+                                tabindex="-1"
+                            >
                                 <td class="ma-td">
                                     <span class="ma-field">
                                         {row.label}

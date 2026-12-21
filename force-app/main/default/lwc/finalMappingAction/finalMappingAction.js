@@ -550,16 +550,27 @@ export default class FinalMappingAction extends LightningElement {
      * there).
      */
     @api
-    reveal(section) {
+    reveal(section, field) {
         const headings = [
             ...this.template.querySelectorAll('.ma-subhead, .ma-title')
         ];
+        const row =
+            field &&
+            [...this.template.querySelectorAll('tr[data-row]')].find(
+                (r) => r.dataset.row === field
+            );
         const target =
+            row ||
+            headings.find(
+                (h) =>
+                    section === 'filter' &&
+                    h.textContent.trim().startsWith('Find an existing')
+            ) ||
             headings.find((h) => section && h.textContent.trim() === section) ||
             this.template.querySelector('.ma-title');
         if (target) {
             if (typeof target.scrollIntoView === 'function') {
-                target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                target.scrollIntoView({ block: 'nearest' });
             }
             target.focus();
         }

@@ -1,5 +1,7 @@
 import { LightningElement, api, wire } from 'lwc';
 import { isOnePerScreen } from 'c/finalLayoutRegistry';
+import { cardNotes, cardType } from './notes';
+import { actionsOf } from 'c/finalMappingModel';
 import { getObjectInfos } from 'lightning/uiObjectInfoApi';
 import { canMoveElement, findItem } from './movement';
 export { canMoveElement } from './movement';
@@ -8,7 +10,7 @@ export { canMoveElement } from './movement';
  * finalBuilderCanvas — the blueprint (FORM_STUDIO_IA §4).
  *
  * Deliberately schematic (light authoring surfaces, teal selection): structure
- * only — page chips, sections with grips, field rows as skeleton bars. It
+ * and configuration — page chips, section grips and question notes. It
  * never re-flows when layouts or themes change; the live preview is the truth
  * for looks.
  *
@@ -142,6 +144,63 @@ export default class FinalBuilderCanvas extends LightningElement {
     _objectNames = [];
     /** apiName → label, as Salesforce answers. */
     _objectLabels = {};
+    _fields = {};
+    expandedNotes = {};
+    storageId;
+    _origin;
+    @api scrollToOwner(id) {
+        const row = [
+            ...this.template.querySelectorAll('button[data-nav]')
+        ].find((btn) => btn.dataset.id === id);
+        row?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
+    @api returnToNote() {
+        if (this._origin?.isConnected) this._origin.focus();
+        this._origin = null;
+    }
+    handleNote(event) {
+        event.stopPropagation();
+        const {
+            owner: id,
+            ownerKind: kind,
+            idx,
+            action
+        } = event.currentTarget.dataset;
+        if (action === 'more') {
+            this.expandedNotes = {
+                ...this.expandedNotes,
+                [id]: !this.expandedNotes[id]
+            };
+            return;
+        }
+        let note = { category: 'visibility' };
+        if (kind === 'element') {
+            const row = this.sections
+                .flatMap((s) => s.elements)
+                .find((el) => el.id === id);
+            note = row?.notes[Number(idx)];
+            if (!note) return;
+            if (note.category === 'storage' && action !== 'map') {
+                this.storageId = this.storageId === id ? null : id;
+                return;
+            }
+        }
+        this._origin = event.currentTarget;
+        this.dispatchEvent(
+            new CustomEvent('buildnote', {
+                detail: {
+                    ...note,
+                    id,
+                    kind,
+                    category: action === 'map' ? 'mapping' : note.category
+                }
+            })
+        );
+    }
+    get pageRule() {
+        const p = this.currentPage;
+        return p?.visibility && cardNotes(this.spec)(p)[0]?.label;
+    }
 
     /** Every related list's object, one array per distinct set so the
      *  wire only asks again when the set changes. */
@@ -151,6 +210,10 @@ export default class FinalBuilderCanvas extends LightningElement {
                 ((this.spec && this.spec.pages) || [])
                     .flatMap((p) => p.sections || [])
                     .map((s) => s.repeat && s.repeat.childObject)
+                    .concat(
+                        actionsOf(this.spec).map((a) => a.object),
+                        this.spec?.form?.targetObject
+                    )
                     .filter(Boolean)
             )
         ].sort();
@@ -166,12 +229,15 @@ export default class FinalBuilderCanvas extends LightningElement {
             return;
         }
         const labels = {};
+        const fields = {};
         data.results.forEach((r) => {
             if (r && r.result && r.result.apiName) {
                 labels[r.result.apiName] = r.result.label;
+                fields[r.result.apiName] = r.result.fields;
             }
         });
         this._objectLabels = labels;
+        this._fields = fields;
     }
 
     _objectLabel(apiName) {
@@ -441,6 +507,7 @@ export default class FinalBuilderCanvas extends LightningElement {
         if (!page) {
             return [];
         }
+        const notesFor = cardNotes(this.spec, this._objectLabels, this._fields);
         return (page.sections || []).map((s) => {
             const selected = sel.kind === 'section' && sel.id === s.id;
             // §3: a standalone content block is a marked wrapper section —
@@ -450,6 +517,7 @@ export default class FinalBuilderCanvas extends LightningElement {
             const cols = [1, 2, 3, 4].includes(s.columns) ? s.columns : 1;
             return {
                 id: s.id,
+                rule: notesFor(s)[0]?.label,
                 isBlock,
                 pressed: String(selected),
                 removeLabel: `Remove ${s.block ? 'block' : 'section'}: ${this._label('section', s)}`,
@@ -496,8 +564,32 @@ export default class FinalBuilderCanvas extends LightningElement {
                                     Math.max(Number(el.width) || 1, 1),
                                     cols
                                 );
+                          const all = notesFor(el, isField);
+                          const expanded = !!this.expandedNotes[el.id];
+                          const storage = all.find(
+                              (n) => n.category === 'storage'
+                          );
                           return {
                               id: el.id,
+                              inputLabel: cardType(el),
+                              hint: ['checkbox', 'yesNo', 'consent'].includes(
+                                  el.config?.inputType || el.type
+                              )
+                                  ? 'bc-hint bc-box'
+                                  : 'bc-hint',
+                              notes: expanded ? all : all.slice(0, 3),
+                              overflow: all.length > 3,
+                              expanded,
+                              more: expanded ? 'Less' : '+' + (all.length - 3),
+                              moreLabel: expanded
+                                  ? 'Show fewer notes'
+                                  : 'More notes: ' +
+                                    all
+                                        .slice(3)
+                                        .map((n) => n.label)
+                                        .join('. '),
+                              storage:
+                                  this.storageId === el.id && storage?.hint,
                               sectionId: s.id,
                               pressed: String(
                                   sel.kind === 'element' && sel.id === el.id

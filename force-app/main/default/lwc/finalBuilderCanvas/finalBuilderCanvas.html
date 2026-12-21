@@ -63,6 +63,16 @@
         </div>
 
         <div class="bc-scroll">
+            <button
+                lwc:if={pageRule}
+                type="button"
+                class="bn-note"
+                data-owner={currentPage.id}
+                data-owner-kind="page"
+                onclick={handleNote}
+            >
+                {pageRule}
+            </button>
             <template for:each={sections} for:item="s">
                 <div key={s.id} class="bc-item">
                     <div
@@ -98,6 +108,16 @@
                                 onkeydown={handleNavigationKey}
                             >
                                 {s.blockLabel}
+                            </button>
+                            <button
+                                lwc:if={s.rule}
+                                type="button"
+                                class="bn-note"
+                                data-owner={s.id}
+                                data-owner-kind="section"
+                                onclick={handleNote}
+                            >
+                                {s.rule}
                             </button>
                             <button
                                 type="button"
@@ -158,6 +178,16 @@
                                     ×
                                 </button>
                             </header>
+                            <button
+                                lwc:if={s.rule}
+                                type="button"
+                                class="bn-note"
+                                data-owner={s.id}
+                                data-owner-kind="section"
+                                onclick={handleNote}
+                            >
+                                {s.rule}
+                            </button>
                             <p
                                 lwc:if={s.shortSectionTip}
                                 class="bc-sec-desc bc-section-tip"
@@ -230,6 +260,11 @@
                                                     >
                                                 </template>
                                             </button>
+                                            <span
+                                                lwc:if={el.isField}
+                                                class="bc-type"
+                                                >{el.inputLabel}</span
+                                            >
                                             <button
                                                 type="button"
                                                 class="bc-x"
@@ -242,9 +277,59 @@
                                             </button>
                                         </div>
                                         <span
-                                            class="bc-skeleton"
+                                            lwc:if={el.isField}
+                                            class={el.hint}
                                             aria-hidden="true"
                                         ></span>
+                                        <div class="bc-notes">
+                                            <template
+                                                for:each={el.notes}
+                                                for:item="note"
+                                            >
+                                                <button
+                                                    key={note.index}
+                                                    class="bn-note"
+                                                    type="button"
+                                                    data-category={note.category}
+                                                    data-owner={el.id}
+                                                    data-owner-kind="element"
+                                                    data-idx={note.index}
+                                                    title={note.hint}
+                                                    onclick={handleNote}
+                                                >
+                                                    {note.label}
+                                                </button>
+                                            </template>
+                                            <button
+                                                lwc:if={el.overflow}
+                                                class="bn-note"
+                                                type="button"
+                                                aria-label={el.moreLabel}
+                                                aria-expanded={el.expanded}
+                                                data-owner={el.id}
+                                                data-action="more"
+                                                onclick={handleNote}
+                                            >
+                                                {el.more}
+                                            </button>
+                                        </div>
+                                        <div
+                                            lwc:if={el.storage}
+                                            class="bc-storage"
+                                        >
+                                            {el.storage}
+                                            <button
+                                                class="bn-note"
+                                                type="button"
+                                                data-owner={el.id}
+                                                data-owner-kind="element"
+                                                data-idx="0"
+                                                data-action="map"
+                                                onclick={handleNote}
+                                            >
+                                                Open Mapping
+                                            </button>
+                                        </div>
                                     </div>
                                 </template>
                                 <template lwc:if={s.empty}>

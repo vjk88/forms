@@ -259,13 +259,73 @@ describe('c-final-builder-canvas', () => {
         }
     });
 
-    it('renders page chips, sections, and skeleton field rows from the spec', () => {
+    it('opens the right use without selecting or moving the card', async () => {
+        const spec = JSON.parse(JSON.stringify(SPEC));
+        spec.form = { type: 'survey' };
+        const sec = spec.pages[0].sections[0];
+        sec.visibility = {
+            action: 'show',
+            rules: [{ source: 'el_2', operator: 'equals', value: 'Yes' }]
+        };
+        sec.elements[0].validation = [
+            { type: 'required' },
+            { type: 'pattern', preset: 'email' }
+        ];
+        const source = { kind: 'answer', elementKey: 'el_1' };
+        spec.mapping = {
+            actions: [
+                {
+                    id: 'a',
+                    operation: 'findOrCreate',
+                    object: 'Contact',
+                    match: { field: 'Email', source, onMatch: 'reuse' },
+                    fields: [{ field: 'Email', source }]
+                },
+                {
+                    id: 'b',
+                    operation: 'create',
+                    object: 'Case',
+                    fields: [{ field: 'SuppliedEmail', source }]
+                }
+            ]
+        };
+        const canvas = mount({ spec });
+        const root = canvas.shadowRoot,
+            notify = jest.fn(),
+            select = jest.fn();
+        canvas.addEventListener('buildnote', notify);
+        canvas.addEventListener('select', select);
+        expect(
+            root.querySelector('.bc-section > .bn-note').textContent
+        ).toContain('Shows when Phone');
+        const row = root.querySelector('.bc-row');
+        expect(row.textContent).toContain('Used to find Contact');
+        expect(row.textContent).toContain('Saved to new Contact · Email');
+        expect(row.textContent).toContain('Saved to Case · Supplied Email');
+        const more = row.querySelector('[data-action=more]');
+        expect(more.getAttribute('aria-label')).toContain('email format');
+        more.click();
+        await Promise.resolve();
+        row.querySelector('[data-category=checks]').click();
+        expect(notify.mock.calls[0][0].detail).toMatchObject({
+            category: 'checks',
+            id: 'el_1'
+        });
+        row.querySelectorAll('[data-category=mapping]')[1].click();
+        expect(notify.mock.calls[1][0].detail).toMatchObject({
+            field: 'Email',
+            actionId: 'a'
+        });
+        expect(select).not.toHaveBeenCalled();
+    });
+
+    it('renders page chips, sections, and question hints from the spec', () => {
         const el = mount();
         const chips = el.shadowRoot.querySelectorAll('.bc-chip');
         expect(chips[0].textContent.trim()).toBe('Page 1 · Details');
         expect(chips[2].textContent.trim()).toBe('+ Page');
         expect(el.shadowRoot.querySelectorAll('.bc-row')).toHaveLength(2);
-        expect(el.shadowRoot.querySelectorAll('.bc-skeleton')).toHaveLength(2);
+        expect(el.shadowRoot.querySelectorAll('.bc-hint')).toHaveLength(2);
         expect(el.shadowRoot.querySelector('.bc-req')).not.toBeNull();
     });
 

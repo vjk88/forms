@@ -72,11 +72,11 @@ export default class FinalMappingEditor extends LightningElement {
         }
         const step = this.template.querySelector('c-final-mapping-action');
         if (step && step.actionId === this._reveal.actionId) {
-            const section = this._reveal.section;
+            const { section, field } = this._reveal;
             this._reveal = null;
             // The step draws its parts on its own render; wait for it.
             // eslint-disable-next-line @lwc/lwc/no-async-operation
-            requestAnimationFrame(() => step.reveal(section));
+            requestAnimationFrame(() => step.reveal(section, field));
         }
     }
 

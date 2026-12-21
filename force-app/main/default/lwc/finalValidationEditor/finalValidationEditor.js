@@ -102,6 +102,12 @@ function presetOf(entry) {
 export default class FinalValidationEditor extends LightningElement {
     /** Validation entries WITHOUT the required entry (panel filters). */
     @api entries = [];
+    @api
+    focusEditor() {
+        this.template
+            .querySelector('lightning-input, lightning-combobox, .ve-add')
+            ?.focus();
+    }
     /** [{id, label}] — compareTo candidates for Match another answer. */
     @api sources = [];
 
