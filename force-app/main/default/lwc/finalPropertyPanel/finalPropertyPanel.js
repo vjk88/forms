@@ -1205,6 +1205,27 @@ export default class FinalPropertyPanel extends LightningElement {
     /** True once the topic list AND the create permission have both landed. */
     topicsReady = false;
 
+    @api
+    reveal(category) {
+        if (category === 'visibility') {
+            return this.template
+                .querySelector('c-final-conditions-summary[data-rule]')
+                ?.openEditor();
+        }
+        const checks =
+            category === 'checks' &&
+            this.template.querySelector('c-final-validation-editor');
+        const target =
+            checks ||
+            this.template.querySelector(
+                '[data-prop="label"], lightning-input, lightning-combobox'
+            );
+        target?.scrollIntoView?.({ block: 'nearest' });
+        if (checks) checks.focusEditor();
+        else target?.focus();
+        return undefined;
+    }
+
     renderedCallback() {
         this._restoreFocus();
         if (this._clearNameError) {

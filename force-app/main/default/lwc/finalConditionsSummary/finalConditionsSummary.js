@@ -439,6 +439,11 @@ export default class FinalConditionsSummary extends LightningElement {
         return this.hasRules ? 'Edit conditions' : 'Add conditions';
     }
 
+    @api
+    openEditor() {
+        return this.handleEdit();
+    }
+
     async handleEdit() {
         // One dialog per click, however fast the clicks.
         if (this._opening) {

@@ -319,6 +319,12 @@ In editable Build, group **Fill sample answers** and **Explain hidden questions*
 
 Use a short, muted explanation in place of a hidden question. Put page, section, repeat-entry and skipped-screen reasons outside the page sequence. These lines have no inputs, focus stops, progress, validation or mapping details. Keep Studio controls outside the respondent theme.
 
+### Structure notes
+
+Use the respondent label and required marker with the type aligned right. A faint input outline is decorative. Keep Calculated and Not shown on the form tags. Under the question, use short, keyboard-accessible links for destinations, visibility and checks. Show three at first. The +N button names the remaining notes for screen readers. Preserve grid spans, the move shortcuts and the current selection ring.
+
+Describe the applied configuration, including search-only uses and create-only fields. A note targets the exact field, filter, Visibility dialog or Checks control. A storage-only note explains where answers stay and offers Mapping. Keep all of this in Structure.
+
 ## 6. States
 
 | State | Look and behavior |
