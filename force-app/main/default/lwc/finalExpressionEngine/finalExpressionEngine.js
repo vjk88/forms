@@ -392,7 +392,7 @@ export function isUserRule(rule) {
  * available. A ctx without `isAvailable` (every caller before decision 18)
  * treats every context as available, so it evaluates exactly as it did.
  */
-function ruleResult(rule, ctx) {
+export function ruleResult(rule, ctx) {
     if (ctx && typeof ctx.isAvailable === 'function') {
         if (isRecordRule(rule) && !ctx.isAvailable('record')) {
             return UNKNOWN;
@@ -412,7 +412,7 @@ function ruleResult(rule, ctx) {
  * only get truer as a condition goes from false to true — so nothing
  * published changes. NOT is what can tell them apart, and NOT is new.
  */
-function conditionsMet(config, ctx) {
+export function conditionResult(config, ctx) {
     const results = config.rules.map((r) => ruleResult(r, ctx));
     let out;
     if (config.logic === 'any') {
@@ -425,7 +425,11 @@ function conditionsMet(config, ctx) {
     } else {
         out = results.reduce(and3, true); // 'all' is the default
     }
-    return out === true;
+    return out;
+}
+
+function conditionsMet(config, ctx) {
+    return conditionResult(config, ctx) === true;
 }
 
 export function evaluateVisibility(config, ctx) {
@@ -437,7 +441,7 @@ export function evaluateVisibility(config, ctx) {
 }
 
 /** `when` gates on validation entries: visibility-style {logic, rules}. */
-function whenApplies(when, ctx) {
+export function whenApplies(when, ctx) {
     if (!when) {
         return true;
     }

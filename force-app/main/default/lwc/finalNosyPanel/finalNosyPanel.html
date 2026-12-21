@@ -1,0 +1,158 @@
+<template>
+    <aside aria-label="Nosy" class="ny-panel">
+        <header class="ny-head">
+            <div class="ny-brand">
+                <c-final-studio-icon
+                    name="nosy"
+                    aria-hidden="true"
+                ></c-final-studio-icon>
+                Nosy
+            </div>
+            <button
+                class="ny-x"
+                type="button"
+                aria-label="Close Nosy"
+                onclick={close}
+            >
+                ×
+            </button>
+        </header>
+        <div class="ny-tabs">
+            <button type="button" aria-pressed={context} onclick={guide}>
+                Guide me
+            </button>
+            <button type="button" aria-pressed={all} onclick={showAll}>
+                All guides
+            </button>
+        </div>
+        <div class="ny-body">
+            <template lwc:if={all}>
+                <input
+                    type="search"
+                    class="ny-search"
+                    placeholder="Search guides"
+                    aria-label="Search guides"
+                    value={query}
+                    oninput={search}
+                />
+                <p lwc:if={empty} role="status">
+                    No guides found. Try “hide”, “save” or “test”.
+                </p>
+                <template for:each={topics} for:item="item">
+                    <button
+                        key={item.id}
+                        class="ny-link"
+                        type="button"
+                        data-id={item.id}
+                        onclick={guide}
+                    >
+                        {item.title}<span aria-hidden="true">›</span>
+                    </button>
+                </template>
+            </template>
+            <template lwc:else>
+                <template for:each={models} for:item="model"
+                    ><div key={model.key}>
+                        <h2 class="ny-heading" tabindex="-1">
+                            {current.title}
+                        </h2>
+                        <ol>
+                            <li>{current.first}</li>
+                            <li>{current.second}</li>
+                            <li>{model.last}</li>
+                        </ol>
+                        <button
+                            type="button"
+                            class="ny-action"
+                            disabled={model.disabled}
+                            onclick={show}
+                        >
+                            Show me <span aria-hidden="true">→</span>
+                        </button>
+                        <section class="ny-card">
+                            <div class="ny-kicker">On this form</div>
+                            <h3>{model.title}</h3>
+                            <p>{model.summary}</p>
+                            <p lwc:if={model.reason}>{model.reason}</p>
+                            <template
+                                for:each={model.conditions}
+                                for:item="condition"
+                            >
+                                <div class="ny-condition" key={condition.key}>
+                                    {condition.text} ·
+                                    <strong>{condition.status}</strong>
+                                </div>
+                            </template>
+                            <p lwc:if={model.verdict}>{model.verdict}</p>
+                            <template lwc:if={model.source}>
+                                <p class="ny-answer">
+                                    {model.source} ·
+                                    <strong>{model.answer}</strong>
+                                </p>
+                                <div class="ny-choices">
+                                    <template
+                                        for:each={model.choices}
+                                        for:item="option"
+                                    >
+                                        <button
+                                            type="button"
+                                            key={option.index}
+                                            aria-pressed={option.active}
+                                            data-choice={option.index}
+                                            onclick={apply}
+                                        >
+                                            {option.label}
+                                        </button>
+                                    </template>
+                                </div>
+                                <template lwc:if={model.input}>
+                                    <label class="ny-input"
+                                        >Try a different answer<input
+                                            type={model.inputType}
+                                            value={value}
+                                            step="any"
+                                            oninput={change}
+                                    /></label>
+                                    <button
+                                        type="button"
+                                        class="ny-apply"
+                                        disabled={noValue}
+                                        onclick={apply}
+                                    >
+                                        Try in preview
+                                    </button>
+                                </template>
+                            </template>
+                            <div role="status" class="ny-result">
+                                <span lwc:if={model.status}
+                                    >{model.status}</span
+                                >
+                                <p lwc:if={model.message}>{model.message}</p>
+                            </div>
+                            <button
+                                type="button"
+                                class="ny-edit"
+                                disabled={model.disabled}
+                                onclick={show}
+                            >
+                                {model.action}
+                            </button>
+                        </section>
+                    </div></template
+                >
+                <h3 class="ny-related">Related guides</h3>
+                <template for:each={related} for:item="item">
+                    <button
+                        type="button"
+                        key={item.id}
+                        class="ny-link"
+                        data-id={item.id}
+                        onclick={guide}
+                    >
+                        {item.title}<span aria-hidden="true">›</span>
+                    </button>
+                </template>
+            </template>
+        </div>
+    </aside>
+</template>

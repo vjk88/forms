@@ -3,6 +3,8 @@ import { LightningElement, api } from 'lwc';
 // Decorative only. The surrounding button or heading owns the accessible name.
 const DRAWINGS = new Map(
     Object.entries({
+        // The folded page, eyes and checkmark nose from the Nosy mascot.
+        nosy: 'M4 19 3 5l11-2 6 5 1 11M14 3l1 6 5-1M2 20h20M7 12a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M14 12a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M10 16l1.5 1.5L14 15',
         form: 'M5 3h14v18H5z M8 7h5 M8 11h8 M8 15h6',
         survey: 'M4 4h16v13h-9l-5 4v-4H4z M8 13v-2m4 2V7m4 6V9',
         freeform:

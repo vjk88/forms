@@ -184,6 +184,13 @@ export default class FinalTranslatePane extends LightningElement {
         this._flush();
     }
 
+    @api focusLanguage() {
+        const picker = this.template.querySelector(
+            '.tr-picker-button,.tr-add,.tr-add-combo'
+        );
+        picker?.scrollIntoView?.({ block: 'nearest' });
+        picker?.focus();
+    }
     renderedCallback() {
         const current = this.activeCode;
         if (current !== this._announced) {

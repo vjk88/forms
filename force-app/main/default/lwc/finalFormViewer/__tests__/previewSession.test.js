@@ -110,6 +110,114 @@ describe('Studio Build testing', () => {
     });
 });
 
+describe('On this form', () => {
+    const gate = (value, source = 'reply') => ({
+        action: 'show',
+        logic: 'all',
+        rules: [{ source, operator: 'equals', value }]
+    });
+    const repair = () =>
+        spec([
+            question('reply', 'field', {
+                options: [{ value: 'Email' }, { value: 'Phone' }]
+            }),
+            { ...question('email'), visibility: gate('Email') },
+            { ...question('phone'), visibility: gate('Phone') },
+            { ...question('time'), visibility: gate('Phone') }
+        ]);
+    const setup = async (value) => {
+        const cmp = await mount(value);
+        const states = [];
+        cmp.addEventListener('previewvalues', (e) => states.push(e.detail));
+        Object.assign(cmp, { authoring: true, buildPreview: true });
+        await flush();
+        cmp.helpTarget = { id: 'phone', topic: 'visibility' };
+        await flush();
+        return { cmp, states };
+    };
+    it.each([false, true])(
+        'uses the real preview without a formula plan and highlights just the target with explanations %s',
+        async (explain) => {
+            const { cmp, states } = await setup(repair());
+            cmp.explainRules = explain;
+            expect(states.at(-1).help).toMatchObject({
+                id: 'phone',
+                hidden: true,
+                editable: true
+            });
+            expect(cmp.setPreviewAnswer('reply', 'Phone')).toBe(true);
+            expect(cmp.showPreviewTarget('phone')).toBe('Visible');
+            await flush();
+            const sec = () => nav(cmp).pages[0].sections[0];
+            expect(sec().elements.map((q) => q.id)).toEqual([
+                'reply',
+                'phone',
+                'time'
+            ]);
+            expect(sec().previewSpot.id).toBe('phone');
+            expect(states.at(-1).help.results).toEqual([true]);
+            answer(cmp, 'phone', '555-0100');
+            answer(cmp, 'reply', 'Email');
+            await flush();
+            expect(states.at(-1).help.hidden).toBe(true);
+            expect(sec().elements.map((q) => q.id)).toEqual(['reply', 'email']);
+            expect(!!sec().previewHidden?.length).toBe(explain);
+            cmp.setPreviewAnswer('reply', 'Phone');
+            await flush();
+            expect(sec().elements[1].value).toBe('555-0100');
+            expect(cmp.explainRules).toBe(explain);
+            cmp.helpTarget = { id: 'time', topic: 'visibility' };
+            await flush();
+            expect(states.at(-1).help.id).toBe('time');
+        }
+    );
+    it('respects hidden parents, unavailable record context and custom NOT', async () => {
+        const value = repair();
+        const elements = value.pages[0].sections[0].elements;
+        const [phone] = elements.splice(2, 1);
+        value.pages[0].sections.push({
+            id: 'calls',
+            title: 'Calls',
+            visibility: gate('Email'),
+            elements: [phone]
+        });
+        const { cmp, states } = await setup(value);
+        cmp.setPreviewAnswer('reply', 'Phone');
+        await flush();
+        expect(states.at(-1).help).toMatchObject({
+            parent: 'calls',
+            hidden: true,
+            results: [true]
+        });
+        const copy = clone(value);
+        copy.pages[0].sections[1].elements[0].visibility = {
+            ...gate('ok', 'record:Subject'),
+            logic: 'custom',
+            customLogic: 'NOT 1'
+        };
+        cmp.spec = copy;
+        await flush();
+        expect(states.at(-1).help).toMatchObject({
+            results: ['unknown'],
+            combined: 'unknown'
+        });
+    });
+    it('tests without applying edits and refuses respondent use', async () => {
+        const value = repair();
+        value.pages[0].sections[0].elements[2].validation = [
+            { type: 'pattern', pattern: '^123$', message: 'Use 123' }
+        ];
+        const { cmp } = await setup(value);
+        cmp.setPreviewAnswer('reply', 'Phone');
+        expect(cmp.checkPreviewAnswer('phone', '12')).toBe('Use 123');
+        expect(cmp.checkPreviewAnswer('phone', '123')).toBe('Passes');
+        expect(cmp.getPreviewState().answers.phone).toBeUndefined();
+        cmp.authoring = false;
+        expect(cmp.showPreviewTarget('phone')).toBeNull();
+        expect(cmp.checkPreviewAnswer('phone', '12')).toBeNull();
+    });
+});
+
 describe('preview answer reconciliation', () => {
     it('does not treat an empty options bag on a text field as a choice list', () => {
         const before = spec([

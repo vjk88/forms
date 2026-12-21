@@ -56,6 +56,8 @@ import {
 import { toSchemaOptions, ruleChoicesFor } from 'c/finalChoiceLook';
 import { goneValues, goneValueEffect } from 'c/finalExpressionEngine';
 import { ensureRuleIds, mintRuleId, pruneTranslations } from 'c/finalTranslate';
+import { tabFlag } from 'c/finalSampleAnswers';
+import { exampleFor, suggested } from 'c/finalNosyGuides';
 import listLanguages from '@salesforce/apex/FinalStudioController.listLanguages';
 
 /**
@@ -476,6 +478,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.previewExpanded = false;
         this.toolsCollapsed = false;
         this.narrowTab = 'editor';
+        this.guideId = null;
+        this.guideTool = null;
+        this._helpOrigin = null;
         this.editorDot = false;
         this.narrowNote = '';
         this._narrowScroll = {};
@@ -1058,6 +1063,169 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** Which half of the narrow workspace shows: 'editor' | 'preview'. Kept
      *  across Build/Design switches; resets when another form loads. */
     narrowTab = 'editor';
+    nosyOpen = tabFlag('nosyOpen');
+    guideId;
+    guideTool;
+    workspaceWidth = 0;
+    guideAnnouncement = '';
+    get showNosy() {
+        return this.nosyOpen && this.mode === 'build' && !this.isReadOnly;
+    }
+    get showNosyButton() {
+        return !this.isReadOnly;
+    }
+    get guideTopic() {
+        return (
+            this.guideId ||
+            suggested(this.spec, this.selectedQuestionId, this.guideTool)
+        );
+    }
+    get helpTarget() {
+        if (
+            !this.showNosy ||
+            !['visibility', 'checks'].includes(this.guideTopic)
+        )
+            return null;
+        const row = exampleFor(
+            this.spec,
+            this.selectedQuestionId,
+            this.guideTopic
+        );
+        return row ? { topic: this.guideTopic, id: row.el.id } : null;
+    }
+    get nosyTabSelected() {
+        return String(this.narrowTab === 'nosy');
+    }
+    get nosyTabIndex() {
+        return this.narrowTab === 'nosy' ? '0' : '-1';
+    }
+    get guideCanPublish() {
+        return !this.publishDisabled;
+    }
+    get nosyStage() {
+        return this.template.querySelector('c-final-preview-stage');
+    }
+    get nosyPanel() {
+        return this.template.querySelector('c-final-nosy-panel');
+    }
+    _openNosy() {
+        if (this.isReadOnly) return;
+        if (this.isTranslate) this.guideId = 'translate';
+        this.handleModeBuild();
+        this.nosyOpen = tabFlag('nosyOpen', true);
+        this.previewExpanded = false;
+        Promise.resolve().then(() =>
+            this.template
+                .querySelector('c-final-builder-canvas')
+                ?.scrollToOwner(this.selectedQuestionId)
+        );
+    }
+    toggleNosy() {
+        if (
+            this.showNosy &&
+            (!this.isNarrowEditing || this.narrowTab === 'nosy')
+        ) {
+            this.closeNosy();
+            return;
+        }
+        this._openNosy();
+        if (this.isNarrowEditing) this._setNarrowTab('nosy');
+        Promise.resolve().then(() => this.nosyPanel?.focusGuide());
+    }
+    closeNosy() {
+        if (this.narrowTab === 'nosy') this._setNarrowTab('editor');
+        this.nosyOpen = tabFlag('nosyOpen', false);
+        this.guideId = null;
+        this.template.querySelector('.st-nosy')?.focus();
+    }
+    handleGuide(event) {
+        this.guideId = event.detail.id || null;
+    }
+    handleGuideTool(event) {
+        this.guideId = null;
+        this.guideTool =
+            event.detail.key === 'logic' ? 'testing' : event.detail.key;
+    }
+    handleTryCheck(event) {
+        const { id, value } = event.detail;
+        this.nosyPanel?.showResult(
+            this.nosyStage?.checkPreviewAnswer(id, value)
+        );
+    }
+    handleTryAnswer(event) {
+        const { source, id, value } = event.detail;
+        const stage = this.nosyStage;
+        if (!stage?.setPreviewAnswer(source, value)) {
+            this.nosyPanel?.showResult('This input is unavailable in Preview.');
+            return;
+        }
+        if (this.isNarrowEditing) this._setNarrowTab('preview');
+        Promise.resolve().then(() => {
+            const result = stage.showPreviewTarget(id);
+            const row = exampleFor(this.spec, id, this.guideTopic);
+            const message =
+                this.guideTopic === 'checks'
+                    ? stage.checkPreviewAnswer(id, value)
+                    : result;
+            this.guideAnnouncement =
+                (row?.el.label || 'Question') +
+                ' · ' +
+                (message || 'Preview updated');
+            if (this.isNarrowEditing)
+                this.template.querySelector('[data-np="preview"]')?.focus();
+        });
+    }
+    handleShowGuide(event) {
+        const { topic, id, mapping } = event.detail;
+        if (this.isReadOnly || this.controlsLocked) return;
+        if (topic === 'publish') {
+            this.handlePublish();
+            return;
+        }
+        if (topic === 'translate') {
+            this._setNarrowTab('editor');
+            this.handleModeTranslate();
+            Promise.resolve().then(() =>
+                this.template
+                    .querySelector('c-final-translate-pane')
+                    ?.focusLanguage()
+            );
+            return;
+        }
+        if (topic === 'testing') {
+            if (this.isNarrowEditing) this._setNarrowTab('preview');
+            Promise.resolve().then(() => this.nosyStage?.focusTesting());
+            return;
+        }
+        this.previewExpanded = false;
+        if (this.isNarrowEditing) this._setNarrowTab('editor');
+        if (topic === 'mapping' && usesMappingSteps(this.formType)) {
+            this._helpOrigin = 'nosy';
+            this._openMapping(mapping);
+            return;
+        }
+        if (!id || topic === 'autofill') {
+            this.toolsCollapsed = false;
+            this.propsOpen = false;
+            const source = this.spec.settings?.prefill?.autofillRules?.find(
+                (r) => r.mappings?.some((a) => a.to === id)
+            );
+            Promise.resolve().then(() =>
+                this.template
+                    .querySelector('c-final-field-palette')
+                    ?.showGuideTool(topic, source?.id)
+            );
+            return;
+        }
+        this._helpOrigin = 'nosy';
+        this.handleLogicJump({
+            detail: {
+                kind: 'element',
+                id,
+                category: topic === 'mapping' ? 'binding' : topic
+            }
+        });
+    }
 
     /** A change-dot on the Editor tab: the selection changed while the
      *  Preview tab was showing, and the inspector is waiting on Editor. */
@@ -1087,6 +1255,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             const width = rect ? rect.width : box.clientWidth;
             // a hidden host (background LEX tab) reports 0: keep the layout
             if (width > 0) {
+                this.workspaceWidth = width;
                 this.narrow = width < NARROW_WORKSPACE_PX;
             }
         });
@@ -1104,7 +1273,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** Narrow applies to Build and Design only; Translate keeps its own
      *  layout and read-only history keeps its notice + preview. */
     get isNarrowEditing() {
-        return this.narrow && !this.isReadOnly && !this.isTranslate;
+        return (
+            (this.narrow ||
+                (this.showNosy &&
+                    this.workspaceWidth > 0 &&
+                    this.workspaceWidth < 1280)) &&
+            !this.isReadOnly &&
+            !this.isTranslate
+        );
     }
 
     get showNarrowTabs() {
@@ -1142,6 +1318,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** Names the tabpanel (a static id, so LWC can scope it; the text follows
      *  the selected tab). */
     get narrowPanelLabel() {
+        if (this.showNosy && this.narrowTab === 'nosy') return 'Nosy';
         return this.isNarrowEditing
             ? this.narrowTab === 'preview'
                 ? 'Preview'
@@ -1208,7 +1385,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** Tabs pattern: Left/Right wrap, Home/End jump; moving selects. Both
      *  tabs stay mounted, so focus can move before the re-render. */
     handleNarrowTabKeydown(event) {
-        const order = ['editor', 'preview'];
+        const order = this.showNosy
+            ? ['editor', 'preview', 'nosy']
+            : ['editor', 'preview'];
         const at = order.indexOf(this.narrowTab);
         let next;
         if (event.key === 'ArrowRight') {
@@ -1242,6 +1421,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  the Build sizing rules never touch Design or history. */
     get bodyClass() {
         let cls = 'st-body';
+        if (this.showNosy) cls += ' st-body--nosy';
         if (!this.isReadOnly && !this.isDesign && !this.isTranslate) {
             cls += ' st-body--build';
         }
@@ -1337,6 +1517,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleModeDesign() {
+        if (this.narrowTab === 'nosy') this._setNarrowTab('editor');
         if (this.isReadOnly) {
             return;
         }
@@ -1350,6 +1531,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleModeTranslate() {
+        if (this.narrowTab === 'nosy') this._setNarrowTab('editor');
         if (this.isReadOnly) {
             return;
         }
@@ -2683,6 +2865,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleTestRules() {
+        this._openNosy();
+        this.guideId = 'testing';
         if (this.isNarrowEditing) this._setNarrowTab('preview');
         Promise.resolve().then(() =>
             this.template.querySelector('c-final-preview-stage')?.testRules()
@@ -2690,6 +2874,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     _returnToSource() {
+        if (this._helpOrigin === 'nosy' && this.showNosy) {
+            if (this.isNarrowEditing) this._setNarrowTab('nosy');
+            Promise.resolve().then(() => this.nosyPanel?.focusGuide());
+        }
         if (this._helpOrigin === 'logic') {
             this.template
                 .querySelector('c-final-field-palette')
@@ -4016,6 +4204,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  in the live preview selects it on the blueprint + opens properties. */
     handlePreviewSelect(event) {
         const id = event.detail.elementId;
+        if (
+            this.showNosy &&
+            this.previewValues.help?.source === id &&
+            this.helpTarget?.id !== id
+        )
+            return;
+        this.guideId = null;
+        this.guideTool = null;
         (this.spec.pages || []).forEach((p, i) => {
             for (const s of p.sections || []) {
                 if ((s.elements || []).some((el) => el.id === id)) {
@@ -4229,6 +4425,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleSelect(event) {
+        this.guideId = null;
+        this.guideTool = null;
         this.selection = event.detail;
         this._revealProperties();
     }

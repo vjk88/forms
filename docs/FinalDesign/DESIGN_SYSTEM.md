@@ -331,6 +331,12 @@ Use two independent disclosure buttons. Each count comes from the same list as t
 
 For Add, use a labelled question picker with Continue and Cancel. Jump to the correct page and scroll the card into view before opening the editor. On return, restore the expanded groups and keyboard focus to the original row or Add button. Test your rules explicitly enables hidden explanations and fills only eligible blanks.
 
+### Nosy in Studio
+
+Place the folded page icon and Nosy beside Publish. In Build, a 300–360px panel docks to the right when the workspace is at least 1280px wide. Tools stays independent. Below that width, use the existing tab strip with Nosy after Editor and Preview. Keep the preview mounted. Only the open preference and Explain hidden questions are remembered for this tab.
+
+Guide me follows the selected question. All guides searches the same eight topics. Keep steps short and the close action separate. Use the accent surface for **On this form**, show the actual controlling answer and distinguish Hidden, Visible and unavailable context. Choice buttons change one preview input immediately. Text boxes are local until **Try in preview**. Move focus into Preview on narrow screens and announce the result. Briefly outline only the requested target, without movement for reduced motion.
+
 ## 6. States
 
 | State | Look and behavior |

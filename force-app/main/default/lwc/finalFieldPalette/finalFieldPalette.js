@@ -423,6 +423,28 @@ export default class FinalFieldPalette extends LightningElement {
         this.picking = null;
         this._restore = request;
     }
+    @api showGuideTool(topic, id) {
+        this.tab =
+            topic === 'autofill'
+                ? 'autofill'
+                : topic === 'formula' && !this.usesQuestions
+                  ? 'blocks'
+                  : 'fields';
+        Promise.resolve().then(() => {
+            if (topic === 'autofill') {
+                this.template
+                    .querySelector('c-final-autofill-panel')
+                    ?.focusSource(id);
+                return;
+            }
+            const target =
+                topic === 'formula'
+                    ? this.template.querySelector('[data-type="calculated"]')
+                    : this.template.querySelector('.fp-search,.fp-item');
+            target?.scrollIntoView?.({ block: 'nearest' });
+            target?.focus();
+        });
+    }
     renderedCallback() {
         if (this._restore) {
             const { category, id, adding } = this._restore;
@@ -615,6 +637,9 @@ export default class FinalFieldPalette extends LightningElement {
 
     handleTab(event) {
         this.tab = event.detail.key;
+        this.dispatchEvent(
+            new CustomEvent('toolchange', { detail: { key: this.tab } })
+        );
     }
 
     handleSearch(event) {

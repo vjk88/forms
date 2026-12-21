@@ -145,7 +145,11 @@
                             aria-busy={surfaceBusyAttr}
                         >
                             <template for:each={hiddenSummary} for:item="line">
-                                <p class="viewer-empty" key={line.key}>
+                                <p
+                                    class="viewer-empty"
+                                    key={line.key}
+                                    data-summary={line.key}
+                                >
                                     {line.text}
                                 </p>
                             </template>
