@@ -21,7 +21,7 @@
     margin: 0;
     padding: var(--c-space-2, 0.5rem);
     border-inline-start: 2px solid currentColor;
-    color: var(--c-text, inherit);
+    color: inherit;
     font-size: var(--c-fs-desc, 1rem);
     overflow-wrap: anywhere;
 }
