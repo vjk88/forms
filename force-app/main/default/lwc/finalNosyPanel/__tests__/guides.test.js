@@ -37,6 +37,41 @@ const spec = {
     ]
 };
 const help = { id: 'phone', results: [false], editable: true, hidden: true };
+it.each([
+    ['field', 'equals', 'Unticked'],
+    ['field', 'isBlank', 'No answer'],
+    ['yesNo', 'equals', 'No answer']
+])(
+    'shows the current state of an untouched %s for %s',
+    async (type, operator, expected) => {
+        const el = setup('visibility');
+        const input = {
+            id: 'reply',
+            type,
+            label: 'Updates',
+            config: type === 'field' ? { inputType: 'checkbox' } : {}
+        };
+        const target = {
+            ...callback,
+            label: 'Why no updates?',
+            visibility: {
+                rules: [{ source: 'reply', operator, value: 'false' }]
+            }
+        };
+        el.spec = {
+            form: { type: 'survey' },
+            pages: [{ sections: [{ elements: [input, target] }] }]
+        };
+        el.values = { answers: {}, help };
+        await Promise.resolve();
+        expect(
+            el.shadowRoot.querySelector('.ny-answer strong').textContent
+        ).toBe(expected);
+        expect(el.shadowRoot.querySelector('.ny-card h3').textContent).toBe(
+            'Why no updates?'
+        );
+    }
+);
 function setup(topic) {
     const el = createElement('c-final-nosy-panel', { is: FinalNosyPanel });
     el.topic = topic;

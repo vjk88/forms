@@ -260,10 +260,11 @@ export function controlFor(spec, row, id, state) {
         c = el.config || {};
     const type = c.inputType || el.render?.inputType || 'text';
     let options = [];
-    if (el.type === 'yesNo' || type === 'checkbox')
+    const checkbox = el.type === 'field' && type === 'checkbox';
+    if (el.type === 'yesNo' || checkbox)
         options = [
-            { label: 'Yes', value: true },
-            { label: 'No', value: false }
+            { label: checkbox ? 'Ticked' : 'Yes', value: true },
+            { label: checkbox ? 'Unticked' : 'No', value: false }
         ];
     else if (
         el.type === 'field' &&
@@ -293,6 +294,12 @@ export function controlFor(spec, row, id, state) {
     return {
         source,
         label: el.label || 'Answer',
+        // Mirror the engine's equality semantics only. Blank checks and
+        // unanswered Yes/No inputs must continue to show no answer.
+        defaultUnticked:
+            checkbox &&
+            id === 'visibility' &&
+            ['equals', 'notEquals'].includes(rule[0].operator),
         options,
         inputType: ['number', 'currency', 'percent'].includes(type)
             ? 'number'
