@@ -14,6 +14,15 @@ import { answerTypeOf } from 'c/finalAutofillFit';
  */
 export default class FinalAutofillPanel extends LightningElement {
     @api spec;
+    @api focusSource(id) {
+        const source = [
+            ...this.template.querySelectorAll('.ap-icon-btn[data-id]')
+        ].find((b) => b.dataset.id === id);
+        const target =
+            source || this.template.querySelector('.ap-add-rule-btn');
+        target?.scrollIntoView?.({ block: 'nearest' });
+        target?.focus();
+    }
     _formId;
     _unwatchLinks;
     @api

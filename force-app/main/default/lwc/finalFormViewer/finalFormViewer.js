@@ -66,6 +66,9 @@ import {
 import { ensureFontRefs } from 'c/finalFontBundle';
 import {
     evaluateVisibility,
+    ruleResult,
+    conditionResult,
+    whenApplies,
     isUnboundEmail,
     validateElement
 } from 'c/finalExpressionEngine';
@@ -518,6 +521,127 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     @api buildPreview = false;
     @api explainRules = false;
     @api previewReasons;
+    _helpTarget;
+    @api
+    get helpTarget() {
+        return this._helpTarget;
+    }
+    set helpTarget(value) {
+        if (
+            this._helpTarget?.id === value?.id &&
+            this._helpTarget?.topic === value?.topic
+        )
+            return;
+        this._helpTarget = value;
+        this._spot = null;
+        // Changing the selected guide need not redraw the form. Send its
+        // initial result even if the admin has yet to edit any answer.
+        Promise.resolve().then(() => {
+            if (this.isConnected && this.testing && this.model)
+                this._sendPreviewValues();
+        });
+    }
+    _spot;
+    _spotSequence = 0;
+
+    _helpRow(id) {
+        if (!this.testing || !this.model || !id) return null;
+        for (const page of this._inlineSpec.pages || []) {
+            for (const section of page.sections || []) {
+                const el = section.elements?.find((q) => q.id === id);
+                if (el) return { page, section, el };
+            }
+        }
+        return null;
+    }
+
+    @api
+    checkPreviewAnswer(id, value) {
+        const row = this._helpRow(id);
+        if (!row || row.section.repeat) return null;
+        const ctx = this._ruleCtx();
+        if (ctx.isHidden?.(id)) return 'This question is hidden.';
+        const checks = (row.el.validation || []).filter(
+            (v) => v.type !== 'required'
+        );
+        if (!checks.some((v) => whenApplies(v.when, ctx)))
+            return 'These checks do not apply yet.';
+        if (isBlankAnswer(value)) return 'Enter an answer to test the check.';
+        return validateElement(row.el, value, ctx)[0] || 'Passes';
+    }
+
+    _helpState() {
+        const row = this._helpRow(this.helpTarget?.id);
+        if (!row) return null;
+        const { el, page, section } = row;
+        const id = el.id;
+        const checking = this.helpTarget.topic === 'checks';
+        const ctx = this._ruleCtx();
+        const rules = el.visibility?.rules || [];
+        const source = checking ? id : rules[0]?.source;
+        const parent = [page, section].find(
+            (o) => !evaluateVisibility(o.visibility, ctx)
+        );
+        const repeated =
+            !!section.repeat ||
+            rules.some((r) => this._helpRow(r.source)?.section.repeat);
+        const hidden =
+            !!parent ||
+            !!ctx.isHidden?.(id) ||
+            !evaluateVisibility(el.visibility, ctx);
+        const editable =
+            !repeated &&
+            !!source &&
+            this._testableFields().some((f) => f.id === source);
+        return {
+            id,
+            source,
+            parent: parent?.id,
+            hidden,
+            repeated,
+            editable,
+            results: repeated ? [] : rules.map((rule) => ruleResult(rule, ctx)),
+            combined:
+                !repeated && rules.length
+                    ? conditionResult(el.visibility, ctx)
+                    : null,
+            check: checking
+                ? this.checkPreviewAnswer(id, this.answers[id])
+                : null
+        };
+    }
+
+    @api
+    showPreviewTarget(id) {
+        const row = this._helpRow(id);
+        if (!row || row.section.repeat) return null;
+        const ctx = this._ruleCtx();
+        const parent = [row.page, row.section].find(
+            (o) => !evaluateVisibility(o.visibility, ctx)
+        );
+        const hidden =
+            !!parent ||
+            !!ctx.isHidden?.(id) ||
+            !evaluateVisibility(row.el.visibility, ctx);
+        if (hidden && !this.explaining) return 'Hidden';
+        const summary = parent || (hidden && this._onePerScreen);
+        if (!summary) {
+            const at = this.visiblePages.findIndex((p) =>
+                p.sections.some(
+                    (s) =>
+                        s.elements.some((q) => q.id === id) ||
+                        (hidden && s.id === row.section.id)
+                )
+            );
+            if (at >= 0 && this.model.paginates) this.pageIndex = at;
+        }
+        this._spot = {
+            id: parent?.id || id,
+            summary: !!summary,
+            n: ++this._spotSequence
+        };
+        return hidden ? 'Hidden' : 'Visible';
+    }
     _tested = {};
     _previewEdits = {};
 
@@ -617,7 +741,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     // authority for progression, validation, focus and the outgoing payload.
     get displayPages() {
         const visible = this.visiblePages;
-        if (!this.explaining || this._onePerScreen) return visible;
+        const spot = this.testing && this._spot;
+        const explain = this.explaining && !this._onePerScreen;
+        if (!explain && !spot) return visible;
         const sources = new Map(
             this.model.pages.flatMap((p) =>
                 (p.sections || []).map((s) => [s.id, s])
@@ -629,15 +755,27 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 if (s.repeat) return s;
                 const shown = new Set(s.elements.map((el) => el.id));
                 const hidden = [];
-                (sources.get(s.id)?.elements || []).forEach((el, index) => {
-                    if (!shown.has(el.id))
-                        hidden.push({
-                            id: el.id,
-                            index,
-                            text: this._hiddenLine(el, el.label)
-                        });
-                });
-                return hidden.length ? { ...s, previewHidden: hidden } : s;
+                if (explain)
+                    (sources.get(s.id)?.elements || []).forEach((el, index) => {
+                        if (!shown.has(el.id))
+                            hidden.push({
+                                id: el.id,
+                                index,
+                                text: this._hiddenLine(el, el.label)
+                            });
+                    });
+                const focus =
+                    spot &&
+                    !spot.summary &&
+                    (shown.has(spot.id) ||
+                        hidden.some((h) => h.id === spot.id));
+                return hidden.length || focus
+                    ? {
+                          ...s,
+                          previewHidden: hidden,
+                          previewSpot: focus ? spot : undefined
+                      }
+                    : s;
             })
         }));
     }
@@ -3437,18 +3575,29 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _sendPreviewValues() {
         if (!this.preservePreview && !this.authoring) return;
         const calculated = this._calc().results;
+        const help = this.testing && this.helpTarget ? this._helpState() : null;
+        const signature = help ? JSON.stringify(help) : '';
         const sent = this._sentPreviewValues;
         if (
             sent &&
             sent.answers === this._answers &&
-            sent.calculated === calculated
+            sent.calculated === calculated &&
+            sent.help === signature
         ) {
             return;
         }
-        this._sentPreviewValues = { answers: this._answers, calculated };
+        this._sentPreviewValues = {
+            answers: this._answers,
+            calculated,
+            help: signature
+        };
         this.dispatchEvent(
             new CustomEvent('previewvalues', {
-                detail: { answers: { ...this._answers }, calculated }
+                detail: {
+                    answers: { ...this._answers },
+                    calculated,
+                    ...(help ? { help } : {})
+                }
             })
         );
     }
@@ -3618,6 +3767,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                             {
                                 ...s,
                                 previewHidden: undefined,
+                                previewSpot: undefined,
                                 ...(titleRepeats
                                     ? { titleRepeatsPage: namesPages }
                                     : {}),
@@ -5992,7 +6142,17 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         // A language change may render a fresh surface while the save continues.
         if (this._submitting) this._lockSubmissionSurface(true);
-        if (this._formulaPlan) this._sendPreviewValues();
+        if (this._formulaPlan || this.testing) this._sendPreviewValues();
+        if (
+            this.testing &&
+            this._spot?.summary &&
+            this._shownSummary !== this._spot.n
+        ) {
+            this._shownSummary = this._spot.n;
+            [...this.template.querySelectorAll('[data-summary]')]
+                .find((line) => line.dataset.summary === this._spot.id)
+                ?.scrollIntoView?.({ block: 'nearest' });
+        }
     }
 
     _lockSubmissionSurface(on) {

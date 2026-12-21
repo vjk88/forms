@@ -1,0 +1,143 @@
+import { createElement } from 'lwc';
+import FinalNosyPanel from 'c/finalNosyPanel';
+import {
+    guides,
+    exampleFor,
+    controlFor,
+    mappingSummary
+} from 'c/finalNosyGuides';
+const reply = {
+    id: 'reply',
+    label: 'Reply by',
+    type: 'field',
+    config: {
+        options: [
+            { label: 'Email', value: 'e' },
+            { label: 'Phone', value: 'p' }
+        ]
+    }
+};
+const callback = {
+    id: 'phone',
+    type: 'field',
+    label: 'Callback',
+    visibility: {
+        rules: [{ source: 'reply', operator: 'equals', value: 'p' }]
+    },
+    validation: [{ type: 'pattern', pattern: '[0-9]' }]
+};
+const spec = {
+    form: { type: 'survey' },
+    pages: [
+        {
+            sections: [
+                { elements: [reply, { ...callback, id: 'other' }, callback] }
+            ]
+        }
+    ]
+};
+const help = { id: 'phone', results: [false], editable: true, hidden: true };
+function setup(topic) {
+    const el = createElement('c-final-nosy-panel', { is: FinalNosyPanel });
+    el.topic = topic;
+    el.selected = 'phone';
+    el.spec = spec;
+    el.values = { answers: { reply: 'e' }, help };
+    document.body.appendChild(el);
+    return el;
+}
+afterEach(() => document.body.replaceChildren());
+it.each(['form', 'survey', 'freeform'])(
+    'has eight searchable guides on %s',
+    (type) => {
+        expect(guides(type)).toHaveLength(8);
+        for (const word of ['hide', 'skip', 'conditional', 'visibility'])
+            expect(guides(type, word)[0].id).toBe('visibility');
+    }
+);
+it('selects the second rule and asks to change only its controlling answer', () => {
+    const el = setup('visibility'),
+        root = el.shadowRoot;
+    const apply = jest.fn();
+    el.addEventListener('tryanswer', apply);
+    expect(root.textContent).toContain('Why is Callback hidden?');
+    expect(
+        root.querySelector('[data-choice="0"]').getAttribute('aria-pressed')
+    ).toBe('true');
+    root.querySelector('[data-choice="1"]').click();
+    expect(apply.mock.calls[0][0].detail).toEqual({
+        id: 'phone',
+        source: 'reply',
+        value: 'p'
+    });
+    expect(exampleFor(spec, null, 'visibility').el.id).toBe('other');
+    expect(exampleFor(spec, 'reply', 'visibility').el.id).toBe('reply');
+    expect(
+        controlFor(
+            spec,
+            { el: callback, section: { repeat: {} } },
+            'visibility',
+            help
+        )
+    ).toBeNull();
+});
+it('keeps a check in the box until explicitly applied', async () => {
+    const el = setup('checks'),
+        root = el.shadowRoot,
+        apply = jest.fn(),
+        check = jest.fn();
+    el.addEventListener('tryanswer', apply);
+    el.addEventListener('trycheck', check);
+    const box = root.querySelector('.ny-input input');
+    box.value = 'abc';
+    box.dispatchEvent(new CustomEvent('input'));
+    el.showResult('Enter a number');
+    await Promise.resolve();
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(root.textContent).toContain('Enter a number');
+    expect(apply).not.toHaveBeenCalled();
+    root.querySelector('.ny-apply').click();
+    expect(apply.mock.calls[0][0].detail).toEqual({
+        id: 'phone',
+        source: 'phone',
+        value: 'abc'
+    });
+});
+it('counts distinct step and field pairs and ignores literals and search conditions', () => {
+    const f = {
+        field: 'Name',
+        source: { kind: 'answer', elementKey: 'reply' }
+    };
+    expect(
+        mappingSummary({
+            ...spec,
+            mapping: {
+                actions: [
+                    {
+                        id: 'a',
+                        object: 'Contact',
+                        fields: [
+                            f,
+                            f,
+                            {
+                                field: 'Title',
+                                source: { kind: 'literal', value: 'A' }
+                            }
+                        ]
+                    },
+                    {
+                        id: 'b',
+                        object: 'Case',
+                        fields: [
+                            f,
+                            {
+                                field: 'ContactId',
+                                source: { kind: 'recordRef', ref: 'step:a' }
+                            }
+                        ]
+                    }
+                ]
+            }
+        })
+    ).toContain('Contact → Case · 3 fields');
+});

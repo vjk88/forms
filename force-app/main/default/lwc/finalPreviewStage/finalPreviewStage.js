@@ -43,6 +43,13 @@ export default class FinalPreviewStage extends LightningElement {
     @api spec;
     @api authoring = false;
     @api buildPreview = false;
+    @api helpTarget;
+    @api checkPreviewAnswer(id, value) {
+        return this.testViewer?.checkPreviewAnswer(id, value);
+    }
+    @api showPreviewTarget(id) {
+        return this.testViewer?.showPreviewTarget(id);
+    }
     explain = tabFlag('explainHidden');
     fillStatus = '';
     get canTest() {

@@ -1,0 +1,185 @@
+@import 'c/finalStudioStyles';
+:host {
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    color: var(--c-studio-text);
+    background: var(--c-studio-surface);
+    font-size: var(--c-studio-fs-body);
+    line-height: var(--c-studio-lh-body);
+    overflow-wrap: anywhere;
+}
+.ny-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+button,
+input {
+    font: inherit;
+    color: inherit;
+}
+button {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    min-height: var(--c-studio-control-h);
+    padding: var(--c-studio-space-2) var(--c-studio-space-3);
+    border-radius: var(--c-studio-radius-md);
+}
+button:hover:not(:disabled) {
+    color: var(--c-studio-accent-text);
+    background: var(--c-studio-hover);
+}
+button:disabled {
+    cursor: default;
+    color: var(--c-studio-text-weak);
+    background: var(--c-studio-surface-subtle);
+}
+button:focus-visible,
+input:focus-visible,
+h2:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: 2px;
+}
+.ny-head,
+.ny-brand,
+.ny-link,
+.ny-tabs,
+.ny-choices {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+}
+.ny-head,
+.ny-link {
+    justify-content: space-between;
+}
+.ny-head {
+    padding: var(--c-studio-space-4) var(--c-studio-space-5);
+}
+.ny-brand {
+    color: var(--c-studio-accent-text);
+    font-size: var(--c-studio-fs-title);
+    font-weight: var(--c-studio-fw-strong);
+}
+.ny-x {
+    font-size: var(--c-studio-fs-display);
+}
+.ny-tabs {
+    border-bottom: 1px solid var(--c-studio-border);
+    padding: 0 var(--c-studio-space-5);
+}
+.ny-tabs button {
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+}
+.ny-tabs button[aria-pressed='true'] {
+    border-color: var(--c-studio-accent);
+    color: var(--c-studio-accent-text);
+    font-weight: var(--c-studio-fw-strong);
+}
+.ny-body {
+    overflow: auto;
+    min-height: 0;
+    padding: var(--c-studio-space-5);
+}
+h2,
+h3 {
+    line-height: var(--c-studio-lh-tight);
+    font-weight: var(--c-studio-fw-strong);
+    margin: 0;
+}
+h2 {
+    font-size: var(--c-studio-fs-display);
+}
+h3 {
+    font-size: var(--c-studio-fs-subhead);
+}
+ol {
+    list-style: decimal;
+    margin: var(--c-studio-space-4) 0;
+    padding-left: var(--c-studio-space-5);
+}
+li {
+    padding-left: var(--c-studio-space-2);
+    margin-bottom: var(--c-studio-space-3);
+}
+li::marker,
+.ny-edit,
+.ny-kicker {
+    font-weight: var(--c-studio-fw-strong);
+    color: var(--c-studio-accent-text);
+}
+.ny-action,
+.ny-apply,
+.ny-choices button[aria-pressed='true'] {
+    background: var(--c-studio-accent);
+    color: var(--c-studio-on-accent);
+    padding-inline: var(--c-studio-space-4);
+}
+.ny-action:hover:not(:disabled),
+.ny-apply:hover:not(:disabled) {
+    background: var(--c-studio-accent-hover);
+    color: var(--c-studio-on-accent);
+}
+.ny-card {
+    background: var(--c-studio-accent-surface);
+    border-radius: var(--c-studio-radius-lg);
+    padding: var(--c-studio-space-4);
+    margin: var(--c-studio-space-5) 0;
+}
+.ny-kicker,
+.ny-related {
+    font-size: var(--c-studio-fs-small);
+    margin-bottom: var(--c-studio-space-3);
+}
+.ny-related {
+    color: var(--c-studio-text-weak);
+}
+p,
+.ny-condition,
+.ny-result {
+    margin: var(--c-studio-space-3) 0;
+}
+.ny-result:empty,
+.ny-choices:empty {
+    display: none;
+}
+.ny-result {
+    font-weight: var(--c-studio-fw-strong);
+}
+.ny-link {
+    width: 100%;
+    text-align: left;
+    border-radius: 0;
+    border-bottom: 1px solid var(--c-studio-border-subtle);
+    padding: var(--c-studio-space-3) 0;
+}
+.ny-answer {
+    border-top: 1px solid var(--c-studio-border);
+    padding-top: var(--c-studio-space-3);
+}
+.ny-edit {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding-inline: 0;
+}
+.ny-choices {
+    flex-wrap: wrap;
+}
+.ny-choices button,
+input {
+    border: 1px solid var(--c-studio-border-strong);
+    background: var(--c-studio-surface);
+    border-radius: var(--c-studio-radius-md);
+}
+input {
+    box-sizing: border-box;
+    display: block;
+    min-width: 0;
+    width: 100%;
+    margin-block: var(--c-studio-space-2) var(--c-studio-space-3);
+    padding: var(--c-studio-space-3);
+}

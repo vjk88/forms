@@ -727,6 +727,36 @@ export default class FinalSectionRenderer extends LightningElement {
     headersHidden = false;
 
     renderedCallback() {
+        const spot = this.sec.previewSpot;
+        if (spot && this._lastSpot !== spot.n) {
+            this._lastSpot = spot.n;
+            const nodes = [...this.template.querySelectorAll('[data-el-id]')];
+            const field = nodes.find((node) => node.dataset.elId === spot.id);
+            const target =
+                field ||
+                nodes.find((node) => node.dataset.elId === 'why-' + spot.id);
+            target?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+            if (field) {
+                const reduced = window.matchMedia?.(
+                    '(prefers-reduced-motion: reduce)'
+                ).matches;
+                field.animate?.(
+                    [
+                        {
+                            outline: '2px solid currentColor',
+                            outlineOffset: '2px'
+                        },
+                        {
+                            outline: reduced
+                                ? '2px solid currentColor'
+                                : '2px solid transparent',
+                            outlineOffset: '2px'
+                        }
+                    ],
+                    { duration: 1500 }
+                );
+            }
+        }
         const hidden =
             getComputedStyle(this.template.host)
                 .getPropertyValue('--c-sec-head-display')

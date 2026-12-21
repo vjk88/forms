@@ -306,6 +306,20 @@
                 ></lightning-button>
             </template>
             <button
+                lwc:if={showNosyButton}
+                class="st-nosy"
+                type="button"
+                aria-pressed={showNosy}
+                disabled={modeDisabled}
+                onclick={toggleNosy}
+            >
+                <c-final-studio-icon
+                    name="nosy"
+                    aria-hidden="true"
+                ></c-final-studio-icon>
+                Nosy
+            </button>
+            <button
                 type="button"
                 class="st-primary"
                 onclick={handlePublish}
@@ -441,6 +455,20 @@
                         >
                             Preview
                         </button>
+                        <button
+                            lwc:if={showNosy}
+                            type="button"
+                            role="tab"
+                            id="np-tab-nosy"
+                            class="st-np-tab"
+                            data-np="nosy"
+                            aria-selected={nosyTabSelected}
+                            aria-controls="np-body"
+                            tabindex={nosyTabIndex}
+                            onclick={handleNarrowTab}
+                        >
+                            Nosy
+                        </button>
                     </div>
                     <span id="np-panel-label" class="slds-assistive-text"
                         >{narrowPanelLabel}</span
@@ -455,6 +483,9 @@
                     </p>
                 </div>
             </template>
+            <span lwc:if={showNosy} class="slds-assistive-text" role="status"
+                >{guideAnnouncement}</span
+            >
             <div
                 id="np-body"
                 class={bodyClass}
@@ -642,6 +673,7 @@
                                     logic-index={logicIndex}
                                     selected-question={selectedQuestionId}
                                     ontestrules={handleTestRules}
+                                    ontoolchange={handleGuideTool}
                                     spec={spec}
                                     form-id={formId}
                                     is-public={isPublic}
@@ -712,11 +744,26 @@
                                 onpreviewvalues={handlePreviewValues}
                                 authoring
                                 build-preview
+                                help-target={helpTarget}
                                 onelementselect={handlePreviewSelect}
                             ></c-final-preview-stage>
                         </div>
                     </aside>
                 </template>
+                <c-final-nosy-panel
+                    lwc:if={showNosy}
+                    spec={spec}
+                    topic={guideTopic}
+                    selected={selectedQuestionId}
+                    values={previewValues}
+                    logic-index={logicIndex}
+                    can-publish={guideCanPublish}
+                    oncloseguide={closeNosy}
+                    onguide={handleGuide}
+                    onshowguide={handleShowGuide}
+                    ontryanswer={handleTryAnswer}
+                    ontrycheck={handleTryCheck}
+                ></c-final-nosy-panel>
             </div>
         </div>
 
