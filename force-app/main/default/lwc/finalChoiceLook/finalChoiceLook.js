@@ -112,6 +112,15 @@ export function drawsSchemaOptions(cfg, look) {
     );
 }
 
+// Answer controls send booleans. Conditions compare their canonical strings,
+// so changing the displayed labels never changes which branch is taken.
+export function yesNoChoices(config) {
+    return [
+        { value: true, label: config?.yesLabel || 'Yes' },
+        { value: false, label: config?.noLabel || 'No' }
+    ];
+}
+
 /** describe rows ({ value, label }) -> what `schemaOptions` stores. */
 export function toSchemaOptions(describeOptions) {
     return (describeOptions || [])
@@ -154,6 +163,9 @@ export function ruleChoicesFor(el, liveOptions, formDefault) {
     const result = (options, live, multi) => {
         return options.length ? { options, live, multi } : null;
     };
+    if (el.type === 'yesNo') {
+        return result(clean(yesNoChoices(cfg)), true, false);
+    }
     if (el.type === 'imageChoice') {
         return result(clean(cfg.options), true, Boolean(cfg.multiple));
     }

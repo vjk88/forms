@@ -96,6 +96,43 @@ describe('c-final-field-palette', () => {
         );
     });
 
+    it('filters a long list, handles no results and returns focus on Escape', async () => {
+        const el = mount();
+        const elements = Array.from({ length: 8 }, (_, i) => ({
+            type: 'field',
+            id: 'el_' + i,
+            label: 'Category ' + i
+        }));
+        el.spec = { pages: [{ sections: [{ elements }] }] };
+        const jump = jest.fn();
+        el.addEventListener('logicjump', jump);
+        railTab(el, 'logic').click();
+        await flush();
+        const root = el.shadowRoot;
+        const add = root.querySelector('[data-add=visibility]');
+        add.click();
+        await flush();
+        const search = root.querySelector('.fp-find');
+        search.value = 'nonsense';
+        search.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(root.querySelector('.fp-next').disabled).toBe(true);
+        search.value = 'Category 7';
+        search.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(root.querySelector('.fp-choice').value).toBe('el_7');
+        root.querySelector('.fp-choice').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+        );
+        await flush();
+        expect(root.querySelector('.fp-pick')).toBeNull();
+        expect(root.activeElement).toBe(add);
+        expect(jump).not.toHaveBeenCalled();
+        add.click();
+        await flush();
+        expect(root.querySelector('.fp-choice').options).toHaveLength(8);
+    });
+
     it('asks only for eligible inputs, preselects the current one and can cancel', async () => {
         const el = mount();
         el.spec = {

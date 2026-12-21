@@ -568,12 +568,56 @@ export default class FinalMappingAction extends LightningElement {
             ) ||
             headings.find((h) => section && h.textContent.trim() === section) ||
             this.template.querySelector('.ma-title');
-        if (target) {
-            if (typeof target.scrollIntoView === 'function') {
-                target.scrollIntoView({ block: 'nearest' });
-            }
+        this._clearDestination();
+        if (!target) return;
+        if (!row) {
+            target.scrollIntoView?.({ block: 'nearest' });
             target.focus();
+            return;
         }
+        // The field descriptions and the filter above the table can arrive
+        // after the first paint. Keep the row centered while the view settles,
+        // without taking focus back from a control the author has entered.
+        this._destination = row;
+        row.classList.add('ma-destination');
+        row.focus({ preventScroll: true });
+        const center = () => {
+            if (
+                this._destination === row &&
+                this.template.activeElement === row
+            ) {
+                row.scrollIntoView?.({
+                    block: 'center',
+                    inline: 'nearest',
+                    behavior: 'instant'
+                });
+            }
+        };
+        center();
+        if (typeof ResizeObserver !== 'undefined') {
+            this._destinationObserver = new ResizeObserver(center);
+            this._destinationObserver.observe(
+                this.template.querySelector('.ma-body')
+            );
+            this._destinationObserver.observe(row.closest('table'));
+        }
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._destinationTimer = setTimeout(
+            () => this._clearDestination(),
+            2000
+        );
+    }
+
+    _clearDestination() {
+        clearTimeout(this._destinationTimer);
+        this._destinationObserver?.disconnect();
+        this._destinationObserver = null;
+        this._destination?.classList.remove('ma-destination');
+        this._destination = null;
+    }
+
+    disconnectedCallback() {
+        this._clearDestination();
     }
 
     _emit(spec) {

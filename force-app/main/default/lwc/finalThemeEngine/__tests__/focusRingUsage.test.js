@@ -136,6 +136,7 @@ describe('focus stays visible in Windows High Contrast', () => {
         'finalGradientControl',
         'finalHomeFormsList',
         'finalLayoutCard',
+        'finalMappingAction',
         'finalMappingEditor',
         'finalMappingSoql',
         'finalNosyPanel',

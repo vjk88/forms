@@ -1,6 +1,7 @@
 import { createElement } from 'lwc';
 import FinalConditionsSummary, {
-    describeCondition
+    describeCondition,
+    visibilityDescriptions
 } from 'c/finalConditionsSummary';
 import FinalConditionsModal from 'c/finalConditionsModal';
 
@@ -36,6 +37,39 @@ const texts = (el, selector) =>
     );
 
 const rule = (source, operator, value) => ({ source, operator, value });
+
+it('spells out native Yes/No choices in hidden explanations and identifies invalid literals', () => {
+    const yes = {
+        id: 'ready',
+        label: 'Ready',
+        type: 'yesNo',
+        config: { yesLabel: 'Proceed', noLabel: 'Later' }
+    };
+    const text = (value) =>
+        visibilityDescriptions({
+            pages: [
+                {
+                    sections: [
+                        {
+                            elements: [
+                                yes,
+                                {
+                                    id: 'next',
+                                    visibility: {
+                                        action: 'show',
+                                        rules: [rule('ready', 'equals', value)]
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }).next;
+    expect(text('true')).toBe('Show when Ready equals “Proceed”');
+    expect(text(false)).toBe('Show when Ready equals “Later”');
+    expect(text('Yes')).toContain('invalid choice');
+});
 
 afterEach(() => {
     while (document.body.firstChild) {

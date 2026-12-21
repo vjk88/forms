@@ -151,6 +151,18 @@
     width: 2.5rem;
 }
 
+/* Static highlight, including when reduced motion is enabled. */
+.ma-destination > .ma-td {
+    background: var(--c-studio-accent-surface);
+}
+.ma-destination > .ma-td:first-child {
+    border-inline-start: var(--c-studio-space-2) solid var(--c-studio-accent);
+}
+.ma-row:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: -2px;
+}
+
 .ma-td {
     padding: var(--c-studio-space-3) var(--c-studio-space-4);
     border-top: 1px solid var(--c-studio-border-subtle);

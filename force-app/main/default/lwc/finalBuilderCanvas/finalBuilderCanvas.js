@@ -569,7 +569,7 @@ export default class FinalBuilderCanvas extends LightningElement {
                                     Math.max(Number(el.width) || 1, 1),
                                     cols
                                 );
-                          const all = notesFor(el, isField);
+                          const all = notesFor(el, isField, s);
                           const expanded = !!this.expandedNotes[el.id];
                           const storage = all.find(
                               (n) => n.category === 'storage'

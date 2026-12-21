@@ -1189,6 +1189,33 @@ const choiceIndex = (extra = {}) =>
 const labels = (node) => node.options.map((o) => o.label);
 
 describe('choice dropdown on a question (DEFERRED 29)', () => {
+    it('offers both Yes/No labels and the two blank checks, preserving false', async () => {
+        const el = mount({
+            sourceIndex: choiceIndex({
+                type: 'yesNo',
+                inputType: 'yesNo',
+                options: [
+                    { value: 'true', label: 'Call' },
+                    { value: 'false', label: 'Skip' }
+                ]
+            }),
+            value: config([rule('el_1', 'equals', false)])
+        });
+        await flush();
+        const value = control(el, 0, 'value');
+        expect(value.value).toBe('false');
+        expect(labels(value)).toEqual(['Call', 'Skip']);
+        expect(control(el, 0, 'operator').options.map((o) => o.value)).toEqual([
+            'equals',
+            'notEquals',
+            'isBlank',
+            'isNotBlank'
+        ]);
+        const edits = listen(el);
+        change(value, 'true');
+        expect(edits[0].rules[0].value).toBe('true');
+        expect(el.problems).toEqual([]);
+    });
     it('offers the question’s values as a dropdown, and leaves text questions as a box', async () => {
         const el = mount({
             sourceIndex: choiceIndex(),

@@ -101,6 +101,55 @@ function mount(actions, actionId, questions = QUESTIONS, fields = FIELDS) {
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe('c-final-mapping-action: the record in the link', () => {
+    it('centers and briefly marks the exact field through a layout change', async () => {
+        const el = mount(
+            [
+                {
+                    id: 'a',
+                    object: 'Contact',
+                    operation: 'create',
+                    fields: [
+                        { field: 'LastName', source: null },
+                        { field: 'Email', source: null }
+                    ]
+                }
+            ],
+            'a'
+        );
+        await flush();
+        const row = el.shadowRoot.querySelector('[data-row=Email]');
+        row.scrollIntoView = jest.fn();
+        const prior = global.ResizeObserver;
+        let resized;
+        const disconnect = jest.fn();
+        global.ResizeObserver = class {
+            constructor(callback) {
+                resized = callback;
+            }
+            observe() {}
+            disconnect = disconnect;
+        };
+        jest.useFakeTimers();
+        try {
+            el.reveal(null, 'Email');
+            expect(el.shadowRoot.activeElement).toBe(row);
+            expect(row.scrollIntoView).toHaveBeenCalledWith(
+                expect.objectContaining({ block: 'center' })
+            );
+            expect(el.shadowRoot.querySelector('.ma-destination')).toBe(row);
+            resized();
+            expect(row.scrollIntoView).toHaveBeenCalledTimes(2);
+            row.blur();
+            resized();
+            expect(row.scrollIntoView).toHaveBeenCalledTimes(2);
+            jest.advanceTimersByTime(2000);
+            expect(disconnect).toHaveBeenCalled();
+            expect(row.classList.contains('ma-destination')).toBe(false);
+        } finally {
+            global.ResizeObserver = prior;
+            jest.useRealTimers();
+        }
+    });
     afterEach(() => {
         while (document.body.firstChild)
             document.body.removeChild(document.body.firstChild);

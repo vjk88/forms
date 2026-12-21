@@ -11,6 +11,7 @@ const reply = {
     label: 'Reply by',
     type: 'field',
     config: {
+        renderAs: 'Dropdown',
         options: [
             { label: 'Email', value: 'e' },
             { label: 'Phone', value: 'p' }
@@ -77,7 +78,10 @@ function setup(topic) {
     el.topic = topic;
     el.selected = 'phone';
     el.spec = spec;
-    el.values = { answers: { reply: 'e' }, help };
+    el.values = {
+        answers: { reply: 'e' },
+        help: topic === 'checks' ? { ...help, hidden: false } : help
+    };
     document.body.appendChild(el);
     return el;
 }
@@ -88,6 +92,17 @@ it.each(['form', 'survey', 'freeform'])(
         expect(guides(type)).toHaveLength(8);
         for (const word of ['hide', 'skip', 'conditional', 'visibility'])
             expect(guides(type, word)[0].id).toBe('visibility');
+        for (const word of [
+            'Required',
+            'error',
+            'validate',
+            'mandatory',
+            'invalid'
+        ])
+            expect(guides(type, word)[0].id).toBe('checks');
+        expect(guides(type, 'required')[0].first).toContain('turn on Required');
+        expect(guides(type, 'website')[0].id).toBe('publish');
+        expect(guides(type, 'dummy data')[0].id).toBe('testing');
     }
 );
 it('selects the second rule and asks to change only its controlling answer', () => {
@@ -116,6 +131,107 @@ it('selects the second rule and asks to change only its controlling answer', () 
         )
     ).toBeNull();
 });
+it('shows the same Salesforce options as Preview and respects form-level display settings', async () => {
+    const panel = setup('visibility');
+    const source = {
+        ...reply,
+        config: {
+            inputType: 'picklist',
+            options: [{ label: 'Retired', value: 'old' }],
+            schemaOptions: [{ label: 'Call', value: 'p' }]
+        }
+    };
+    const form = {
+        form: { type: 'form' },
+        pages: [{ sections: [{ elements: [source, callback] }] }]
+    };
+    panel.spec = form;
+    const apply = jest.fn();
+    panel.addEventListener('tryanswer', apply);
+    await Promise.resolve();
+    const button = () => panel.shadowRoot.querySelector('[data-choice]');
+    expect(button().textContent).toBe('Call');
+    button().click();
+    expect(apply.mock.calls[0][0].detail.value).toBe('p');
+    panel.spec = {
+        ...form,
+        settings: { fieldDefaults: { picklist: 'Dropdown' } }
+    };
+    await Promise.resolve();
+    expect(button().textContent).toBe('Retired');
+    panel.spec = {
+        ...form,
+        settings: { fieldDefaults: { picklist: 'Checkbox_Group' } }
+    };
+    await Promise.resolve();
+    expect(button()).toBeNull();
+    expect(panel.shadowRoot.querySelector('.ny-input')).toBeNull();
+});
+it.each([true, false])(
+    'explains direct related fields with readOnly=%s',
+    async (readOnly) => {
+        const panel = setup('mapping');
+        const section = {
+            repeat: { childObject: 'Case', readOnly },
+            elements: [{ ...callback, binding: { field: 'Subject' } }]
+        };
+        panel.spec = {
+            form: { type: 'form', targetObject: 'Contact' },
+            pages: [{ sections: [section] }]
+        };
+        await Promise.resolve();
+        const text = panel.shadowRoot.querySelector('.ny-card').textContent;
+        expect(text).toContain(
+            (readOnly ? 'Read from' : 'Saved to') + ' Case · Subject'
+        );
+        expect(panel.shadowRoot.textContent).toContain(
+            readOnly ? 'It is read-only.' : 'Test the field in Preview.'
+        );
+    }
+);
+it('explains why a hidden check cannot be tried', async () => {
+    const panel = setup('checks');
+    panel.values = { answers: {}, help: { ...help, editable: false } };
+    await Promise.resolve();
+    expect(panel.shadowRoot.querySelector('.ny-card').textContent).toContain(
+        'This question is hidden'
+    );
+    expect(panel.shadowRoot.querySelector('.ny-input')).toBeNull();
+});
+it('labels both choices and sends a real false when No is selected', async () => {
+    const panel = setup('visibility');
+    const source = {
+        ...reply,
+        type: 'yesNo',
+        config: { yesLabel: 'Call me', noLabel: 'No thanks' }
+    };
+    const target = {
+        ...callback,
+        visibility: {
+            action: 'show',
+            rules: [{ source: 'reply', operator: 'equals', value: 'false' }]
+        }
+    };
+    panel.spec = {
+        ...spec,
+        pages: [
+            { id: 'pg', sections: [{ id: 's', elements: [source, target] }] }
+        ]
+    };
+    panel.values = { answers: {}, help };
+    const apply = jest.fn();
+    panel.addEventListener('tryanswer', apply);
+    await Promise.resolve();
+    const root = panel.shadowRoot;
+    expect(root.querySelector('.ny-card').textContent).toContain(
+        'equals “No thanks”'
+    );
+    expect(root.querySelector('.ny-answer strong').textContent).toBe(
+        'No answer'
+    );
+    root.querySelector('[data-choice="1"]').click();
+    expect(apply.mock.calls[0][0].detail.value).toBe(false);
+});
 it('keeps a check in the box until explicitly applied', async () => {
     const el = setup('checks'),
         root = el.shadowRoot,
@@ -126,10 +242,26 @@ it('keeps a check in the box until explicitly applied', async () => {
     const box = root.querySelector('.ny-input input');
     box.value = 'abc';
     box.dispatchEvent(new CustomEvent('input'));
-    el.showResult('Enter a number');
+    const verdict = (message) => ({
+        answers: {},
+        help: {
+            ...help,
+            hidden: false,
+            trial: { value: 'abc', check: message }
+        }
+    });
+    el.values = verdict('Passes');
+    await Promise.resolve();
+    expect(root.textContent).toContain('Passes');
+    expect(root.querySelector('.ny-result').textContent).not.toContain(
+        'Visible'
+    );
+    el.values = verdict('Enter a number');
     await Promise.resolve();
     expect(check).toHaveBeenCalledTimes(1);
     expect(root.textContent).toContain('Enter a number');
+    expect(root.textContent).not.toContain('Passes');
+    expect(box.value).toBe('abc');
     expect(apply).not.toHaveBeenCalled();
     root.querySelector('.ny-apply').click();
     expect(apply.mock.calls[0][0].detail).toEqual({

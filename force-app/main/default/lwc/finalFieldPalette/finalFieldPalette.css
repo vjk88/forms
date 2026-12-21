@@ -177,14 +177,42 @@
     padding: var(--c-studio-space-2);
 }
 .fp-pick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--c-studio-space-3);
+    margin-block: var(--c-studio-space-2) var(--c-studio-space-4);
     background: var(--c-studio-surface-subtle);
-    padding: var(--c-studio-space-2);
+    padding: var(--c-studio-space-3);
     border-radius: var(--c-studio-radius-md);
+}
+.fp-pick-label,
+.fp-pick .fp-note,
+.fp-find {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+.fp-pick .fp-add-rule {
+    min-height: var(--c-studio-control-h);
+    border-radius: var(--c-studio-radius-sm);
+}
+.fp-pick .fp-next {
+    background: var(--c-studio-surface);
+    border: 1px solid var(--c-studio-border-strong);
+}
+.fp-pick .fp-add-rule:hover:not(:disabled) {
+    background: var(--c-studio-accent-surface);
+}
+.fp-pick .fp-add-rule:disabled {
+    color: var(--c-studio-text-weak);
+    cursor: default;
 }
 .fp-choice {
     display: block;
+    box-sizing: border-box;
+    min-height: var(--c-studio-control-h);
+    margin-top: var(--c-studio-space-2);
     width: 100%;
-    padding: var(--c-studio-space-2);
+    padding: var(--c-studio-space-2) var(--c-studio-space-3);
     border-radius: var(--c-studio-radius-sm);
     border: 1px solid var(--c-studio-border-strong);
     color: var(--c-studio-text);
@@ -195,6 +223,7 @@
     margin-block: var(--c-studio-space-3);
 }
 .fp-rules button:focus-visible,
+.fp-pick .fp-add-rule:focus-visible,
 .fp-choice:focus-visible {
     outline: 2px solid var(--c-studio-focus);
     outline-offset: 2px;

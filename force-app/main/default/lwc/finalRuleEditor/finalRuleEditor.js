@@ -78,6 +78,8 @@ const OPERATORS_BY_TYPE = {
     // A Salesforce checkbox is never null — it is true or false — so the blank
     // operators would read as choices that can never match.
     checkbox: ['equals', 'notEquals'],
+    // Unlike a tick box, an unanswered Yes/No is distinct from No.
+    yesNo: ['equals', 'notEquals', 'isBlank', 'isNotBlank'],
     number: ORDERED,
     date: ORDERED,
     datetime: ORDERED,

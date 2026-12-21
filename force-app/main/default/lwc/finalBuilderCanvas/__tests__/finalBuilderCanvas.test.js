@@ -71,6 +71,22 @@ function mount(props = {}) {
 }
 
 describe('c-final-builder-canvas', () => {
+    it.each([true, false])(
+        'uses the related list write mode for field notes (readOnly=%s)',
+        (readOnly) => {
+            const spec = JSON.parse(JSON.stringify(SPEC));
+            spec.form = { type: 'form', targetObject: 'Contact' };
+            const section = spec.pages[0].sections[0];
+            section.repeat = { childObject: 'Case', readOnly };
+            section.elements[0].binding = { field: 'Subject' };
+            const note = mount({ spec }).shadowRoot.querySelector(
+                '[data-category=binding]'
+            );
+            expect(note.textContent).toContain(
+                (readOnly ? 'Read from' : 'Saved to') + ' Case · Subject'
+            );
+        }
+    );
     it.each(['form', 'freeform', 'survey'])(
         'suggests short sections without changing the %s draft',
         async (type) => {

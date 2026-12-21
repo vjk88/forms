@@ -94,3 +94,14 @@ describe('ruleChoicesFor', () => {
         expect(ruleChoicesFor({ type: 'nps', config: {} })).toBeNull();
     });
 });
+it('keeps Yes/No condition values stable across relabeling', () => {
+    const q = { type: 'yesNo', config: { yesLabel: 'Call', noLabel: 'Skip' } };
+    expect(ruleChoicesFor(q)).toEqual({
+        options: [
+            { label: 'Call', value: 'true' },
+            { label: 'Skip', value: 'false' }
+        ],
+        live: true,
+        multi: false
+    });
+});

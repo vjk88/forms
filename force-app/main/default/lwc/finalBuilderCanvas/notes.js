@@ -1,6 +1,7 @@
 import { actionsOf, answerIndex } from 'c/finalMappingModel';
 import { visibilityDescriptions } from 'c/finalConditionsSummary';
 import { usesMappingSteps, SURVEY } from 'c/finalFormTypes';
+import { directFieldNote } from 'c/finalNosyGuides';
 
 const human = (key) =>
     (key || '')
@@ -51,7 +52,7 @@ export function cardNotes(spec, objects = {}, fields = {}) {
     const rules = visibilityDescriptions(spec);
     const objectName = (k) => objects[k] || human(k);
     const fieldName = (obj, key) => fields[obj]?.[key]?.label || human(key);
-    return (el, question = false) => {
+    return (el, question = false, section) => {
         const result = [];
         const add = (category, label, more = {}) =>
             result.push({ category, label, ...more, index: result.length });
@@ -103,16 +104,10 @@ export function cardNotes(spec, objects = {}, fields = {}) {
                 });
             }
         } else if (question && el.type === 'field') {
-            const obj = el.binding?.object || spec?.form?.targetObject;
-            const key = el.binding?.field;
             add(
                 'binding',
-                key
-                    ? 'Saved to ' +
-                          objectName(obj) +
-                          ' · ' +
-                          fieldName(obj, key)
-                    : 'No field selected'
+                directFieldNote(spec, el, section, objectName, fieldName) ||
+                    'No field selected'
             );
         }
         if (rules[el.id])
