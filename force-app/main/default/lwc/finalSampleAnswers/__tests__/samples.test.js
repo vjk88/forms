@@ -100,6 +100,28 @@ it('uses compatible choices and respects bounds', () => {
     ).toEqual(['y']);
     expect(make({ inputType: 'lookup' })).toBeUndefined();
 });
+it('follows the rendered choices, including schema refreshes and inherited looks', () => {
+    const config = {
+        inputType: 'picklist',
+        schemaOptions: [{ label: 'Electrical', value: 'E' }],
+        options: [{ label: 'Retired', value: 'old' }]
+    };
+    const el = question('type', { config });
+    expect(sampleAnswer(el)).toBe('E');
+    expect(sampleAnswer({ ...el, renderDefault: 'Dropdown' })).toBe('old');
+    expect(sampleAnswer({ ...el, renderDefault: 'Checkbox_Group' })).toEqual([
+        'old'
+    ]);
+    expect(sampleAnswer({ ...el, config: { ...config, options: [] } })).toBe(
+        'E'
+    );
+    expect(
+        sampleAnswer({ ...el, config: { ...config, inputType: 'text' } })
+    ).toBe('Sample answer');
+    expect(
+        sampleAnswer({ ...el, config: { ...config, schemaOptions: undefined } })
+    ).toBe('old');
+});
 it.each([false, true])(
     'keeps skipped screens, hidden parents and individual repeat entries separate (single=%s)',
     async (single) => {

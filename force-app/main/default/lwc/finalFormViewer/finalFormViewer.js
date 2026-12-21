@@ -529,7 +529,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     set helpTarget(value) {
         if (
             this._helpTarget?.id === value?.id &&
-            this._helpTarget?.topic === value?.topic
+            this._helpTarget?.topic === value?.topic &&
+            this._helpTarget?.trial === value?.trial
         )
             return;
         this._helpTarget = value;
@@ -576,6 +577,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const { el, page, section } = row;
         const id = el.id;
         const checking = this.helpTarget.topic === 'checks';
+        const trial = this.helpTarget.trial;
         const ctx = this._ruleCtx();
         const rules = el.visibility?.rules || [];
         const source = checking ? id : rules[0]?.source;
@@ -607,7 +609,16 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     : null,
             check: checking
                 ? this.checkPreviewAnswer(id, this.answers[id])
-                : null
+                : null,
+            // Re-evaluate an unapplied trial with each change in rule context.
+            // Keep the actual answer's check separate for Apply and navigation.
+            trial:
+                checking && trial !== undefined
+                    ? {
+                          value: trial,
+                          check: this.checkPreviewAnswer(id, trial)
+                      }
+                    : undefined
         };
     }
 
@@ -682,13 +693,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             ...this._previewEdits,
             [el.id]: (this._previewEdits[el.id] || 0) + 1
         };
-        this.handleValueChange({ detail: { elementId: el.id, value } });
+        this._cancelViewMove();
+        this._applyValueChange({ elementId: el.id, value }, true);
     }
 
     @api
     setPreviewAnswer(id, value) {
         if (!this.testing || !this.model || this._submitting || this.completed)
             return false;
+        this._releaseCalc();
         const el = this._testableFields().find((field) => field.id === id);
         if (!el) return false;
         this._tryAnswer(el, value);
@@ -699,6 +712,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     fillSampleAnswers() {
         if (!this.testing || !this.model || this._submitting || this.completed)
             return 0;
+        this._releaseCalc();
         const targets = new Set(
             extractAutofillRules(this._inlineSpec).flatMap((rule) =>
                 (rule.mappings || []).map((m) => m.to)
@@ -4515,7 +4529,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._applyValueChange(event.detail);
     }
 
-    _applyValueChange(detail) {
+    _applyValueChange(detail, immediate = false) {
         const { elementId, value } = detail;
         if (this.testing) {
             const ch = detail.change;
@@ -4545,7 +4559,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // (the next page slides into its place).
         const current = this.visiblePages[this.pageIndex];
         const key = current ? current.revealKey : undefined;
-        this._holdCalc(this._answers);
+        // Explicit Preview actions need current formula results for page
+        // position, the next eligible blank and the guide's announcement.
+        if (!immediate) this._holdCalc(this._answers);
         this._answers = { ...this.answers, [elementId]: value };
         // A group's keys move WITH its answers, never before them: in
         // between, the store would see four keys for three answers.

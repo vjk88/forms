@@ -306,16 +306,38 @@
                         >
                             {group.addLabel}
                         </button>
-                        <div lwc:if={group.picking} class="fp-pick">
+                        <div
+                            lwc:if={group.picking}
+                            class="fp-pick"
+                            onkeydown={handlePickKey}
+                        >
                             <template lwc:if={hasCandidates}>
-                                <label
-                                    >Which question?
+                                <lightning-input
+                                    lwc:if={showQuestionSearch}
+                                    class="fp-find"
+                                    type="search"
+                                    label="Search questions"
+                                    placeholder="Search questions"
+                                    variant="label-hidden"
+                                    value={questionFilter}
+                                    onchange={filterQuestions}
+                                ></lightning-input>
+                                <p
+                                    lwc:if={noQuestionMatches}
+                                    class="fp-note"
+                                    role="status"
+                                >
+                                    No matching questions. Try another name or
+                                    page number.
+                                </p>
+                                <label lwc:else class="fp-pick-label">
+                                    Which question?
                                     <select
                                         class="fp-choice"
                                         onchange={changeOwner}
                                     >
                                         <template
-                                            for:each={candidates}
+                                            for:each={matchingQuestions}
                                             for:item="q"
                                         >
                                             <option
@@ -330,7 +352,8 @@
                                 >
                                 <button
                                     type="button"
-                                    class="fp-add-rule"
+                                    class="fp-add-rule fp-next"
+                                    disabled={noQuestionMatches}
                                     onclick={openOwner}
                                 >
                                     Continue

@@ -4,6 +4,7 @@ import {
     exampleFor,
     controlFor,
     description,
+    directFieldNote,
     mappingSummary,
     mappingTarget
 } from 'c/finalNosyGuides';
@@ -20,7 +21,7 @@ export default class FinalNosyPanel extends LightningElement {
     query = '';
     draft;
     inputKey;
-    result;
+    trialError;
     get type() {
         return this.spec?.form?.type;
     }
@@ -108,17 +109,22 @@ export default class FinalNosyPanel extends LightningElement {
             m.summary = v
                 ? d.summary
                 : 'Try an answer here before changing the preview.';
-            if (state && !state.repeated) {
+            if (v && state && !state.repeated) {
                 m.status = state.hidden ? 'Hidden' : 'Visible';
-                m.title =
-                    v && !name.includes('?')
-                        ? 'Why is ' + name + ' ' + m.status.toLowerCase() + '?'
-                        : name;
+                m.title = !name.includes('?')
+                    ? 'Why is ' + name + ' ' + m.status.toLowerCase() + '?'
+                    : name;
             }
             m.reason = d.parent;
             if (state?.repeated) {
                 m.reason =
                     'This depends on a repeat entry. Try it in the specific entry in Preview.';
+            } else if (check && state?.hidden) {
+                m.summary =
+                    'This question is hidden. Show it in Preview to test its checks.';
+                m.reason = d.parent || d.summary;
+                m.last = 'Try an answer that makes this question appear.';
+                return m;
             } else if (v && !control) {
                 m.conditions = d.rules;
                 m.verdict =
@@ -172,28 +178,30 @@ export default class FinalNosyPanel extends LightningElement {
                     : options.length === 2
                       ? 'Try both answers below.'
                       : 'Choose an answer below.';
-                m.message =
-                    check &&
-                    this.inputKey === this.key &&
-                    this.value !== undefined
-                        ? this.result
-                        : check && state?.check;
+                if (check) {
+                    const pending = this.value;
+                    if (!m.input || pending === undefined)
+                        m.message = state?.check;
+                    else if (state?.trial?.value === pending)
+                        m.message = state.trial.check;
+                }
+                if (this.trialError?.key === this.key)
+                    m.message = this.trialError.message;
             }
         } else if (topic === 'mapping') {
             const direct = !usesMappingSteps(this.type);
             m.title = direct ? name || 'Choose a field' : 'Where answers go';
             m.summary = direct
-                ? el?.binding?.field
-                    ? 'Saved to ' +
-                      (el.binding.object || this.spec.form.targetObject) +
-                      ' · ' +
-                      el.binding.field
-                    : 'Add a Salesforce field in Fields.'
+                ? directFieldNote(this.spec, el, row?.section) ||
+                  'Add a Salesforce field in Fields.'
                 : mappingSummary(this.spec);
             if (direct && !el) m.action = 'Show Fields';
-            m.last = direct
-                ? 'Test the field in Preview.'
-                : 'Choose Done to apply Mapping changes to the draft.';
+            if (!direct)
+                m.last = 'Choose Done to apply Mapping changes to the draft.';
+            else if (row?.section.repeat?.readOnly)
+                m.last =
+                    'This list shows existing records on a record page. It is read-only.';
+            else m.last = 'Test the field in Preview.';
         } else if (topic === 'testing') {
             const vis = this.logicIndex.filter(
                 (r) => r.category === 'visibility'
@@ -256,8 +264,8 @@ export default class FinalNosyPanel extends LightningElement {
             .querySelector(this.all ? 'input[type=search]' : '.ny-heading')
             ?.focus();
     }
-    @api showResult(result) {
-        this.result = result;
+    @api showResult(message) {
+        this.trialError = { key: this.key, message };
     }
     showAll() {
         this.all = true;
@@ -270,6 +278,7 @@ export default class FinalNosyPanel extends LightningElement {
     guide(e) {
         this.all = false;
         this.query = '';
+        this.trialError = null;
         this.inputKey = null;
         this.fire('guide', { id: e.currentTarget.dataset.id });
         Promise.resolve().then(() => this.focusGuide());
@@ -287,6 +296,7 @@ export default class FinalNosyPanel extends LightningElement {
         });
     }
     change(e) {
+        this.trialError = null;
         const raw = e.target.value;
         this.draft =
             e.target.type === 'number' && raw !== '' ? Number(raw) : raw;
@@ -304,6 +314,7 @@ export default class FinalNosyPanel extends LightningElement {
         const value =
             index === undefined ? this.value : c.options[Number(index)]?.value;
         if (value === undefined) return;
+        this.trialError = null;
         this.fire('tryanswer', {
             id: this.example.el.id,
             source: c.source,

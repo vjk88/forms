@@ -3,6 +3,7 @@ import { getObjectInfo } from 'lightning/uiObjectInfoApi';
 import FinalConditionsModal from 'c/finalConditionsModal';
 import { removedLabel, USER_EXTRAS } from 'c/finalRuleEditor';
 import { labelForPath, typeForPath } from 'c/finalFieldPicker';
+import { yesNoChoices } from 'c/finalChoiceLook';
 
 /**
  * What a screen shows of its conditions (IMPL_PLAN_F2_SEARCH decision 19):
@@ -35,10 +36,16 @@ const NO_VALUE = new Set(['isBlank', 'isNotBlank']);
 const LIST_OPERATORS = new Set(['in', 'nin', 'includes', 'excludes']);
 const MAX_SHOWN = 5;
 
+export function conditionType(el) {
+    return el.type === 'yesNo'
+        ? { type: 'yesNo', options: yesNoChoices(el.config) }
+        : el.config?.inputType;
+}
+
 /**
  * One condition as a sentence. `labels` maps a source id or field path to
- * the label the author saw; `types` (optional) maps it to its subtype so a
- * checkbox reads Yes / No. A source that is gone reads "Removed question"
+ * the label the author saw. `types` carries the input subtype or the native
+ * Yes/No labels. A source that is gone reads "Removed question"
  * (or its field path on a record screen) — never an element id, never blank.
  */
 export function describeCondition(
@@ -65,11 +72,20 @@ export function describeCondition(
         return `${subject} ${op}`;
     }
     const raw = rule.value;
+    const type = types.get(source);
     let shown;
     if (
-        types.get(source) === 'checkbox' &&
-        (raw === 'true' || raw === 'false')
+        type?.type === 'yesNo' &&
+        ['equals', 'notEquals'].includes(rule.operator)
     ) {
+        const choice = type.options?.find(
+            (o) => String(o.value) === String(raw)
+        );
+        // A legacy comparison with the literal text "Yes" will not match true.
+        shown = choice
+            ? '“' + choice.label + '”'
+            : '“' + (raw ?? '') + '” (invalid choice)';
+    } else if (type === 'checkbox' && (raw === 'true' || raw === 'false')) {
         shown = raw === 'true' ? 'True' : 'False';
     } else if (
         answersOn &&
@@ -113,7 +129,7 @@ export function visibilityDescriptions(spec) {
             for (const el of sec.elements || []) {
                 owners.push(el);
                 labels.set(el.id, el.label || el.type);
-                types.set(el.id, el.config?.inputType);
+                types.set(el.id, conditionType(el));
             }
         }
     }
@@ -395,7 +411,7 @@ export default class FinalConditionsSummary extends LightningElement {
             typeof this.sourceIndex.forEach === 'function'
         ) {
             this.sourceIndex.forEach((meta, id) =>
-                map.set(id, meta && meta.inputType)
+                map.set(id, meta?.type === 'yesNo' ? meta : meta?.inputType)
             );
         }
         return map;

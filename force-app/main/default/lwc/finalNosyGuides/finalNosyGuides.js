@@ -1,7 +1,10 @@
 import { usesMappingSteps, usesAutofill, SURVEY } from 'c/finalFormTypes';
 import { actionsOf, answerIndex } from 'c/finalMappingModel';
 import { isAnswerable } from 'c/finalRepeatGroups';
+import { previewChoices } from 'c/finalSampleAnswers';
+import { yesNoChoices } from 'c/finalChoiceLook';
 import {
+    conditionType,
     visibilityDescriptions,
     describeCondition
 } from 'c/finalConditionsSummary';
@@ -10,7 +13,7 @@ const topics = [
     [
         'visibility',
         'Show or hide a question',
-        'visibility conditional logic skip branching display appear',
+        'visibility conditional logic skip branching display appear hide field dependent show if conditional question',
         'Choose the question that should appear or disappear.',
         'In Visibility, choose Show or Hide and set the conditions.',
         'Edit this rule',
@@ -19,16 +22,16 @@ const topics = [
     [
         'checks',
         'Add a check to an answer',
-        'validate validation length range format compare email pattern',
-        'Select a question and find Checks.',
-        'Choose a check and write the message people will see.',
+        'validate validation length range format compare email pattern required mandatory error invalid minimum maximum restrict',
+        'To prevent blank answers, turn on Required in the question’s properties.',
+        'For other rules, choose a check and write the error message.',
         'Edit checks',
         'visibility testing mapping'
     ],
     [
         'mapping',
         'Save answers into Salesforce',
-        'mapping save record create find contact case update field link',
+        'mapping save record create find contact case update field link Salesforce destination where stored database',
         'Open Mapping and pick the record to create or find.',
         'Connect each field to an answer. Review what happens on a match.',
         'Open Mapping',
@@ -37,7 +40,7 @@ const topics = [
     [
         'autofill',
         'Fill answers from a record',
-        'prefill autofill default link source populate',
+        'prefill autofill default link source populate prepopulate existing data',
         'Open Autofill and pick a source.',
         'Connect its fields to questions and choose when to fill them.',
         'Open Autofill',
@@ -46,7 +49,7 @@ const topics = [
     [
         'formula',
         'Work out an answer',
-        'calculate calculated formula price score total math',
+        'calculate calculated formula price score total math sum multiply',
         'Choose a calculated answer or add one.',
         'Use question names to write the formula and choose how to display it.',
         'Show calculation',
@@ -55,7 +58,7 @@ const topics = [
     [
         'testing',
         'Test your rules',
-        'preview sample test hidden simulate try restart',
+        'preview sample test hidden simulate try restart example dummy data troubleshoot',
         'Fill sample answers in Build. Your own answers stay in place.',
         'Turn on Explain hidden questions and change an answer.',
         'Show preview controls',
@@ -64,7 +67,7 @@ const topics = [
     [
         'publish',
         'Publish and share',
-        'link URL public site guest signed in release activate',
+        'link URL public site guest signed in release activate website share link',
         'Test the draft, then review the Publish dialog.',
         'Confirm only when you want to make this version live.',
         'Review Publish',
@@ -73,7 +76,7 @@ const topics = [
     [
         'translate',
         'Translate your form',
-        'language translation locale multilingual',
+        'language translation locale multilingual localization',
         'Open Translate and choose a language.',
         'Translate the questions and buttons.',
         'Choose a language',
@@ -91,7 +94,7 @@ export function guides(type, query = '') {
                 title = 'Save answers into Salesforce';
                 first = 'Choose a field from the Fields list.';
                 second =
-                    'Check the Saved to note on the question. This form uses the field you added.';
+                    'Check the note on the question to see which field it reads or saves.';
                 action = 'Show field properties';
                 terms += ' binding';
             }
@@ -152,6 +155,24 @@ export function exampleFor(spec, selected, id) {
     );
 }
 
+// Direct bindings in related lists point to the child, even when an older
+// binding carries only a field name. A read-only list never submits rows.
+export function directFieldNote(spec, el, section, objectName, fieldName) {
+    const key = el?.binding?.field;
+    if (!key) return null;
+    const obj =
+        el.binding.object ||
+        section?.repeat?.childObject ||
+        spec?.form?.targetObject;
+    const prefix = section?.repeat?.readOnly ? 'Read from ' : 'Saved to ';
+    return (
+        prefix +
+        (objectName ? objectName(obj) : obj) +
+        ' · ' +
+        (fieldName ? fieldName(obj, key) : key)
+    );
+}
+
 export function mappingSummary(spec) {
     const steps = actionsOf(spec);
     const pairs = new Set();
@@ -197,7 +218,7 @@ export function description(spec, row, state) {
         types = new Map();
     for (const { el: q } of questions(spec)) {
         labels.set(q.id, q.label || q.type);
-        types.set(q.id, q.config?.inputType);
+        types.set(q.id, conditionType(q));
     }
     const v = el.visibility;
     const rules = (v?.rules || []).map((r, i) => {
@@ -259,24 +280,21 @@ export function controlFor(spec, row, id, state) {
     const el = q.el,
         c = el.config || {};
     const type = c.inputType || el.render?.inputType || 'text';
+    const choices = previewChoices(el, spec.settings?.fieldDefaults);
     let options = [];
     const checkbox = el.type === 'field' && type === 'checkbox';
-    if (el.type === 'yesNo' || checkbox)
+    if (el.type === 'yesNo') options = yesNoChoices(c);
+    else if (checkbox)
         options = [
-            { label: checkbox ? 'Ticked' : 'Yes', value: true },
-            { label: checkbox ? 'Unticked' : 'No', value: false }
+            { label: 'Ticked', value: true },
+            { label: 'Unticked', value: false }
         ];
-    else if (
-        el.type === 'field' &&
-        c.options?.length &&
-        !['Checkbox_Group', 'Custom_MultiSelect'].includes(
-            c.renderAs || el.renderDefault
-        )
-    )
-        options = c.options.filter((o) => !o.disabled && o.value != null);
-    else if (
+    else if (choices) {
+        // The guide buttons set one scalar. Let Preview own list inputs.
+        if (choices.multi || !choices.options.length) return null;
+        options = choices.options;
+    } else if (
         el.type !== 'field' ||
-        c.options?.length ||
         ![
             'text',
             'email',
@@ -290,7 +308,6 @@ export function controlFor(spec, row, id, state) {
         ].includes(type)
     )
         return null;
-    if (!options.length && c.options?.length) return null;
     return {
         source,
         label: el.label || 'Answer',

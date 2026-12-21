@@ -75,6 +75,44 @@ describe('Studio Build testing', () => {
             expect(nav(cmp).pages[0].sections[0].previewHidden).toBeUndefined();
         }
     );
+    it('resolves formula-driven parents before filling or reporting visibility', async () => {
+        const value = spec([
+            question('el_qty', 'field', { inputType: 'number' }),
+            question('el_total', 'formula', {
+                resultType: 'number',
+                formula: '{!el_qty} * 100',
+                blanks: 'zero',
+                decimals: 0,
+                showOnForm: false
+            })
+        ]);
+        value.pages[0].sections.push({
+            id: 'small',
+            visibility: {
+                action: 'hide',
+                logic: 'all',
+                rules: [
+                    {
+                        source: 'el_total',
+                        operator: 'greaterThan',
+                        value: '200'
+                    }
+                ]
+            },
+            elements: [question('el_note')]
+        });
+        const cmp = await mount(value);
+        Object.assign(cmp, { authoring: true, buildPreview: true });
+        expect(cmp.fillSampleAnswers()).toBe(1);
+        expect(cmp.getPreviewState().answers).toEqual({ el_qty: 3 });
+        expect(cmp.showPreviewTarget('el_note')).toBe('Hidden');
+        expect(cmp.setPreviewAnswer('el_qty', 1)).toBe(true);
+        expect(cmp.showPreviewTarget('el_note')).toBe('Visible');
+        // A pending manual edit must also settle before an explicit trial.
+        answer(cmp, 'el_qty', 4);
+        expect(cmp.setPreviewAnswer('el_note', 'hidden')).toBe(false);
+        expect(cmp.getPreviewState().answers.el_note).toBeUndefined();
+    });
     it('keeps answers across explanations, only fills visible blanks and re-evaluates dependents', async () => {
         const cmp = await mount(fixture());
         Object.assign(cmp, {
@@ -201,6 +239,57 @@ describe('On this form', () => {
             results: ['unknown'],
             combined: 'unknown'
         });
+    });
+    it('keeps unanswered, No and Yes distinct when a Yes/No question drives visibility', async () => {
+        const { cmp } = await setup(
+            spec([
+                question('reply', 'yesNo', {
+                    yesLabel: 'Call',
+                    noLabel: 'Skip'
+                }),
+                { ...question('phone'), visibility: gate('true') },
+                { ...question('other'), visibility: gate('false') }
+            ])
+        );
+        expect(cmp.showPreviewTarget('phone')).toBe('Hidden');
+        expect(cmp.showPreviewTarget('other')).toBe('Hidden');
+        cmp.setPreviewAnswer('reply', false);
+        expect(cmp.showPreviewTarget('other')).toBe('Visible');
+        expect(cmp.showPreviewTarget('phone')).toBe('Hidden');
+        cmp.setPreviewAnswer('reply', true);
+        expect(cmp.showPreviewTarget('other')).toBe('Hidden');
+        expect(cmp.showPreviewTarget('phone')).toBe('Visible');
+    });
+    it('rechecks a trial after rule edits and changes to other inputs without applying it', async () => {
+        const value = repair();
+        const phone = value.pages[0].sections[0].elements[2];
+        phone.validation = [
+            { type: 'pattern', pattern: '^.{3,}$', message: 'Use three' }
+        ];
+        const { cmp, states } = await setup(value);
+        cmp.setPreviewAnswer('reply', 'Phone');
+        cmp.helpTarget = { id: 'phone', topic: 'checks', trial: 'abcd' };
+        const result = () => states.at(-1).help.trial?.check;
+        await flush();
+        expect(result()).toBe('Passes');
+        const updated = clone(value);
+        updated.pages[0].sections[0].elements[2].validation = [
+            { type: 'pattern', pattern: '^.{5,}$', message: 'Use five' }
+        ];
+        cmp.spec = updated;
+        await flush();
+        expect(result()).toBe('Use five');
+        cmp.setPreviewAnswer('reply', 'Email');
+        await flush();
+        expect(result()).toBe('This question is hidden.');
+        cmp.setPreviewAnswer('reply', 'Phone');
+        cmp.helpTarget = { id: 'phone', topic: 'checks', trial: 'abcde' };
+        await flush();
+        expect(result()).toBe('Passes');
+        expect(cmp.getPreviewState().answers.phone).toBeUndefined();
+        cmp.helpTarget = { id: 'phone', topic: 'checks' };
+        await flush();
+        expect(result()).toBeUndefined();
     });
     it('tests without applying edits and refuses respondent use', async () => {
         const value = repair();

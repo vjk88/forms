@@ -1,12 +1,28 @@
+import { lookOf, optionsFor } from 'c/finalChoiceLook';
+
+// The viewer stamps renderDefault on rendered fields. Guides read the draft
+// directly, so they supply the same form-level defaults separately.
+export function previewChoices(el, fieldDefaults) {
+    if (el.type !== 'field') return null;
+    const c = el.config || {};
+    const { look, multi } = lookOf(
+        c,
+        fieldDefaults?.[c.inputType] || el.renderDefault
+    );
+    // A text field switched back to Default can retain old author rows.
+    if (look === 'default' && c.inputType !== 'picklist') return null;
+    const options = optionsFor(c, look).filter(
+        (o) => !o.disabled && o.value != null && o.value !== ''
+    );
+    return { multi, options };
+}
+
 // No org reads. Undefined means that a convincing sample needs a real
 // record, a deliberate decision, or an input shape we don't support.
 export function sampleAnswer(el, today = new Date()) {
     const c = el.config || {};
     if (el.readOnly || el.disabled || c.readOnly || c.disabled)
         return undefined;
-    const options = (c.options || [])
-        .filter((o) => !o.disabled && o.value != null && o.value !== '')
-        .map((o) => o.value);
     switch (el.type) {
         case 'yesNo':
             return true;
@@ -28,9 +44,14 @@ export function sampleAnswer(el, today = new Date()) {
                   )
                 : undefined;
         case 'ranking':
-            return options.length ? options : undefined;
-        case 'imageChoice':
-            return options.length && c.multiple ? [options[0]] : options[0];
+        case 'imageChoice': {
+            const values = (c.options || [])
+                .filter((o) => !o.disabled && o.value != null && o.value !== '')
+                .map((o) => o.value);
+            if (!values.length) return undefined;
+            if (el.type === 'ranking') return values;
+            return c.multiple ? [values[0]] : values[0];
+        }
         case 'field':
             break;
         default:
@@ -39,12 +60,11 @@ export function sampleAnswer(el, today = new Date()) {
     const type = c.inputType || el.render?.inputType || 'text';
     if (['reference', 'lookup', 'address', 'file', 'consent'].includes(type))
         return undefined;
-    if (options.length) {
-        return ['Checkbox_Group', 'Custom_MultiSelect'].includes(
-            c.renderAs || el.renderDefault
-        )
-            ? [options[0]]
-            : options[0];
+    const choices = previewChoices(el);
+    if (choices) {
+        if (!choices.options.length) return undefined;
+        const first = choices.options[0].value;
+        return choices.multi ? [first] : first;
     }
     const range =
         (el.validation || []).find((v) => v.type === 'range' && !v.when) || {};

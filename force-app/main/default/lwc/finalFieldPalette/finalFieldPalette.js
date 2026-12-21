@@ -314,6 +314,7 @@ export default class FinalFieldPalette extends LightningElement {
     groups = {};
     picking;
     owner;
+    questionFilter = '';
     get logicGroups() {
         return ['visibility', 'checks'].map((key) => {
             const items = (this.logicIndex || []).filter(
@@ -375,11 +376,34 @@ export default class FinalFieldPalette extends LightningElement {
     get hasCandidates() {
         return this.candidates.length > 0;
     }
+    get showQuestionSearch() {
+        return this.candidates.length > 6;
+    }
+    get matchingQuestions() {
+        const q = this.questionFilter.trim().toLowerCase();
+        return this.candidates.filter((item) =>
+            item.label.toLowerCase().includes(q)
+        );
+    }
+    get noQuestionMatches() {
+        return !this.matchingQuestions.length;
+    }
+    filterQuestions(event) {
+        this.questionFilter = event.target.value || '';
+    }
+    handlePickKey(event) {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+            event.preventDefault();
+            this.cancelRule();
+        }
+    }
     get addQuestionLabel() {
         return this.usesQuestions ? 'Add a question' : 'Add a field';
     }
     startRule(event) {
         this.picking = event.currentTarget.dataset.add;
+        this.questionFilter = '';
         this.owner = this.selectedQuestion;
         this._focusPick = true;
     }
@@ -463,7 +487,9 @@ export default class FinalFieldPalette extends LightningElement {
         }
         if (this._focusPick) {
             this._focusPick = false;
-            this.template.querySelector('.fp-choice,.fp-pick button')?.focus();
+            this.template
+                .querySelector('.fp-find,.fp-choice,.fp-pick button')
+                ?.focus();
         }
         if (this._focusFields) {
             this._focusFields = false;

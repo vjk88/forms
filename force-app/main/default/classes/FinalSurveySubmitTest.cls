@@ -102,6 +102,53 @@ private class FinalSurveySubmitTest {
         );
     }
 
+    @IsTest
+    static void publishAndSubmitWithYesNoVisibilitySource() {
+        Form__c survey = new Form__c(
+            Name = 'Callback preference',
+            Form_Type__c = 'Survey'
+        );
+        insert survey;
+        String spec =
+            '{"specVersion":1,"form":{"type":"survey"},' +
+            '"resolved":{"engineVersion":1,"tokens":{"--c-accent":"#123456"}},' +
+            '"pages":[{"id":"pg_1","sections":[{"id":"sec_1","elements":[' +
+            '{"id":"el_call","type":"yesNo","label":"Call me?",' +
+            '"config":{"yesLabel":"Please call","noLabel":"No thanks"}},' +
+            '{"id":"el_phone","type":"field","label":"Phone","config":{"inputType":"phone"},' +
+            '"visibility":{"action":"show","logic":"all","rules":[' +
+            '{"source":"el_call","operator":"equals","value":"true"}]}}]}]}]}';
+
+        Test.startTest();
+        Id versionId = FinalSpecController.publishSpec(survey.Id, spec);
+        FinalSubmitController.SubmitResult result = FinalSubmitController.submitForm(
+            null,
+            versionId,
+            payload(new Map<String, Object>{ 'el_call' => false }, null)
+        );
+        Test.stopTest();
+
+        List<Form_Response_Answer__c> answers = [
+            SELECT Element_Key__c, Boolean_Value__c
+            FROM Form_Response_Answer__c
+            WHERE Form_Response__c = :result.recordId
+        ];
+        Assert.areEqual(
+            1,
+            answers.size(),
+            'Only the supplied answer is stored'
+        );
+        Assert.areEqual(
+            'el_call',
+            answers[0].Element_Key__c,
+            'The Yes/No answer is present'
+        );
+        Assert.isFalse(
+            answers[0].Boolean_Value__c,
+            'No remains a Boolean false'
+        );
+    }
+
     // ----- 1: every typed column lands typed -----
 
     @isTest

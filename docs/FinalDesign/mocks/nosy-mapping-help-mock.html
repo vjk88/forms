@@ -1,0 +1,1389 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Nosy mapping help mock</title>
+        <style>
+            /* Real Studio token names, copied from mapping-dialog-v2-mock.html. */
+            :root {
+                --c-studio-surface: #ffffff;
+                --c-studio-surface-subtle: #f8fafc;
+                --c-studio-workspace: #f1f5f9;
+                --c-studio-hover: #eef2f6;
+                --c-studio-text: #1f2937;
+                --c-studio-text-weak: #526071;
+                --c-studio-border: #dce2e9;
+                --c-studio-border-subtle: #e8edf2;
+                --c-studio-border-strong: #7c8999;
+                --c-studio-accent: #0f766e;
+                --c-studio-accent-hover: #115e59;
+                --c-studio-accent-text: #115e59;
+                --c-studio-accent-surface: #e8f5f2;
+                --c-studio-on-accent: #ffffff;
+                --c-studio-focus: #0f766e;
+                --c-studio-error-text: #8e2018;
+                --c-studio-warning-text: #73510d;
+                --c-studio-warning-surface: #fff5df;
+                --c-studio-warning-border: #caa24c;
+                --c-studio-fs-caption: 11px;
+                --c-studio-fs-small: 12px;
+                --c-studio-fs-body: 13px;
+                --c-studio-fs-subhead: 14px;
+                --c-studio-fs-title: 16px;
+                --c-studio-fw-strong: 600;
+                --c-studio-lh-tight: 1.25;
+                --c-studio-lh-body: 1.45;
+                --c-studio-font:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                    'Helvetica Neue', Arial, sans-serif;
+                --c-studio-font-mono:
+                    ui-monospace, 'SF Mono', Consolas, monospace;
+                --c-studio-control-h: 32px;
+                --c-studio-bar-h: 56px;
+                --c-studio-radius-sm: 4px;
+                --c-studio-radius-md: 8px;
+                --c-studio-radius-lg: 12px;
+                --c-studio-shadow-3: 0 20px 48px rgb(0 0 0 / 28%);
+                --c-studio-shadow-2: 0 8px 24px rgb(0 0 0 / 18%);
+                --c-studio-selected-bar: inset 3px 0 0 var(--c-studio-accent);
+                --obj-contact: #9602c7;
+                --obj-none: #747e96;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                font-family: var(--c-studio-font);
+                font-size: var(--c-studio-fs-body);
+                line-height: var(--c-studio-lh-body);
+                color: var(--c-studio-text);
+                background: #cfd5dd;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+            }
+            :focus-visible {
+                outline: 2px solid var(--c-studio-focus);
+                outline-offset: 2px;
+            }
+            svg {
+                display: block;
+            }
+
+            /* Page = 1280 x 800 desktop */
+            .page {
+                position: relative;
+                width: 1280px;
+                height: 800px;
+                overflow: hidden;
+            }
+
+            /* Dimmed Studio hint behind the dialog (grey only) */
+            .studio {
+                position: absolute;
+                inset: 0;
+                background: #d6dce4;
+            }
+            .s-top {
+                height: 48px;
+                background: #bcc4cf;
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                padding: 0 16px;
+                color: #6b7585;
+                font-size: var(--c-studio-fs-small);
+            }
+            .s-top i {
+                display: block;
+                width: 90px;
+                height: 14px;
+                border-radius: 3px;
+                background: #aab3c0;
+            }
+            .s-rail {
+                position: absolute;
+                left: 0;
+                top: 48px;
+                bottom: 0;
+                width: 56px;
+                background: #c6ced8;
+            }
+            .s-rail i {
+                display: block;
+                margin: 14px auto;
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+                background: #aab3c0;
+            }
+            .s-canvas {
+                position: absolute;
+                left: 56px;
+                top: 48px;
+                right: 0;
+                bottom: 0;
+                padding: 24px;
+            }
+            .s-card {
+                height: 120px;
+                margin-bottom: 16px;
+                border-radius: 8px;
+                background: #c9d0da;
+            }
+            .scrim {
+                position: absolute;
+                inset: 0;
+                background: rgb(31 41 55 / 55%);
+            }
+
+            /* Dialog: fills most of the screen */
+            .dialog {
+                position: absolute;
+                left: 24px;
+                right: 24px;
+                top: 24px;
+                bottom: 24px;
+                background: var(--c-studio-surface);
+                border-radius: var(--c-studio-radius-lg);
+                box-shadow: var(--c-studio-shadow-3);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            /* Header */
+            .d-head {
+                display: flex;
+                align-items: flex-start;
+                gap: 16px;
+                padding: 14px 24px;
+                border-bottom: 1px solid var(--c-studio-border);
+                position: relative;
+            }
+            .d-head h1 {
+                margin: 0;
+                font-size: var(--c-studio-fs-title);
+                font-weight: var(--c-studio-fw-strong);
+                line-height: var(--c-studio-lh-tight);
+            }
+            .title-row {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                position: relative;
+            }
+            .d-head p {
+                margin: 4px 0 0;
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .howbtn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                height: 24px;
+                padding: 0 8px;
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-sm);
+                background: var(--c-studio-surface);
+                color: var(--c-studio-accent-text);
+                font-size: var(--c-studio-fs-small);
+                font-weight: var(--c-studio-fw-strong);
+                cursor: pointer;
+            }
+            .howbtn[aria-expanded='true'] {
+                background: var(--c-studio-accent-surface);
+                border-color: var(--c-studio-accent);
+            }
+            .pop {
+                position: absolute;
+                left: 0;
+                top: 34px;
+                width: 380px;
+                z-index: 10;
+                padding: 12px 16px;
+                background: var(--c-studio-surface);
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-md);
+                box-shadow: var(--c-studio-shadow-2);
+            }
+            .pop b.h {
+                display: block;
+                margin-bottom: 8px;
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .pop ol {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+                display: grid;
+                gap: 8px;
+            }
+            .pop li {
+                display: grid;
+                grid-template-columns: 20px 1fr;
+                gap: 8px;
+            }
+            .pop li span {
+                color: var(--c-studio-text-weak);
+                font-size: var(--c-studio-fs-small);
+            }
+            .step-n {
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+                background: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .step-n.ghost {
+                background: var(--c-studio-surface);
+                color: var(--c-studio-text-weak);
+                border: 1px solid var(--c-studio-border-strong);
+            }
+            .ibtn {
+                margin-left: auto;
+                flex: none;
+                width: 32px;
+                height: 32px;
+                display: inline-grid;
+                place-items: center;
+                border: 0;
+                border-radius: var(--c-studio-radius-md);
+                background: transparent;
+                color: var(--c-studio-text-weak);
+                cursor: pointer;
+            }
+            .ibtn:hover {
+                background: var(--c-studio-hover);
+                color: var(--c-studio-text);
+            }
+            .ibtn.sm {
+                width: 24px;
+                height: 24px;
+                margin: 0;
+            }
+            .ibtn.danger:hover {
+                color: var(--c-studio-error-text);
+            }
+
+            /* Buttons */
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                height: var(--c-studio-control-h);
+                padding: 0 12px;
+                border-radius: var(--c-studio-radius-md);
+                font-weight: var(--c-studio-fw-strong);
+                cursor: pointer;
+                border: 1px solid var(--c-studio-border-strong);
+                background: var(--c-studio-surface);
+                color: var(--c-studio-accent-text);
+            }
+            .btn:hover {
+                background: var(--c-studio-hover);
+            }
+            .btn.primary {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .btn.primary:hover {
+                background: var(--c-studio-accent-hover);
+            }
+            .btn.quiet {
+                border-color: transparent;
+                background: transparent;
+                padding: 0 8px;
+            }
+            .btn.quiet:hover {
+                background: var(--c-studio-accent-surface);
+            }
+            .btn.block {
+                width: 100%;
+            }
+
+            /* Body: mapping area + docked Nosy panel */
+            .d-body {
+                flex: 1;
+                min-height: 0;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 300px;
+            }
+            .mapping {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                min-height: 0;
+            }
+
+            /* Readout card (dry run) */
+            .readout {
+                margin: 16px 24px 0;
+                padding: 12px 16px;
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle);
+            }
+            .ro-head {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .ro-head h3 {
+                margin: 0;
+                font-size: var(--c-studio-fs-body);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .ro-note {
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+                padding: 1px 6px;
+                border-radius: var(--c-studio-radius-sm);
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text-weak);
+            }
+            .ro-steps {
+                margin: 8px 0 0;
+                padding: 0;
+                list-style: none;
+                display: grid;
+                gap: 6px;
+            }
+            .ro-steps li {
+                display: grid;
+                grid-template-columns: 20px 1fr;
+                gap: 8px;
+            }
+            .ro-steps .n {
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+                border: 1px solid var(--c-studio-border-strong);
+                color: var(--c-studio-text-weak);
+                background: var(--c-studio-surface);
+            }
+            .ro-foot {
+                margin-top: 6px;
+            }
+
+            /* Panes inside mapping */
+            .panes {
+                flex: 1;
+                min-height: 0;
+                display: grid;
+                grid-template-columns: 250px minmax(0, 1fr);
+                margin-top: 12px;
+            }
+            .pane {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                min-height: 0;
+            }
+            .pane + .pane {
+                border-left: 1px solid var(--c-studio-border);
+            }
+            .p-head {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: var(--c-studio-bar-h);
+                padding: 8px 16px;
+                border-bottom: 1px solid var(--c-studio-border);
+            }
+            .p-head h2 {
+                margin: 0;
+                font-size: var(--c-studio-fs-subhead);
+                font-weight: var(--c-studio-fw-strong);
+                line-height: var(--c-studio-lh-tight);
+            }
+            .meta {
+                display: block;
+                margin-top: 2px;
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .p-foot {
+                margin-top: auto;
+                padding: 12px 16px;
+                border-top: 1px solid var(--c-studio-border-subtle);
+                display: flex;
+                gap: 8px;
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .p-foot svg {
+                flex: none;
+                margin-top: 2px;
+            }
+
+            /* Object icons (Salesforce colors) */
+            .oicon {
+                flex: none;
+                width: 24px;
+                height: 24px;
+                border-radius: var(--c-studio-radius-sm);
+                display: inline-grid;
+                place-items: center;
+                color: #fff;
+            }
+            .oicon.lg {
+                width: 32px;
+                height: 32px;
+            }
+            .o-contact {
+                background: var(--obj-contact);
+            }
+            .o-none {
+                background: var(--obj-none);
+            }
+
+            /* Record rows */
+            .records {
+                list-style: none;
+                margin: 0;
+                padding: 12px 8px;
+                display: grid;
+                gap: 4px;
+            }
+            .rec {
+                display: grid;
+                grid-template-columns: 20px 24px minmax(0, 1fr);
+                gap: 8px;
+                align-items: start;
+                width: 100%;
+                padding: 8px;
+                border: 0;
+                border-radius: var(--c-studio-radius-md);
+                background: transparent;
+                text-align: left;
+                cursor: pointer;
+            }
+            .rec:hover {
+                background: var(--c-studio-hover);
+            }
+            .rec[aria-current='true'] {
+                background: var(--c-studio-accent-surface);
+                box-shadow: var(--c-studio-selected-bar);
+            }
+            .rec .num {
+                width: 20px;
+                height: 20px;
+                margin-top: 2px;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+                border: 1px solid var(--c-studio-border-strong);
+                color: var(--c-studio-text-weak);
+                background: var(--c-studio-surface);
+            }
+            .rec[aria-current='true'] .num {
+                background: var(--c-studio-accent);
+                border-color: var(--c-studio-accent);
+                color: var(--c-studio-on-accent);
+            }
+            .rec b {
+                display: block;
+                font-weight: var(--c-studio-fw-strong);
+                line-height: 24px;
+            }
+            .rec .sub {
+                display: block;
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                margin-top: 4px;
+                min-height: 20px;
+                padding: 2px 6px;
+                border-radius: var(--c-studio-radius-sm);
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+                background: var(--c-studio-workspace);
+                color: var(--c-studio-text-weak);
+            }
+            .badge.ok {
+                background: #eaf6ee;
+                color: #21613f;
+            }
+            .addplace {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                margin: 4px 16px 16px;
+                height: 40px;
+                border: 1px dashed var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: transparent;
+                color: var(--c-studio-accent-text);
+                font-weight: var(--c-studio-fw-strong);
+                cursor: pointer;
+            }
+
+            /* Detail pane */
+            .c-body {
+                padding: 16px 24px 24px;
+                overflow: auto;
+                min-height: 0;
+            }
+            .summary {
+                display: flex;
+                gap: 8px;
+                padding: 10px 14px;
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface-subtle);
+                border: 1px solid var(--c-studio-border-subtle);
+                margin-bottom: 16px;
+            }
+            .summary svg {
+                flex: none;
+                margin-top: 2px;
+                color: var(--c-studio-text-weak);
+            }
+            .group-h {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin-top: 16px;
+            }
+            .group-h h3 {
+                margin: 0;
+                font-size: var(--c-studio-fs-body);
+                font-weight: var(--c-studio-fw-strong);
+                white-space: nowrap;
+            }
+            .group-h::after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: var(--c-studio-border);
+            }
+            .help {
+                margin: 4px 0 8px;
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .table {
+                border: 1px solid var(--c-studio-border);
+                border-radius: var(--c-studio-radius-md);
+                overflow: hidden;
+            }
+            .tr {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.2fr);
+                gap: 8px;
+                align-items: center;
+                padding: 6px 12px;
+                border-top: 1px solid var(--c-studio-border-subtle);
+                min-height: 40px;
+            }
+            .tr:first-child {
+                border-top: 0;
+            }
+            .tr.th {
+                background: var(--c-studio-surface-subtle);
+                font-size: var(--c-studio-fs-small);
+                font-weight: var(--c-studio-fw-strong);
+                color: var(--c-studio-text-weak);
+                min-height: 32px;
+            }
+            .tr.three {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(
+                        0,
+                        1.2fr
+                    );
+            }
+            .tr.th.three {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(
+                        0,
+                        1.2fr
+                    );
+            }
+            .fname b {
+                font-weight: 400;
+            }
+            .req {
+                margin-left: 6px;
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+                color: var(--c-studio-error-text);
+            }
+            .ctl {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                height: 28px;
+                padding: 0 10px;
+                min-width: 0;
+                border: 1px solid var(--c-studio-border-strong);
+                border-radius: var(--c-studio-radius-md);
+                background: var(--c-studio-surface);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .atag {
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+                padding: 1px 6px;
+                border-radius: var(--c-studio-radius-sm);
+                background: var(--c-studio-accent-surface);
+                color: var(--c-studio-accent-text);
+                margin-right: 6px;
+            }
+            .arrow {
+                color: var(--c-studio-border-strong);
+                display: grid;
+                place-items: center;
+            }
+            .unmapped {
+                margin-top: 16px;
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+
+            /* Nosy panel */
+            .nosy {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                min-height: 0;
+                border-left: 1px solid var(--c-studio-border);
+                background: var(--c-studio-surface-subtle);
+            }
+            .n-head {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-height: var(--c-studio-bar-h);
+                padding: 8px 8px 8px 16px;
+                border-bottom: 1px solid var(--c-studio-border);
+                background: var(--c-studio-surface);
+            }
+            .n-head b {
+                font-size: var(--c-studio-fs-subhead);
+                font-weight: var(--c-studio-fw-strong);
+            }
+            .n-head .ibtn {
+                margin-left: auto;
+            }
+            .tabs {
+                display: flex;
+                gap: 4px;
+                padding: 0 12px;
+                border-bottom: 1px solid var(--c-studio-border);
+                background: var(--c-studio-surface);
+            }
+            .tab {
+                height: 36px;
+                padding: 0 8px;
+                border: 0;
+                border-bottom: 2px solid transparent;
+                background: transparent;
+                color: var(--c-studio-text-weak);
+                font-weight: var(--c-studio-fw-strong);
+                cursor: pointer;
+            }
+            .tab[aria-selected='true'] {
+                color: var(--c-studio-accent-text);
+                border-bottom-color: var(--c-studio-accent);
+            }
+            .n-body {
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                flex: 1;
+            }
+            .n-body h3 {
+                margin: 0;
+                font-size: var(--c-studio-fs-title);
+                font-weight: var(--c-studio-fw-strong);
+                line-height: var(--c-studio-lh-tight);
+            }
+            .steps {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+                display: grid;
+                gap: 10px;
+            }
+            .steps li {
+                display: grid;
+                grid-template-columns: 20px 1fr;
+                gap: 8px;
+            }
+            .steps .n {
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                font-size: var(--c-studio-fs-caption);
+                font-weight: var(--c-studio-fw-strong);
+                border: 1px solid var(--c-studio-border-strong);
+                color: var(--c-studio-text-weak);
+                background: var(--c-studio-surface);
+            }
+            .related {
+                margin: auto 0 0;
+                padding-top: 12px;
+                border-top: 1px solid var(--c-studio-border);
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .related a {
+                color: var(--c-studio-accent-text);
+                text-decoration: none;
+                font-weight: var(--c-studio-fw-strong);
+            }
+
+            /* Footer */
+            .d-foot {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                padding: 12px 24px;
+                border-top: 1px solid var(--c-studio-border);
+            }
+            .d-foot .neutral {
+                font-size: var(--c-studio-fs-small);
+                color: var(--c-studio-text-weak);
+            }
+            .d-foot .btns {
+                margin-left: auto;
+                display: flex;
+                gap: 8px;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Icon sprites (hand-drawn, same language as the mapping mock) -->
+        <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+            <symbol id="i-contact" viewBox="0 0 24 24">
+                <rect
+                    x="3.5"
+                    y="5"
+                    width="17"
+                    height="14"
+                    rx="2"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                />
+                <circle cx="9" cy="11" r="2.2" fill="currentColor" />
+                <path
+                    d="M5.8 16.2c.6-1.7 1.8-2.5 3.2-2.5s2.6.8 3.2 2.5"
+                    fill="currentColor"
+                />
+                <path
+                    d="M14.5 10h3.5M14.5 13.5h3.5"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                />
+            </symbol>
+            <symbol id="i-case" viewBox="0 0 24 24">
+                <path
+                    d="M3.5 7.5h6l1.8 2h9.2v9.5h-17z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                />
+                <path
+                    d="M7.5 13.5h9"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                />
+            </symbol>
+            <symbol id="i-x" viewBox="0 0 16 16">
+                <path
+                    d="M4 4l8 8M12 4l-8 8"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                />
+            </symbol>
+            <symbol id="i-plus" viewBox="0 0 16 16">
+                <path
+                    d="M8 3v10M3 8h10"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                />
+            </symbol>
+            <symbol id="i-info" viewBox="0 0 16 16">
+                <circle
+                    cx="8"
+                    cy="8"
+                    r="6.6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.3"
+                />
+                <path
+                    d="M8 7v4.2"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                />
+                <circle cx="8" cy="4.8" r="1" fill="currentColor" />
+            </symbol>
+            <symbol id="i-trash" viewBox="0 0 16 16">
+                <path
+                    d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    stroke-linejoin="round"
+                />
+            </symbol>
+            <symbol id="i-check" viewBox="0 0 16 16">
+                <path
+                    d="M3.5 8.4l3 3 6-6.4"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+            </symbol>
+            <symbol id="i-lines" viewBox="0 0 16 16">
+                <path
+                    d="M2.5 4h11M2.5 8h11M2.5 12h7"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                />
+            </symbol>
+            <symbol id="i-arrow" viewBox="0 0 22 12">
+                <path
+                    d="M21 6H3M7 2L3 6l4 4"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+            </symbol>
+            <!-- Nosy: peeking character, big round nose -->
+            <symbol id="i-nosy" viewBox="0 0 28 28">
+                <circle
+                    cx="14"
+                    cy="15"
+                    r="11"
+                    fill="#ffffff"
+                    stroke="#7c8999"
+                    stroke-width="1.4"
+                />
+                <circle cx="10" cy="12" r="1.3" fill="#1f2937" />
+                <circle cx="18" cy="12" r="1.3" fill="#1f2937" />
+                <circle
+                    cx="14"
+                    cy="16.5"
+                    r="3.8"
+                    fill="#e8f5f2"
+                    stroke="#0f766e"
+                    stroke-width="1.2"
+                />
+                <path
+                    d="M10 21.5c1.2 1 2.6 1.4 4 1.4s2.8-.4 4-1.4"
+                    fill="none"
+                    stroke="#526071"
+                    stroke-width="1.2"
+                    stroke-linecap="round"
+                />
+            </symbol>
+        </svg>
+
+        <div class="page">
+            <!-- Studio, dimmed behind the dialog -->
+            <div class="studio" aria-hidden="true">
+                <div class="s-top">
+                    <strong>Studio</strong><i></i><i></i><i></i>
+                    <span style="margin-left: auto"
+                        >Repair request · Draft</span
+                    >
+                </div>
+                <div class="s-rail"><i></i><i></i><i></i><i></i></div>
+                <div class="s-canvas">
+                    <div class="s-card"></div>
+                    <div class="s-card"></div>
+                    <div class="s-card" style="height: 80px"></div>
+                </div>
+            </div>
+            <div class="scrim"></div>
+
+            <div class="dialog" role="dialog" aria-labelledby="d-title">
+                <header class="d-head">
+                    <div>
+                        <div class="title-row">
+                            <h1 id="d-title">Mapping</h1>
+                            <button
+                                class="howbtn"
+                                type="button"
+                                aria-expanded="true"
+                                aria-controls="how-pop"
+                            >
+                                <svg width="14" height="14">
+                                    <use href="#i-info" />
+                                </svg>
+                                How it works
+                            </button>
+                            <div class="pop" id="how-pop">
+                                <b class="h">How it works</b>
+                                <ol>
+                                    <li>
+                                        <span class="step-n">1</span>
+                                        <div>
+                                            <b>Someone submits</b><br /><span
+                                                >Their answers are always kept
+                                                on the submission.</span
+                                            >
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <span class="step-n">2</span>
+                                        <div>
+                                            <b>Records are made in order</b
+                                            ><br /><span
+                                                >Each is found or created. A
+                                                later record can point at an
+                                                earlier one.</span
+                                            >
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <span class="step-n">3</span>
+                                        <div>
+                                            <b>Answers fill the fields</b
+                                            ><br /><span
+                                                >You pick which answer goes into
+                                                each field.</span
+                                            >
+                                        </div>
+                                    </li>
+                                </ol>
+                            </div>
+                        </div>
+                        <p>
+                            Send this form's answers into Salesforce records.
+                            Each record below is made or found in order, every
+                            time someone submits.
+                        </p>
+                    </div>
+                    <button
+                        class="ibtn"
+                        type="button"
+                        aria-label="Close mapping"
+                    >
+                        <svg width="16" height="16"><use href="#i-x" /></svg>
+                    </button>
+                </header>
+
+                <div class="d-body">
+                    <!-- Mapping area (narrower because Nosy pushes it) -->
+                    <div class="mapping">
+                        <section class="readout" aria-labelledby="ro-h">
+                            <div class="ro-head">
+                                <svg
+                                    width="16"
+                                    height="16"
+                                    style="color: var(--c-studio-text-weak)"
+                                >
+                                    <use href="#i-lines" />
+                                </svg>
+                                <h3 id="ro-h">
+                                    What happens when someone submits
+                                </h3>
+                                <span class="ro-note"
+                                    >Dry run · nothing is saved</span
+                                >
+                            </div>
+                            <ol class="ro-steps">
+                                <li>
+                                    <span class="n">1</span>
+                                    <span
+                                        >We look for a Contact whose Email
+                                        matches their Email answer. Found → we
+                                        use it. Not found → we create one with
+                                        their name and email.</span
+                                    >
+                                </li>
+                                <li>
+                                    <span class="n">2</span>
+                                    <span
+                                        >We create a Case: Subject from "What
+                                        needs fixing?", Description from "What
+                                        happened?", linked to that
+                                        Contact.</span
+                                    >
+                                </li>
+                            </ol>
+                            <div class="ro-foot">
+                                <button class="btn quiet" type="button">
+                                    Try it with sample answers in the preview
+                                </button>
+                            </div>
+                        </section>
+
+                        <div class="panes">
+                            <!-- Records -->
+                            <section class="pane" aria-labelledby="rec-h">
+                                <div class="p-head">
+                                    <div>
+                                        <h2 id="rec-h">Records</h2>
+                                        <span class="meta"
+                                            >Made in this order on every
+                                            submission</span
+                                        >
+                                    </div>
+                                </div>
+                                <ol class="records">
+                                    <li>
+                                        <button
+                                            class="rec"
+                                            type="button"
+                                            aria-current="true"
+                                        >
+                                            <span class="num">1</span>
+                                            <span class="oicon o-contact"
+                                                ><svg width="16" height="16">
+                                                    <use
+                                                        href="#i-contact"
+                                                    /></svg
+                                            ></span>
+                                            <span>
+                                                <b>Contact</b>
+                                                <span class="sub"
+                                                    >Find or create · 2
+                                                    fields</span
+                                                >
+                                                <span class="badge ok"
+                                                    ><svg
+                                                        width="12"
+                                                        height="12"
+                                                    >
+                                                        <use
+                                                            href="#i-check"
+                                                        /></svg
+                                                    >Ready</span
+                                                >
+                                            </span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button class="rec" type="button">
+                                            <span class="num">2</span>
+                                            <span class="oicon o-none"
+                                                ><svg width="16" height="16">
+                                                    <use href="#i-case" /></svg
+                                            ></span>
+                                            <span>
+                                                <b>Case</b>
+                                                <span class="sub"
+                                                    >Create · 3 fields · points
+                                                    at Contact</span
+                                                >
+                                                <span class="badge ok"
+                                                    ><svg
+                                                        width="12"
+                                                        height="12"
+                                                    >
+                                                        <use
+                                                            href="#i-check"
+                                                        /></svg
+                                                    >Ready</span
+                                                >
+                                            </span>
+                                        </button>
+                                    </li>
+                                </ol>
+                                <button class="addplace" type="button">
+                                    <svg width="14" height="14">
+                                        <use href="#i-plus" /></svg
+                                    >Add a record
+                                </button>
+                                <div class="p-foot">
+                                    <svg width="14" height="14">
+                                        <use href="#i-info" />
+                                    </svg>
+                                    <span
+                                        >2 answers aren't saved to any field
+                                        (Product, Preferred visit date). They're
+                                        still kept on the submission.</span
+                                    >
+                                </div>
+                            </section>
+
+                            <!-- Selected record detail -->
+                            <section class="pane" aria-labelledby="step-h">
+                                <div class="p-head">
+                                    <span class="oicon lg o-contact"
+                                        ><svg width="20" height="20">
+                                            <use href="#i-contact" /></svg
+                                    ></span>
+                                    <div>
+                                        <h2 id="step-h">Contact</h2>
+                                        <span class="meta"
+                                            >Record 1 of 2 · Find or
+                                            create</span
+                                        >
+                                    </div>
+                                    <button
+                                        class="ibtn sm danger"
+                                        type="button"
+                                        aria-label="Remove the Contact record"
+                                        style="margin-left: auto"
+                                    >
+                                        <svg width="16" height="16">
+                                            <use href="#i-trash" />
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div class="c-body">
+                                    <div class="summary">
+                                        <svg width="16" height="16">
+                                            <use href="#i-lines" />
+                                        </svg>
+                                        <span
+                                            ><b>In plain words: </b>Looks for a
+                                            Contact whose Email matches the
+                                            Email answer. If it finds one, it
+                                            uses it and changes nothing. If not,
+                                            it creates one.</span
+                                        >
+                                    </div>
+
+                                    <div class="group-h">
+                                        <h3>Find the Contact</h3>
+                                    </div>
+                                    <p class="help">
+                                        Match on something unique. An email is a
+                                        good match.
+                                    </p>
+                                    <div class="table">
+                                        <div class="tr th three">
+                                            <span>Field on Contact</span
+                                            ><span>Is</span
+                                            ><span>Compared with</span>
+                                        </div>
+                                        <div class="tr three">
+                                            <span class="ctl">Email</span>
+                                            <span class="ctl">equal to</span>
+                                            <span class="ctl"
+                                                ><span class="atag">Answer</span
+                                                >Email</span
+                                            >
+                                        </div>
+                                    </div>
+
+                                    <div class="group-h">
+                                        <h3>Fill these fields</h3>
+                                    </div>
+                                    <p class="help">
+                                        Each field gets its value from an
+                                        answer, or from a fixed value.
+                                    </p>
+                                    <div class="table">
+                                        <div class="tr th">
+                                            <span>Field on Contact</span
+                                            ><span></span
+                                            ><span>Gets its value from</span>
+                                        </div>
+                                        <div class="tr">
+                                            <span class="fname"
+                                                >Last Name<span class="req"
+                                                    >Required</span
+                                                ></span
+                                            >
+                                            <span class="arrow"
+                                                ><svg width="22" height="12">
+                                                    <use href="#i-arrow" /></svg
+                                            ></span>
+                                            <span class="ctl"
+                                                ><span class="atag">Answer</span
+                                                >Your name</span
+                                            >
+                                        </div>
+                                        <div class="tr">
+                                            <span class="fname">Email</span>
+                                            <span class="arrow"
+                                                ><svg width="22" height="12">
+                                                    <use href="#i-arrow" /></svg
+                                            ></span>
+                                            <span class="ctl"
+                                                ><span class="atag">Answer</span
+                                                >Email</span
+                                            >
+                                        </div>
+                                    </div>
+
+                                    <div class="group-h">
+                                        <h3>Record 2 · Case (create)</h3>
+                                    </div>
+                                    <p class="help">
+                                        Makes a new Case on every submission.
+                                    </p>
+                                    <div class="table">
+                                        <div class="tr th">
+                                            <span>Field on Case</span
+                                            ><span></span
+                                            ><span>Gets its value from</span>
+                                        </div>
+                                        <div class="tr">
+                                            <span class="fname">Subject</span>
+                                            <span class="arrow"
+                                                ><svg width="22" height="12">
+                                                    <use href="#i-arrow" /></svg
+                                            ></span>
+                                            <span class="ctl"
+                                                ><span class="atag">Answer</span
+                                                >What needs fixing?</span
+                                            >
+                                        </div>
+                                        <div class="tr">
+                                            <span class="fname"
+                                                >Description</span
+                                            >
+                                            <span class="arrow"
+                                                ><svg width="22" height="12">
+                                                    <use href="#i-arrow" /></svg
+                                            ></span>
+                                            <span class="ctl"
+                                                ><span class="atag">Answer</span
+                                                >What happened?</span
+                                            >
+                                        </div>
+                                        <div class="tr">
+                                            <span class="fname">Contact</span>
+                                            <span class="arrow"
+                                                ><svg width="22" height="12">
+                                                    <use href="#i-arrow" /></svg
+                                            ></span>
+                                            <span class="ctl"
+                                                ><span class="atag">Record</span
+                                                >Record 1 (Contact)</span
+                                            >
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- Nosy guide, docked inside the dialog -->
+                    <aside class="nosy" aria-label="Nosy guide">
+                        <div class="n-head">
+                            <svg width="28" height="28">
+                                <use href="#i-nosy" />
+                            </svg>
+                            <b>Nosy</b>
+                            <button
+                                class="ibtn sm"
+                                type="button"
+                                aria-label="Close Nosy"
+                            >
+                                <svg width="14" height="14">
+                                    <use href="#i-x" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="tabs" role="tablist">
+                            <button
+                                class="tab"
+                                type="button"
+                                role="tab"
+                                aria-selected="true"
+                            >
+                                Guide me
+                            </button>
+                            <button
+                                class="tab"
+                                type="button"
+                                role="tab"
+                                aria-selected="false"
+                            >
+                                All guides
+                            </button>
+                        </div>
+                        <div class="n-body">
+                            <h3>Save answers into Salesforce</h3>
+                            <ol class="steps">
+                                <li>
+                                    <span class="n">1</span
+                                    ><span
+                                        >Add a record for each thing you want
+                                        saved (a Contact, a Case).</span
+                                    >
+                                </li>
+                                <li>
+                                    <span class="n">2</span
+                                    ><span
+                                        >Order matters: a later record can point
+                                        at an earlier one.</span
+                                    >
+                                </li>
+                                <li>
+                                    <span class="n">3</span
+                                    ><span
+                                        >Pick which answer fills each
+                                        field.</span
+                                    >
+                                </li>
+                                <li>
+                                    <span class="n">4</span
+                                    ><span
+                                        >Check the readout above, then test in
+                                        the preview.</span
+                                    >
+                                </li>
+                            </ol>
+                            <button class="btn primary block" type="button">
+                                Show me
+                            </button>
+                            <p class="related">
+                                Related:
+                                <a href="#">Fill answers from a record</a> ·
+                                <a href="#">Test your rules</a>
+                            </p>
+                        </div>
+                    </aside>
+                </div>
+
+                <footer class="d-foot">
+                    <span class="neutral"
+                        >Nothing is sent to Salesforce until someone
+                        submits.</span
+                    >
+                    <div class="btns">
+                        <button class="btn" type="button">Cancel</button>
+                        <button class="btn primary" type="button">Done</button>
+                    </div>
+                </footer>
+            </div>
+        </div>
+    </body>
+</html>

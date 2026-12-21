@@ -872,6 +872,94 @@ describe('c-final-form-studio', () => {
         expect(root.querySelector('c-final-builder-canvas')).not.toBeNull();
     });
 
+    it('keeps a Nosy trial live through rule edits and restart without applying it', async () => {
+        const makeSpec = (min) => ({
+            ...SPEC,
+            form: { name: 'Intake', type: 'freeform' },
+            pages: [
+                {
+                    id: 'p',
+                    sections: [
+                        {
+                            id: 's',
+                            elements: [
+                                {
+                                    id: 'el_ref',
+                                    type: 'field',
+                                    label: 'Reference',
+                                    config: { inputType: 'text' },
+                                    validation: [
+                                        {
+                                            id: 'v1',
+                                            type: 'pattern',
+                                            pattern: '^.{' + min + ',}$',
+                                            message: 'Minimum ' + min
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        });
+        loadStudio.mockResolvedValue({
+            name: 'Intake',
+            formType: 'Freeform',
+            specJson: JSON.stringify(makeSpec(3)),
+            draftVersionId: 'a0V1',
+            versionNumber: 2,
+            activeVersionNumber: 1
+        });
+        const studio = mount();
+        const root = studio.shadowRoot;
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+        root.querySelector('.st-mode').click();
+        await flush();
+        root.querySelector('.st-nosy').click();
+        await flush();
+        const panel = root.querySelector('c-final-nosy-panel');
+        panel.dispatchEvent(
+            new CustomEvent('guide', { detail: { id: 'checks' } })
+        );
+        await flush();
+        const box = () => panel.shadowRoot.querySelector('.ny-input input');
+        const status = () =>
+            panel.shadowRoot.querySelector('.ny-result').textContent;
+        const trial = (value) => {
+            box().value = value;
+            box().dispatchEvent(new CustomEvent('input'));
+        };
+        trial('abcd');
+        await flush();
+        expect(status()).toContain('Passes');
+        expect(saveDraft).not.toHaveBeenCalled();
+        root.querySelector('c-final-field-palette').dispatchEvent(
+            new CustomEvent('specchange', { detail: { spec: makeSpec(5) } })
+        );
+        await flush();
+        expect(status()).toContain('Minimum 5');
+        const stage = root.querySelector('c-final-preview-stage');
+        stage.shadowRoot.querySelector('.ps-refresh').click();
+        await flush();
+        expect(box().value).toBe('abcd');
+        expect(status()).toContain('Minimum 5');
+        expect(
+            previewViewer(studio).getPreviewState().answers.el_ref
+        ).toBeUndefined();
+        trial('abcde');
+        await flush();
+        expect(status()).toContain('Passes');
+        panel.shadowRoot.querySelector('.ny-apply').click();
+        await flush();
+        expect(previewViewer(studio).getPreviewState().answers.el_ref).toBe(
+            'abcde'
+        );
+        expect(stage.helpTarget.trial).toBeUndefined();
+        root.querySelector('.st-nosy').click();
+    });
+
     it('specchange autosaves ONCE after the debounce window', async () => {
         jest.useFakeTimers();
         loadStudio.mockResolvedValue({

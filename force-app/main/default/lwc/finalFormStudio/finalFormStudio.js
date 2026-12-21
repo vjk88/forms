@@ -479,6 +479,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.toolsCollapsed = false;
         this.narrowTab = 'editor';
         this.guideId = null;
+        this.guideTrial = null;
         this.guideTool = null;
         this._helpOrigin = null;
         this.editorDot = false;
@@ -1065,6 +1066,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     narrowTab = 'editor';
     nosyOpen = tabFlag('nosyOpen');
     guideId;
+    guideTrial;
     guideTool;
     workspaceWidth = 0;
     guideAnnouncement = '';
@@ -1091,7 +1093,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.selectedQuestionId,
             this.guideTopic
         );
-        return row ? { topic: this.guideTopic, id: row.el.id } : null;
+        if (!row) return null;
+        const target = { topic: this.guideTopic, id: row.el.id };
+        if (target.topic === 'checks' && this.guideTrial?.id === target.id)
+            target.trial = this.guideTrial.value;
+        return target;
     }
     get nosyTabSelected() {
         return String(this.narrowTab === 'nosy');
@@ -1135,10 +1141,12 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     closeNosy() {
         if (this.narrowTab === 'nosy') this._setNarrowTab('editor');
         this.nosyOpen = tabFlag('nosyOpen', false);
+        this.guideTrial = null;
         this.guideId = null;
         this.template.querySelector('.st-nosy')?.focus();
     }
     handleGuide(event) {
+        this.guideTrial = null;
         this.guideId = event.detail.id || null;
     }
     handleGuideTool(event) {
@@ -1147,10 +1155,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             event.detail.key === 'logic' ? 'testing' : event.detail.key;
     }
     handleTryCheck(event) {
-        const { id, value } = event.detail;
-        this.nosyPanel?.showResult(
-            this.nosyStage?.checkPreviewAnswer(id, value)
-        );
+        // A trial belongs to this guide only. The viewer evaluates it with
+        // the live rules without changing answers or the draft.
+        this.guideTrial = event.detail;
     }
     handleTryAnswer(event) {
         const { source, id, value } = event.detail;
@@ -1159,6 +1166,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.nosyPanel?.showResult('This input is unavailable in Preview.');
             return;
         }
+        this.guideTrial = null;
         if (this.isNarrowEditing) this._setNarrowTab('preview');
         Promise.resolve().then(() => {
             const result = stage.showPreviewTarget(id);
@@ -2534,8 +2542,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     /**
-     * Rule sources for the SELECTED node (§7 scoping): field elements only
-     * (rules read answers), excluding elements in OTHER repeat sections —
+     * Rule sources for the selected node (§7 scoping): fields, Yes/No and
+     * calculated answers, excluding elements in OTHER repeat sections —
      * a repeater's elements may only drive rules inside their own section.
      */
     get selectionRuleSources() {
@@ -2554,7 +2562,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                     // a rule never reads the question it sits on
                     // calculated answers are readable too (shown or not)
                     if (
-                        (el.type === 'field' || el.type === FORMULA_TYPE) &&
+                        (el.type === 'field' ||
+                            el.type === 'yesNo' ||
+                            el.type === FORMULA_TYPE) &&
                         el.id !== selfId
                     ) {
                         out.push({ id: el.id, label: el.label || el.id });
@@ -2641,7 +2651,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                             input === 'date' || input === 'datetime'
                                 ? input
                                 : el.type,
-                        inputType: input || null,
+                        inputType:
+                            el.type === 'yesNo' ? 'yesNo' : input || null,
                         repeatSectionId: section.repeat ? section.id : null,
                         ...(choices
                             ? {
