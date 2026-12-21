@@ -163,6 +163,46 @@
 }
 
 /* Logic index rows: owner label + what the rule does */
+.fp-toggle {
+    justify-content: space-between;
+    cursor: pointer;
+    font-weight: var(--c-studio-fw-strong);
+}
+.fp-add-rule {
+    color: var(--c-studio-accent-text);
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    font-size: var(--c-studio-fs-body);
+    padding: var(--c-studio-space-2);
+}
+.fp-pick {
+    background: var(--c-studio-surface-subtle);
+    padding: var(--c-studio-space-2);
+    border-radius: var(--c-studio-radius-md);
+}
+.fp-choice {
+    display: block;
+    width: 100%;
+    padding: var(--c-studio-space-2);
+    border-radius: var(--c-studio-radius-sm);
+    border: 1px solid var(--c-studio-border-strong);
+    color: var(--c-studio-text);
+    background: var(--c-studio-surface);
+}
+.fp-test {
+    display: block;
+    margin-block: var(--c-studio-space-3);
+}
+.fp-rules button:focus-visible,
+.fp-choice:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: 2px;
+}
+.fp-logic .fp-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 .fp-logic {
     flex-wrap: wrap;
     cursor: pointer;

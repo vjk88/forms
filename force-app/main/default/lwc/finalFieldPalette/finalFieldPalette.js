@@ -9,6 +9,7 @@ import {
     PALETTE_CALC_MIME
 } from 'c/finalBuilderCanvas';
 import { usesQuestions, usesMappingSteps, FREEFORM } from 'c/finalFormTypes';
+import { isAnswerable } from 'c/finalRepeatGroups';
 
 /** Survey question roster (SURVEY_PLAN §2.1 — S2 slice ships the scale
  *  family + open text/number; S3-S4 grow it). Click-add mints unbound
@@ -309,6 +310,144 @@ export default class FinalFieldPalette extends LightningElement {
      *  properties; this tab lists every rule and jumps to its owner):
      *  [{key, kind, id, label, summary}]. */
     @api logicIndex = [];
+    @api selectedQuestion;
+    groups = {};
+    picking;
+    owner;
+    get logicGroups() {
+        return ['visibility', 'checks'].map((key) => {
+            const items = (this.logicIndex || []).filter(
+                (r) => r.category === key
+            );
+            const open = !!this.groups[key];
+            const vis = key === 'visibility';
+            return {
+                key,
+                items,
+                empty: !items.length,
+                open,
+                picking: this.picking === key,
+                arrow: open ? '▾' : '▸',
+                label:
+                    (vis ? 'Visibility' : 'Answer checks') +
+                    ' (' +
+                    items.length +
+                    ')',
+                addLabel: vis ? 'Add visibility rule' : 'Add a check'
+            };
+        });
+    }
+    toggleLogic(event) {
+        const key = event.currentTarget.dataset.group;
+        this.groups = { ...this.groups, [key]: !this.groups[key] };
+    }
+    get candidates() {
+        const choices = [];
+        (this.spec?.pages || []).forEach((page, index) => {
+            for (const s of page.sections || []) {
+                for (const el of s.elements || []) {
+                    if (
+                        !isAnswerable(el) ||
+                        (el.type === 'formula' &&
+                            el.config?.showOnForm === false)
+                    )
+                        continue;
+                    if (
+                        this.picking === 'checks' &&
+                        (el.type !== 'field' ||
+                            el.config?.inputType === 'address')
+                    )
+                        continue;
+                    choices.push({
+                        id: el.id,
+                        label:
+                            'Page ' +
+                            (index + 1) +
+                            ' · ' +
+                            (el.label || el.type),
+                        selected: el.id === this.owner
+                    });
+                }
+            }
+        });
+        return choices;
+    }
+    get hasCandidates() {
+        return this.candidates.length > 0;
+    }
+    get addQuestionLabel() {
+        return this.usesQuestions ? 'Add a question' : 'Add a field';
+    }
+    startRule(event) {
+        this.picking = event.currentTarget.dataset.add;
+        this.owner = this.selectedQuestion;
+        this._focusPick = true;
+    }
+    changeOwner(event) {
+        this.owner = event.target.value;
+    }
+    cancelRule() {
+        this.template
+            .querySelector('[data-add="' + this.picking + '"]')
+            ?.focus();
+        this.picking = null;
+    }
+    addQuestion() {
+        this.picking = null;
+        this.tab = 'fields';
+        this._focusFields = true;
+    }
+    openOwner() {
+        const id = this.template.querySelector('.fp-choice')?.value;
+        if (id)
+            this.jump({
+                kind: 'element',
+                id,
+                category: this.picking,
+                adding: true
+            });
+    }
+    testRules() {
+        this.dispatchEvent(new CustomEvent('testrules'));
+    }
+    jump(detail) {
+        this.dispatchEvent(
+            new CustomEvent('logicjump', {
+                detail: { ...detail, groups: { ...this.groups } }
+            })
+        );
+    }
+    @api restoreLogic(request) {
+        this.groups = { ...request.groups };
+        this.tab = 'logic';
+        this.picking = null;
+        this._restore = request;
+    }
+    renderedCallback() {
+        if (this._restore) {
+            const { category, id, adding } = this._restore;
+            this._restore = null;
+            const buttons = [...this.template.querySelectorAll('.fp-logic')];
+            const row =
+                !adding &&
+                buttons.find(
+                    (b) =>
+                        b.dataset.id === id && b.dataset.category === category
+                );
+            (
+                row ||
+                this.template.querySelector('[data-add="' + category + '"]')
+            )?.focus();
+        }
+        if (this._focusPick) {
+            this._focusPick = false;
+            this.template.querySelector('.fp-choice,.fp-pick button')?.focus();
+        }
+        if (this._focusFields) {
+            this._focusFields = false;
+            this.template.querySelector('.fp-search,.fp-item')?.focus();
+        }
+    }
     /** The full spec object passed down from studio for Autofill authoring. */
     @api spec;
     /** Form record ID. */
@@ -546,10 +685,8 @@ export default class FinalFieldPalette extends LightningElement {
 
     /** Logic index row → jump to the owner (select + open its properties). */
     handleLogicJump(event) {
-        const { kind, id } = event.currentTarget.dataset;
-        this.dispatchEvent(
-            new CustomEvent('logicjump', { detail: { kind, id } })
-        );
+        const { kind, id, category } = event.currentTarget.dataset;
+        this.jump({ kind, id, category });
     }
 
     handleRepeaterDragStart(event) {

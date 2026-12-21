@@ -96,7 +96,46 @@ describe('c-final-field-palette', () => {
         );
     });
 
-    it('search filters; Blocks/Logic tabs are honest stubs', async () => {
+    it('asks only for eligible inputs, preselects the current one and can cancel', async () => {
+        const el = mount();
+        el.spec = {
+            pages: [
+                {
+                    sections: [
+                        {
+                            elements: [
+                                { id: 'a', type: 'field' },
+                                { id: 'b', type: 'field' },
+                                {
+                                    id: 'c',
+                                    type: 'field',
+                                    config: { inputType: 'address' }
+                                },
+                                { id: 'd', type: 'richText' }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        };
+        el.selectedQuestion = 'b';
+        const change = jest.fn();
+        el.addEventListener('logicjump', change);
+        railTab(el, 'logic').click();
+        await flush();
+        const root = el.shadowRoot;
+        root.querySelector('[data-add=checks]').click();
+        await flush();
+        const select = root.querySelector('select');
+        expect(select.options).toHaveLength(2);
+        expect(select.value).toBe('b');
+        root.querySelector('.fp-pick button:last-child').click();
+        await flush();
+        expect(change).not.toHaveBeenCalled();
+        expect(root.querySelector('.fp-pick')).toBeNull();
+    });
+
+    it('search filters and Logic groups disclose rules on request', async () => {
         const el = mount();
         describeFields.emit(FIELDS);
         await flush();
@@ -118,6 +157,8 @@ describe('c-final-field-palette', () => {
                 key: 'k1',
                 kind: 'element',
                 id: 'el_9',
+                category: 'visibility',
+                pageLabel: 'Page 2',
                 label: 'Email',
                 summary: 'Hidden by 2 rules'
             }
@@ -125,11 +166,25 @@ describe('c-final-field-palette', () => {
         await flush();
         const jumps = [];
         el.addEventListener('logicjump', (e) => jumps.push(e.detail));
+        expect(el.shadowRoot.querySelector('.fp-logic')).toBeNull();
+        const group = el.shadowRoot.querySelector('[data-group=visibility]');
+        expect(group.getAttribute('aria-expanded')).toBe('false');
+        group.click();
+        await flush();
+        expect(group.getAttribute('aria-expanded')).toBe('true');
         const row = el.shadowRoot.querySelector('.fp-logic');
+        expect(row.textContent).toContain('Page 2');
         expect(row.textContent).toContain('Email');
         expect(row.textContent).toContain('Hidden by 2 rules');
         row.click();
-        expect(jumps).toEqual([{ kind: 'element', id: 'el_9' }]);
+        expect(jumps).toEqual([
+            {
+                kind: 'element',
+                id: 'el_9',
+                category: 'visibility',
+                groups: { visibility: true }
+            }
+        ]);
     });
 
     it('dragstart stamps the typed marker + JSON payload; ADDED rows refuse the drag', async () => {

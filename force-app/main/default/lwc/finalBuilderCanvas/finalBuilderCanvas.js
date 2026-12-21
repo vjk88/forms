@@ -149,9 +149,12 @@ export default class FinalBuilderCanvas extends LightningElement {
     storageId;
     _origin;
     @api scrollToOwner(id) {
+        const owner = this.currentPage?.sections?.find(
+            (s) => s.block && s.elements?.some((el) => el.id === id)
+        );
         const row = [
             ...this.template.querySelectorAll('button[data-nav]')
-        ].find((btn) => btn.dataset.id === id);
+        ].find((btn) => btn.dataset.id === (owner?.id || id));
         row?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
     @api returnToNote() {
@@ -174,7 +177,7 @@ export default class FinalBuilderCanvas extends LightningElement {
             return;
         }
         let note = { category: 'visibility' };
-        if (kind === 'element') {
+        if (kind === 'element' && action !== 'rule') {
             const row = this.sections
                 .flatMap((s) => s.elements)
                 .find((el) => el.id === id);
@@ -518,6 +521,8 @@ export default class FinalBuilderCanvas extends LightningElement {
             return {
                 id: s.id,
                 rule: notesFor(s)[0]?.label,
+                blockRule: isBlock && first && notesFor(first)[0]?.label,
+                blockOwner: first?.id,
                 isBlock,
                 pressed: String(selected),
                 removeLabel: `Remove ${s.block ? 'block' : 'section'}: ${this._label('section', s)}`,
