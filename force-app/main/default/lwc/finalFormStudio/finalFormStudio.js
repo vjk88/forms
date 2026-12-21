@@ -614,7 +614,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                     ?.scrollToOwner(id);
                 const opened = panel.reveal(category);
                 if (category === 'visibility')
-                    Promise.resolve(opened).then(() => this._returnToSource());
+                    Promise.resolve(opened).then(() => {
+                        if (this._helpOrigin === 'logic')
+                            this.handleBackToPalette();
+                        else this._returnToSource();
+                    });
             }
         }
         if (this._restoreOrigin) {
@@ -2225,7 +2229,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             }
             for (const section of page.sections || []) {
                 if (sel.kind === 'section' && section.id === sel.id) {
-                    if (section.block) {
+                    if (section.block && !sel.wrapperRule) {
                         const el = (section.elements || [])[0];
                         return el
                             ? { kind: 'element', node: el, section }
@@ -2604,11 +2608,17 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     /** The Logic rail's aggregate index: every visibility rule and every
      *  extra check on the form, labeled by its owner. */
+    get selectedQuestionId() {
+        return this.selection?.kind === 'element' ? this.selection.id : null;
+    }
     get logicIndex() {
         const out = [];
-        const add = (kind, id, label, summary) => {
+        let pageNumber = 0;
+        const add = (kind, id, label, summary, category = 'visibility') => {
             out.push({
-                key: `${kind}_${id}_${out.length}`,
+                key: `${kind}_${id}_${category}`,
+                category,
+                pageLabel: 'Page ' + pageNumber,
                 kind,
                 id,
                 label,
@@ -2620,7 +2630,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             return `${v.action === 'hide' ? 'Hidden' : 'Shown'} by ${n} rule${n === 1 ? '' : 's'}`;
         };
         for (const page of (this.spec && this.spec.pages) || []) {
-            if (page.visibility) {
+            pageNumber++;
+            if (page.visibility?.rules?.length) {
                 add(
                     'page',
                     page.id,
@@ -2629,7 +2640,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 );
             }
             for (const section of page.sections || []) {
-                if (section.visibility) {
+                if (section.visibility?.rules?.length) {
                     add(
                         'section',
                         section.id,
@@ -2638,7 +2649,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                     );
                 }
                 for (const el of section.elements || []) {
-                    if (el.visibility) {
+                    if (el.visibility?.rules?.length) {
                         add(
                             'element',
                             el.id,
@@ -2654,7 +2665,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                             'element',
                             el.id,
                             el.label || el.type,
-                            `${checks.length} check${checks.length === 1 ? '' : 's'}`
+                            `${checks.length} check${checks.length === 1 ? '' : 's'}`,
+                            'checks'
                         );
                     }
                 }
@@ -2670,7 +2682,20 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         else this.handleLogicJump(event);
     }
 
+    handleTestRules() {
+        if (this.isNarrowEditing) this._setNarrowTab('preview');
+        Promise.resolve().then(() =>
+            this.template.querySelector('c-final-preview-stage')?.testRules()
+        );
+    }
+
     _returnToSource() {
+        if (this._helpOrigin === 'logic') {
+            this.template
+                .querySelector('c-final-field-palette')
+                ?.restoreLogic(this._logicOrigin);
+            this._logicOrigin = null;
+        }
         if (this._helpOrigin === 'note')
             this.template
                 .querySelector('c-final-builder-canvas')
@@ -2681,6 +2706,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** Logic-rail jump: land on the owner's page, select it, open props. */
     handleLogicJump(event) {
         const { kind, id } = event.detail;
+        if (event.detail.groups) {
+            this._helpOrigin = 'logic';
+            this._logicOrigin = event.detail;
+        }
+        if (this.isNarrowEditing) this._setNarrowTab('editor');
         (this.spec.pages || []).forEach((page, i) => {
             if (kind === 'page' && page.id === id) {
                 this.buildPageIndex = i;
@@ -2697,8 +2727,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 }
             }
         });
-        this.selection = { kind, id };
-        if (event.detail.category) this._editorRequest = event.detail;
+        this.selection =
+            kind === 'section' && event.detail.category === 'visibility'
+                ? { kind, id, wrapperRule: true }
+                : { kind, id };
+        if (event.detail.category) this._editorRequest = { ...event.detail };
         this._revealProperties();
     }
 

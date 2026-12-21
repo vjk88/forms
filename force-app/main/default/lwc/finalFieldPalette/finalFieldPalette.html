@@ -258,32 +258,113 @@
                         >
                     </div>
                 </header>
-                <template lwc:if={logicEmpty}>
-                    <p class="fp-note">
-                        No rules yet. Select any field, section, or page and add
-                        visibility rules or checks from its properties — they
-                        all show up here.
-                    </p>
-                </template>
-                <ul class="fp-list">
-                    <template for:each={logicIndex} for:item="r">
-                        <li key={r.key}>
+                <p lwc:if={logicEmpty} class="fp-note">
+                    No rules yet. Choose a question to start.
+                </p>
+                <template for:each={logicGroups} for:item="group">
+                    <div key={group.key} class="fp-rules">
+                        <button
+                            type="button"
+                            class="fp-item fp-toggle"
+                            data-group={group.key}
+                            aria-expanded={group.open}
+                            onclick={toggleLogic}
+                        >
+                            <span>{group.label}</span
+                            ><span aria-hidden="true">{group.arrow}</span>
+                        </button>
+                        <template lwc:if={group.open}>
+                            <p lwc:if={group.empty} class="fp-note">
+                                None yet.
+                            </p>
+                            <ul class="fp-list">
+                                <template for:each={group.items} for:item="r">
+                                    <li key={r.key}>
+                                        <button
+                                            type="button"
+                                            class="fp-item fp-logic"
+                                            data-kind={r.kind}
+                                            data-category={group.key}
+                                            data-id={r.id}
+                                            onclick={handleLogicJump}
+                                        >
+                                            <span class="fp-label"
+                                                >{r.pageLabel} · {r.label}</span
+                                            ><span class="fp-logic-summary"
+                                                >{r.summary}</span
+                                            >
+                                        </button>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                        <button
+                            type="button"
+                            class="fp-add-rule"
+                            data-add={group.key}
+                            onclick={startRule}
+                        >
+                            {group.addLabel}
+                        </button>
+                        <div lwc:if={group.picking} class="fp-pick">
+                            <template lwc:if={hasCandidates}>
+                                <label
+                                    >Which question?
+                                    <select
+                                        class="fp-choice"
+                                        onchange={changeOwner}
+                                    >
+                                        <template
+                                            for:each={candidates}
+                                            for:item="q"
+                                        >
+                                            <option
+                                                key={q.id}
+                                                selected={q.selected}
+                                                value={q.id}
+                                            >
+                                                {q.label}
+                                            </option>
+                                        </template>
+                                    </select></label
+                                >
+                                <button
+                                    type="button"
+                                    class="fp-add-rule"
+                                    onclick={openOwner}
+                                >
+                                    Continue
+                                </button>
+                            </template>
+                            <template lwc:else>
+                                <p class="fp-note">
+                                    Add a question that supports this rule
+                                    first.
+                                </p>
+                                <button
+                                    type="button"
+                                    class="fp-add-rule"
+                                    onclick={addQuestion}
+                                >
+                                    {addQuestionLabel}
+                                </button>
+                            </template>
                             <button
                                 type="button"
-                                class="fp-item fp-logic"
-                                title="Edit in its properties"
-                                data-kind={r.kind}
-                                data-id={r.id}
-                                onclick={handleLogicJump}
+                                class="fp-add-rule"
+                                onclick={cancelRule}
                             >
-                                <span class="fp-label">{r.label}</span>
-                                <span class="fp-logic-summary"
-                                    >{r.summary}</span
-                                >
+                                Cancel
                             </button>
-                        </li>
-                    </template>
-                </ul>
+                        </div>
+                    </div>
+                </template>
+                <lightning-button
+                    class="fp-test"
+                    label="Test your rules"
+                    variant="brand"
+                    onclick={testRules}
+                ></lightning-button>
             </template>
             <template lwc:elseif={isAutofill}>
                 <c-final-autofill-panel

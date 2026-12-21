@@ -58,6 +58,19 @@ export default class FinalPreviewStage extends LightningElement {
             ? this.template.querySelector('c-final-form-viewer')
             : null;
     }
+    @api
+    testRules() {
+        if (!this.canTest) return;
+        this.explain = tabFlag('explainHidden', true);
+        this.fillSampleAnswers();
+        this.focusTesting();
+    }
+    @api
+    focusTesting() {
+        const btn = this.template.querySelector('.ps-testing lightning-button');
+        btn?.scrollIntoView?.({ block: 'nearest' });
+        btn?.focus();
+    }
     handleExplain(event) {
         this.explain = tabFlag('explainHidden', event.target.checked);
     }

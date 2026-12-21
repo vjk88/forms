@@ -110,6 +110,17 @@
                                 {s.blockLabel}
                             </button>
                             <button
+                                lwc:if={s.blockRule}
+                                type="button"
+                                class="bn-note"
+                                data-owner-kind="element"
+                                data-action="rule"
+                                data-owner={s.blockOwner}
+                                onclick={handleNote}
+                            >
+                                {s.blockRule}
+                            </button>
+                            <button
                                 lwc:if={s.rule}
                                 type="button"
                                 class="bn-note"

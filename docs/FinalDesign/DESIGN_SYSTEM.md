@@ -325,6 +325,12 @@ Use the respondent label and required marker with the type aligned right. A fain
 
 Describe the applied configuration, including search-only uses and create-only fields. A note targets the exact field, filter, Visibility dialog or Checks control. A storage-only note explains where answers stay and offers Mapping. Keep all of this in Structure.
 
+### Logic across pages
+
+Use two independent disclosure buttons. Each count comes from the same list as the rows. One Visibility entry represents one owner, and Answer checks counts questions with extra checks. Keep Add and Test actions outside the collapsed lists. Show the page number with each owner in form order.
+
+For Add, use a labelled question picker with Continue and Cancel. Jump to the correct page and scroll the card into view before opening the editor. On return, restore the expanded groups and keyboard focus to the original row or Add button. Test your rules explicitly enables hidden explanations and fills only eligible blanks.
+
 ## 6. States
 
 | State | Look and behavior |

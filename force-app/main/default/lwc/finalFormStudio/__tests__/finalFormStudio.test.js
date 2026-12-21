@@ -2126,6 +2126,102 @@ describe('c-final-form-studio', () => {
         });
     });
 
+    it('indexes page, section and question once per category and returns to the same group after Checks', async () => {
+        const visibility = {
+            action: 'show',
+            logic: 'all',
+            rules: [{ source: 'start', operator: 'isNotBlank' }]
+        };
+        const child = {
+            id: 'q',
+            type: 'field',
+            label: 'Callback',
+            config: { inputType: 'text' },
+            visibility,
+            validation: [
+                { type: 'required' },
+                { type: 'pattern', pattern: 'a' },
+                { type: 'pattern', pattern: 'b' }
+            ]
+        };
+        const spec = {
+            ...SPEC,
+            pages: [
+                {
+                    id: 'p1',
+                    sections: [
+                        {
+                            id: 's1',
+                            elements: [
+                                {
+                                    id: 'start',
+                                    type: 'field',
+                                    label: 'Reply by'
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'p2',
+                    name: 'Two',
+                    visibility,
+                    sections: [
+                        {
+                            id: 's2',
+                            title: 'Contact',
+                            visibility,
+                            elements: [child]
+                        }
+                    ]
+                }
+            ]
+        };
+        loadStudio.mockResolvedValue({
+            name: 'Rules',
+            objectApi: 'Contact',
+            specJson: JSON.stringify(spec),
+            draftVersionId: 'a0V1',
+            versionNumber: 2,
+            activeVersionNumber: 1
+        });
+        const el = mount();
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await micro(4);
+        const root = el.shadowRoot;
+        root.querySelectorAll('.st-mode')[0].click();
+        await micro(3);
+        const palette = () => root.querySelector('c-final-field-palette');
+        const list = palette().logicIndex;
+        expect(list.map((x) => [x.id, x.category])).toEqual([
+            ['p2', 'visibility'],
+            ['s2', 'visibility'],
+            ['q', 'visibility'],
+            ['q', 'checks']
+        ]);
+        expect(list[3]).toMatchObject({
+            pageLabel: 'Page 2',
+            summary: '2 checks'
+        });
+        palette().dispatchEvent(
+            new CustomEvent('logicjump', {
+                detail: { ...list[3], groups: { checks: true } }
+            })
+        );
+        await micro(3);
+        expect(
+            root.querySelector('c-final-builder-canvas').currentPageIndex
+        ).toBe(1);
+        expect(root.querySelector('c-final-property-panel').node.id).toBe('q');
+        root.querySelector('[data-id="back-to-fields"]').click();
+        await micro(4);
+        expect(
+            palette()
+                .shadowRoot.querySelector('[data-group=checks]')
+                .getAttribute('aria-expanded')
+        ).toBe('true');
+        expect(palette().shadowRoot.activeElement.dataset.id).toBe('q');
+    });
     it('rules slice: Logic index aggregates rules + checks; jump selects and opens props; checks merge keeps required', async () => {
         jest.useFakeTimers();
         const structured = JSON.parse(JSON.stringify(SPEC));
