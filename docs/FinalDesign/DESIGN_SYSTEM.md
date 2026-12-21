@@ -313,6 +313,12 @@ The narrow layout follows the condensed presentation in
 Forms uses one responsive table and keeps filters local to the loaded records.
 Saved views and server-wide search remain outside this change.
 
+### Build preview testing
+
+In editable Build, group **Fill sample answers** and **Explain hidden questions** in a second row under the device controls. Let the row wrap at narrow widths. Announce the fill result quietly and keep the button available for newly revealed questions. The switch starts off and remembers only its boolean value in this tab.
+
+Use a short, muted explanation in place of a hidden question. Put page, section, repeat-entry and skipped-screen reasons outside the page sequence. These lines have no inputs, focus stops, progress, validation or mapping details. Keep Studio controls outside the respondent theme.
+
 ## 6. States
 
 | State | Look and behavior |

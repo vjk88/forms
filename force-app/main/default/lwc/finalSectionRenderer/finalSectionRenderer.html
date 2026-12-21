@@ -479,7 +479,15 @@
             <template lwc:else>
                 <div class={gridClass}>
                     <template for:each={gridElements} for:item="g">
+                        <p
+                            lwc:if={g.explanation}
+                            key={g.el.id}
+                            class="sec-explain"
+                        >
+                            {g.explanation}
+                        </p>
                         <c-final-element-renderer
+                            lwc:else
                             onformtargetready={handleTargetReady}
                             onvaluechange={handleValueChange}
                             key={g.el.id}

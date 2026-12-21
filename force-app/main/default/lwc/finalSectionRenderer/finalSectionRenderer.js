@@ -188,7 +188,14 @@ export default class FinalSectionRenderer extends LightningElement {
     /** Each element with its grid-column span resolved (width clamped to
      *  the column count; full-width types take the whole row). */
     get gridElements() {
-        return this._gridFor(this.sec.elements, null);
+        const grid = this._gridFor(this.sec.elements, null);
+        for (const line of this.sec.previewHidden || []) {
+            grid.splice(line.index, 0, {
+                el: { id: 'why-' + line.id },
+                explanation: line.text
+            });
+        }
+        return grid;
     }
 
     // ---- repeatable sections (schema §4.1 — defined once, instantiated

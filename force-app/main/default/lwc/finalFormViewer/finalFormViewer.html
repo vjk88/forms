@@ -144,6 +144,11 @@
                             lwc:ref="surface"
                             aria-busy={surfaceBusyAttr}
                         >
+                            <template for:each={hiddenSummary} for:item="line">
+                                <p class="viewer-empty" key={line.key}>
+                                    {line.text}
+                                </p>
+                            </template>
                             <template lwc:if={showNoQuestions}>
                                 <p class="viewer-empty" role="status">
                                     {labels.noQuestionsApply}
@@ -152,7 +157,7 @@
                             <lwc:component
                                 lwc:is={navCtor}
                                 lwc:ref="navigation"
-                                pages={visiblePages}
+                                pages={displayPages}
                                 current-page-index={pageIndex}
                                 page-validity={pageValidity}
                                 options={navOptions}

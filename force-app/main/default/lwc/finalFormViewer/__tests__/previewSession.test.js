@@ -39,6 +39,77 @@ afterEach(() => {
     while (document.body.firstChild) document.body.firstChild.remove();
 });
 
+describe('Studio Build testing', () => {
+    const fixture = () =>
+        spec([
+            question('driver'),
+            {
+                ...question('dependent'),
+                visibility: {
+                    action: 'show',
+                    logic: 'all',
+                    rules: [
+                        { source: 'driver', operator: 'equals', value: 'Phone' }
+                    ]
+                }
+            },
+            question('zero', 'field', { inputType: 'number' }),
+            question('no', 'yesNo'),
+            question('agreement', 'consent'),
+            question('upload', 'file'),
+            { ...question('locked'), readOnly: true }
+        ]);
+    it.each([
+        [false, false, true],
+        [true, false, true],
+        [false, true, true],
+        [true, true, false]
+    ])(
+        'blocks controls with authoring=%s build=%s preserve=%s',
+        async (authoring, buildPreview, preserve) => {
+            const cmp = await mount(fixture(), preserve);
+            Object.assign(cmp, { authoring, buildPreview, explainRules: true });
+            await flush();
+            expect(cmp.setPreviewAnswer('driver', 'Phone')).toBe(false);
+            expect(cmp.fillSampleAnswers()).toBe(0);
+            expect(nav(cmp).pages[0].sections[0].previewHidden).toBeUndefined();
+        }
+    );
+    it('keeps answers across explanations, only fills visible blanks and re-evaluates dependents', async () => {
+        const cmp = await mount(fixture());
+        Object.assign(cmp, {
+            authoring: true,
+            buildPreview: true,
+            explainRules: true,
+            previewReasons: { dependent: 'Show when driver equals Phone' }
+        });
+        answer(cmp, 'zero', 0);
+        answer(cmp, 'no', false);
+        await flush();
+        expect(cmp.fillSampleAnswers()).toBe(1);
+        expect(cmp.fillSampleAnswers()).toBe(0);
+        expect(cmp.setPreviewAnswer('dependent', 'impossible')).toBe(false);
+        await flush();
+        const section = () => nav(cmp).pages[0].sections[0];
+        expect(section().previewHidden[0].text).toContain('equals Phone');
+        expect(section().elements.map((el) => el.id)).not.toContain(
+            'dependent'
+        );
+        expect(cmp.setPreviewAnswer('driver', 'Phone')).toBe(true);
+        expect(cmp.fillSampleAnswers()).toBe(1);
+        cmp.setPreviewAnswer('driver', 'Email');
+        cmp.explainRules = false;
+        await flush();
+        expect(section().previewHidden).toBeUndefined();
+        expect(cmp.getPreviewState().answers).toEqual({
+            zero: 0,
+            no: false,
+            driver: 'Email',
+            dependent: 'Sample answer'
+        });
+    });
+});
+
 describe('preview answer reconciliation', () => {
     it('does not treat an empty options bag on a text field as a choice list', () => {
         const before = spec([
