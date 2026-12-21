@@ -1573,8 +1573,15 @@
 .yn-row {
     justify-content: var(--c-q-justify, flex-start);
 }
-.field-label {
+/* The label shrinks to its words so the help ⓘ sits right beside it; the ROW
+   carries the stage's centering, label and ⓘ together. A full-width label
+   pushed the ⓘ to the far edge of every question (2026-12-21). Address part
+   labels have no row and stay full width so their input starts below. */
+.field-label,
+.field-label-row {
     justify-content: var(--c-q-justify, flex-start);
+}
+.addr-label {
     width: 100%;
 }
 
