@@ -110,9 +110,10 @@ export default class FinalNosyPanel extends LightningElement {
                 : 'Try an answer here before changing the preview.';
             if (state && !state.repeated) {
                 m.status = state.hidden ? 'Hidden' : 'Visible';
-                m.title = v
-                    ? 'Why is ' + name + ' ' + m.status.toLowerCase() + '?'
-                    : name;
+                m.title =
+                    v && !name.includes('?')
+                        ? 'Why is ' + name + ' ' + m.status.toLowerCase() + '?'
+                        : name;
             }
             m.reason = d.parent;
             if (state?.repeated) {
@@ -135,8 +136,23 @@ export default class FinalNosyPanel extends LightningElement {
                     'Use this question in Preview to test the check.';
             }
             if (control) {
-                const current = this.values?.answers?.[control.source];
+                const raw = this.values?.answers?.[control.source];
+                const current =
+                    control.defaultUnticked && (raw == null || raw === '')
+                        ? false
+                        : raw;
                 const options = control.options;
+                if (v && options.length) {
+                    const expected = el.visibility.rules[0].value;
+                    const option = options.find(
+                        (o) => String(o.value) === String(expected)
+                    );
+                    if (option && m.summary)
+                        m.summary = m.summary.replace(
+                            '“' + expected + '”',
+                            () => '“' + option.label + '”'
+                        );
+                }
                 const picked = options.find((o) => o.value === current);
                 m.source = control.label;
                 m.answer =

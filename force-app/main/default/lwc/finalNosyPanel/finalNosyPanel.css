@@ -157,6 +157,10 @@ p,
     border-bottom: 1px solid var(--c-studio-border-subtle);
     padding: var(--c-studio-space-3) 0;
 }
+.ny-answer strong,
+.ny-condition strong {
+    margin-inline-start: var(--c-studio-space-2);
+}
 .ny-answer {
     border-top: 1px solid var(--c-studio-border);
     padding-top: var(--c-studio-space-3);
