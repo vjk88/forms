@@ -650,7 +650,12 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             const text = prefix + this._hiddenLine(item, label);
             lines.set(prefix + item.id, { key: prefix + item.id, text });
         };
-        for (const page of this.model.pages) {
+        // A virtual one-question screen has a synthetic id and no title.
+        // Describe each original parent once using its authored name and rule.
+        const pages = this._onePerScreen
+            ? this._inlineSpec.pages
+            : this.model.pages;
+        for (const page of pages || []) {
             if (!evaluateVisibility(page.visibility, ctx)) {
                 include(page, page.name || 'Page');
                 continue;
