@@ -1,6 +1,6 @@
 /**
- * Every 10 minutes: starts FinalEmailWorker, which sends copies held by the
- * daily limit and clears old rows.
+ * Every 10 minutes: starts FinalEmailWorker, which hands copies held by the
+ * daily limit back to the Flow and clears old rows.
  *
  * Salesforce can't schedule "every 10 minutes", so each run books the next.
  * It is booked BEFORE any work, so a bad run never ends the chain. The name
