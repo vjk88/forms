@@ -7,10 +7,13 @@
   `Form_Emails_Send` runs as the default workflow user and sends the alert, a second or two later.
   Salesforce only allows "run as" on event-started Flows; a scheduled path still ran as the guest.
 - A second Flow, `Form_Recipient_Clean_Up`, deletes a sent row five minutes after it was created.
-- Every copy to a plain address, guest or signed in, is sent by `FinalEmailWorker` in rounds of 25.
-  The Flow starts it for each new copy (`FinalEmailSendAction`), and the 10-minute job starts it
-  again. It checks the 95% line before each round, so a rush waits instead of failing.
-- An alert still Pending after 30 minutes becomes Failed (never re-sent). Forms Home shows how many
+- **The Flow sends everything** (owner 2026-12-22). Users and Contacts get an alert; a plain address
+  gets the Flow's own Send Email. Just before that, the Apex action `FinalEmailSendAction` checks the
+  95% line and fills in our template, because Send Email refuses a template when there is no User,
+  Contact or Lead ("Recipient ID is required when using templates"; tested).
+- The 10-minute check (`FinalEmailWorker`) sends nothing. It hands held copies back to the Flow when
+  there is room, and clears old rows.
+- An email still Pending after 30 minutes becomes Failed (never re-sent). Forms Home shows how many
   emails failed in the last day, with the latest reason.
 - Answers and addresses are blanked before a row is deleted: the Recycle Bin keeps rows 15 days.
 - If the matched Contact is locked or gone, the response is saved without the Contact.

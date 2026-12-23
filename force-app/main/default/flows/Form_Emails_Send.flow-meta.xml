@@ -67,12 +67,18 @@
         <nameSegment>Form_Recipient__c.Team_Alert</nameSegment>
     </actionCalls>
     <actionCalls>
-        <name>Send_To_Address</name>
-        <label>Send to a plain address</label>
+        <name>Prepare_Copy</name>
+        <label>Check the limit and fill in the template</label>
         <locationX>842</locationX>
         <locationY>400</locationY>
         <actionName>FinalEmailSendAction</actionName>
         <actionType>apex</actionType>
+        <connector>
+            <targetReference>Ready_To_Send</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Mark_Failed</targetReference>
+        </faultConnector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
             <name>recipientIds</name>
@@ -81,16 +87,91 @@
             </value>
         </inputParameters>
         <nameSegment>FinalEmailSendAction</nameSegment>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </actionCalls>
+    <actionCalls>
+        <name>Send_To_Address</name>
+        <label>Send to a plain address</label>
+        <locationX>842</locationX>
+        <locationY>560</locationY>
+        <actionName>emailSimple</actionName>
+        <actionType>emailSimple</actionType>
+        <connector>
+            <targetReference>Mark_Sent</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Mark_Failed</targetReference>
+        </faultConnector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>emailAddresses</name>
+            <value>
+                <elementReference>Row.Destination_Email__c</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>emailSubject</name>
+            <value>
+                <elementReference>Prepare_Copy.subject</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>emailBody</name>
+            <value>
+                <elementReference>Prepare_Copy.body</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>sendRichBody</name>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>senderType</name>
+            <value>
+                <elementReference>Prepare_Copy.fromType</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>senderAddress</name>
+            <value>
+                <elementReference>Prepare_Copy.fromAddress</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>emailSimple</nameSegment>
     </actionCalls>
     <apiVersion>66.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
+    <decisions>
+        <name>Ready_To_Send</name>
+        <label>Ready to send?</label>
+        <locationX>842</locationX>
+        <locationY>480</locationY>
+        <defaultConnectorLabel>Already sent, or waiting</defaultConnectorLabel>
+        <rules>
+            <name>Ready</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Prepare_Copy.ready</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Send_To_Address</targetReference>
+            </connector>
+            <label>Ready</label>
+        </rules>
+    </decisions>
     <decisions>
         <name>Which_Email</name>
         <label>Which email?</label>
         <locationX>314</locationX>
         <locationY>276</locationY>
         <defaultConnector>
-            <targetReference>Send_To_Address</targetReference>
+            <targetReference>Prepare_Copy</targetReference>
         </defaultConnector>
         <defaultConnectorLabel>Plain address</defaultConnectorLabel>
         <rules>
@@ -214,7 +295,7 @@
             </rules>
     </decisions>
     <description
-    >Sends the default form emails. Started by the Form Email Ready event, which the app publishes once a Form Recipient row is saved, and runs as the default workflow user: Salesforce refuses an alert a site guest triggers. A guest's copy to a plain address is sent here too, through Apex, so the template can read the row.</description>
+    >Sends the default form emails. Started by the Form Email Ready event, which the app publishes once a Form Recipient row is saved, and runs as the default workflow user: Salesforce refuses an alert a site guest triggers. Users and Contacts get an email alert. A plain address gets Send Email, after Apex checks the daily limit and fills in the template.</description>
     <environments>Default</environments>
     <formulas>
         <name>Fault_Text</name>
@@ -254,6 +335,7 @@
         <queriedFields>Status__c</queriedFields>
         <queriedFields>Type__c</queriedFields>
         <queriedFields>Use_Default__c</queriedFields>
+        <queriedFields>Destination_Email__c</queriedFields>
         <queriedFields>Recipient_User__c</queriedFields>
         <queriedFields>Recipient_Contact__c</queriedFields>
         <storeOutputAutomatically>true</storeOutputAutomatically>
