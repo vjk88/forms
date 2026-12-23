@@ -43,6 +43,7 @@ const RESPONDENT = new Set([
     'finalAddressSearch',
     'finalFileUpload',
     'finalLanguageMenu',
+    'finalEmailCopy',
     'finalFormHighlight'
 ]);
 const isRespondent = (name) =>

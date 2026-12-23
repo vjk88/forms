@@ -102,6 +102,29 @@
         </p>
     </template>
 
+    <template lwc:elseif={isEmails}>
+        <div class="sp-section-intro">
+            <h2 class="sp-title fw-title">
+                <c-final-studio-icon
+                    aria-hidden="true"
+                    name="email"
+                    tone="blue"
+                ></c-final-studio-icon
+                >Emails
+            </h2>
+            <p class="sp-description">
+                Sent after each new response. They start after you publish.
+            </p>
+        </div>
+        <c-final-form-emails
+            spec={spec}
+            onsettingschange={relaySettings}
+        ></c-final-form-emails>
+        <p class="sp-save-cue" role="status" aria-live="polite">
+            {specSaveText}
+        </p>
+    </template>
+
     <template lwc:elseif={isAccess}>
         <div class="sp-section-intro">
             <h2 class="sp-title fw-title">

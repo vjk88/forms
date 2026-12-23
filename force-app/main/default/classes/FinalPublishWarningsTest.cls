@@ -951,4 +951,80 @@ private class FinalPublishWarningsTest {
         Assert.areEqual('build', item.area, 'fixed on Build');
         Assert.areEqual('Shoe size', item.elementLabel, 'named by its label');
     }
+
+    private static List<String> copyNotes(
+        List<Object> elements,
+        Map<String, Object> copy
+    ) {
+        Map<String, Object> spec = specOf(elements);
+        copy.put('enabled', true);
+        spec.put(
+            'settings',
+            new Map<String, Object>{
+                'emails' => new Map<String, Object>{ 'copy' => copy }
+            }
+        );
+        List<String> out = new List<String>();
+        for (
+            FinalPublishWarnings.ChoiceProblem p : FinalPublishWarnings.copyEmailNotes(
+                spec
+            )
+        ) {
+            out.add(p.text);
+        }
+        return out;
+    }
+
+    @IsTest
+    static void copyEmailIsSilentWhenEveryoneCanUseIt() {
+        List<Object> one = new List<Object>{ q('el_m', 'Email', 'email') };
+        Assert.isTrue(
+            copyNotes(one, new Map<String, Object>{ 'elementId' => 'el_m' })
+                .isEmpty()
+        );
+        Assert.isTrue(
+            FinalPublishWarnings.copyEmailNotes(specOf(one)).isEmpty(),
+            'Copies off'
+        );
+    }
+
+    @IsTest
+    static void copyEmailSaysWhoCannotUseIt() {
+        Assert.isTrue(
+            copyNotes(
+                    new List<Object>{ q('el_t', 'Name', 'text') },
+                    new Map<String, Object>()
+                )[0]
+                .contains('Add an email question')
+        );
+        Assert.isTrue(
+            copyNotes(
+                    new List<Object>{
+                        q('el_a', 'Work', 'email'),
+                        q('el_b', 'Home', 'email')
+                    },
+                    new Map<String, Object>{ 'elementId' => 'el_deleted' }
+                )[0]
+                .contains('Choose an email question')
+        );
+        Map<String, Object> hidden = q('el_m', 'Email', 'email');
+        hidden.put(
+            'visibility',
+            new Map<String, Object>{
+                'rules' => new List<Object>{
+                    new Map<String, Object>{ 'source' => 'el_t' }
+                }
+            }
+        );
+        List<String> found = copyNotes(
+            new List<Object>{ hidden },
+            new Map<String, Object>{
+                'elementId' => 'el_m',
+                'destination' => 'salesforce'
+            }
+        );
+        Assert.areEqual(2, found.size(), String.valueOf(found));
+        Assert.isTrue(found[0].contains('A rule can hide'));
+        Assert.isTrue(found[1].contains('different address'));
+    }
 }

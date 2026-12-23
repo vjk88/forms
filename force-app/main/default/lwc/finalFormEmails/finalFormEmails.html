@@ -1,0 +1,65 @@
+<template>
+    <div class="fe-group">
+        <h3 class="fe-group-title">Tell my team</h3>
+        <p class="fe-help">
+            Each person gets an email with the answers and a button that opens
+            the record.
+        </p>
+        <c-final-user-picker
+            label="People to email"
+            user-ids={team}
+            empty-text="Nobody is emailed about new responses."
+            onuserschange={handleTeam}
+        ></c-final-user-picker>
+    </div>
+
+    <div class="fe-group">
+        <h3 class="fe-group-title">Copy for the respondent</h3>
+        <lightning-input
+            type="toggle"
+            data-id="copy"
+            label="Offer “Email me a copy of my responses”"
+            message-toggle-active="On"
+            message-toggle-inactive="Off"
+            checked={copyOn}
+            onchange={handleCopyToggle}
+        ></lightning-input>
+        <p class="fe-help">
+            Adds a checkbox above Submit. People get a copy only if they tick
+            it.
+        </p>
+        <template lwc:if={copyOn}>
+            <template lwc:if={hasQuestions}>
+                <lightning-combobox
+                    data-id="question"
+                    label="Email question"
+                    placeholder="Choose a question"
+                    options={questions}
+                    value={elementId}
+                    onchange={handleQuestion}
+                ></lightning-combobox>
+            </template>
+            <lightning-radio-group
+                name="destination"
+                data-id="destination"
+                label="Send the copy to"
+                options={destinationOptions}
+                value={destination}
+                onchange={handleDestination}
+            ></lightning-radio-group>
+            <lightning-input
+                type="checkbox"
+                data-id="default"
+                label="Send it with our default email"
+                checked={useDefault}
+                onchange={handleUseDefault}
+            ></lightning-input>
+            <template lwc:if={useDefaultHelp}>
+                <p class="fe-help">{useDefaultHelp}</p>
+            </template>
+            <template for:each={notes} for:item="note">
+                <p class="fe-note" key={note.key}>{note.text}</p>
+            </template>
+        </template>
+    </div>
+</template>

@@ -1,0 +1,51 @@
+@import 'c/finalStudioStyles';
+
+:host {
+    display: block;
+}
+
+.up-list {
+    margin: var(--c-studio-space-3) 0 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-md);
+}
+
+.up-row {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    padding: var(--c-studio-space-3) var(--c-studio-space-4);
+}
+
+.up-row + .up-row {
+    border-top: 1px solid var(--c-studio-border-subtle);
+}
+
+.up-who {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.up-name {
+    color: var(--c-studio-text);
+    font-size: var(--c-studio-fs-body);
+}
+
+.up-email,
+.up-note {
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}
+
+.up-note {
+    margin: var(--c-studio-space-2) 0 0;
+}
+
+.up-problem {
+    color: var(--c-studio-error);
+    font-size: var(--c-studio-fs-small);
+}

@@ -70,7 +70,8 @@ import {
     conditionResult,
     whenApplies,
     isUnboundEmail,
-    validateElement
+    validateElement,
+    isEmailAddress
 } from 'c/finalExpressionEngine';
 import { sampleAnswer } from 'c/finalSampleAnswers';
 import { reconcileAnswers, pageAnchor, restorePage } from './previewSession';
@@ -1929,6 +1930,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // returns to the form the moment a control is touched.
         if (!keepSession) {
             this.completed = false;
+            this._emailCopyFor = null;
         }
         // ...and drops the idempotency key. The viewer is REUSED IN PLACE
         // when it switches form, version or record, and a key carried across
@@ -2796,6 +2798,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._focusTarget = null;
         this.pageIndex = 0;
         this.completed = false;
+        this._emailCopyFor = null;
         this.submittedRecordId = null;
         this._submitError = undefined;
         this._autofillError = undefined;
@@ -5841,6 +5844,55 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         return hidden;
     }
 
+    // ----- "Email me a copy of my responses" (IMPL_PLAN_FORM_EMAILS) -----
+
+    /** The destination the person ticked the box for. A tick belongs to ONE
+     *  destination: change the address and the box is unticked again. */
+    _emailCopyFor = null;
+
+    /** Where a copy would go, or null when none can be offered. The server
+     *  decides the real address the same way; this only says it. */
+    get _emailCopyTarget() {
+        const copy = this._editSpec?.settings?.emails?.copy;
+        if (copy?.enabled !== true || this._editRecordId) {
+            return null;
+        }
+        const raw = this._hiddenAnswerKeys?.has(copy.elementId)
+            ? ''
+            : this.answers[copy.elementId];
+        const text = typeof raw === 'string' ? raw.trim() : '';
+        const typed = isEmailAddress(text) ? text : '';
+        const salesforceFirst = copy.destination === 'salesforce';
+        if (!IS_GUEST && (salesforceFirst || !typed)) {
+            return { key: 'you', hint: t('Final_Run_EmailCopyToYou') };
+        }
+        if (!typed) {
+            return null;
+        }
+        const key = typed.toLowerCase();
+        if (salesforceFirst && this._urlLinkToken) {
+            // Never say which address is on file.
+            return {
+                key: `file:${key}`,
+                hint: t('Final_Run_EmailCopyToFile')
+            };
+        }
+        return { key, hint: t('Final_Run_EmailCopyTo', typed) };
+    }
+
+    get emailCopy() {
+        const target = this._emailCopyTarget;
+        return target
+            ? { hint: target.hint, checked: target.key === this._emailCopyFor }
+            : null;
+    }
+
+    handleEmailCopy(event) {
+        this._emailCopyFor = event.detail.checked
+            ? this._emailCopyTarget?.key || null
+            : null;
+    }
+
     /** Schema §8: answers keyed by element id; repeat sections answer as
      *  ONE consolidated `repeat:{sectionId}` entry → the repeats map; file
      *  answers lift OUT of `answers` into the top-level `files` array, since
@@ -5975,6 +6027,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         if (this._lang) {
             meta.lang = this._lang;
+        }
+        if (this.emailCopy?.checked) {
+            meta.emailCopy = true;
         }
         // Where the click came from (DEFERRED 56): the server cuts each value
         // to its field's real length and writes it on create only.

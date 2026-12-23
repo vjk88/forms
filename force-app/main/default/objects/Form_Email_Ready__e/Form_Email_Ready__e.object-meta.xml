@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description
+    >Published when a Form Recipient row is saved, so the Form Emails - Send flow can send its email alert as the default workflow user.</description>
+    <eventType>HighVolume</eventType>
+    <label>Form Email Ready</label>
+    <pluralLabel>Form Emails Ready</pluralLabel>
+    <publishBehavior>PublishAfterCommit</publishBehavior>
+</CustomObject>

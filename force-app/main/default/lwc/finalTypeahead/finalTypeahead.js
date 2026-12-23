@@ -15,7 +15,7 @@ const MAX_RESULTS = 50;
  *   kind       — 'group' opens a level ("Account ›"); 'back' returns
  *   searchOnly — listed only while the author is typing
  *
- * Emits `pick` {value, label} for an item, `opengroup` {value} for a group,
+ * Emits `search` {query} as the author types, `pick` {value, label} for an item, `opengroup` {value} for a group,
  * `back` for the back row (also Left Arrow in an empty box), `close` when
  * the list closes. The owner keeps the value and the items.
  *
@@ -44,6 +44,11 @@ export default class FinalTypeahead extends LightningElement {
     @api disabled = false;
     /** Shown when nothing matches. */
     @api emptyText = 'Nothing matches';
+    /** The items already answer what was typed (searched on the server):
+     *  show them as they come. The owner listens to `search` {query}. */
+    @api searched = false;
+    /** Empty the box after a pick, for owners that collect several. */
+    @api clearOnPick = false;
     /** A line under the results, e.g. how to reach more. */
     @api hint = '';
     _valueLabel = '';
@@ -136,6 +141,9 @@ export default class FinalTypeahead extends LightningElement {
         // Showing the chosen label in the box must not narrow the list to it.
         const filtering = q && q !== chosenLabel;
         const items = this._items || [];
+        if (this.searched) {
+            return items;
+        }
         const found = items.filter((o) => {
             if (o.kind === 'back') {
                 return true;
@@ -208,6 +216,9 @@ export default class FinalTypeahead extends LightningElement {
         this.query = event.target.value;
         this.open = true;
         this.activeIndex = 0;
+        this.dispatchEvent(
+            new CustomEvent('search', { detail: { query: this.query } })
+        );
     }
 
     handleFocus() {
@@ -402,8 +413,8 @@ export default class FinalTypeahead extends LightningElement {
             this.dispatchEvent(new CustomEvent('back'));
             return;
         }
-        this._value = item.value;
-        this.query = item.label;
+        this._value = this.clearOnPick ? '' : item.value;
+        this.query = this.clearOnPick ? '' : item.label;
         this._close();
         this.dispatchEvent(
             new CustomEvent('pick', {

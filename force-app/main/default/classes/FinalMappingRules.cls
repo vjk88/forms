@@ -535,7 +535,7 @@ public with sharing class FinalMappingRules {
             : fallback;
     }
 
-    private static Boolean hasRule(Map<String, Object> node) {
+    public static Boolean hasRule(Map<String, Object> node) {
         if (node == null || node.get('visibility') == null) {
             return false;
         }

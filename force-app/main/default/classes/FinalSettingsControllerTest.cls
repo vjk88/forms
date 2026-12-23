@@ -278,4 +278,44 @@ private class FinalSettingsControllerTest {
         Test.stopTest();
         Assert.isFalse(FinalLinkName.shortLinks(), 'Nothing changed.');
     }
+
+    @IsTest
+    static void emailSettingsSaveAndNeedThePermission() {
+        FinalSettingsController.manageOverride = true;
+        FinalSettingsController.saveEmailSettings(
+            new List<Id>{ UserInfo.getUserId(), UserInfo.getUserId() },
+            null
+        );
+        FinalSettingsController.EmailSettings saved = FinalSettingsController.getEmailSettings();
+        Assert.areEqual(
+            new List<Id>{ UserInfo.getUserId() },
+            saved.noticeUserIds
+        );
+        Assert.isNull(saved.sender);
+
+        Integer refused = 0;
+        try {
+            FinalSettingsController.saveEmailSettings(
+                null,
+                'unverified@example.com'
+            );
+        } catch (AuraHandledException e) {
+            refused++;
+        }
+        try {
+            FinalSettingsController.saveEmailSettings(
+                new List<Id>{ UserInfo.getOrganizationId() },
+                null
+            );
+        } catch (AuraHandledException e) {
+            refused++;
+        }
+        FinalSettingsController.manageOverride = false;
+        try {
+            FinalSettingsController.saveEmailSettings(null, null);
+        } catch (AuraHandledException e) {
+            refused++;
+        }
+        Assert.areEqual(3, refused);
+    }
 }

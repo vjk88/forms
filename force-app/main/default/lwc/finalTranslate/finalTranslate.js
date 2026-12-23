@@ -11,6 +11,12 @@ import Final_Run_UploadPending from '@salesforce/label/c.Final_Run_UploadPending
 import Final_Run_UploadPreview from '@salesforce/label/c.Final_Run_UploadPreview';
 import Final_Run_UploadCancel from '@salesforce/label/c.Final_Run_UploadCancel';
 import Final_Run_UploadStatusFailed from '@salesforce/label/c.Final_Run_UploadStatusFailed';
+import Final_Run_EmailCopy from '@salesforce/label/c.Final_Run_EmailCopy';
+import Final_Run_EmailCopyTo from '@salesforce/label/c.Final_Run_EmailCopyTo';
+import Final_Run_EmailCopyToYou from '@salesforce/label/c.Final_Run_EmailCopyToYou';
+import Final_Run_EmailCopyToFile from '@salesforce/label/c.Final_Run_EmailCopyToFile';
+import Final_Run_EmailSubject from '@salesforce/label/c.Final_Run_EmailSubject';
+import Final_Run_EmailIntro from '@salesforce/label/c.Final_Run_EmailIntro';
 /**
  * Built-in respondent words (Next, Submit, error messages…) from Salesforce
  * Custom Labels, so admins can translate them in Translation Workbench.
@@ -308,6 +314,12 @@ const IMPORTED = {
     Final_Run_UploadPreview,
     Final_Run_UploadCancel,
     Final_Run_UploadStatusFailed,
+    Final_Run_EmailCopy,
+    Final_Run_EmailCopyTo,
+    Final_Run_EmailCopyToYou,
+    Final_Run_EmailCopyToFile,
+    Final_Run_EmailSubject,
+    Final_Run_EmailIntro,
     Final_Run_AddFile,
     Final_Run_AddFiles,
     Final_Run_FileUpTo,

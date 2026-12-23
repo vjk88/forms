@@ -573,6 +573,11 @@ export function isUnboundEmail(element) {
 
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** The same test an email question is held to. */
+export function isEmailAddress(value) {
+    return typeof value === 'string' && EMAIL_FORMAT.test(value);
+}
+
 /** All failures for one element's validation array. */
 export function validateElement(element, value, ctx) {
     const labels = element?.config?.questionLabels;

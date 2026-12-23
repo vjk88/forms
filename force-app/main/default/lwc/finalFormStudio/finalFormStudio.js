@@ -15,6 +15,7 @@ import {
     watchLinkActions
 } from 'c/finalStudioLinkActions';
 import publishSpec from '@salesforce/apex/FinalSpecController.publishSpecChecked';
+import { emailsStatus } from 'c/finalFormEmails';
 import publishWarnings from '@salesforce/apex/FinalPublishWarnings.forPublish';
 import FinalPublishDialog from 'c/finalPublishDialog';
 import describeFields from '@salesforce/apex/FinalStudioController.describeFields';
@@ -981,6 +982,10 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return this.isPublic ? 'Public access on' : 'Public access off';
     }
 
+    get emailsStatus() {
+        return emailsStatus(this.spec);
+    }
+
     get connectionStatus() {
         if (!this.objectApi) {
             return 'Not connected';
@@ -992,7 +997,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return {
             connection: 'Connected object',
             availability: 'Availability',
-            access: 'Access & invitations'
+            access: 'Access & invitations',
+            emails: 'Emails'
         }[this.settingsSection];
     }
 

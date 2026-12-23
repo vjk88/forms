@@ -15,6 +15,8 @@ The source of truth for the rebuild. Three places:
 | [BUILD_PHASES.md](./BUILD_PHASES.md)                               | The phase plan (P0–P7)                                    |
 | [DEFERRED.md](./DEFERRED.md)                                       | The one list: everything not done, with a status each     |
 | [Freeform Save & Resume](./IMPL_PLAN_FREEFORM_SAVE_RESUME.md) | Proposed implementation for #2, including guest email correction and verification |
+| [Form emails](./IMPL_PLAN_FORM_EMAILS.md) | Built: team alerts, respondent copies, the 95% rule |
+| [Sealed responses](./IMPL_PLAN_SEALED_RESPONSES.md) | Proposed, optional: an unchangeable copy of each response |
 | [PLAN_DOCUMENTS_AND_PAYMENTS.md](./PLAN_DOCUMENTS_AND_PAYMENTS.md) | Proposed roadmap: submission PDFs, payments, and DocGen    |
 | [GUEST_SITE_SETUP.md](./GUEST_SITE_SETUP.md)                       | How to set up the public site                             |
 

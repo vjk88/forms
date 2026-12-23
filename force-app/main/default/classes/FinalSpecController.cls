@@ -326,6 +326,13 @@ public with sharing class FinalSpecController {
             // the one authenticated moment every such form passes through
             // (guests only read keys). Creates when missing, never rotates.
             FinalLinkKeys.load(true);
+            // Held copies and old rows need the 10-minute job. Never throws.
+            FinalEmailService.Settings emails = FinalEmailService.settingsOf(
+                spec
+            );
+            if (emails.copy || !emails.team.isEmpty()) {
+                FinalEmailRetryJob.start();
+            }
             return published.Id;
         } catch (FinalSpecStore.TooLargeException e) {
             Database.rollback(sp);

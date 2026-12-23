@@ -266,6 +266,18 @@
                                     {accessStatus}
                                 </span>
                             </button>
+                            <button
+                                type="button"
+                                class="st-settings-item"
+                                role="menuitem"
+                                data-section="emails"
+                                onclick={handleOpenSettings}
+                            >
+                                <span>Emails</span>
+                                <span class="st-settings-status">
+                                    {emailsStatus}
+                                </span>
+                            </button>
                         </div>
                     </template>
                 </div>
@@ -810,6 +822,7 @@
                             object-saving={objectSaving}
                             object-save-text={objectSaveText}
                             uploads={uploads}
+                            spec={spec}
                             availability={availability}
                             spec-save-text={savedText}
                             is-public={isPublic}

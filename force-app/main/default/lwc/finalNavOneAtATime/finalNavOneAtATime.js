@@ -97,6 +97,19 @@ export default class FinalNavOneAtATime extends LightningElement {
     /** Terminal Submit label (viewer: submit.label). */
     @api submitLabel;
     @api submitDisabled = false;
+    /** The "Email me a copy" box: { checked, hint }, or null for none. */
+    @api emailCopy;
+
+    get showEmailCopy() {
+        return Boolean(this.onLastScreen && this.emailCopy);
+    }
+
+    handleEmailCopy(event) {
+        this.dispatchEvent(
+            new CustomEvent('emailcopychange', { detail: event.detail })
+        );
+    }
+
     @api backLabel;
 
     get backButtonLabel() {

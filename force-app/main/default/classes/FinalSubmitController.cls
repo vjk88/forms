@@ -127,6 +127,14 @@ public with sharing class FinalSubmitController {
                 receipt.complete(checkpoint, outcome);
                 link.finish(outcome.recordId);
                 FinalUploadFinalizeService.complete(outcome.childCount);
+                FinalEmailService.afterSave(
+                    version.Form__c,
+                    version.Id,
+                    spec,
+                    payload,
+                    outcome,
+                    link.verifiedRecordId()
+                );
             }
             return resultFor(outcome);
         } catch (FinalLinkService.LinkException e) {

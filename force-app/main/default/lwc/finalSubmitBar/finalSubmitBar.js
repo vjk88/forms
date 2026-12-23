@@ -50,6 +50,18 @@ export default class FinalSubmitBar extends LightningElement {
     @api disabled = false;
     /** Resolved by the viewer: submit.buttonArrangement ?? layout default. */
     @api arrangement = 'split';
+    /** The "Email me a copy" box: { checked, hint }, or null for none. */
+    @api emailCopy;
+
+    get showEmailCopy() {
+        return Boolean(this.showSubmit && this.emailCopy);
+    }
+
+    handleEmailCopy(event) {
+        this.dispatchEvent(
+            new CustomEvent('emailcopychange', { detail: event.detail })
+        );
+    }
 
     // Restore keyboard focus lost when the in-flight button was disabled.
     // If locked, the persistent live row is the only useful destination.
