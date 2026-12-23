@@ -336,7 +336,7 @@ For Add, use a labelled question picker with Continue and Cancel. Jump to the co
 
 Place the folded page icon and Nosy beside Publish. In Build, a 300–360px panel docks to the right when the workspace is at least 1280px wide. Tools stays independent. Below that width, use the existing tab strip with Nosy after Editor and Preview. Keep the preview mounted. Only the open preference and Explain hidden questions are remembered for this tab.
 
-Guide me follows the selected question. All guides searches the same eight topics. Keep steps short and the close action separate. Use the accent surface for **On this form**, show the actual controlling answer and distinguish Hidden, Visible and unavailable context. Choice buttons change one preview input immediately. Text boxes are local until **Try in preview**. Move focus into Preview on narrow screens and announce the result. Briefly outline only the requested target, without movement for reduced motion.
+Guide me follows the selected question. All guides searches the same nine topics. Steps name controls exactly as Studio labels them, so renaming a control means updating its step in `finalNosyGuides`. Each guide has one teal action, named for what it opens, and no second link to the same place. The accent card says whether its question is the one selected or an example. Keep steps short and the close action separate. In that card, show the actual controlling answer and distinguish Hidden, Visible and unavailable context. Choice buttons change one preview input immediately. Text boxes are local until **Try in preview**. Move focus into Preview on narrow screens and announce the result. Briefly outline only the requested target, without movement for reduced motion.
 
 ## 6. States
 

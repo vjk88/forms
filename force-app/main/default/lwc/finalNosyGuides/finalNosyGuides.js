@@ -1,4 +1,4 @@
-import { usesMappingSteps, usesAutofill, SURVEY } from 'c/finalFormTypes';
+import { usesMappingSteps, usesAutofill } from 'c/finalFormTypes';
 import { actionsOf, answerIndex } from 'c/finalMappingModel';
 import { isAnswerable } from 'c/finalRepeatGroups';
 import { previewChoices } from 'c/finalSampleAnswers';
@@ -9,107 +9,129 @@ import {
     describeCondition
 } from 'c/finalConditionsSummary';
 
+// Steps name the controls as Studio labels them. Renaming a control in
+// Studio means changing its step here.
 const topics = [
-    [
-        'visibility',
-        'Show or hide a question',
-        'visibility conditional logic skip branching display appear hide field dependent show if conditional question',
-        'Choose the question that should appear or disappear.',
-        'In Visibility, choose Show or Hide and set the conditions.',
-        'Edit this rule',
-        'checks testing formula'
-    ],
-    [
-        'checks',
-        'Add a check to an answer',
-        'validate validation length range format compare email pattern required mandatory error invalid minimum maximum restrict',
-        'To prevent blank answers, turn on Required in the question’s properties.',
-        'For other rules, choose a check and write the error message.',
-        'Edit checks',
-        'visibility testing mapping'
-    ],
-    [
-        'mapping',
-        'Save answers into Salesforce',
-        'mapping save record create find contact case update field link Salesforce destination where stored database',
-        'Open Mapping and pick the record to create or find.',
-        'Connect each field to an answer. Review what happens on a match.',
-        'Open Mapping',
-        'autofill testing publish'
-    ],
-    [
-        'autofill',
-        'Fill answers from a record',
-        'prefill autofill default link source populate prepopulate existing data',
-        'Open Autofill and pick a source.',
-        'Connect its fields to questions and choose when to fill them.',
-        'Open Autofill',
-        'mapping visibility testing'
-    ],
-    [
-        'formula',
-        'Work out an answer',
-        'calculate calculated formula price score total math sum multiply',
-        'Choose a calculated answer or add one.',
-        'Use question names to write the formula and choose how to display it.',
-        'Show calculation',
-        'testing visibility checks'
-    ],
-    [
-        'testing',
-        'Test your rules',
-        'preview sample test hidden simulate try restart example dummy data troubleshoot',
-        'Fill sample answers in Build. Your own answers stay in place.',
-        'Turn on Explain hidden questions and change an answer.',
-        'Show preview controls',
-        'visibility checks publish'
-    ],
-    [
-        'publish',
-        'Publish and share',
-        'link URL public site guest signed in release activate website share link',
-        'Test the draft, then review the Publish dialog.',
-        'Confirm only when you want to make this version live.',
-        'Review Publish',
-        'testing mapping translate'
-    ],
-    [
-        'translate',
-        'Translate your form',
-        'language translation locale multilingual localization',
-        'Open Translate and choose a language.',
-        'Translate the questions and buttons.',
-        'Choose a language',
-        'testing publish visibility'
-    ]
+    {
+        id: 'visibility',
+        title: 'Show or hide a question',
+        terms: 'visibility conditional logic skip branching display appear hide field dependent show if conditional question',
+        first: 'In Structure, click the question you want to show or hide.',
+        second: 'In its properties, under Visibility, click Add conditions. Choose Show or Hide, set the conditions and click Apply conditions.',
+        action: 'Edit this rule',
+        related: ['checks', 'testing', 'formula']
+    },
+    {
+        id: 'checks',
+        title: 'Add a check to an answer',
+        terms: 'validate validation length range format compare email pattern required mandatory error invalid minimum maximum restrict',
+        first: 'In Structure, click the question. To prevent blank answers, turn on Required in its properties.',
+        second: 'For other rules, go to Checks, click Add check and write the error message.',
+        action: 'Edit checks',
+        related: ['visibility', 'testing', 'mapping']
+    },
+    {
+        id: 'mapping',
+        title: 'Save answers into Salesforce',
+        terms: 'mapping save record create find contact case update field link Salesforce destination where stored database',
+        first: 'In the tools, click Mapping and open the mapping screen.',
+        second: 'Add a record, then connect its fields to answers. If it can find an existing record, choose what happens on a match.',
+        action: 'Open Mapping',
+        related: ['autofill', 'testing', 'publish']
+    },
+    {
+        id: 'autofill',
+        title: 'Fill answers from a record',
+        terms: 'prefill autofill default link source populate prepopulate existing data',
+        first: 'In the tools, click Autofill, then Add rule.',
+        second: 'Under Fill from, choose where the answers come from. Then match its fields to your questions.',
+        action: 'Open Autofill',
+        related: ['mapping', 'visibility', 'testing']
+    },
+    {
+        id: 'formula',
+        title: 'Work out an answer',
+        terms: 'calculate calculated formula price score total math sum multiply',
+        first: 'In the tools, click Fields and add Calculated.',
+        second: 'In its properties, click Edit formula. Use Insert question to add answers to the formula.',
+        action: 'Show calculation',
+        related: ['testing', 'visibility', 'checks']
+    },
+    {
+        id: 'testing',
+        title: 'Test your rules',
+        terms: 'preview sample test hidden simulate try restart example dummy data troubleshoot',
+        first: 'Above the preview, click Fill sample answers. Anything you typed stays.',
+        second: 'Turn on Explain hidden questions, then change an answer and watch what appears.',
+        action: 'Show preview controls',
+        related: ['visibility', 'checks', 'publish']
+    },
+    {
+        id: 'publish',
+        title: 'Publish and share',
+        terms: 'link URL public site guest signed in release activate website share link',
+        first: 'Test the draft, then click Publish at the top.',
+        second: 'Read any warnings, then confirm to make this version live.',
+        action: 'Review Publish',
+        related: ['testing', 'emails', 'translate']
+    },
+    {
+        id: 'emails',
+        title: 'Send emails about responses',
+        terms: 'email notify notification confirmation confirm copy receipt alert team recipient message respondent',
+        first: 'At the top, click the gear for Form settings, then Emails.',
+        second: 'Under Tell my team, add the people to email about each new response.',
+        action: 'Open Emails',
+        related: ['publish', 'mapping', 'testing']
+    },
+    {
+        id: 'translate',
+        title: 'Translate your form',
+        terms: 'language translation locale multilingual localization',
+        first: 'At the top, click Translate, then Add a language.',
+        second: 'Translate the questions and buttons.',
+        action: 'Choose a language',
+        related: ['testing', 'publish', 'visibility']
+    }
 ];
 
 export function guides(type, query = '') {
     const direct = !usesMappingSteps(type);
     const q = query.trim().toLowerCase();
-    return topics
-        .filter(([id]) => id !== 'autofill' || usesAutofill(type))
-        .map(([id, title, terms, first, second, action, related]) => {
-            if (direct && id === 'mapping') {
-                title = 'Save answers into Salesforce';
-                first = 'Choose a field from the Fields list.';
-                second =
-                    'Check the note on the question to see which field it reads or saves.';
-                action = 'Show field properties';
-                terms += ' binding';
-            }
-            return {
-                id,
-                title,
-                first,
-                second,
-                action,
-                related: related.split(' '),
-                terms
-            };
+    const inTitle = (g) => g.title.toLowerCase().includes(q);
+    const found = topics
+        .filter(({ id }) => id !== 'autofill' || usesAutofill(type))
+        .map((topic) => {
+            if (!direct) return topic;
+            if (topic.id === 'mapping')
+                return {
+                    ...topic,
+                    first: 'In the tools, click Fields and add a field.',
+                    second: 'In Structure, the note on each question says which field it reads or saves.',
+                    action: 'Show field properties',
+                    terms: topic.terms + ' binding'
+                };
+            if (topic.id === 'formula')
+                return {
+                    ...topic,
+                    first: 'In the tools, click Blocks and add Calculated.'
+                };
+            return topic;
         })
-        .filter((g) => (g.title + ' ' + g.terms).toLowerCase().includes(q));
+        .filter((g) => inTitle(g) || g.terms.toLowerCase().includes(q));
+    // "email" is also a check: the guide named after it comes first.
+    return q
+        ? [...found.filter(inTitle), ...found.filter((g) => !inTitle(g))]
+        : found;
 }
+
+/** An API name as words, for places without the Salesforce label at hand. */
+export const human = (key) =>
+    (key || '')
+        .replace(/__c$/, '')
+        .replace(/_/g, ' ')
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/^./, (c) => c.toUpperCase());
 
 export function questions(spec) {
     return (spec?.pages || []).flatMap((page) =>
@@ -157,7 +179,13 @@ export function exampleFor(spec, selected, id) {
 
 // Direct bindings in related lists point to the child, even when an older
 // binding carries only a field name. A read-only list never submits rows.
-export function directFieldNote(spec, el, section, objectName, fieldName) {
+export function directFieldNote(
+    spec,
+    el,
+    section,
+    objectName = human,
+    fieldName = (obj, key) => human(key)
+) {
     const key = el?.binding?.field;
     if (!key) return null;
     const obj =
@@ -165,39 +193,43 @@ export function directFieldNote(spec, el, section, objectName, fieldName) {
         section?.repeat?.childObject ||
         spec?.form?.targetObject;
     const prefix = section?.repeat?.readOnly ? 'Read from ' : 'Saved to ';
-    return (
-        prefix +
-        (objectName ? objectName(obj) : obj) +
-        ' · ' +
-        (fieldName ? fieldName(obj, key) : key)
-    );
+    return prefix + objectName(obj) + ' · ' + fieldName(obj, key);
 }
 
-export function mappingSummary(spec) {
-    const steps = actionsOf(spec);
-    const pairs = new Set();
-    for (const step of steps) {
+const article = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
+
+/** What happens on submit, one line per step. A field counts once per step,
+ *  and only when an answer or an earlier record fills it. */
+export function mappingSteps(spec, objectName = human) {
+    return actionsOf(spec).map((step, i) => {
+        const fields = new Set();
         for (const f of step.fields || []) {
             if (
                 f.field &&
                 ((f.source?.kind === 'answer' && f.source.elementKey) ||
                     (f.source?.kind === 'recordRef' && f.source.ref))
             )
-                pairs.add(step.id + '|' + f.field);
+                fields.add(f.field);
         }
-    }
-    if (!steps.length)
-        return (
-            (spec.form?.type === SURVEY ? 'Responses' : 'Submissions') +
-            ' keep the answers. Add a step to save fields on a Salesforce record.'
-        );
-    return (
-        steps.map((s) => s.object || 'Choose an object').join(' → ') +
-        ' · ' +
-        pairs.size +
-        (pairs.size === 1 ? ' field' : ' fields') +
-        ' connected to answers or links'
-    );
+        const what = step.object
+            ? article(objectName(step.object))
+            : 'a record (no object chosen yet)';
+        let text = 'Creates ' + what;
+        if (step.operation === 'findOrCreate')
+            text =
+                'Finds ' +
+                what +
+                (step.match?.onMatch === 'update' ? ' and updates it' : '') +
+                ', or creates one';
+        return {
+            key: String(i),
+            text: i + 1 + '. ' + text,
+            status:
+                fields.size +
+                (fields.size === 1 ? ' field' : ' fields') +
+                ' connected'
+        };
+    });
 }
 
 export function mappingTarget(spec, id) {
@@ -237,7 +269,9 @@ export function description(spec, row, state) {
                 ? 'Met'
                 : result === false
                   ? 'Not met'
-                  : 'Unavailable';
+                  : state
+                    ? 'Unavailable'
+                    : 'Waiting for the preview';
         if (result === 'unknown' && record)
             status = 'No record is available in this preview.';
         if (result === 'unknown' && user)

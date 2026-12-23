@@ -960,6 +960,38 @@ describe('c-final-form-studio', () => {
         root.querySelector('.st-nosy').click();
     });
 
+    it('opens Emails from Nosy and comes back to Nosy when it closes', async () => {
+        loadStudio.mockResolvedValue({
+            name: 'Intake',
+            formType: 'Freeform',
+            specJson: JSON.stringify(SPEC),
+            draftVersionId: 'a0V1',
+            versionNumber: 2,
+            activeVersionNumber: 1
+        });
+        const root = mount().shadowRoot;
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+        root.querySelector('.st-mode').click();
+        await flush();
+        root.querySelector('.st-nosy').click();
+        await flush();
+        const panel = root.querySelector('c-final-nosy-panel');
+        panel.dispatchEvent(
+            new CustomEvent('showguide', { detail: { topic: 'emails' } })
+        );
+        await flush();
+        expect(
+            root.querySelector('c-final-studio-settings-panel')
+        ).not.toBeNull();
+        const back = jest.spyOn(panel, 'focusGuide');
+        root.querySelector('[data-id="settings-close"]').click();
+        await flush();
+        expect(root.querySelector('c-final-studio-settings-panel')).toBeNull();
+        expect(back).toHaveBeenCalledTimes(1);
+        root.querySelector('.st-nosy').click();
+    });
+
     it('specchange autosaves ONCE after the debounce window', async () => {
         jest.useFakeTimers();
         loadStudio.mockResolvedValue({
