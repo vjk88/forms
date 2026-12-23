@@ -20,13 +20,13 @@
                     </rightValue>
                 </conditions>
                 <connector>
-                    <targetReference>Delete_Row</targetReference>
+                    <targetReference>Blank_Row</targetReference>
                 </connector>
                 <label>Sent</label>
             </rules>
     </decisions>
     <description
-    >Deletes a Form Recipient row five minutes after it was created, if its email was sent.</description>
+    >Deletes a Form Recipient row five minutes after it was created, if its email was sent. Blanks it first, because the Recycle Bin keeps deleted rows for 15 days.</description>
     <environments>Default</environments>
     <interviewLabel
     >Form Recipient - Clean Up {!$Flow.CurrentDateTime}</interviewLabel>
@@ -69,6 +69,45 @@
         <queriedFields>Status__c</queriedFields>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
+    <recordUpdates>
+        <name>Blank_Row</name>
+        <label>Blank the answers first</label>
+        <locationX>974</locationX>
+        <locationY>560</locationY>
+        <connector>
+            <targetReference>Delete_Row</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Current_Row.Id</elementReference>
+            </value>
+        </filters>
+        <inputAssignments>
+            <field>Body_2__c</field>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Body_3__c</field>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Body__c</field>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Destination_Email__c</field>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Recipient_Contact__c</field>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Recipient_Email__c</field>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Recipient_User__c</field>
+        </inputAssignments>
+        <object>Form_Recipient__c</object>
+    </recordUpdates>
     <start>
         <locationX>50</locationX>
         <locationY>0</locationY>

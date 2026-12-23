@@ -278,10 +278,21 @@ public without sharing class FinalEmailService {
             light.remove('files');
             light.remove('fileRefs');
             job.payloadJson = JSON.serialize(light);
-            if (Limits.getQueueableJobs() < Limits.getLimitQueueableJobs()) {
+            // Never at the submission's cost: with no background room left,
+            // the email is what gives way.
+            System.OrgLimit daily = OrgLimits.getMap()
+                .get('DailyAsyncApexExecutions');
+            if (
+                Limits.getQueueableJobs() < Limits.getLimitQueueableJobs() &&
+                (daily == null ||
+                daily.getValue() < daily.getLimit())
+            ) {
                 System.enqueueJob(job);
             } else {
-                job.run();
+                System.debug(
+                    LoggingLevel.ERROR,
+                    'Form emails: no background jobs left today.'
+                );
             }
         } catch (Exception e) {
             // The answers are saved. An email problem is never theirs.
@@ -376,34 +387,62 @@ public without sharing class FinalEmailService {
         if (rows.isEmpty()) {
             return;
         }
-        Database.insert(rows, false, AccessLevel.SYSTEM_MODE);
-        announce(rows);
-        if (copy == null || copy.Id == null) {
-            return;
-        }
-        if (copy.Status__c == WAITING) {
+        save(rows);
+        if (copy != null && copy.Id != null && copy.Status__c == WAITING) {
             sayHeld();
-        } else if (isDirect(copy) && signedIn()) {
-            sendDirect(new List<Form_Recipient__c>{ copy });
         }
     }
 
-    /** Hands rows to the Flow, once they're saved: every alert, and a guest's
-     *  direct copy (see FinalEmailSendAction). */
+    /** Saves the rows and hands them to the Flow. One Salesforce refuses (a
+     *  customer's validation rule, say) is noted as Failed, not lost. */
+    @TestVisible
+    private static void save(List<Form_Recipient__c> rows) {
+        List<Form_Recipient__c> refused = new List<Form_Recipient__c>();
+        List<Database.SaveResult> results = Database.insert(
+            rows,
+            false,
+            AccessLevel.SYSTEM_MODE
+        );
+        for (Integer i = 0; i < results.size(); i++) {
+            if (!results[i].isSuccess()) {
+                refused.add(
+                    new Form_Recipient__c(
+                        Type__c = rows[i].Type__c,
+                        Use_Default__c = true,
+                        Status__c = FAILED,
+                        Detail__c = ('Couldn’t be saved: ' +
+                            results[i].getErrors()[0].getMessage())
+                            .abbreviate(255)
+                    )
+                );
+            }
+        }
+        if (!refused.isEmpty()) {
+            Database.insert(refused, false, AccessLevel.SYSTEM_MODE);
+        }
+        announce(rows);
+    }
+
+    /** Hands saved rows to the Flow: alerts, and copies to a plain address
+     *  (see FinalEmailSendAction). */
     private static void announce(List<Form_Recipient__c> rows) {
         List<Form_Email_Ready__e> events = new List<Form_Email_Ready__e>();
         for (Form_Recipient__c row : rows) {
             if (
                 row.Id != null &&
                 row.Use_Default__c &&
-                row.Status__c == PENDING &&
-                (!isDirect(row) || !signedIn())
+                row.Status__c == PENDING
             ) {
                 events.add(new Form_Email_Ready__e(Recipient_Id__c = row.Id));
             }
         }
         if (!events.isEmpty()) {
-            EventBus.publish(events);
+            for (Database.SaveResult r : EventBus.publish(events)) {
+                if (!r.isSuccess()) {
+                    // FinalEmailWorker marks its row Failed, so it's seen
+                    System.debug(LoggingLevel.ERROR, r.getErrors());
+                }
+            }
         }
     }
 
@@ -502,7 +541,8 @@ public without sharing class FinalEmailService {
         Form_Recipient__c row = new Form_Recipient__c(
             Type__c = 'Copy',
             Form__c = job.formId,
-            // An anonymous response must not be traceable to an address.
+            // An anonymous response isn't named here. The row still holds the
+            // address beside the answers until it is deleted.
             Related_Record_Id__c = FinalSubmitService.isAnonymous(spec)
                 ? null
                 : String.valueOf(job.recordId),
@@ -650,12 +690,15 @@ public without sharing class FinalEmailService {
         }
         Id fromId = senderId();
         Id layoutId = templateId('Respondent_Copy');
+        Set<Id> readable = readableRows(rows);
         List<Messaging.SingleEmailMessage> mails = new List<Messaging.SingleEmailMessage>();
         for (Form_Recipient__c row : rows) {
             Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
             mail.setToAddresses(new List<String>{ row.Destination_Email__c });
             mail.setSubject(row.Subject__c);
-            mail.setHtmlBody(rendered(row, layoutId));
+            mail.setHtmlBody(
+                rendered(row, layoutId, readable.contains(row.Id))
+            );
             mail.setSaveAsActivity(false);
             if (fromId != null) {
                 mail.setOrgWideEmailAddressId(fromId);
@@ -696,7 +739,11 @@ public without sharing class FinalEmailService {
 
     /** Through the same template the alerts use, so an admin's edits to it
      *  reach everyone; the bare answers if it can't be rendered. */
-    private static String rendered(Form_Recipient__c row, Id templateId) {
+    private static String rendered(
+        Form_Recipient__c row,
+        Id templateId,
+        Boolean readable
+    ) {
         String body =
             blankIfNull(row.Body__c) +
             blankIfNull(row.Body_2__c) +
@@ -708,8 +755,8 @@ public without sharing class FinalEmailService {
                     row.Id
                 )
                 .getHtmlBody();
-            // a guest can't read the row the template merges: it comes out empty
-            if (html != null && html.length() >= body.length()) {
+            // someone who can't read the row gets a template with no answers
+            if (readable && String.isNotBlank(html)) {
                 return html;
             }
         } catch (Exception e) {
@@ -718,6 +765,23 @@ public without sharing class FinalEmailService {
         return '<html><body style="margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1d2433">' +
             body +
             '</body></html>';
+    }
+
+    /** The rows this user could open: the template merges only those. */
+    private static Set<Id> readableRows(List<Form_Recipient__c> rows) {
+        try {
+            return new Map<Id, Form_Recipient__c>(
+                    [
+                        SELECT Id, Body__c, Body_2__c, Body_3__c
+                        FROM Form_Recipient__c
+                        WHERE Id IN :rows
+                        WITH USER_MODE
+                    ]
+                )
+                .keySet();
+        } catch (Exception e) {
+            return new Set<Id>();
+        }
     }
 
     private static Id templateId(String name) {
@@ -754,7 +818,24 @@ public without sharing class FinalEmailService {
      * by email alert, which still works while Apex emails are held. The
      * settings row is locked, so two submits at once send one notice.
      */
-    private static void sayHeld() {
+    public static void sayHeld() {
+        try {
+            tellAdmins();
+        } catch (Exception e) {
+            // The notice must never cost anyone their email.
+            System.debug(LoggingLevel.ERROR, 'Form emails: ' + e.getMessage());
+        }
+    }
+
+    private static void tellAdmins() {
+        Final_Settings__c peek = Final_Settings__c.getInstance('org');
+        if (
+            peek == null ||
+            String.isBlank(peek.Email_Notice_Users__c) ||
+            peek.Email_Notice_Sent_On__c == System.today()
+        ) {
+            return; // nothing to say, so no lock to wait for
+        }
         List<Final_Settings__c> locked = [
             SELECT Id, Email_Notice_Users__c, Email_Notice_Sent_On__c
             FROM Final_Settings__c
@@ -806,10 +887,22 @@ public without sharing class FinalEmailService {
         if (rows.isEmpty()) {
             return;
         }
-        Database.insert(rows, false, AccessLevel.SYSTEM_MODE);
-        announce(rows);
+        save(rows);
         locked[0].Email_Notice_Sent_On__c = System.today();
         Database.update(locked, true, AccessLevel.SYSTEM_MODE);
+    }
+
+    /** Emails that failed in the last day, newest first. */
+    public static List<Form_Recipient__c> recentFailures() {
+        Datetime since = Datetime.now().addDays(-1);
+        return [
+            SELECT Id, Detail__c
+            FROM Form_Recipient__c
+            WHERE Status__c = :FAILED AND LastModifiedDate >= :since
+            WITH SYSTEM_MODE
+            ORDER BY LastModifiedDate DESC
+            LIMIT 1000
+        ];
     }
 
     public static Integer waitingCount() {
