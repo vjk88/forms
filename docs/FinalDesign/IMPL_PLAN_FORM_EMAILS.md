@@ -7,6 +7,8 @@
   `Form_Emails_Send` runs as the default workflow user and sends the alert, a second or two later.
   Salesforce only allows "run as" on event-started Flows; a scheduled path still ran as the guest.
 - A second Flow, `Form_Recipient_Clean_Up`, deletes a sent row five minutes after it was created.
+- The same Flow sends a guest's copy to a plain address (`FinalEmailSendAction`), so an admin's
+  template edits reach guests too. A signed-in person's is still sent by the background job.
 - Guest copies to a plain address go out without a verified sender address, at least in the dev org.
 
 ## Why

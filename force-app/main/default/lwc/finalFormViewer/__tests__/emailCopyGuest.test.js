@@ -92,7 +92,14 @@ it.each(['scroll', 'oneAtATime'])(
         expect(copy().view.checked).toBe(true);
         await type('b@example.com');
         expect(copy().view.checked).toBe(false);
+        await type('a@example.com');
+        expect(copy().view.checked).toBe(false);
+        copy().dispatchEvent(
+            new CustomEvent('emailcopychange', { detail: { checked: true } })
+        );
         await type('');
         expect(copy()).toBeNull();
+        await type('a@example.com');
+        expect(copy().view.checked).toBe(false);
     }
 );

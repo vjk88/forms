@@ -66,6 +66,22 @@
         </inputParameters>
         <nameSegment>Form_Recipient__c.Team_Alert</nameSegment>
     </actionCalls>
+    <actionCalls>
+        <name>Send_To_Address</name>
+        <label>Send to a plain address</label>
+        <locationX>842</locationX>
+        <locationY>400</locationY>
+        <actionName>FinalEmailSendAction</actionName>
+        <actionType>apex</actionType>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>recipientIds</name>
+            <value>
+                <elementReference>Row.Id</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>FinalEmailSendAction</nameSegment>
+    </actionCalls>
     <apiVersion>66.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <decisions>
@@ -73,7 +89,10 @@
         <label>Which email?</label>
         <locationX>314</locationX>
         <locationY>276</locationY>
-        <defaultConnectorLabel>Not sent by this flow</defaultConnectorLabel>
+        <defaultConnector>
+            <targetReference>Send_To_Address</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Plain address</defaultConnectorLabel>
         <rules>
                 <name>Team</name>
                 <conditionLogic>and</conditionLogic>
@@ -195,7 +214,7 @@
             </rules>
     </decisions>
     <description
-    >Sends the default form emails. Started by the Form Email Ready event, which the app publishes once a Form Recipient row is saved, and runs as the default workflow user: Salesforce refuses an alert a site guest triggers. Rows with neither a user nor a contact are emailed by the app directly.</description>
+    >Sends the default form emails. Started by the Form Email Ready event, which the app publishes once a Form Recipient row is saved, and runs as the default workflow user: Salesforce refuses an alert a site guest triggers. A guest's copy to a plain address is sent here too, through Apex, so the template can read the row.</description>
     <environments>Default</environments>
     <formulas>
         <name>Fault_Text</name>

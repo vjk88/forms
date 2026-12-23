@@ -395,6 +395,34 @@ private class FinalEmailServiceTest {
     }
 
     @IsTest
+    static void theFlowActionSendsOnlyPendingPlainAddresses() {
+        List<Form_Recipient__c> all = new List<Form_Recipient__c>();
+        for (
+            String status : new List<String>{ 'Pending', 'Waiting', 'Failed' }
+        ) {
+            all.add(
+                new Form_Recipient__c(
+                    Type__c = 'Copy',
+                    Status__c = status,
+                    Use_Default__c = true,
+                    Destination_Email__c = TYPED,
+                    Subject__c = 'S',
+                    Body__c = '<p>B</p>'
+                )
+            );
+        }
+        insert all;
+        List<Id> ids = new List<Id>(
+            new Map<Id, Form_Recipient__c>(all).keySet()
+        );
+        FinalEmailSendAction.send(ids);
+        Map<Id, Form_Recipient__c> now = new Map<Id, Form_Recipient__c>(rows());
+        Assert.areEqual('Sent', now.get(all[0].Id).Status__c);
+        Assert.areEqual('Waiting', now.get(all[1].Id).Status__c);
+        Assert.areEqual('Failed', now.get(all[2].Id).Status__c);
+    }
+
+    @IsTest
     static void aLongBodySplitsWithoutBreakingAnything() {
         Integer part = FinalSpecStore.PART;
         String emoji = String.fromCharArray(new List<Integer>{ 55357, 56832 });

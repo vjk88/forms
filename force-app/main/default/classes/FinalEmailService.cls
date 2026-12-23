@@ -383,12 +383,13 @@ public without sharing class FinalEmailService {
         }
         if (copy.Status__c == WAITING) {
             sayHeld();
-        } else if (isDirect(copy)) {
+        } else if (isDirect(copy) && signedIn()) {
             sendDirect(new List<Form_Recipient__c>{ copy });
         }
     }
 
-    /** Hands the rows an alert should send to the Flow, once they're saved. */
+    /** Hands rows to the Flow, once they're saved: every alert, and a guest's
+     *  direct copy (see FinalEmailSendAction). */
     private static void announce(List<Form_Recipient__c> rows) {
         List<Form_Email_Ready__e> events = new List<Form_Email_Ready__e>();
         for (Form_Recipient__c row : rows) {
@@ -396,7 +397,7 @@ public without sharing class FinalEmailService {
                 row.Id != null &&
                 row.Use_Default__c &&
                 row.Status__c == PENDING &&
-                !isDirect(row)
+                (!isDirect(row) || !signedIn())
             ) {
                 events.add(new Form_Email_Ready__e(Recipient_Id__c = row.Id));
             }

@@ -6201,6 +6201,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _guestReady = false;
 
     renderedCallback() {
+        // A tick is for the address on screen now. Retyping an old address, or
+        // showing a hidden question again, must not bring the tick back.
+        if (
+            this._emailCopyFor &&
+            this._emailCopyTarget?.key !== this._emailCopyFor
+        ) {
+            this._emailCopyFor = null;
+        }
         // The host can have a spec while the navigation module is still loading.
         // Signal the first real render even if it exactly matches the spinner size.
         if (
