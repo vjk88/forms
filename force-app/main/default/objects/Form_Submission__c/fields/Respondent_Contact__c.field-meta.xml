@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Respondent_Contact__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description
+    >The Contact this person was matched to when they submitted: their personal link, their login, or the oldest Contact with the email they entered. Only filled on forms that offer an emailed copy. Blank on anonymous forms.</description>
+    <label>Respondent Contact</label>
+    <referenceTo>Contact</referenceTo>
+    <relationshipLabel>Freeform Submissions</relationshipLabel>
+    <relationshipName>Freeform_Submissions_By_Contact</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

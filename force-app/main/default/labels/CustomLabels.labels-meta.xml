@@ -1367,4 +1367,58 @@
         >false</protected><shortDescription
         >File upload: UploadStatusFailed</shortDescription><value
         >Upload status is unknown. Retry checking or cancel this upload.</value></labels>
+    <labels>
+        <fullName>Final_Run_EmailCopy</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription
+        >Checkbox above Submit: send me a copy</shortDescription>
+        <value>Email me a copy of my responses</value>
+    </labels>
+    <labels>
+        <fullName>Final_Run_EmailCopyTo</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription
+        >Where the copy goes; {0} is the address they typed</shortDescription>
+        <value>We’ll send it to {0}.</value>
+    </labels>
+    <labels>
+        <fullName>Final_Run_EmailCopyToYou</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription
+        >Where the copy goes for a signed-in person</shortDescription>
+        <value>We’ll send it to your Salesforce email.</value>
+    </labels>
+    <labels>
+        <fullName>Final_Run_EmailCopyToFile</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription
+        >Where the copy goes on a personal link</shortDescription>
+        <value
+        >We’ll send it to the email on file for this link, if there is one. Otherwise, to the email you entered.</value>
+    </labels>
+    <labels>
+        <fullName>Final_Run_EmailSubject</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription
+        >Subject of the respondent copy; {0} is the form title</shortDescription>
+        <value>Your responses to {0}</value>
+    </labels>
+    <labels>
+        <fullName>Final_Run_EmailIntro</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>First line of the respondent copy</shortDescription>
+        <value>Here’s a copy of what you sent.</value>
+    </labels>
 </CustomLabels>

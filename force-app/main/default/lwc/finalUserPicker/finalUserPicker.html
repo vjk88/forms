@@ -1,0 +1,46 @@
+<template>
+    <c-final-typeahead
+        label={label}
+        placeholder="Search by name or email"
+        disabled={searchDisabled}
+        items={items}
+        searched
+        clear-on-pick
+        empty-text={emptySearchText}
+        onfocusin={handleFocus}
+        onsearch={handleSearch}
+        onpick={handlePick}
+    ></c-final-typeahead>
+    <template lwc:if={fullText}>
+        <p class="up-note">{fullText}</p>
+    </template>
+    <template lwc:if={hasPeople}>
+        <ul class="up-list" aria-label={label}>
+            <template for:each={people} for:item="p">
+                <li class="up-row" key={p.id}>
+                    <div class="up-who">
+                        <span class="up-name">{p.name}</span>
+                        <span class="up-email">{p.email}</span>
+                        <template lwc:if={p.problem}>
+                            <span class="up-problem">{p.problem}</span>
+                        </template>
+                    </div>
+                    <lightning-button-icon
+                        icon-name="utility:close"
+                        variant="bare"
+                        size="small"
+                        alternative-text={p.removeLabel}
+                        title={p.removeLabel}
+                        disabled={disabled}
+                        data-id={p.id}
+                        onclick={handleRemove}
+                    ></lightning-button-icon>
+                </li>
+            </template>
+        </ul>
+    </template>
+    <template lwc:else>
+        <p class="up-note">{emptyText}</p>
+    </template>
+    <p class="slds-assistive-text" role="status">{said}</p>
+</template>

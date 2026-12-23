@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Recipient_User__c</fullName>
+    <description
+    >Set when the email goes to a Salesforce user by email alert.</description>
+    <label>Recipient User</label>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Form Recipients</relationshipLabel>
+    <relationshipName>Form_Recipients</relationshipName>
+    <type>Lookup</type>
+</CustomField>

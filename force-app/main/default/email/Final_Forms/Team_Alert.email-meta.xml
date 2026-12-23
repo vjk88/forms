@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<EmailTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <available>true</available>
+    <description
+    >A new response, for the people picked on the form.</description>
+    <encodingKey>UTF-8</encodingKey>
+    <name>Form: Team Alert</name>
+    <style>none</style>
+    <subject>{!relatedTo.Subject__c}</subject>
+    <type>visualforce</type>
+    <uiType>Aloha</uiType>
+</EmailTemplate>

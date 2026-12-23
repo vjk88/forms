@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<EmailTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <available>true</available>
+    <description
+    >A copy of the answers, for the person who submitted them.</description>
+    <encodingKey>UTF-8</encodingKey>
+    <name>Form: Respondent Copy</name>
+    <style>none</style>
+    <subject>{!relatedTo.Subject__c}</subject>
+    <type>visualforce</type>
+    <uiType>Aloha</uiType>
+</EmailTemplate>

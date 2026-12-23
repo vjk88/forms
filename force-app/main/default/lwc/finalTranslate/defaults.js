@@ -184,6 +184,13 @@ export const EN = {
         'Finish or cancel the pending upload before submitting.',
     Final_Run_UploadPreview: 'Preview only. Files are not uploaded.',
     Final_Run_UploadCancel: 'Cancel this upload',
+    Final_Run_EmailCopy: 'Email me a copy of my responses',
+    Final_Run_EmailCopyTo: 'We’ll send it to {0}.',
+    Final_Run_EmailCopyToYou: 'We’ll send it to your Salesforce email.',
+    Final_Run_EmailCopyToFile:
+        'We’ll send it to the email on file for this link, if there is one. Otherwise, to the email you entered.',
+    Final_Run_EmailSubject: 'Your responses to {0}',
+    Final_Run_EmailIntro: 'Here’s a copy of what you sent.',
     Final_Run_UploadStatusFailed:
         'Upload status is unknown. Retry checking or cancel this upload.'
 };

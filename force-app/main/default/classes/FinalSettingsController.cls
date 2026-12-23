@@ -10,6 +10,8 @@ public with sharing class FinalSettingsController {
     private static final String PERM = 'Final_Manage_Settings';
     private static final String SETTINGS_NAME = 'org';
     private static final String NEED_PERMISSION = 'You need the Manage form settings permission to change this.';
+    /** 255 characters of 18-character Ids and commas. */
+    private static final Integer MAX_NOTICE_USERS = 13;
     private static final String BAD_PROVIDER = 'Choose a provider from the list.';
     private static final String BAD_CLASS = 'That Apex class can\'t be used. It must exist, have a public constructor with no arguments, and implement FinalAddressProvider.';
     private static final Set<String> PROVIDERS = new Set<String>{
@@ -117,6 +119,93 @@ public with sharing class FinalSettingsController {
         s.Guest_Upload_Max_Files__c = maxFiles;
         s.Guest_Upload_Max_Entries__c = maxEntries;
         upsert s;
+    }
+
+    public class EmailSettings {
+        @AuraEnabled
+        public List<Id> noticeUserIds = new List<Id>();
+        /** The verified address copies go out from; null = not chosen. */
+        @AuraEnabled
+        public String sender;
+        /** Verified organization-wide addresses anyone here may send from. */
+        @AuraEnabled
+        public List<String> senders = new List<String>();
+        @AuraEnabled
+        public Integer waiting;
+        @AuraEnabled
+        public Boolean canManage;
+    }
+
+    @AuraEnabled
+    public static EmailSettings getEmailSettings() {
+        if (!canManage()) {
+            throw refuse(NEED_PERMISSION);
+        }
+        Final_Settings__c s = Final_Settings__c.getInstance(SETTINGS_NAME);
+        EmailSettings r = new EmailSettings();
+        r.canManage = true;
+        r.sender = s?.Email_Sender__c;
+        r.waiting = FinalEmailService.waitingCount();
+        if (String.isNotBlank(s?.Email_Notice_Users__c)) {
+            for (String raw : s.Email_Notice_Users__c.split(',')) {
+                r.noticeUserIds.add((Id) raw.trim());
+            }
+        }
+        r.senders = verifiedSenders();
+        return r;
+    }
+
+    // Protected org configuration: the explicit Manage form settings permission is the write boundary.
+    @AuraEnabled
+    @SuppressWarnings('PMD.ApexCRUDViolation')
+    public static void saveEmailSettings(
+        List<Id> noticeUserIds,
+        String sender
+    ) {
+        if (!canManage()) {
+            throw refuse(NEED_PERMISSION);
+        }
+        Set<Id> ids = new Set<Id>();
+        for (
+            Id userId : noticeUserIds == null ? new List<Id>() : noticeUserIds
+        ) {
+            if (userId == null || userId.getSObjectType() != User.SObjectType) {
+                throw refuse('Choose people from the list.');
+            }
+            ids.add(userId);
+        }
+        if (ids.size() > MAX_NOTICE_USERS) {
+            throw refuse('Choose up to ' + MAX_NOTICE_USERS + ' people.');
+        }
+        String address = String.isBlank(sender) ? null : sender.trim();
+        if (address != null && !verifiedSenders().contains(address)) {
+            throw refuse('Choose a verified address from the list.');
+        }
+        Final_Settings__c s = Final_Settings__c.getInstance(SETTINGS_NAME);
+        s = s == null
+            ? new Final_Settings__c(Name = SETTINGS_NAME)
+            : new Final_Settings__c(Id = s.Id);
+        s.Email_Sender__c = address;
+        s.Email_Notice_Users__c = ids.isEmpty()
+            ? null
+            : String.join(new List<Id>(ids), ',');
+        upsert s;
+        // Someone may have stopped it by hand in Setup.
+        FinalEmailRetryJob.start();
+    }
+
+    private static List<String> verifiedSenders() {
+        List<String> out = new List<String>();
+        for (OrgWideEmailAddress a : [
+            SELECT Address
+            FROM OrgWideEmailAddress
+            WITH SYSTEM_MODE
+            ORDER BY Address
+            LIMIT 200
+        ]) {
+            out.add(a.Address);
+        }
+        return out;
     }
 
     @AuraEnabled

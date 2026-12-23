@@ -173,6 +173,8 @@
                                 submit-label={effectiveSubmitLabel}
                                 submit-disabled={isSubmitBlocked}
                                 back-label={model.submit.backLabel}
+                                email-copy={emailCopy}
+                                onemailcopychange={handleEmailCopy}
                                 onpagechange={handlePageChange}
                                 onscreenchange={handleScreenChange}
                                 onsubmit={handleSubmit}
@@ -206,6 +208,8 @@
                                     blocked-items={blockedView.items}
                                     blocked-more={blockedView.more}
                                     arrangement={model.buttonArrangement}
+                                    email-copy={emailCopy}
+                                    onemailcopychange={handleEmailCopy}
                                     onback={handleBack}
                                     onnext={handleNext}
                                     onsubmit={handleSubmit}

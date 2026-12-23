@@ -97,6 +97,10 @@ public inherited sharing class FinalSubmitService {
         /** Populated INSTEAD of recordId when the save was rejected and the
          *  caller is entitled to field-level detail (never a guest). */
         public List<FieldError> errors;
+        /** This attempt was already saved earlier: nothing new happened. */
+        public Boolean replayed = false;
+        /** Who sent it, as matched before the save (null = not looked up). */
+        public FinalEmailService.Match respondent;
     }
 
     /**
@@ -1403,6 +1407,15 @@ public inherited sharing class FinalSubmitService {
             return refused;
         }
 
+        FinalEmailService.Match respondent = FinalEmailService.matchRespondent(
+            spec,
+            payload,
+            linkRecordId
+        );
+        if (respondent != null && !isAnonymous(spec)) {
+            response.Respondent_Contact__c = respondent.contactId;
+        }
+
         AnswerSink sink = surveySink();
         Savepoint sp = Database.setSavepoint();
         try {
@@ -1453,6 +1466,7 @@ public inherited sharing class FinalSubmitService {
 
             SubmitOutcome res = new SubmitOutcome();
             res.recordId = response.Id;
+            res.respondent = respondent;
             res.childCount = rows.size();
             return res;
         } catch (AuraHandledException e) {
@@ -1599,6 +1613,15 @@ public inherited sharing class FinalSubmitService {
             submission.Link_Record_Id__c = String.valueOf(linkRecordId);
         }
 
+        FinalEmailService.Match respondent = FinalEmailService.matchRespondent(
+            spec,
+            payload,
+            linkRecordId
+        );
+        if (respondent != null && !isAnonymous(spec)) {
+            submission.Respondent_Contact__c = respondent.contactId;
+        }
+
         AnswerSink sink = freeformSink();
         if (Limits.getDmlRows() >= Limits.getLimitDmlRows()) {
             throw tooManyEntries();
@@ -1638,6 +1661,7 @@ public inherited sharing class FinalSubmitService {
 
             SubmitOutcome res = new SubmitOutcome();
             res.recordId = submission.Id;
+            res.respondent = respondent;
             res.childCount = rows.size();
             return res;
         } catch (AuraHandledException e) {
@@ -1715,6 +1739,7 @@ public inherited sharing class FinalSubmitService {
             payloadHash
         );
         SubmitOutcome res = new SubmitOutcome();
+        res.replayed = true;
         res.recordId = found[0].Id;
         List<SObject> kids = found[0].getSObjects('Answers__r');
         res.childCount = kids == null ? 0 : kids.size();
@@ -1941,9 +1966,56 @@ public inherited sharing class FinalSubmitService {
         Set<Id> validTopics,
         AnswerSink sink
     ) {
+        Map<String, FinalFormulaService.Result> results = calculatedResults(
+            flat,
+            payload,
+            answers
+        );
+        if (results.isEmpty()) {
+            return;
+        }
+        Map<String, Map<String, Object>> byId = new Map<String, Map<String, Object>>();
+        for (Map<String, Object> el : flat) {
+            byId.put((String) el.get('id'), el);
+        }
+        // the results come back in compiled order
+        for (String id : results.keySet()) {
+            Map<String, Object> el = byId.get(id);
+            FinalFormulaService.Result result = results.get(id);
+            if (result.status == 'error') {
+                sink.addRow(
+                    rows,
+                    calculatedErrorRow(el, result, parentId, sink)
+                );
+                continue;
+            }
+            SObject row = answerRow(
+                el,
+                result.value,
+                parentId,
+                null,
+                validTopics,
+                sink
+            );
+            if (row != null) {
+                sink.addRow(rows, row);
+            }
+        }
+    }
+
+    /**
+     * The server's own result for every calculated answer in play, in
+     * compiled order (rules above). Shared by the saved rows and the emails.
+     */
+    public static Map<String, FinalFormulaService.Result> calculatedResults(
+        List<Map<String, Object>> flat,
+        Map<String, Object> payload,
+        Map<String, Object> answers
+    ) {
+        Map<String, FinalFormulaService.Result> out = new Map<String, FinalFormulaService.Result>();
         Map<String, Object> inPlay = asMap(payload.get('calculated'));
         if (inPlay == null || inPlay.isEmpty()) {
-            return;
+            return out;
         }
         Map<String, Object> values = answers == null
             ? new Map<String, Object>()
@@ -1970,28 +2042,26 @@ public inherited sharing class FinalSubmitService {
                 el,
                 values
             );
-            if (result.status == 'error') {
-                // what a reader of this answer gets: an error, not a blank
-                values.put(id, new Map<String, Object>{ 'error' => true });
-                sink.addRow(
-                    rows,
-                    calculatedErrorRow(el, result, parentId, sink)
-                );
-                continue;
-            }
-            values.put(id, result.raw);
-            SObject row = answerRow(
-                el,
-                result.value,
-                parentId,
-                null,
-                validTopics,
-                sink
+            // what a reader of an answer in error gets: an error, not a blank
+            values.put(
+                id,
+                result.status == 'error'
+                    ? (Object) new Map<String, Object>{ 'error' => true }
+                    : result.raw
             );
-            if (row != null) {
-                sink.addRow(rows, row);
-            }
+            out.put(id, result);
         }
+        return out;
+    }
+
+    /** The same, straight from the published spec. */
+    public static Map<String, FinalFormulaService.Result> calculatedResults(
+        Map<String, Object> spec,
+        Map<String, Object> payload
+    ) {
+        List<Map<String, Object>> flat = new List<Map<String, Object>>();
+        collectElements(spec, flat, new List<RepeatPlan>());
+        return calculatedResults(flat, payload, asMap(payload.get('answers')));
     }
 
     /**
@@ -2814,7 +2884,7 @@ public inherited sharing class FinalSubmitService {
 
     /** settings.anonymous == true → keep scores, store no identity (S1
      *  honors the authored flag; the full anonymous UX is slice S5). */
-    private static Boolean isAnonymous(Map<String, Object> spec) {
+    public static Boolean isAnonymous(Map<String, Object> spec) {
         Map<String, Object> settings = asMap(spec.get('settings'));
         Object v = settings == null ? null : settings.get('anonymous');
         return v instanceof Boolean && (Boolean) v;

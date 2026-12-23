@@ -210,6 +210,17 @@ public with sharing class FinalPublishWarnings {
             check.items.add(buildItem(p.text, p.elementId, p.label));
         }
 
+        // 6. "Email me a copy" that some people can't use, or that may go
+        //    somewhere they don't expect (IMPL_PLAN_FORM_EMAILS).
+        for (ChoiceProblem p : copyEmailNotes(draft)) {
+            warnings.add(p.text);
+            Item i = buildItem(p.text, p.elementId, p.label);
+            if (p.elementId == null) {
+                i.area = ''; // the text names the setting
+            }
+            check.items.add(i);
+        }
+
         // Every choice option needs a label and a value, and no two values
         // may be the same: an answer is stored as its value, and Autofill
         // picks an option by its value only (owner 2026-09-27).
@@ -326,6 +337,92 @@ public with sharing class FinalPublishWarnings {
         }
         check.warnings = warnings;
         return check;
+    }
+
+    /**
+     * What an author should know about the respondent's copy. The Emails
+     * section says the same while they set it up (c/finalFormEmails).
+     */
+    @TestVisible
+    private static List<ChoiceProblem> copyEmailNotes(
+        Map<String, Object> spec
+    ) {
+        List<ChoiceProblem> out = new List<ChoiceProblem>();
+        FinalEmailService.Settings settings = FinalEmailService.settingsOf(
+            spec
+        );
+        if (!settings.copy) {
+            return out;
+        }
+        if (settings.question == null) {
+            out.add(
+                emailNote(
+                    FinalEmailService.emailQuestions(spec).isEmpty()
+                        ? 'Only signed-in people can request a copy. Add an email question outside a repeating section to offer copies to guests.'
+                        : 'Choose an email question. Until then only signed-in people can request a copy.'
+                )
+            );
+        } else if (canHide(spec, (String) settings.question.get('id'))) {
+            ChoiceProblem p = new ChoiceProblem();
+            p.elementId = (String) settings.question.get('id');
+            p.label = labelOf(settings.question, p.elementId);
+            p.text =
+                'A rule can hide “' +
+                p.label +
+                '”. Guests can ask for an emailed copy only when they see and answer it.';
+            out.add(p);
+        }
+        if (settings.salesforceFirst) {
+            out.add(
+                emailNote(
+                    'The copy can go to a different address than the one someone typed.'
+                )
+            );
+        }
+        Map<String, Object> mapping = asMap(spec.get('mapping'));
+        for (
+            Object a : asList(mapping == null ? null : mapping.get('actions'))
+        ) {
+            Map<String, Object> action = asMap(a);
+            if (action != null && action.get('object') == 'Contact') {
+                out.add(
+                    emailNote(
+                        'We match the respondent when they submit. A Contact found or created later by mapping won’t change the match or get another copy.'
+                    )
+                );
+                break;
+            }
+        }
+        return out;
+    }
+
+    private static ChoiceProblem emailNote(String text) {
+        ChoiceProblem p = new ChoiceProblem();
+        p.text = 'Form settings › Emails: ' + text;
+        return p;
+    }
+
+    /** A rule on the question, its section or its page. */
+    private static Boolean canHide(Map<String, Object> spec, String elementId) {
+        for (Object p : asList(spec.get('pages'))) {
+            Map<String, Object> page = asMap(p);
+            for (
+                Object s : asList(page == null ? null : page.get('sections'))
+            ) {
+                Map<String, Object> sec = asMap(s);
+                for (
+                    Object e : asList(sec == null ? null : sec.get('elements'))
+                ) {
+                    Map<String, Object> el = asMap(e);
+                    if (el != null && el.get('id') == elementId) {
+                        return FinalMappingRules.hasRule(page) ||
+                            FinalMappingRules.hasRule(sec) ||
+                            FinalMappingRules.hasRule(el);
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** Every question in a spec, by element id. Content blocks are skipped. */

@@ -264,6 +264,22 @@ public with sharing class FinalUploadFinalizeService {
         FinalUploadService.save(c.attempt, files);
     }
 
+    /** [{ elementId, name }] of the files this submit kept, for the emails. */
+    public static List<Object> keptNames() {
+        List<Object> out = new List<Object>();
+        if (current != null && !current.replayed) {
+            for (Map<String, Object> e : current.selected) {
+                out.add(
+                    new Map<String, Object>{
+                        'elementId' => e.get('elementId'),
+                        'name' => e.get('name')
+                    }
+                );
+            }
+        }
+        return out;
+    }
+
     /** Store the response count after all business DML succeeds, before returning success. */
     public static void complete(Integer childCount) {
         if (

@@ -42,6 +42,15 @@
                 </div>
             </template>
 
+            <template lwc:if={showEmailCopy}>
+                <c-final-email-copy
+                    class="email-copy"
+                    view={emailCopy}
+                    disabled={submitDisabled}
+                    onemailcopychange={handleEmailCopy}
+                ></c-final-email-copy>
+            </template>
+
             <!-- One action row for every screen: Back + primary, placed by
                  arrangement. The primary is Continue while stepping, Submit on
                  the last screen — same spot, same style, no jump. The keyboard

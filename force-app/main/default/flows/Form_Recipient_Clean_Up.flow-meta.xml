@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
+    <decisions>
+        <name>Was_It_Sent</name>
+        <label>Was it sent?</label>
+        <locationX>1106</locationX>
+        <locationY>500</locationY>
+        <defaultConnectorLabel>Keep it</defaultConnectorLabel>
+        <rules>
+                <name>Sent</name>
+                <conditionLogic>and</conditionLogic>
+                <conditions>
+                    <leftValueReference
+                >Current_Row.Status__c</leftValueReference>
+                    <operator>EqualTo</operator>
+                    <rightValue>
+                        <stringValue>Sent</stringValue>
+                    </rightValue>
+                </conditions>
+                <connector>
+                    <targetReference>Delete_Row</targetReference>
+                </connector>
+                <label>Sent</label>
+            </rules>
+    </decisions>
+    <description
+    >Deletes a Form Recipient row five minutes after it was created, if its email was sent.</description>
+    <environments>Default</environments>
+    <interviewLabel
+    >Form Recipient - Clean Up {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Form Recipient - Clean Up</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <recordDeletes>
+        <name>Delete_Row</name>
+        <label>Delete the row</label>
+        <locationX>974</locationX>
+        <locationY>620</locationY>
+        <inputReference>Current_Row</inputReference>
+    </recordDeletes>
+    <recordLookups>
+        <name>Current_Row</name>
+        <label>Read the row again</label>
+        <locationX>1106</locationX>
+        <locationY>276</locationY>
+        <assignNullValuesIfNoRecordsFound
+        >false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Was_It_Sent</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Form_Recipient__c</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>Status__c</queriedFields>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <object>Form_Recipient__c</object>
+        <recordTriggerType>Create</recordTriggerType>
+        <scheduledPaths>
+            <name>Clean_Up</name>
+            <connector>
+                <targetReference>Current_Row</targetReference>
+            </connector>
+            <label>5 minutes later</label>
+            <offsetNumber>5</offsetNumber>
+            <offsetUnit>Minutes</offsetUnit>
+            <timeSource>RecordTriggerEvent</timeSource>
+        </scheduledPaths>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <status>Active</status>
+</Flow>

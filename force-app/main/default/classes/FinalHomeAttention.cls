@@ -3,7 +3,7 @@
  * in plain words, each with the one place to go to fix it. A draft's problems
  * are not here: the publish dialog shows those when the author publishes.
  *
- * Three checks, each one query (the mapping check reads two objects, so two
+ * Four checks, each one query (the mapping check reads two objects, so two
  * aggregate queries), none inside a loop over forms:
  *  1. Deleted fields: questions linked to a field or object that no longer
  *     exists. This re-runs FinalPublishWarnings.bindingProblems, the same
@@ -13,6 +13,9 @@
  *  3. Public with no public page: the form is switched to public, but
  *     Settings has no public form page, so its link cannot open.
  *
+ *  4. Held emails: response copies waiting because the org is close to its
+ *     daily email limit. One row for the whole org.
+ *
  * A check that cannot run (say, the person cannot read responses) is named in
  * `notes` and the other checks still answer: one broken check must never
  * make the card say "Nothing needs you".
@@ -21,6 +24,7 @@ public with sharing class FinalHomeAttention {
     public static final String KIND_FIELDS = 'fields';
     public static final String KIND_MAPPING = 'mapping';
     public static final String KIND_PUBLIC = 'public';
+    public static final String KIND_EMAILS = 'emails';
 
     /** Where the row's button goes (the LWC does the navigating). */
     public static final String GO_STUDIO = 'studio';
@@ -77,11 +81,13 @@ public with sharing class FinalHomeAttention {
     private static final Map<String, Integer> RANK = new Map<String, Integer>{
         KIND_FIELDS => 1,
         KIND_MAPPING => 2,
-        KIND_PUBLIC => 3
+        KIND_PUBLIC => 3,
+        KIND_EMAILS => 4
     };
 
     public static Result check() {
         Result result = new Result();
+        heldEmails(result);
         // Live = not archived and something is published.
         List<Form__c> live = [
             SELECT
@@ -126,6 +132,28 @@ public with sharing class FinalHomeAttention {
 
         result.items.sort(new WorstFirst());
         return result;
+    }
+
+    // ----------------------------------------------- 4. emails held by the limit
+
+    private static void heldEmails(Result result) {
+        Integer held = FinalEmailService.waitingCount();
+        if (held == 0) {
+            return;
+        }
+        Item i = new Item();
+        i.formName = 'Response copies';
+        i.kind = KIND_EMAILS;
+        i.severity = 'warning';
+        i.reason =
+            (held == 1
+                ? '1 response copy is waiting to be sent.'
+                : held + ' response copies are waiting to be sent.') +
+            ' The org is close to its daily email limit. They’ll go out once there’s room.';
+        i.actionLabel = 'Email settings';
+        i.go = GO_SETTINGS;
+        i.count = held;
+        result.items.add(i);
     }
 
     // ----------------------------------------------- 1. questions on deleted fields

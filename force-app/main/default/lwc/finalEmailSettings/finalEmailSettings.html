@@ -1,0 +1,71 @@
+<template>
+    <section class="es-section" aria-labelledby="emails-heading">
+        <h3 id="emails-heading" class="es-title fw-title">
+            <c-final-studio-icon
+                aria-hidden="true"
+                name="email"
+                tone="blue"
+            ></c-final-studio-icon
+            >Emails
+        </h3>
+        <template lwc:if={isLoading}>
+            <p class="es-help" data-id="loading">Loading email settings…</p>
+        </template>
+        <template lwc:elseif={loadFailed}>
+            <p class="es-notice es-notice-error" role="alert">{notice}</p>
+            <lightning-button
+                label="Retry"
+                onclick={handleRetry}
+            ></lightning-button>
+        </template>
+        <template lwc:else>
+            <div class="es-field">
+                <lightning-combobox
+                    data-id="sender"
+                    label="Send copies from"
+                    options={senderOptions}
+                    value={sender}
+                    disabled={disabled}
+                    onchange={handleSender}
+                ></lightning-combobox>
+                <p class="es-help">
+                    Used when a copy goes to someone who isn’t a user or a
+                    contact here. Only addresses verified in Setup are listed.
+                </p>
+                <p class="es-help">
+                    <a
+                        href="/lightning/setup/OrgWideEmailAddresses/home"
+                        target="_blank"
+                        rel="noopener"
+                        >Open Organization-Wide Addresses<span
+                            class="slds-assistive-text"
+                            >, opens in a new tab</span
+                        ></a
+                    >
+                </p>
+            </div>
+            <div class="es-field">
+                <c-final-user-picker
+                    label="Tell these people when emails are held by the daily limit"
+                    user-ids={noticeUserIds}
+                    max={maxPeople}
+                    disabled={disabled}
+                    empty-text="Nobody is told."
+                    onuserschange={handleUsers}
+                ></c-final-user-picker>
+                <p class="es-help">
+                    At 95% of the org’s daily email limit we hold response
+                    copies and check again every 10 minutes. These people get
+                    one email that day. {waitingText}
+                </p>
+            </div>
+            <lightning-button
+                variant="brand"
+                label={saveLabel}
+                disabled={disabled}
+                onclick={handleSave}
+            ></lightning-button>
+            <p class={noticeClass} role="status" aria-live="polite">{notice}</p>
+        </template>
+    </section>
+</template>

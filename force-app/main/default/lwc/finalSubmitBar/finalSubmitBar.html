@@ -34,6 +34,13 @@
                 </ul>
             </template>
         </div>
+        <template lwc:if={showEmailCopy}>
+            <c-final-email-copy
+                view={emailCopy}
+                disabled={submitting}
+                onemailcopychange={handleEmailCopy}
+            ></c-final-email-copy>
+        </template>
         <!-- Same idea for a slow send: the button text changes inside a
              disabled button, which screen readers do not re-read. -->
         <span class="sr-only" aria-live="polite">{slowAnnouncement}</span>

@@ -273,3 +273,9 @@
         transition: none;
     }
 }
+
+/* Its own step after the last question, not part of it. */
+.email-copy {
+    display: block;
+    margin-top: var(--c-space-5);
+}

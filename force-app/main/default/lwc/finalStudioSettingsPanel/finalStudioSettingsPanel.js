@@ -10,6 +10,8 @@ export default class FinalStudioSettingsPanel extends LightningElement {
     @api objectSaving;
     @api section = 'availability';
     @api uploads;
+    /** The draft, for the Emails section. */
+    @api spec;
     get nativeUploads() {
         return this.uploads?.transport === 'stagedV1';
     }
@@ -165,6 +167,16 @@ export default class FinalStudioSettingsPanel extends LightningElement {
 
     get isAvailability() {
         return this.section === 'availability';
+    }
+
+    get isEmails() {
+        return this.section === 'emails';
+    }
+
+    relaySettings(event) {
+        this.dispatchEvent(
+            new CustomEvent('settingschange', { detail: event.detail })
+        );
     }
 
     get isAccess() {

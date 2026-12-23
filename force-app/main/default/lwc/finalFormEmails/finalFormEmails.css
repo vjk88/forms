@@ -1,0 +1,42 @@
+@import 'c/finalStudioStyles';
+
+:host {
+    display: block;
+}
+
+.fe-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-4);
+}
+
+.fe-group + .fe-group {
+    margin-top: var(--c-studio-space-6);
+    padding-top: var(--c-studio-space-4);
+    border-top: 1px solid var(--c-studio-border);
+}
+
+.fe-group-title {
+    margin: 0;
+    color: var(--c-studio-text);
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+}
+
+.fe-help {
+    margin: 0;
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}
+
+.fe-note {
+    margin: 0;
+    padding: var(--c-studio-space-3) var(--c-studio-space-4);
+    border: 1px solid var(--c-studio-warning-border);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-warning-surface);
+    color: var(--c-studio-text);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}

@@ -195,7 +195,13 @@ public without sharing class FinalGuestController {
         'Final_Run_UploadPending',
         'Final_Run_UploadPreview',
         'Final_Run_UploadCancel',
-        'Final_Run_UploadStatusFailed'
+        'Final_Run_UploadStatusFailed',
+        'Final_Run_EmailCopy',
+        'Final_Run_EmailCopyTo',
+        'Final_Run_EmailCopyToYou',
+        'Final_Run_EmailCopyToFile',
+        'Final_Run_EmailSubject',
+        'Final_Run_EmailIntro'
     };
     // END RUNTIME_LABEL_NAMES
 
@@ -251,7 +257,7 @@ public without sharing class FinalGuestController {
     }
 
     /** The package namespace ('' when unmanaged), from this class's own name. */
-    private static String labelNamespace() {
+    public static String labelNamespace() {
         String full = FinalGuestController.class.getName();
         Integer dot = full.indexOf('.');
         return dot > 0 ? full.substring(0, dot) : '';
@@ -691,6 +697,14 @@ public without sharing class FinalGuestController {
         // The ticket is spent only by a SAVED submit (the refused case
         // returned above). The cache call fails open.
         FinalGuestTicket.markUsed(ticket);
+        FinalEmailService.afterSave(
+            f.Id,
+            version.Id,
+            spec,
+            payload,
+            outcome,
+            link.verifiedRecordId()
+        );
 
         return savedResult(outcome.childCount);
     }
@@ -1001,6 +1015,25 @@ public without sharing class FinalGuestController {
             // API names, never a guest's business; the server reads them from
             // the published spec on submit.
             settings.remove('linkTracking');
+            // Who on the team is told is nobody else's business. A guest
+            // gets only what the "Email me a copy" box needs.
+            Map<String, Object> emails = asMap(settings.get('emails'));
+            Map<String, Object> copy = asMap(
+                emails == null ? null : emails.get('copy')
+            );
+            settings.remove('emails');
+            if (copy != null && copy.get('enabled') == true) {
+                settings.put(
+                    'emails',
+                    new Map<String, Object>{
+                        'copy' => new Map<String, Object>{
+                            'enabled' => true,
+                            'elementId' => copy.get('elementId'),
+                            'destination' => copy.get('destination')
+                        }
+                    }
+                );
+            }
         }
         for (Object pageObj : asList(spec.get('pages'))) {
             Map<String, Object> page = asMap(pageObj);

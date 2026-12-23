@@ -1,0 +1,31 @@
+/* Respondent component: --c-* theme tokens only (DESIGN_SYSTEM §1). */
+:host {
+    display: block;
+}
+
+.copy {
+    margin-bottom: var(--c-space-4);
+    font-family: var(--c-font-body);
+}
+
+/* The platform draws the label; these are the hooks each host reads for its
+   size and colour (measured, see finalElementRenderer.css). */
+.copy lightning-input {
+    margin-bottom: 0;
+    font-size: var(--c-fs-answer);
+    --slds-s-label-font-size: var(--c-fs-answer);
+    --lwc-fontSize3: var(--c-fs-answer);
+    --lwc-fontSize2: var(--c-fs-answer);
+    --dxp-s-form-element-label-font-size: var(--c-fs-answer);
+    --dxp-s-form-element-label-font-family: var(--c-font-body);
+    --slds-g-color-on-surface-2: var(--c-text);
+    --slds-g-color-neutral-base-30: var(--c-text);
+    --dxp-s-form-element-label-color: var(--c-text);
+}
+
+.hint {
+    margin: var(--c-space-1) 0 0;
+    color: var(--c-text-weak);
+    font-size: var(--c-fs-secondary);
+    overflow-wrap: anywhere;
+}
