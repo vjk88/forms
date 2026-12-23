@@ -1196,6 +1196,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             this.handlePublish();
             return;
         }
+        if (topic === 'emails') {
+            this._openSettings('emails');
+            this._settingsFromNosy = true;
+            return;
+        }
         if (topic === 'translate') {
             this._setNarrowTab('editor');
             this.handleModeTranslate();
@@ -1922,7 +1927,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleOpenSettings(event) {
-        this.settingsSection = event.currentTarget.dataset.section;
+        this._openSettings(event.currentTarget.dataset.section);
+    }
+
+    _openSettings(section) {
+        this.settingsSection = section;
         this.settingsMenuOpen = false;
         this.settingsDrawerOpen = true;
         Promise.resolve().then(() => {
@@ -1934,8 +1943,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         const wasOpen = this.settingsDrawerOpen;
         this.settingsMenuOpen = false;
         this.settingsDrawerOpen = false;
+        const toNosy = this._settingsFromNosy && this.showNosy;
+        this._settingsFromNosy = false;
         if (wasOpen) {
             Promise.resolve().then(() => {
+                if (toNosy) {
+                    this.nosyPanel?.focusGuide();
+                    return;
+                }
                 this.template
                     .querySelector('[data-id="settings-trigger"]')
                     ?.focus();

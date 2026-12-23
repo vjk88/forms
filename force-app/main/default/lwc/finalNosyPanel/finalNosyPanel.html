@@ -58,7 +58,7 @@
                         </h2>
                         <ol>
                             <li>{current.first}</li>
-                            <li>{current.second}</li>
+                            <li>{model.second}</li>
                             <li>{model.last}</li>
                         </ol>
                         <button
@@ -67,10 +67,11 @@
                             disabled={model.disabled}
                             onclick={show}
                         >
-                            Show me <span aria-hidden="true">→</span>
+                            {model.action}
+                            <span aria-hidden="true">→</span>
                         </button>
                         <section class="ny-card">
-                            <div class="ny-kicker">On this form</div>
+                            <div class="ny-kicker">{model.kicker}</div>
                             <h3>{model.title}</h3>
                             <p>{model.summary}</p>
                             <p lwc:if={model.reason}>{model.reason}</p>
@@ -129,14 +130,6 @@
                                 >
                                 <p lwc:if={model.message}>{model.message}</p>
                             </div>
-                            <button
-                                type="button"
-                                class="ny-edit"
-                                disabled={model.disabled}
-                                onclick={show}
-                            >
-                                {model.action}
-                            </button>
                         </section>
                     </div></template
                 >

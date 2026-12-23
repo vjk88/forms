@@ -1,14 +1,40 @@
 import { LightningElement, api } from 'lwc';
+import LOCALE from '@salesforce/i18n/locale';
+import CURRENCY from '@salesforce/i18n/currency';
+import listCreatableObjects from '@salesforce/apex/FinalMappingController.listCreatableObjects';
 import {
     guides,
     exampleFor,
     controlFor,
     description,
     directFieldNote,
-    mappingSummary,
+    human,
+    mappingSteps,
     mappingTarget
 } from 'c/finalNosyGuides';
-import { usesMappingSteps } from 'c/finalFormTypes';
+import { usesMappingSteps, SURVEY } from 'c/finalFormTypes';
+import { formatResult } from 'c/finalFormulaEngine';
+import { emailsStatus } from 'c/finalFormEmails';
+
+const EMAILS = {
+    Off: 'No emails are set up yet.',
+    Team: 'Your team is emailed about new responses.',
+    Copies: 'Respondents can ask for a copy of their answers.',
+    'Team and copies':
+        'Your team is emailed about new responses, and respondents can ask for a copy.'
+};
+
+/** A calculated answer as the form shows it ('' while it is blank). */
+function shownResult(el, result) {
+    if (el.config?.resultType === 'checkbox' && result?.status === 'value')
+        return result.value ? 'Ticked' : 'Not ticked';
+    return formatResult(result, {
+        resultType: el.config?.resultType,
+        decimals: el.config?.decimals,
+        currencyCode: el.render?.currencyCode || CURRENCY,
+        locale: LOCALE
+    });
+}
 
 export default class FinalNosyPanel extends LightningElement {
     @api spec;
@@ -22,6 +48,27 @@ export default class FinalNosyPanel extends LightningElement {
     draft;
     inputKey;
     trialError;
+    objectLabels = new Map();
+    _labelsAsked = false;
+    /** Salesforce's own object names, asked for once, when Mapping needs them. */
+    renderedCallback() {
+        if (
+            this._labelsAsked ||
+            this.topic !== 'mapping' ||
+            !usesMappingSteps(this.type)
+        )
+            return;
+        this._labelsAsked = true;
+        listCreatableObjects()
+            .then((rows) => {
+                this.objectLabels = new Map(
+                    (rows || []).map((o) => [o.value, o.label])
+                );
+            })
+            .catch(() => {
+                // The API name as words is still readable.
+            });
+    }
     get type() {
         return this.spec?.form?.type;
     }
@@ -82,19 +129,29 @@ export default class FinalNosyPanel extends LightningElement {
         const control = (v || check) && this.control;
         const state = this.state;
         const action = this.current.action;
+        const selected = el && el.id === this.selected;
         const m = {
             action,
             conditions: [],
-            last: 'Review your changes in Preview.'
+            kicker: 'On this form',
+            second: this.current.second,
+            last: 'Check it in the preview.'
+        };
+        const aboutQuestion = () => {
+            m.title = (selected ? 'Your question: ' : 'Question: ') + name;
+            m.kicker = selected
+                ? 'The question you selected'
+                : 'An example from this form';
         };
         if (v || check) {
-            m.title = name || 'Start with a question';
             if (!row) {
+                m.title = 'Start with a question';
                 m.summary =
                     'Add a question first. Then return here to choose a rule.';
                 m.action = 'Show available questions';
                 return m;
             }
+            aboutQuestion();
             const hasRule = v
                 ? el.visibility?.rules?.length
                 : el.validation?.some((c) => c.type !== 'required');
@@ -105,15 +162,21 @@ export default class FinalNosyPanel extends LightningElement {
                 m.action = v ? 'Add a visibility rule' : 'Add a check';
                 return m;
             }
+            // The button in Visibility changes its name once there is a rule.
+            if (v)
+                m.second = m.second.replace(
+                    'Add conditions',
+                    'Edit conditions'
+                );
             const d = description(this.spec, row, state);
             m.summary = v
                 ? d.summary
-                : 'Try an answer here before changing the preview.';
+                : 'Type an answer to see whether it passes.';
             if (v && state && !state.repeated) {
                 m.status = state.hidden ? 'Hidden' : 'Visible';
-                m.title = !name.includes('?')
-                    ? 'Why is ' + name + ' ' + m.status.toLowerCase() + '?'
-                    : name;
+                if (!name.includes('?'))
+                    m.title =
+                        'Why is ' + name + ' ' + m.status.toLowerCase() + '?';
             }
             m.reason = d.parent;
             if (state?.repeated) {
@@ -127,14 +190,9 @@ export default class FinalNosyPanel extends LightningElement {
                 return m;
             } else if (v && !control) {
                 m.conditions = d.rules;
-                m.verdict =
-                    state?.combined === 'unknown'
-                        ? 'Combined result unavailable'
-                        : state?.combined === true
-                          ? 'Combined conditions met'
-                          : 'Combined conditions not met';
+                m.verdict = state && this.verdict(state, el.visibility.logic);
                 m.last =
-                    'Review the conditions below, then test them in Preview.';
+                    'Read the conditions below, then try them in the preview.';
             } else if (check && !control) {
                 m.reason =
                     d.parent ||
@@ -174,7 +232,7 @@ export default class FinalNosyPanel extends LightningElement {
                 m.input = !options.length;
                 m.inputType = control.inputType;
                 m.last = m.input
-                    ? 'Type an answer below. Choose Try in preview to apply it.'
+                    ? 'Type an answer below. Click Try in preview to use it in the form.'
                     : options.length === 2
                       ? 'Try both answers below.'
                       : 'Choose an answer below.';
@@ -190,18 +248,31 @@ export default class FinalNosyPanel extends LightningElement {
             }
         } else if (topic === 'mapping') {
             const direct = !usesMappingSteps(this.type);
-            m.title = direct ? name || 'Choose a field' : 'Where answers go';
-            m.summary = direct
-                ? directFieldNote(this.spec, el, row?.section) ||
-                  'Add a Salesforce field in Fields.'
-                : mappingSummary(this.spec);
+            if (direct) {
+                m.title = 'Choose a field';
+                if (el) aboutQuestion();
+                m.summary =
+                    directFieldNote(this.spec, el, row?.section) ||
+                    'Add a Salesforce field in Fields.';
+            } else {
+                m.conditions = mappingSteps(
+                    this.spec,
+                    (key) => this.objectLabels.get(key) || human(key)
+                );
+                m.title = 'Where answers go';
+                m.summary =
+                    (this.type === SURVEY ? 'Responses' : 'Submissions') +
+                    ' keep the answers. ' +
+                    (m.conditions.length
+                        ? 'Each time someone submits, this form also:'
+                        : 'Add a record to send them into Salesforce too.');
+            }
             if (direct && !el) m.action = 'Show Fields';
-            if (!direct)
-                m.last = 'Choose Done to apply Mapping changes to the draft.';
+            if (!direct) m.last = 'Click Done to keep your mapping changes.';
             else if (row?.section.repeat?.readOnly)
                 m.last =
                     'This list shows existing records on a record page. It is read-only.';
-            else m.last = 'Test the field in Preview.';
+            else m.last = 'Try the field in the preview.';
         } else if (topic === 'testing') {
             const vis = this.logicIndex.filter(
                 (r) => r.category === 'visibility'
@@ -217,44 +288,74 @@ export default class FinalNosyPanel extends LightningElement {
                 ' ' +
                 (checks === 1 ? 'question' : 'questions') +
                 ' with checks';
-            m.last = 'Restart preview to return to the starting answers.';
+            m.last =
+                'Click Restart preview to go back to the starting answers.';
+            if (!this.logicIndex.length) {
+                m.title = 'No rules to test yet';
+                m.summary =
+                    'Show a question only when it’s needed, or check an answer as people type.';
+                m.action = 'Add your first rule';
+                m.opens = 'visibility';
+            }
         } else if (topic === 'formula') {
-            m.title = name || 'No calculation yet';
-            const result = this.values?.calculated?.[el?.id];
-            m.summary = !el
-                ? 'Add a calculated answer to work out a total or score.'
-                : result?.value != null
-                  ? 'Current result · ' + result.value
-                  : 'Try changing an input in Preview to see the result.';
+            m.title = 'No calculation yet';
+            m.summary = 'Add a calculated answer to work out a total or score.';
+            if (el) {
+                aboutQuestion();
+                const shown = shownResult(el, this.values?.calculated?.[el.id]);
+                m.summary = shown
+                    ? 'Result in the preview: ' + shown
+                    : 'Answer the questions it uses in the preview to see the result.';
+            }
             if (!el) m.action = 'Find calculated answer';
         } else if (topic === 'autofill') {
             const rules = this.spec.settings?.prefill?.autofillRules || [];
             const source =
                 rules.find((r) => r.mappings?.some((a) => a.to === el?.id)) ||
                 rules[0];
+            const count = source?.mappings?.length || 0;
             m.title =
                 source?.name ||
-                (source ? 'Autofill source' : 'No Autofill source yet');
+                (source ? 'Autofill rule' : 'No Autofill rule yet');
             m.summary = source
-                ? (source.mappings?.length || 0) +
-                  ' connected questions. ' +
-                  (source.enabled ? 'Enabled.' : 'Turn this rule on to use it.')
-                : 'Add a source to start with answers from a record.';
-            m.last = 'Review the source and its field connections.';
+                ? 'Fills ' +
+                  count +
+                  (count === 1 ? ' question. ' : ' questions. ') +
+                  (source.enabled
+                      ? 'This rule is on.'
+                      : 'This rule is off. Turn it on to use it.')
+                : 'Add a rule so people don’t have to type what Salesforce already knows.';
+            m.last =
+                'Choose what happens when someone has already typed an answer, then click Apply.';
         } else if (topic === 'publish') {
             m.title = this.spec.form?.name || 'Your draft';
             m.summary = this.canPublish
-                ? 'Opening the dialog leaves the decision to you.'
+                ? 'Nothing goes live until you confirm.'
                 : 'Publish is unavailable. Check the draft status in Studio.';
             m.disabled = !this.canPublish;
-            m.last = 'Use Share to get the link for your audience.';
+            m.last =
+                'If the form is public, Copy public link appears near the top once it’s live.';
+        } else if (topic === 'emails') {
+            m.title = 'Emails for this form';
+            m.summary = EMAILS[emailsStatus(this.spec)];
+            m.last =
+                'To let respondents ask for a copy, turn on Offer “Email me a copy of my responses”.';
         } else {
             m.title = 'Translations';
             m.summary =
                 'Choose a language to see which questions still need translations.';
-            m.last = 'Preview the form in that language.';
+            m.last = 'Check that language in the preview.';
         }
         return m;
+    }
+    verdict(state, logic) {
+        if (state.combined === 'unknown')
+            return 'The preview can’t tell whether this rule applies.';
+        if (state.combined === true) return 'The conditions are true.';
+        if (logic === 'any') return 'None of the conditions are true yet.';
+        return logic === 'custom'
+            ? 'The conditions aren’t true together yet.'
+            : 'Not all conditions are true yet.';
     }
     fire(name, detail = {}) {
         this.dispatchEvent(new CustomEvent(name, { detail }));
@@ -287,9 +388,10 @@ export default class FinalNosyPanel extends LightningElement {
         this.fire('closeguide');
     }
     show() {
-        const id = this.example?.el.id;
+        const topic = this.model.opens || this.topic;
+        const id = exampleFor(this.spec, this.selected, topic)?.el.id;
         this.fire('showguide', {
-            topic: this.topic,
+            topic,
             id,
             mapping:
                 this.topic === 'mapping' ? mappingTarget(this.spec, id) : null

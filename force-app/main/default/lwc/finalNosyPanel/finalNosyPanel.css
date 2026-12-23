@@ -107,7 +107,6 @@ li {
     margin-bottom: var(--c-studio-space-3);
 }
 li::marker,
-.ny-edit,
 .ny-kicker {
     font-weight: var(--c-studio-fw-strong);
     color: var(--c-studio-accent-text);
@@ -123,6 +122,9 @@ li::marker,
 .ny-apply:hover:not(:disabled) {
     background: var(--c-studio-accent-hover);
     color: var(--c-studio-on-accent);
+}
+.ny-action span {
+    margin-inline-start: var(--c-studio-space-2);
 }
 .ny-card {
     background: var(--c-studio-accent-surface);
@@ -164,11 +166,6 @@ p,
 .ny-answer {
     border-top: 1px solid var(--c-studio-border);
     padding-top: var(--c-studio-space-3);
-}
-.ny-edit {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    padding-inline: 0;
 }
 .ny-choices {
     flex-wrap: wrap;

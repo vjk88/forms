@@ -1,14 +1,7 @@
 import { actionsOf, answerIndex } from 'c/finalMappingModel';
 import { visibilityDescriptions } from 'c/finalConditionsSummary';
 import { usesMappingSteps, SURVEY } from 'c/finalFormTypes';
-import { directFieldNote } from 'c/finalNosyGuides';
-
-const human = (key) =>
-    (key || '')
-        .replace(/__c$/, '')
-        .replace(/_/g, ' ')
-        .replace(/([a-z])([A-Z])/g, '$1 $2')
-        .replace(/^./, (c) => c.toUpperCase());
+import { directFieldNote, human } from 'c/finalNosyGuides';
 
 function checkText(v) {
     if (v.preset === 'length') {
