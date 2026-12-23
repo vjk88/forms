@@ -3,7 +3,7 @@ import { canMoveElement } from 'c/finalBuilderCanvas';
 import { CurrentPageReference, NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import loadStudio from '@salesforce/apex/FinalStudioController.loadStudio';
-import readPublicPage from '@salesforce/apex/FinalSettingsController.publicPage';
+import getAddressSettings from '@salesforce/apex/FinalSettingsController.getAddressSettings';
 import saveDraft from '@salesforce/apex/FinalStudioController.saveDraftChecked';
 import setContextObject from '@salesforce/apex/FinalStudioController.setContextObject';
 import listVersions from '@salesforce/apex/FinalStudioController.listVersions';
@@ -216,8 +216,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     _refreshPublicPage = async () => {
         if (!this._openedSiteSettings) return;
         try {
-            this.publicPage = await readPublicPage();
-            this._openedSiteSettings = !this.publicPage;
+            const site = await getAddressSettings();
+            this.publicPage = site.publicPage;
+            this.shortLinks = Boolean(site.shortLinks);
+            // built by the server for the old setting; publicUrl rebuilds it
+            this.linkSuffix = undefined;
+            // the admin may come back between saving the page and ticking
+            // short links, so keep looking until both are in place
+            this._openedSiteSettings = !(this.publicPage && this.shortLinks);
         } catch {
             this.copyStatus =
                 'Could not refresh the public link. Reopen Studio to try again.';
@@ -265,37 +271,126 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return this.publicBase + '/' + this.linkName;
     }
 
-    async handleLinkNameSave(event) {
-        if (this.savingLinkName) return;
+    /**
+     * The link-name dialog: rename question, takeover question or notice.
+     * Studio owns it, not the settings drawer, so it survives the drawer
+     * closing (leaving the field by clicking X does both at once).
+     */
+    linkAsk = null;
+    linkAskError = '';
+    _linkRequest = null;
+    _linkPanel = null;
+
+    handleLinkNameSave(event) {
+        if (this.savingLinkName || this.linkAsk) return;
+        this._linkPanel = event.target;
+        this._linkRequest = { name: event.detail.name, takeOver: false };
+        if (this.everPublished && this.linkName) {
+            this.linkAsk = {
+                heading: 'Change link name?',
+                message: `Links you've already shared with ${this.linkName} will stop working.`,
+                confirmLabel: 'Change link',
+                cancelLabel: 'Keep old name'
+            };
+            return;
+        }
+        this._saveLinkName();
+    }
+
+    async _saveLinkName() {
         const session = this._saveSession;
-        const panel = event.target;
+        const { name, takeOver } = this._linkRequest;
         this.savingLinkName = true;
+        this.linkAskError = '';
         try {
             const result = await saveLinkName({
                 formId: session.formId,
-                name: event.detail.name,
-                takeOver: event.detail.takeOver
+                name,
+                takeOver
             });
             if (session !== this._saveSession) return;
+            const conflict = result.conflict;
             if (result.ok) {
                 this.linkName = result.linkName;
                 this.linkSuffix = result.linkSuffix;
                 this.copyStatus = '';
                 this.showCopyAddress = false;
                 this.mintedLink = null;
-            }
-            panel.finishLinkSave(result);
-        } catch (error) {
-            if (session === this._saveSession) {
-                panel.finishLinkSave({
-                    error:
-                        error?.body?.message ||
-                        'Could not save the link name. Try again.'
+                this._finishLinkName({ ok: true });
+            } else if (conflict?.status === 'Archived') {
+                this._linkRequest = { name, takeOver: true };
+                this.linkAsk = {
+                    heading: 'Take over this link name?',
+                    message: `${name} belongs to ${conflict.title} (archived). Links already sent will open this form.`,
+                    confirmLabel: 'Take it over',
+                    cancelLabel: 'Cancel'
+                };
+            } else {
+                this._finishLinkName({
+                    error: conflict
+                        ? `That name is already used by ${conflict.title}.`
+                        : result.error
                 });
             }
+        } catch (error) {
+            if (session !== this._saveSession) return;
+            const message =
+                error?.body?.message ||
+                'Could not save the link name. Try again.';
+            // a question already open keeps its buttons, to try again
+            if (this.linkAsk) this.linkAskError = message;
+            else this._finishLinkName({ error: message });
         } finally {
             if (session === this._saveSession) this.savingLinkName = false;
         }
+    }
+
+    /** Close the question and report back: in the drawer if it is still
+     *  there, otherwise as a notice when the name was not changed. */
+    _finishLinkName(result) {
+        const asked = Boolean(this.linkAsk);
+        const panel = this._linkPanel;
+        this._clearLinkAsk();
+        if (panel?.isConnected) {
+            panel.finishLinkSave({ ...result, refocus: asked });
+        } else if (result.error) {
+            this._showLinkNotice(result.error);
+        } else if (asked) {
+            this._focusSettingsTrigger();
+        }
+    }
+
+    _showLinkNotice(message) {
+        this.linkAsk = {
+            heading: 'Link name not changed',
+            message,
+            confirmLabel: 'OK'
+        };
+    }
+
+    _clearLinkAsk() {
+        this.linkAsk = null;
+        this.linkAskError = '';
+        this._linkRequest = null;
+        this._linkPanel = null;
+    }
+
+    handleLinkAskConfirm() {
+        if (this.savingLinkName) return;
+        if (this._linkRequest) this._saveLinkName();
+        else this.handleLinkAskCancel();
+    }
+
+    handleLinkAskCancel() {
+        if (!this.savingLinkName) this._finishLinkName({ cancelled: true });
+    }
+
+    _focusSettingsTrigger() {
+        Promise.resolve().then(() => {
+            this.template
+                .querySelector('[data-id="settings-trigger"]')
+                ?.focus();
+        });
     }
 
     async copyPublicLink() {
@@ -516,6 +611,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this._publishBlockedBySave = false;
         this.closeSettings();
         this.closeActionDialog(false);
+        this._clearLinkAsk();
+        this.savingLinkName = false;
         this.loading = true;
         this.notFound = false;
         this.archived = false;
@@ -1959,7 +2056,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleCloseSettings() {
+        const problem = this.template.querySelector(
+            'c-final-studio-settings-panel'
+        )?.linkProblem;
         this.closeSettings();
+        if (problem && !this.linkAsk) this._showLinkNotice(problem);
     }
 
     handleDrawerFocusTrap() {

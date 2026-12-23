@@ -108,10 +108,6 @@
     flex: 1 1 12rem;
 }
 
-.sp-link-block .sp-public-ask-actions {
-    flex-wrap: wrap;
-}
-
 .sp-access-row {
     display: flex;
     gap: 1rem;

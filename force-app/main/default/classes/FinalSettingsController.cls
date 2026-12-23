@@ -217,8 +217,12 @@ public with sharing class FinalSettingsController {
         return settings?.Public_Form_Page__c;
     }
 
+    /**
+     * Saves the public form page and returns whether short links are still on.
+     * The admin's "set up" tick is about one address, so a new address clears it.
+     */
     @AuraEnabled
-    public static void savePublicPage(String pageUrl) {
+    public static Boolean savePublicPage(String pageUrl) {
         if (!canManage()) {
             throw refuse(NEED_PERMISSION);
         }
@@ -240,11 +244,18 @@ public with sharing class FinalSettingsController {
         );
         Final_Settings__c change = new Final_Settings__c(
             Name = SETTINGS_NAME,
-            Public_Form_Page__c = page
+            Public_Form_Page__c = page,
+            Short_Links_Ready__c = existing?.Short_Links_Ready__c == true &&
+                sameAddress(existing.Public_Form_Page__c, page)
         );
         if (existing != null)
             change.Id = existing.Id;
         upsert change;
+        return change.Short_Links_Ready__c;
+    }
+
+    private static Boolean sameAddress(String a, String b) {
+        return a != null && b != null && a.removeEnd('/') == b.removeEnd('/');
     }
 
     /**

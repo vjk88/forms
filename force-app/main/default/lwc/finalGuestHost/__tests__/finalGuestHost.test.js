@@ -99,15 +99,36 @@ describe('c-final-guest-host (guest site host, A2)', () => {
 
     afterEach(() => window.history.replaceState({}, '', '/'));
 
-    function errorHost(path) {
+    function errorHost(path, linkPagePath = '/help/forms/') {
         window.history.replaceState({}, '', path);
         const host = createElement('c-final-guest-host', {
             is: FinalGuestHost
         });
-        host.linkPagePath = '/help/forms/';
+        host.linkPagePath = linkPagePath;
         document.body.appendChild(host);
         return host;
     }
+
+    it.each([
+        'help/forms',
+        '/help/forms',
+        ' /Help/Forms/ ',
+        'https://customer.example/help/forms/'
+    ])('accepts the page path typed as "%s"', async (typed) => {
+        resolveLinkName.mockResolvedValue('named');
+        errorHost('/help/forms/support', typed);
+        CurrentPageReference.emit({ state: {} });
+        await flush();
+        expect(resolveLinkName).toHaveBeenCalledWith({ name: 'support' });
+    });
+
+    it('still refuses a page that only starts like the form page', async () => {
+        resolveLinkName.mockClear();
+        errorHost('/help/formsabc/support', 'help/forms');
+        CurrentPageReference.emit({ state: {} });
+        await flush();
+        expect(resolveLinkName).not.toHaveBeenCalled();
+    });
 
     it('resolves the exact readable path with the original invitation token', async () => {
         resolveLinkName.mockResolvedValue('named');

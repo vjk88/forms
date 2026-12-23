@@ -172,9 +172,15 @@ export default class FinalSettings extends LightningElement {
         const page = this.publicPage.trim();
         this.savingPage = true;
         try {
-            await savePublicPage({ pageUrl: page });
+            const wereShort = this.shortLinks;
+            // a new address turns short links off: its Error page isn't set up
+            this.shortLinks = Boolean(await savePublicPage({ pageUrl: page }));
             this.savedPage = page;
-            this.pageNotice = 'Public form page saved.';
+            this.shortNotice = '';
+            this.pageNotice =
+                wereShort && !this.shortLinks
+                    ? "Public form page saved. Short links are off until this site's Error page is set up."
+                    : 'Public form page saved.';
         } catch (error) {
             this.pageNotice =
                 error?.body?.message ||
@@ -191,7 +197,12 @@ export default class FinalSettings extends LightningElement {
     shortNotice = '';
 
     get shortLinksDisabled() {
-        return this.isReadOnly || this.savingShort;
+        return (
+            this.isReadOnly ||
+            this.savingShort ||
+            this.savingPage ||
+            !this.savedPage
+        );
     }
 
     get _pageBase() {

@@ -240,6 +240,26 @@ private class FinalSettingsControllerTest {
     }
 
     @IsTest
+    static void aNewPageAddressTurnsShortLinksOff() {
+        FinalSettingsController.manageOverride = true;
+        FinalSettingsController.savePublicPage('https://example.com/forms');
+        FinalSettingsController.saveShortLinks(true);
+
+        Test.startTest();
+        Boolean sameAddress = FinalSettingsController.savePublicPage(
+            'https://example.com/forms/'
+        );
+        Boolean newAddress = FinalSettingsController.savePublicPage(
+            'https://example.com/other'
+        );
+        Test.stopTest();
+
+        Assert.isTrue(sameAddress, 'The same address keeps short links on.');
+        Assert.isFalse(newAddress, 'The new site is not set up yet.');
+        Assert.isFalse(FinalLinkName.shortLinks(), 'Links use ?f= again.');
+    }
+
+    @IsTest
     static void shortLinksSwitchSavesWithoutTouchingThePage() {
         FinalSettingsController.manageOverride = true;
         FinalSettingsController.savePublicPage('https://example.com/forms');

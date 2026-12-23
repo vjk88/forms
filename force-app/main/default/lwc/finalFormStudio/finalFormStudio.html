@@ -892,6 +892,19 @@
             ></c-final-studio-action-dialog>
         </template>
 
+        <template lwc:if={linkAsk}>
+            <c-final-studio-action-dialog
+                data-id="link-ask"
+                action="ask"
+                ask={linkAsk}
+                busy={savingLinkName}
+                busy-label="Saving link name…"
+                error={linkAskError}
+                onconfirm={handleLinkAskConfirm}
+                oncancel={handleLinkAskCancel}
+            ></c-final-studio-action-dialog>
+        </template>
+
         <template lwc:if={editorOpen}>
             <c-final-theme-editor
                 theme-id={editorThemeId}

@@ -35,7 +35,7 @@
                     data-id="action-close"
                     icon-name="utility:close"
                     alternative-text={cancelLabel}
-                    title="Cancel"
+                    title={cancelText}
                     disabled={busy}
                     onclick={handleCancel}
                 ></lightning-button-icon>
@@ -254,12 +254,14 @@
                 </template>
             </div>
             <footer class="action-footer">
-                <lightning-button
-                    data-id="action-cancel"
-                    label="Cancel"
-                    disabled={busy}
-                    onclick={handleCancel}
-                ></lightning-button>
+                <template lwc:if={showCancel}>
+                    <lightning-button
+                        data-id="action-cancel"
+                        label={cancelText}
+                        disabled={busy}
+                        onclick={handleCancel}
+                    ></lightning-button>
+                </template>
                 <template lwc:if={needsRetry}>
                     <lightning-button
                         data-id="action-retry"

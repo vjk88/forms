@@ -49,60 +49,46 @@ describe('readable link settings', () => {
         expect(save).not.toHaveBeenCalled();
     });
 
-    it('asks before changing an ever-published link and lets the author cancel', async () => {
-        const { root, field, save } = edit('another', true);
-        field.dispatchEvent(new CustomEvent('blur'));
-        await flush();
-        expect(
-            root.querySelector('[role="alertdialog"]').textContent
-        ).toContain('old-name');
-        root.querySelector('.sp-link-cancel').click();
-        await flush();
-        expect(field.value).toBe('old-name');
-        expect(save).not.toHaveBeenCalled();
-    });
-
-    it('submits once on Enter and asks separately before a takeover', async () => {
-        const { panel, root, field, save } = edit('another');
-        expect(save).not.toHaveBeenCalled();
+    it('hands the name to Studio once, whichever way the field is left', () => {
+        const { field, save } = edit('another', true);
         field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         field.dispatchEvent(new CustomEvent('blur'));
         expect(save).toHaveBeenCalledTimes(1);
-        expect(save.mock.calls[0][0].detail).toEqual({
-            name: 'another',
-            takeOver: false
-        });
-        panel.finishLinkSave({
-            ok: false,
-            conflict: { title: 'Retired', status: 'Archived' }
-        });
-        await flush();
-        expect(
-            root.querySelector('[role="alertdialog"]').textContent
-        ).toContain('Retired');
-        root.querySelector('.sp-link-confirm').click();
-        expect(save.mock.calls[1][0].detail).toEqual({
-            name: 'another',
-            takeOver: true
-        });
+        expect(save.mock.calls[0][0].detail).toEqual({ name: 'another' });
     });
 
-    it.each(['Published', 'Draft'])(
-        'refuses a name held by a %s form',
-        async (status) => {
-            const { panel, root, field } = edit('another');
-            field.dispatchEvent(new CustomEvent('blur'));
-            panel.finishLinkSave({
-                ok: false,
-                conflict: { title: 'First', status }
-            });
-            await flush();
-            expect(root.querySelector('[role="alert"]').textContent).toContain(
-                'First'
-            );
-            expect(root.querySelector('[role="alertdialog"]')).toBeNull();
-        }
-    );
+    it('puts the old name back when the author keeps it', async () => {
+        const { panel, field, save } = edit('another', true);
+        await flush();
+        field.dispatchEvent(new CustomEvent('blur'));
+        panel.finishLinkSave({ cancelled: true, refocus: true });
+        await flush();
+        expect(field.value).toBe('old-name');
+        field.dispatchEvent(new CustomEvent('blur'));
+        expect(save).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows why a name was refused and reports it as unsaved', async () => {
+        const { panel, root, field } = edit('another');
+        expect(panel.linkProblem).toBe('');
+        field.dispatchEvent(new CustomEvent('blur'));
+        panel.finishLinkSave({ error: 'That name is already used by First.' });
+        await flush();
+        expect(root.querySelector('[role="alert"]').textContent).toContain(
+            'First'
+        );
+        expect(panel.linkProblem).toContain('First');
+    });
+
+    it('drops the draft on Escape without asking', async () => {
+        const { panel, field, save } = edit('bad--link');
+        await flush();
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await flush();
+        expect(field.value).toBe('old-name');
+        expect(panel.linkProblem).toBe('');
+        expect(save).not.toHaveBeenCalled();
+    });
 });
 
 describe('studio settings panel', () => {
