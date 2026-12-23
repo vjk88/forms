@@ -15,6 +15,12 @@ export default class FinalStudioActionDialog extends LightningElement {
     @api loadFailed = false;
     /** Whether the form is currently public — gates the archive acknowledgement. */
     @api sourcePublic = false;
+    /**
+     * For action = 'ask': one plain question, or a notice.
+     * { heading, message, confirmLabel, cancelLabel? }
+     * Without a cancelLabel it is a notice with a single button.
+     */
+    @api ask;
 
     cloneName = '';
     importName = '';
@@ -103,7 +109,20 @@ export default class FinalStudioActionDialog extends LightningElement {
         return this.action === 'delete';
     }
 
+    get isAsk() {
+        return this.action === 'ask';
+    }
+
+    get showCancel() {
+        return !this.isAsk || Boolean(this.ask?.cancelLabel);
+    }
+
+    get cancelText() {
+        return (this.isAsk && this.ask?.cancelLabel) || 'Cancel';
+    }
+
     get title() {
+        if (this.isAsk) return this.ask?.heading;
         return {
             clone: 'Clone form',
             export: 'Export form',
@@ -116,6 +135,7 @@ export default class FinalStudioActionDialog extends LightningElement {
     }
 
     get description() {
+        if (this.isAsk) return this.ask?.message;
         if (this.needsRetry) {
             return this.isExport
                 ? "We couldn't prepare the export. Retry to try again."
@@ -134,6 +154,7 @@ export default class FinalStudioActionDialog extends LightningElement {
     }
 
     get cancelLabel() {
+        if (this.isAsk) return this.ask?.cancelLabel || 'Close';
         return `Cancel ${this.title.toLowerCase()}`;
     }
 
@@ -142,6 +163,10 @@ export default class FinalStudioActionDialog extends LightningElement {
             clone: '[data-id="clone-name"]',
             export: '[data-id="action-confirm"]',
             import: '[data-id="import-file"]',
+            // land on the safe choice; a notice only has its one button
+            ask: this.showCancel
+                ? '[data-id="action-cancel"]'
+                : '[data-id="action-confirm"]',
             delete: this.canHardDelete
                 ? '[data-id="delete-name"]'
                 : '[data-id="action-confirm"]'
@@ -252,6 +277,7 @@ export default class FinalStudioActionDialog extends LightningElement {
 
     get confirmDisabled() {
         if (this.busy) return true;
+        if (this.isAsk) return false;
         if (this.isClone) {
             const name = this.cloneName.trim();
             return !name || name.length > MAX_NAME_LENGTH;
@@ -299,6 +325,7 @@ export default class FinalStudioActionDialog extends LightningElement {
     }
 
     get confirmLabel() {
+        if (this.isAsk) return this.ask?.confirmLabel;
         if (this.busy) {
             return {
                 clone: 'Cloning…',

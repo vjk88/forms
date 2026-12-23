@@ -296,7 +296,6 @@ export default class FinalStudioSettingsPanel extends LightningElement {
     confirmingPublic = false;
     linkDraft;
     linkNameError = '';
-    linkQuestion = '';
     linkSaved = false;
     _submittingName = false;
 
@@ -304,16 +303,11 @@ export default class FinalStudioSettingsPanel extends LightningElement {
         return this.linkDraft ?? this.linkName ?? '';
     }
 
-    get linkInputDisabled() {
-        return Boolean(this.savingLinkName || this.linkQuestion);
-    }
-
-    get linkCancelLabel() {
-        return this._takeOver ? 'Cancel' : 'Keep old name';
-    }
-
-    get linkConfirmLabel() {
-        return this._takeOver ? 'Take it over' : 'Change link';
+    /** Why the typed name can't be used, if it can't. Studio reads it when
+     *  the drawer closes, so an unsaved name is never dropped in silence. */
+    @api
+    get linkProblem() {
+        return this.linkDraft == null ? '' : this.linkNameError;
     }
 
     get linkStatus() {
@@ -334,67 +328,57 @@ export default class FinalStudioSettingsPanel extends LightningElement {
     handleLinkKey(event) {
         if (event.key === 'Escape') {
             event.stopPropagation();
-            this.cancelLinkChange();
-        } else if (event.key === 'Enter' && !this.linkQuestion) {
+            this.resetLinkName();
+        } else if (event.key === 'Enter') {
             event.preventDefault();
             this.commitLinkName();
         }
     }
 
+    /**
+     * Hands the name to Studio, which asks first when the form was published
+     * before. The question lives there because leaving this field can also
+     * close this panel. Studio answers through `finishLinkSave`.
+     */
     commitLinkName() {
         if (
             this.linkDraft == null ||
             this.linkDraft === this.linkName ||
             this.linkNameError ||
-            this.linkInputDisabled ||
+            this.savingLinkName ||
             this._submittingName
         )
             return;
-        this._takeOver = false;
-        if (this.everPublished && this.linkName) {
-            this.linkQuestion = `Links you've already shared with ${this.linkName} will stop working.`;
-            this._focusNext = '.sp-link-cancel';
-        } else {
-            this.confirmLinkChange();
-        }
-    }
-
-    cancelLinkChange() {
-        this._focusNext = '.sp-link-name';
-        this.linkQuestion = '';
-        this.linkDraft = undefined;
-        this.linkNameError = '';
-        this._takeOver = false;
-    }
-
-    confirmLinkChange() {
-        if (this._submittingName || this.savingLinkName) return;
         this._submittingName = true;
-        this.linkQuestion = '';
         this.dispatchEvent(
             new CustomEvent('linknamesave', {
-                detail: { name: this.linkDraft, takeOver: this._takeOver }
+                detail: { name: this.linkDraft }
             })
         );
     }
 
+    resetLinkName() {
+        this.linkDraft = undefined;
+        this.linkNameError = '';
+        this._focusNext = '.sp-link-name';
+    }
+
+    /** { ok } saved, { cancelled } kept the old name, or { error }.
+     *  `refocus`: a dialog was open, so focus comes back to the field. */
     @api
     finishLinkSave(result) {
         this._submittingName = false;
-        const conflict = result.conflict;
+        if (result.cancelled) {
+            this.resetLinkName();
+            return;
+        }
         if (result.ok) {
             this.linkSaved = true;
             this.linkDraft = undefined;
-        } else if (conflict?.status === 'Archived') {
-            this._takeOver = true;
-            this.linkQuestion = `${this.linkDraft} belongs to ${conflict.title} (archived). Take it over? Links already sent will open this form.`;
-            this._focusNext = '.sp-link-cancel';
         } else {
-            this.linkNameError = conflict
-                ? `That name is already used by ${conflict.title}.`
-                : result.error;
-            this._focusNext = '.sp-link-name';
+            this.linkNameError = result.error;
         }
+        if (!result.ok || result.refocus) this._focusNext = '.sp-link-name';
     }
     _focusNext = null;
 

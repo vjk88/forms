@@ -425,9 +425,17 @@ export default class FinalGuestHost extends LightningElement {
         this.invalidPage = false;
         let name = param('f');
         if (this.linkPagePath) {
-            const prefix = this.linkPagePath.replace(/\/+$/, '') + '/';
+            // Typed by hand in Experience Builder: `form`, `/form/` and the
+            // full address all mean the same page.
+            const page = this.linkPagePath
+                .trim()
+                .replace(/^https?:\/\/[^/]*/i, '')
+                .replace(/^\/+|\/+$/g, '');
+            const prefix = page ? '/' + page.toLowerCase() + '/' : '/';
             const path = window.location.pathname.replace(/\/$/, '');
-            name = path.startsWith(prefix) ? path.slice(prefix.length) : '';
+            name = path.toLowerCase().startsWith(prefix)
+                ? path.slice(prefix.length)
+                : '';
             this.invalidPage = !name || name.includes('/');
         }
         // Names are stored lowercase; a hand-typed link may carry capitals.

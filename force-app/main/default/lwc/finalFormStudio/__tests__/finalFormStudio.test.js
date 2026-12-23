@@ -28,7 +28,19 @@ import mintRecordLink from '@salesforce/apex/FinalStudioController.mintRecordLin
 import mintTrackedLink from '@salesforce/apex/FinalStudioController.mintTrackedLink';
 import invalidateLinks from '@salesforce/apex/FinalStudioController.invalidateLinks';
 import listLanguages from '@salesforce/apex/FinalStudioController.listLanguages';
+import saveLinkName from '@salesforce/apex/FinalStudioController.saveLinkName';
+import getAddressSettings from '@salesforce/apex/FinalSettingsController.getAddressSettings';
 
+jest.mock(
+    '@salesforce/apex/FinalStudioController.saveLinkName',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+jest.mock(
+    '@salesforce/apex/FinalSettingsController.getAddressSettings',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
 // capture NavigationMixin.Navigate calls (lwc-recipes pattern)
 const NAVIGATE = [];
 jest.mock(
@@ -4283,6 +4295,214 @@ describe('c-final-form-studio', () => {
             expect(bar.querySelector('.st-share-hint').textContent).toContain(
                 'https://customer.example/site/forms/feedback'
             );
+        });
+
+        it('picks up short links when the admin comes back from Form Settings', async () => {
+            loadStudio.mockResolvedValueOnce({
+                name: 'Feedback',
+                specJson: JSON.stringify(SPEC),
+                stamp: 'stamp-load',
+                publicPage: 'https://customer.example/forms',
+                isPublished: true,
+                isPublic: true,
+                linkName: 'feedback',
+                linkSuffix: '?f=feedback',
+                shortLinks: false,
+                everPublished: true
+            });
+            getAddressSettings
+                .mockResolvedValueOnce({
+                    publicPage: 'https://customer.example/forms',
+                    shortLinks: false
+                })
+                .mockResolvedValueOnce({
+                    publicPage: 'https://customer.example/forms',
+                    shortLinks: true
+                });
+            const element = await ready();
+            const bar = element.shadowRoot.querySelector('.st-share-bar');
+            const settings = bar.querySelector('.st-share-hint + a');
+            settings.addEventListener('click', (e) => e.preventDefault());
+            settings.click();
+            // back once before ticking, then again after
+            window.dispatchEvent(new Event('focus'));
+            await micro(5);
+            expect(bar.querySelector('a').href).toBe(
+                'https://customer.example/forms?f=feedback'
+            );
+            window.dispatchEvent(new Event('focus'));
+            await micro(5);
+            expect(bar.querySelector('a').href).toBe(
+                'https://customer.example/forms/feedback'
+            );
+            expect(bar.querySelector('.st-share-hint')).toBeNull();
+        });
+
+        describe('changing the link name', () => {
+            const LIVE = {
+                name: 'Feedback',
+                specJson: JSON.stringify(SPEC),
+                stamp: 'stamp-load',
+                publicPage: 'https://customer.example/forms',
+                isPublished: true,
+                isPublic: true,
+                linkName: 'old-name',
+                linkSuffix: '/old-name',
+                shortLinks: true,
+                everPublished: true
+            };
+            const SAVED = {
+                ok: true,
+                linkName: 'new-name',
+                linkSuffix: '/new-name'
+            };
+            const $ = (el, sel) => el.shadowRoot.querySelector(sel);
+            const panelOf = (el) => $(el, 'c-final-studio-settings-panel');
+            const dialogOf = (el) => $(el, '[data-id="link-ask"]');
+            const inDialog = (el, sel) =>
+                dialogOf(el).shadowRoot.querySelector(sel);
+            const press = async (el, id) => {
+                inDialog(el, `[data-id="${id}"]`).click();
+                await micro(8);
+            };
+
+            beforeEach(() => saveLinkName.mockReset());
+
+            /** Types a name, leaves the field, and optionally clicks X. */
+            async function rename(name, { loaded = LIVE, close = false } = {}) {
+                loadStudio.mockResolvedValueOnce(loaded);
+                const el = await ready();
+                $(el, '[data-id="settings-trigger"]').click();
+                await micro(4);
+                $(el, '[data-section="access"]').click();
+                await micro(4);
+                const field =
+                    panelOf(el).shadowRoot.querySelector('.sp-link-name');
+                field.value = name;
+                field.dispatchEvent(new CustomEvent('change'));
+                field.dispatchEvent(new CustomEvent('blur'));
+                if (close) $(el, '[data-id="settings-close"]').click();
+                await micro(8);
+                return el;
+            }
+
+            it('asks even when X closed the drawer, then saves', async () => {
+                saveLinkName.mockResolvedValue(SAVED);
+                const el = await rename('new-name', { close: true });
+                expect(panelOf(el)).toBeNull();
+                expect(saveLinkName).not.toHaveBeenCalled();
+                expect(
+                    inDialog(el, '[data-id="action-dialog"]').textContent
+                ).toContain('old-name will stop working');
+                expect(inDialog(el, '[data-id="action-cancel"]').label).toBe(
+                    'Keep old name'
+                );
+                await press(el, 'action-confirm');
+                expect(saveLinkName).toHaveBeenCalledWith({
+                    formId: 'a0F1',
+                    name: 'new-name',
+                    takeOver: false
+                });
+                expect(dialogOf(el)).toBeNull();
+                expect($(el, '.st-share-bar a').href).toBe(
+                    'https://customer.example/forms/new-name'
+                );
+            });
+
+            it('keeps the old name without saving', async () => {
+                const el = await rename('new-name');
+                await press(el, 'action-cancel');
+                expect(saveLinkName).not.toHaveBeenCalled();
+                expect(dialogOf(el)).toBeNull();
+                expect(
+                    panelOf(el).shadowRoot.querySelector('.sp-link-name').value
+                ).toBe('old-name');
+            });
+
+            it('saves a never-published name without asking', async () => {
+                saveLinkName.mockResolvedValue(SAVED);
+                const el = await rename('new-name', {
+                    loaded: {
+                        ...LIVE,
+                        isPublished: false,
+                        everPublished: false
+                    }
+                });
+                expect(saveLinkName).toHaveBeenCalledTimes(1);
+                expect(dialogOf(el)).toBeNull();
+            });
+
+            it('asks before taking a name over from an archived form', async () => {
+                saveLinkName
+                    .mockResolvedValueOnce({
+                        ok: false,
+                        conflict: { title: 'Retired', status: 'Archived' }
+                    })
+                    .mockResolvedValueOnce(SAVED);
+                const el = await rename('new-name');
+                await press(el, 'action-confirm');
+                expect(
+                    inDialog(el, '[data-id="action-dialog"]').textContent
+                ).toContain('Retired (archived)');
+                await press(el, 'action-confirm');
+                expect(saveLinkName).toHaveBeenLastCalledWith(
+                    expect.objectContaining({ takeOver: true })
+                );
+                expect(dialogOf(el)).toBeNull();
+            });
+
+            it('puts a taken name under the field while the drawer is open', async () => {
+                saveLinkName.mockResolvedValue({
+                    ok: false,
+                    conflict: { title: 'First', status: 'Published' }
+                });
+                const el = await rename('new-name');
+                await press(el, 'action-confirm');
+                expect(dialogOf(el)).toBeNull();
+                expect(
+                    panelOf(el).shadowRoot.querySelector('[role="alert"]')
+                        .textContent
+                ).toContain('First');
+            });
+
+            it('says so in a notice when the drawer has already closed', async () => {
+                saveLinkName.mockResolvedValue({
+                    ok: false,
+                    conflict: { title: 'First', status: 'Published' }
+                });
+                const el = await rename('new-name', {
+                    loaded: { ...LIVE, everPublished: false },
+                    close: true
+                });
+                expect(
+                    inDialog(el, '[data-id="action-dialog"]').textContent
+                ).toContain('First');
+                expect(inDialog(el, '[data-id="action-cancel"]')).toBeNull();
+                await press(el, 'action-confirm');
+                expect(dialogOf(el)).toBeNull();
+                expect(saveLinkName).toHaveBeenCalledTimes(1);
+            });
+
+            it('does not drop an invalid name silently on X', async () => {
+                const el = await rename('Bad Name', { close: true });
+                expect(
+                    inDialog(el, '[data-id="action-dialog"]').textContent
+                ).toContain('Link name not changed');
+                expect(saveLinkName).not.toHaveBeenCalled();
+            });
+
+            it('keeps the question open to retry when the save fails', async () => {
+                saveLinkName
+                    .mockRejectedValueOnce({ body: { message: 'Row locked.' } })
+                    .mockResolvedValueOnce(SAVED);
+                const el = await rename('new-name');
+                await press(el, 'action-confirm');
+                expect(inDialog(el, '[role="alert"]').textContent).toBe(
+                    'Row locked.'
+                );
+                await press(el, 'action-confirm');
+                expect(dialogOf(el)).toBeNull();
+            });
         });
 
         it('hides the short-links nudge once short links are on', async () => {

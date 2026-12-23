@@ -156,6 +156,30 @@ describe('c-final-settings', () => {
         expect(q(el, '.fs-short-toggle').disabled).toBe(true);
     });
 
+    it('unticks short links when the page moves to a new address', async () => {
+        savePublicPage.mockResolvedValueOnce(false);
+        const el = await mount({
+            provider: 'None',
+            canManage: true,
+            publicPage: 'https://acme.example/forms',
+            shortLinks: true
+        });
+        const pane = q(el, '[aria-label="Public form links"]');
+        const field = pane.querySelector('lightning-input');
+        field.value = 'https://acme.example/other';
+        field.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        pane.querySelector('lightning-button').click();
+        await flush();
+        expect(q(el, '.fs-short-toggle').checked).toBe(false);
+        expect(text(el)).toContain('Short links are off until');
+    });
+
+    it('needs a public form page before short links can be ticked', async () => {
+        const el = await mount({ provider: 'None', canManage: true });
+        expect(q(el, '.fs-short-toggle').disabled).toBe(true);
+    });
+
     it('shows loading, then the loaded Google settings with its four steps', async () => {
         let resolve;
         getAddressSettings.mockReturnValue(
