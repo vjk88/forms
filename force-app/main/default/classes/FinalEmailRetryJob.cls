@@ -19,9 +19,14 @@ public with sharing class FinalEmailRetryJob implements Schedulable {
             System.abortJob(context.getTriggerId());
         }
         book();
-        System.enqueueJob(
-            (Queueable) Type.forName('FinalEmailWorker').newInstance()
-        );
+        try {
+            System.enqueueJob(
+                (Queueable) Type.forName('FinalEmailWorker').newInstance()
+            );
+        } catch (Exception e) {
+            // An error here would undo the booking above and end the chain.
+            System.debug(LoggingLevel.ERROR, 'Form emails: ' + e.getMessage());
+        }
     }
 
     /** Starts the job if it isn't running. Never throws. */
@@ -34,7 +39,11 @@ public with sharing class FinalEmailRetryJob implements Schedulable {
                 WITH SYSTEM_MODE
             ];
             for (CronTrigger t : booked) {
-                if (t.NextFireTime != null) {
+                // One long past its time is dead (its user was deactivated, say).
+                if (
+                    t.NextFireTime != null &&
+                    t.NextFireTime > Datetime.now().addMinutes(-30)
+                ) {
                     return;
                 }
                 System.abortJob(t.Id); // finished without booking the next

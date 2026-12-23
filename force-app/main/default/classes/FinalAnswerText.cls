@@ -49,6 +49,10 @@ public with sharing class FinalAnswerText {
     private String lang;
     private Boolean forRespondent;
     private Map<String, Object> answers;
+    /** The answers around the one being read: a repeat's entry over the rest. */
+    private Map<String, Object> scope;
+    /** Record names already read, so the team's email and the copy share them. */
+    private static Map<String, String> namesRead = new Map<String, String>();
     private Map<String, String> words;
     private Map<String, Object> calculated;
     private Map<String, List<String>> fileNames = new Map<String, List<String>>();
@@ -167,6 +171,8 @@ public with sharing class FinalAnswerText {
     ) {
         Block b = new Block();
         b.title = title;
+        scope = new Map<String, Object>(answers);
+        scope.putAll(values);
         for (Object e : asList(sec.get('elements'))) {
             Map<String, Object> el = asMap(e);
             String id = el == null ? null : str(el.get('id'));
@@ -405,13 +411,24 @@ public with sharing class FinalAnswerText {
                 'targetObject' => config.get('referenceTo')
             };
         }
+        String key = JSON.serialize(
+            new List<Object>{ lookup, str(value), scope }
+        );
+        if (namesRead.containsKey(key)) {
+            return namesRead.get(key);
+        }
+        // Hundreds of records in one form: a missing name beats no email.
+        if (Limits.getLimitQueries() - Limits.getQueries() < 40) {
+            return '…';
+        }
         try {
             FinalLookupService.Row row = FinalLookupService.row(
                 lookup,
                 Id.valueOf(str(value)),
-                answers
+                scope
             );
-            return row == null ? null : row.title;
+            namesRead.put(key, row == null ? null : row.title);
+            return namesRead.get(key);
         } catch (Exception e) {
             return null;
         }

@@ -35,3 +35,8 @@
 .es-notice-error {
     color: var(--c-studio-error-text);
 }
+
+.es-lead {
+    max-width: 38rem;
+    margin: 0 0 var(--c-studio-space-5);
+}

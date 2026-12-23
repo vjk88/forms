@@ -199,6 +199,7 @@ public with sharing class FinalSettingsController {
         for (OrgWideEmailAddress a : [
             SELECT Address
             FROM OrgWideEmailAddress
+            WHERE IsVerified = TRUE AND IsAllowAllProfiles = TRUE
             WITH SYSTEM_MODE
             ORDER BY Address
             LIMIT 200

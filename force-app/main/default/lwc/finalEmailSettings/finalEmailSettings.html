@@ -19,6 +19,11 @@
             ></lightning-button>
         </template>
         <template lwc:else>
+            <p class="es-help es-lead">
+                Form emails are sent by your org’s Default Workflow User. Choose
+                one in Setup, under Process Automation Settings, and give them
+                the Form Builder Admin permission set.
+            </p>
             <div class="es-field">
                 <lightning-combobox
                     data-id="sender"
@@ -30,7 +35,8 @@
                 ></lightning-combobox>
                 <p class="es-help">
                     Used when a copy goes to someone who isn’t a user or a
-                    contact here. Only addresses verified in Setup are listed.
+                    contact here. Lists addresses that are verified and that all
+                    profiles can use.
                 </p>
                 <p class="es-help">
                     <a

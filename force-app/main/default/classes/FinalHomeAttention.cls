@@ -14,7 +14,8 @@
  *     Settings has no public form page, so its link cannot open.
  *
  *  4. Held emails: response copies waiting because the org is close to its
- *     daily email limit. One row for the whole org.
+ *     daily email limit, or emails that failed in the last day. One row each
+ *     for the whole org.
  *
  * A check that cannot run (say, the person cannot read responses) is named in
  * `notes` and the other checks still answer: one broken check must never
@@ -25,6 +26,7 @@ public with sharing class FinalHomeAttention {
     public static final String KIND_MAPPING = 'mapping';
     public static final String KIND_PUBLIC = 'public';
     public static final String KIND_EMAILS = 'emails';
+    public static final String KIND_FAILED_EMAILS = 'failedEmails';
 
     /** Where the row's button goes (the LWC does the navigating). */
     public static final String GO_STUDIO = 'studio';
@@ -82,7 +84,8 @@ public with sharing class FinalHomeAttention {
         KIND_FIELDS => 1,
         KIND_MAPPING => 2,
         KIND_PUBLIC => 3,
-        KIND_EMAILS => 4
+        KIND_EMAILS => 4,
+        KIND_FAILED_EMAILS => 5
     };
 
     public static Result check() {
@@ -137,10 +140,31 @@ public with sharing class FinalHomeAttention {
     // ----------------------------------------------- 4. emails held by the limit
 
     private static void heldEmails(Result result) {
+        List<Form_Recipient__c> failed = FinalEmailService.recentFailures();
+        if (!failed.isEmpty()) {
+            Item f = new Item();
+            f.formName = 'Form emails';
+            f.kind = KIND_FAILED_EMAILS;
+            f.severity = 'warning';
+            f.reason =
+                (failed.size() == 1
+                    ? '1 email wasn’t sent in the last day.'
+                    : failed.size() + ' emails weren’t sent in the last day.') +
+                ' The answers are safe.' +
+                (String.isBlank(failed[0].Detail__c)
+                    ? ''
+                    : ' Latest reason: ' + failed[0].Detail__c);
+            f.actionLabel = 'Email settings';
+            f.go = GO_SETTINGS;
+            f.count = failed.size();
+            result.items.add(f);
+        }
         Integer held = FinalEmailService.waitingCount();
         if (held == 0) {
             return;
         }
+        // Restarts the 10-minute job if it ever stopped.
+        FinalEmailRetryJob.start();
         Item i = new Item();
         i.formName = 'Response copies';
         i.kind = KIND_EMAILS;

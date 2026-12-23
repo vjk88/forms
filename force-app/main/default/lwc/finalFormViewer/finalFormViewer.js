@@ -5861,7 +5861,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             ? ''
             : this.answers[copy.elementId];
         const text = typeof raw === 'string' ? raw.trim() : '';
-        const typed = isEmailAddress(text) ? text : '';
+        // The server's rule too: what's promised here is what gets sent.
+        const typed =
+            isEmailAddress(text) && text.length <= 80 && !/[,;<>"]/.test(text)
+                ? text
+                : '';
         const salesforceFirst = copy.destination === 'salesforce';
         if (!IS_GUEST && (salesforceFirst || !typed)) {
             return { key: 'you', hint: t('Final_Run_EmailCopyToYou') };

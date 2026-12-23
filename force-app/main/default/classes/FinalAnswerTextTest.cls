@@ -208,4 +208,41 @@ private class FinalAnswerTextTest {
         Assert.isTrue(html.contains('&lt;img src=x&gt;<br/>next'), html);
         Assert.areEqual('', FinalAnswerText.esc(null));
     }
+
+    @IsTest
+    static void manyLookupsAreReadOnceAndNeverRunOutOfQueries() {
+        List<Contact> people = new List<Contact>();
+        for (Integer i = 0; i < 60; i++) {
+            people.add(new Contact(LastName = 'P' + i));
+        }
+        insert people;
+        List<Object> entries = new List<Object>();
+        for (Contact p : people) {
+            entries.add(new Map<String, Object>{ 'q' => (String) p.Id });
+        }
+        Map<String, Object> spec = specWith(
+            field('"inputType":"reference","referenceTo":"Contact"'),
+            ',"repeat":{}'
+        );
+        Map<String, Object> sent = new Map<String, Object>{
+            'answers' => new Map<String, Object>(),
+            'repeats' => new Map<String, Object>{ 's' => entries }
+        };
+        Test.startTest();
+        List<FinalAnswerText.Block> team = FinalAnswerText.build(
+            spec,
+            null,
+            sent,
+            null,
+            null,
+            false
+        );
+        Integer used = Limits.getQueries();
+        FinalAnswerText.build(spec, null, sent, null, null, true);
+        Assert.areEqual(60, team.size());
+        Assert.areEqual('P0', team[0].lines[0].answers[0]);
+        Assert.isTrue(used <= 65, 'Stops early: ' + used);
+        Assert.isTrue(Limits.getQueries() <= 65, 'Shared by both emails');
+        Test.stopTest();
+    }
 }

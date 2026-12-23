@@ -161,12 +161,13 @@ private class FinalEmailServiceTest {
     }
 
     @IsTest
-    static void aPlainAddressIsSentFromApexAndAContactByAlert() {
+    static void aPlainAddressIsSentFromApex() {
         publish(new List<Object>(), copy('answer', true), false);
         room(0);
         Test.startTest();
         submit(TYPED, true, KEY);
         Test.stopTest();
+        work(0);
         List<Form_Recipient__c> made = rows();
         Assert.areEqual(1, made.size());
         Assert.areEqual('Sent', made[0].Status__c, '' + made[0].Detail__c);
@@ -251,6 +252,7 @@ private class FinalEmailServiceTest {
         Test.startTest();
         FinalSubmitController.SubmitResult saved = submit(TYPED, true, KEY);
         Test.stopTest();
+        work(0);
         Assert.isNotNull(saved.recordId, 'The answers are saved');
         Assert.areEqual('Sent', rows()[0].Status__c);
         Assert.isTrue(rows()[0].Detail__c.contains('lookup failed'));
@@ -258,16 +260,14 @@ private class FinalEmailServiceTest {
 
     @IsTest
     static void aRefusedSendIsFailedAndNeverTriedAgain() {
-        publish(new List<Object>(), copy('answer', true), false);
-        room(0);
+        Form_Recipient__c row = plain('Pending');
+        insert row;
         FinalEmailService.testSendError = 'Refused';
-        Test.startTest();
-        submit(TYPED, true, KEY);
-        Test.stopTest();
+        work(0);
         Assert.areEqual('Failed', rows()[0].Status__c);
         Assert.areEqual('Refused', rows()[0].Detail__c);
         FinalEmailService.testSendError = null;
-        new FinalEmailWorker().sendHeld();
+        work(0);
         Assert.areEqual('Failed', rows()[0].Status__c, 'No second try');
     }
 
@@ -394,32 +394,121 @@ private class FinalEmailServiceTest {
         Assert.isNull(s.question);
     }
 
+    private static Form_Recipient__c plain(String status) {
+        return new Form_Recipient__c(
+            Type__c = 'Copy',
+            Status__c = status,
+            Use_Default__c = true,
+            Destination_Email__c = TYPED,
+            Subject__c = 'S',
+            Body__c = '<p>B</p>'
+        );
+    }
+
+    /** One round of the sender, with this much of a 100-email limit used. */
+    private static Integer work(Integer used) {
+        room(used);
+        return new FinalEmailWorker().sendHeld();
+    }
+
+    private static Integer count(String status) {
+        return [
+            SELECT COUNT()
+            FROM Form_Recipient__c
+            WHERE Status__c = :status
+        ];
+    }
+
     @IsTest
-    static void theFlowActionSendsOnlyPendingPlainAddresses() {
+    static void aRushIsSentInRoundsThatFitTheLimits() {
         List<Form_Recipient__c> all = new List<Form_Recipient__c>();
-        for (
-            String status : new List<String>{ 'Pending', 'Waiting', 'Failed' }
-        ) {
-            all.add(
-                new Form_Recipient__c(
-                    Type__c = 'Copy',
-                    Status__c = status,
-                    Use_Default__c = true,
-                    Destination_Email__c = TYPED,
-                    Subject__c = 'S',
-                    Body__c = '<p>B</p>'
-                )
-            );
+        for (Integer i = 0; i < 200; i++) {
+            all.add(plain('Pending'));
         }
         insert all;
-        List<Id> ids = new List<Id>(
-            new Map<Id, Form_Recipient__c>(all).keySet()
+        Test.startTest();
+        Assert.areEqual(25, work(0));
+        Assert.isTrue(Limits.getQueries() < 60, 'Room to spare in a round');
+        Test.stopTest();
+        Assert.areEqual(25, count('Sent'));
+        Assert.areEqual(175, count('Pending'));
+        // Room runs out part way: the rest wait, none fail.
+        work(95);
+        Assert.areEqual(175, count('Waiting'));
+        Assert.areEqual(0, count('Failed'));
+    }
+
+    @IsTest
+    static void onlyUnsentPlainAddressesAreSent() {
+        Form_Recipient__c own = plain('Pending');
+        own.Use_Default__c = false;
+        Form_Recipient__c alert = plain('Pending');
+        alert.Recipient_User__c = UserInfo.getUserId();
+        insert new List<Form_Recipient__c>{ own, alert, plain('Failed') };
+        Assert.areEqual(0, work(0));
+        Assert.areEqual(2, count('Pending'));
+        Test.startTest();
+        FinalEmailSendAction.send(new List<Id>{ own.Id });
+        Assert.areEqual(1, Limits.getQueueableJobs());
+        Test.stopTest();
+        Assert.areEqual(0, count('Sent'));
+    }
+
+    @IsTest
+    static void anAlertThatNeverWentOutIsReported() {
+        Form_Recipient__c alert = plain('Pending');
+        alert.Recipient_User__c = UserInfo.getUserId();
+        Form_Recipient__c own = plain('Pending');
+        own.Use_Default__c = false;
+        insert new List<Form_Recipient__c>{ alert, own };
+        Test.setCreatedDate(alert.Id, Datetime.now().addHours(-1));
+        Test.setCreatedDate(own.Id, Datetime.now().addHours(-1));
+        new FinalEmailWorker().clean();
+        Assert.areEqual(1, count('Failed'));
+        Assert.areEqual(1, count('Pending'), 'A customer Flow may be slower');
+        Boolean said = false;
+        for (FinalHomeAttention.Item i : FinalHomeAttention.check().items) {
+            said =
+                said ||
+                (i.kind == FinalHomeAttention.KIND_FAILED_EMAILS &&
+                i.reason.contains('never sent it'));
+        }
+        Assert.isTrue(said, 'Forms Home says so');
+    }
+
+    @IsTest
+    static void aRowSalesforceRefusesIsNotedAsFailed() {
+        Form_Recipient__c bad = plain('Pending');
+        bad.Subject__c = 'x'.repeat(300);
+        FinalEmailService.save(new List<Form_Recipient__c>{ bad });
+        Assert.areEqual(1, count('Failed'));
+        Assert.isTrue(rows()[0].Detail__c.startsWith('Couldn’t be saved'));
+    }
+
+    @IsTest
+    static void theTenMinuteJobStartsTheSender() {
+        insert plain('Waiting');
+        for (CronTrigger t : [
+            SELECT Id
+            FROM CronTrigger
+            WHERE CronJobDetail.Name = :FinalEmailRetryJob.NAME
+        ]) {
+            System.abortJob(t.Id);
+        }
+        room(0);
+        Test.startTest();
+        new FinalEmailRetryJob().execute(null);
+        Test.stopTest();
+        Assert.areEqual(1, count('Sent'));
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM CronTrigger
+                WHERE CronJobDetail.Name = :FinalEmailRetryJob.NAME
+            ],
+            'And books its next run'
         );
-        FinalEmailSendAction.send(ids);
-        Map<Id, Form_Recipient__c> now = new Map<Id, Form_Recipient__c>(rows());
-        Assert.areEqual('Sent', now.get(all[0].Id).Status__c);
-        Assert.areEqual('Waiting', now.get(all[1].Id).Status__c);
-        Assert.areEqual('Failed', now.get(all[2].Id).Status__c);
     }
 
     @IsTest

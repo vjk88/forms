@@ -1419,7 +1419,7 @@ public inherited sharing class FinalSubmitService {
         AnswerSink sink = surveySink();
         Savepoint sp = Database.setSavepoint();
         try {
-            insertFenced(new List<SObject>{ response });
+            insertStamped(response);
 
             List<SObject> rows = buildAnswerRows(
                 flat,
@@ -1628,7 +1628,7 @@ public inherited sharing class FinalSubmitService {
         }
         Savepoint sp = Database.setSavepoint();
         try {
-            insertFenced(new List<SObject>{ submission });
+            insertStamped(submission);
             // The parent and its automation have already used any rows they
             // need. Bound answer construction by both the app and DML limits.
             sink.rowLimit = Math.min(
@@ -2725,6 +2725,26 @@ public inherited sharing class FinalSubmitService {
         'Form_Submission__c',
         'Form_Submission_Answer__c'
     };
+
+    /** The answers matter more than who sent them: if the Contact is locked or
+     *  gone, save without the stamp. */
+    private static void insertStamped(SObject parent) {
+        try {
+            insertFenced(new List<SObject>{ parent });
+        } catch (DmlException e) {
+            StatusCode code = e.getDmlType(0);
+            if (
+                parent.get('Respondent_Contact__c') == null ||
+                (code != StatusCode.UNABLE_TO_LOCK_ROW &&
+                code != StatusCode.INVALID_CROSS_REFERENCE_KEY &&
+                code != StatusCode.ENTITY_IS_DELETED)
+            ) {
+                throw e;
+            }
+            parent.put('Respondent_Contact__c', null);
+            insertFenced(new List<SObject>{ parent });
+        }
+    }
 
     /**
      * SYSTEM-MODE create for the four answer-store objects ONLY (ruling 7-2 —
