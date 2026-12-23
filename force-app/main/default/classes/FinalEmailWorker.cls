@@ -1,143 +1,56 @@
 /**
- * Sends every copy that goes to a plain address, oldest first, while there is
- * room under the 95% line; the rest wait. Started by the Flow for each new
- * copy (FinalEmailSendAction) and every 10 minutes by FinalEmailRetryJob,
- * which also clears rows nobody needs any more. In rounds of 25, because
- * each email costs a query. A Failed one is never tried again.
+ * The 10-minute check, started by FinalEmailRetryJob. It sends nothing itself:
+ * copies held by the daily limit go back to the Flow once there is room, and
+ * rows nobody needs any more are cleared.
  */
 public without sharing class FinalEmailWorker implements Queueable {
     private static final Integer KEEP_DAYS = 7;
-    private static final Integer BATCH = 25;
-    private static final Set<String> UNSENT = new Set<String>{
-        FinalEmailService.WAITING,
-        FinalEmailService.PENDING
-    };
-
-    /** Emails left for this run. Salesforce's own count lags a little, so a
-     *  chain of rounds counts down for itself too. */
-    private Integer budget;
-    /** Off when a new copy started this: only the 10-minute run tidies up. */
-    public Boolean tidy = true;
+    private static final Integer MOST = 200;
+    @TestVisible
+    private static Integer stuckMinutes = 30;
 
     public void execute(QueueableContext context) {
-        if (budget == null) {
-            if (tidy) {
-                clean();
-            }
-            budget = FinalEmailService.room();
-        }
-        Integer looked = sendHeld();
-        budget -= looked;
-        if (looked == BATCH && budget > 0 && !Test.isRunningTest()) {
-            FinalEmailWorker next = new FinalEmailWorker();
-            next.budget = budget;
-            System.enqueueJob(next);
-        }
+        clean();
+        release();
     }
 
-    /** How many it looked at. */
+    /** Oldest first, and no more than there is room for. */
     @TestVisible
-    private Integer sendHeld() {
-        Integer take = Math.min(
-            BATCH,
-            Math.min(budget == null ? BATCH : budget, FinalEmailService.room())
-        );
+    private void release() {
+        Integer take = Math.min(MOST, FinalEmailService.room());
         if (take < 1) {
-            hold();
-            return 0;
+            return;
         }
-        List<Form_Recipient__c> oldest = [
+        List<Form_Recipient__c> held = [
             SELECT Id
             FROM Form_Recipient__c
-            WHERE
-                Status__c = :FinalEmailService.WAITING
-                OR (Status__c = :FinalEmailService.PENDING
-                AND Type__c = 'Copy'
-                AND Use_Default__c = TRUE
-                AND Recipient_User__c = NULL
-                AND Recipient_Contact__c = NULL)
+            WHERE Status__c = :FinalEmailService.WAITING
             WITH SYSTEM_MODE
             ORDER BY CreatedDate, Id
             LIMIT :take
         ];
-        if (oldest.isEmpty()) {
-            return 0;
+        List<Id> ids = new List<Id>();
+        for (Form_Recipient__c row : held) {
+            row.Status__c = FinalEmailService.PENDING;
+            row.Detail__c = null;
+            ids.add(row.Id);
         }
-        // Lock, then look again: another run may have sent it meanwhile.
-        List<Form_Recipient__c> mine = new List<Form_Recipient__c>();
-        Integer heapLine = Limits.getLimitHeapSize() / 2;
-        for (Form_Recipient__c row : [
-            SELECT Id
-            FROM Form_Recipient__c
-            WHERE Id IN :oldest AND Status__c IN :UNSENT
-            WITH SYSTEM_MODE
-            FOR UPDATE
-        ]) {
-            mine.add(row);
-        }
-        List<Form_Recipient__c> ready = new List<Form_Recipient__c>();
-        for (Form_Recipient__c row : mine) {
-            if (Limits.getHeapSize() > heapLine) {
-                break; // very long answers: the rest go in the next round
-            }
-            ready.addAll(
-                [
-                    SELECT
-                        Id,
-                        Subject__c,
-                        Destination_Email__c,
-                        Body__c,
-                        Body_2__c,
-                        Body_3__c
-                    FROM Form_Recipient__c
-                    WHERE Id = :row.Id AND Status__c IN :UNSENT
-                    WITH SYSTEM_MODE
-                ]
-            );
-        }
-        FinalEmailService.sendDirect(ready);
-        return oldest.size();
-    }
-
-    /** No room: copies not sent yet wait their turn, and admins are told. */
-    private void hold() {
-        List<Form_Recipient__c> late = [
-            SELECT Id
-            FROM Form_Recipient__c
-            WHERE
-                Status__c = :FinalEmailService.PENDING
-                AND Type__c = 'Copy'
-                AND Use_Default__c = TRUE
-                AND Recipient_User__c = NULL
-                AND Recipient_Contact__c = NULL
-            WITH SYSTEM_MODE
-            LIMIT 1000
-        ];
-        if (late.isEmpty()) {
-            return;
-        }
-        for (Form_Recipient__c row : late) {
-            row.Status__c = FinalEmailService.WAITING;
-            row.Detail__c = 'Held: the org is close to its daily email limit.';
-        }
-        Database.update(late, false, AccessLevel.SYSTEM_MODE);
-        FinalEmailService.sayHeld();
+        Database.update(held, true, AccessLevel.SYSTEM_MODE);
+        FinalEmailService.wake(ids);
     }
 
     @TestVisible
     private void clean() {
-        // An alert goes out within seconds. One still Pending never will: its
+        // An email goes out within seconds. One still Pending never will: the
         // Flow stopped, or never started. Say so rather than lose it quietly.
-        Datetime stuck = Datetime.now().addMinutes(-30);
+        Datetime stuck = Datetime.now().addMinutes(-stuckMinutes);
         List<Form_Recipient__c> silent = [
             SELECT Id
             FROM Form_Recipient__c
             WHERE
                 Status__c = :FinalEmailService.PENDING
                 AND Use_Default__c = TRUE
-                AND (Recipient_User__c != NULL
-                OR Recipient_Contact__c != NULL)
-                AND CreatedDate < :stuck
+                AND LastModifiedDate < :stuck
             WITH SYSTEM_MODE
             LIMIT 1000
         ];

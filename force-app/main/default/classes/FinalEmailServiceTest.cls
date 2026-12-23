@@ -161,13 +161,12 @@ private class FinalEmailServiceTest {
     }
 
     @IsTest
-    static void aPlainAddressIsSentFromApex() {
+    static void aPlainAddressIsSentByTheFlow() {
         publish(new List<Object>(), copy('answer', true), false);
         room(0);
         Test.startTest();
         submit(TYPED, true, KEY);
         Test.stopTest();
-        work(0);
         List<Form_Recipient__c> made = rows();
         Assert.areEqual(1, made.size());
         Assert.areEqual('Sent', made[0].Status__c, '' + made[0].Detail__c);
@@ -252,7 +251,6 @@ private class FinalEmailServiceTest {
         Test.startTest();
         FinalSubmitController.SubmitResult saved = submit(TYPED, true, KEY);
         Test.stopTest();
-        work(0);
         Assert.isNotNull(saved.recordId, 'The answers are saved');
         Assert.areEqual('Sent', rows()[0].Status__c);
         Assert.isTrue(rows()[0].Detail__c.contains('lookup failed'));
@@ -260,14 +258,15 @@ private class FinalEmailServiceTest {
 
     @IsTest
     static void aRefusedSendIsFailedAndNeverTriedAgain() {
-        Form_Recipient__c row = plain('Pending');
-        insert row;
-        FinalEmailService.testSendError = 'Refused';
-        work(0);
+        Form_Recipient__c bad = plain('Pending');
+        bad.Destination_Email__c = null; // nothing to send to
+        insert bad;
+        Test.startTest();
+        FinalEmailService.wake(new List<Id>{ bad.Id });
+        Test.stopTest();
         Assert.areEqual('Failed', rows()[0].Status__c);
-        Assert.areEqual('Refused', rows()[0].Detail__c);
-        FinalEmailService.testSendError = null;
-        work(0);
+        Assert.isNotNull(rows()[0].Detail__c);
+        Assert.areEqual(0, ready(new List<Form_Recipient__c>{ bad }, 0));
         Assert.areEqual('Failed', rows()[0].Status__c, 'No second try');
     }
 
@@ -293,16 +292,22 @@ private class FinalEmailServiceTest {
 
         // Delivering the notice's event resets the seams.
         room(95);
-        new FinalEmailWorker().sendHeld();
+        new FinalEmailWorker().release();
         Assert.areEqual(2, FinalEmailService.waitingCount(), 'Still no room');
-        // Room for exactly one: the older one goes.
+        // Room for exactly one: the older one goes back to the Flow.
         room(94);
-        new FinalEmailWorker().sendHeld();
+        new FinalEmailWorker().release();
         Assert.areEqual(1, FinalEmailService.waitingCount());
-        room(0);
-        new FinalEmailWorker().sendHeld();
-        Assert.areEqual(0, FinalEmailService.waitingCount());
-        Assert.areEqual(0, new FinalEmailWorker().sendHeld(), 'Nothing left');
+        Assert.areEqual(1, count('Pending'));
+        Test.getEventBus().deliver();
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM Form_Recipient__c
+                WHERE Type__c = 'Copy' AND Status__c = 'Sent'
+            ]
+        );
     }
 
     @IsTest
@@ -405,10 +410,25 @@ private class FinalEmailServiceTest {
         );
     }
 
-    /** One round of the sender, with this much of a 100-email limit used. */
-    private static Integer work(Integer used) {
+    /** How many the Flow is told to send, with this much of 100 used. */
+    private static Integer ready(List<Form_Recipient__c> some, Integer used) {
         room(used);
-        return new FinalEmailWorker().sendHeld();
+        List<Id> ids = new List<Id>();
+        for (Form_Recipient__c row : some) {
+            ids.add(row.Id);
+        }
+        Integer n = 0;
+        for (
+            FinalEmailSendAction.Email mail : FinalEmailSendAction.prepare(ids)
+        ) {
+            if (mail.ready) {
+                n++;
+                Assert.areEqual('S', mail.subject);
+                Assert.isTrue(mail.body.contains('<p>B</p>'), mail.body);
+                Assert.areEqual('DefaultWorkflowUser', mail.fromType);
+            }
+        }
+        return n;
     }
 
     private static Integer count(String status) {
@@ -420,21 +440,19 @@ private class FinalEmailServiceTest {
     }
 
     @IsTest
-    static void aRushIsSentInRoundsThatFitTheLimits() {
+    static void aRushIsPreparedInPartsThatFitTheLimits() {
         List<Form_Recipient__c> all = new List<Form_Recipient__c>();
         for (Integer i = 0; i < 200; i++) {
             all.add(plain('Pending'));
         }
         insert all;
         Test.startTest();
-        Assert.areEqual(25, work(0));
-        Assert.isTrue(Limits.getQueries() < 60, 'Room to spare in a round');
-        Test.stopTest();
-        Assert.areEqual(25, count('Sent'));
-        Assert.areEqual(175, count('Pending'));
-        // Room runs out part way: the rest wait, none fail.
-        work(95);
-        Assert.areEqual(175, count('Waiting'));
+        Assert.areEqual(25, ready(all, 0));
+        Assert.isTrue(Limits.getQueries() < 80, '' + Limits.getQueries());
+        Assert.areEqual(200, count('Pending'), 'The rest get a new event');
+        // Room for ten: ten go, the rest wait, none fail.
+        Assert.areEqual(10, ready(all, 85));
+        Assert.areEqual(190, count('Waiting'));
         Assert.areEqual(0, count('Failed'));
     }
 
@@ -444,14 +462,20 @@ private class FinalEmailServiceTest {
         own.Use_Default__c = false;
         Form_Recipient__c alert = plain('Pending');
         alert.Recipient_User__c = UserInfo.getUserId();
-        insert new List<Form_Recipient__c>{ own, alert, plain('Failed') };
-        Assert.areEqual(0, work(0));
-        Assert.areEqual(2, count('Pending'));
-        Test.startTest();
-        FinalEmailSendAction.send(new List<Id>{ own.Id });
-        Assert.areEqual(1, Limits.getQueueableJobs());
-        Test.stopTest();
-        Assert.areEqual(0, count('Sent'));
+        List<Form_Recipient__c> all = new List<Form_Recipient__c>{
+            own,
+            alert,
+            plain('Failed'),
+            plain('Sent'),
+            plain('Pending')
+        };
+        insert all;
+        Assert.areEqual(1, ready(all, 0));
+        // The same copy twice in one go is sent once.
+        Assert.areEqual(
+            1,
+            ready(new List<Form_Recipient__c>{ all[4], all[4] }, 0)
+        );
     }
 
     @IsTest
@@ -461,8 +485,9 @@ private class FinalEmailServiceTest {
         Form_Recipient__c own = plain('Pending');
         own.Use_Default__c = false;
         insert new List<Form_Recipient__c>{ alert, own };
-        Test.setCreatedDate(alert.Id, Datetime.now().addHours(-1));
-        Test.setCreatedDate(own.Id, Datetime.now().addHours(-1));
+        new FinalEmailWorker().clean();
+        Assert.areEqual(2, count('Pending'), 'Given time to go out');
+        FinalEmailWorker.stuckMinutes = -1;
         new FinalEmailWorker().clean();
         Assert.areEqual(1, count('Failed'));
         Assert.areEqual(1, count('Pending'), 'A customer Flow may be slower');
@@ -486,7 +511,7 @@ private class FinalEmailServiceTest {
     }
 
     @IsTest
-    static void theTenMinuteJobStartsTheSender() {
+    static void theTenMinuteJobReleasesHeldCopies() {
         insert plain('Waiting');
         for (CronTrigger t : [
             SELECT Id

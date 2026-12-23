@@ -2,10 +2,10 @@
  * FinalEmailService - the emails a submission causes (IMPL_PLAN_FORM_EMAILS):
  * an alert to the form's team, and the copy a respondent asked for.
  *
- * Each email is one Form_Recipient__c row. A User or a Contact gets it from an
- * email alert, sent by the Flow Form_Emails_Send as the default workflow user
- * (Salesforce refuses an alert that a site guest triggers). A plain address
- * gets it from Apex, here. There is no backup route: a refused send is marked
+ * Each email is one Form_Recipient__c row, and the Flow Form_Emails_Send sends
+ * them all, as the default workflow user (Salesforce refuses an alert that a
+ * site guest triggers): a User or a Contact gets an email alert, a plain
+ * address gets the Flow's Send Email. There is no backup route: a refused send is marked
  * Failed and stays that way.
  *
  * Nothing here may cost a respondent their answers. The match is caught, and
@@ -22,6 +22,7 @@ public without sharing class FinalEmailService {
     public static final String SENT = 'Sent';
     public static final String SKIPPED = 'Skipped';
     public static final String FAILED = 'Failed';
+    public static final String HELD = 'Held: the org is close to its daily email limit.';
     public static final Integer MAX_TEAM = 25;
     /** The last 5% of the org's Apex emails stays for the customer's own. */
     private static final Decimal CEILING = 0.95;
@@ -34,8 +35,6 @@ public without sharing class FinalEmailService {
     private static Integer testMax;
     @TestVisible
     private static Boolean testFailLookup = false;
-    @TestVisible
-    private static String testSendError;
 
     // ------------------------------------------------------------- settings
 
@@ -426,15 +425,24 @@ public without sharing class FinalEmailService {
     /** Hands saved rows to the Flow: alerts, and copies to a plain address
      *  (see FinalEmailSendAction). */
     private static void announce(List<Form_Recipient__c> rows) {
-        List<Form_Email_Ready__e> events = new List<Form_Email_Ready__e>();
+        List<Id> ids = new List<Id>();
         for (Form_Recipient__c row : rows) {
             if (
                 row.Id != null &&
                 row.Use_Default__c &&
                 row.Status__c == PENDING
             ) {
-                events.add(new Form_Email_Ready__e(Recipient_Id__c = row.Id));
+                ids.add(row.Id);
             }
+        }
+        wake(ids);
+    }
+
+    /** One "email ready" event per row: that's what starts the Flow. */
+    public static void wake(List<Id> recipientIds) {
+        List<Form_Email_Ready__e> events = new List<Form_Email_Ready__e>();
+        for (Id recipientId : recipientIds) {
+            events.add(new Form_Email_Ready__e(Recipient_Id__c = recipientId));
         }
         if (!events.isEmpty()) {
             for (Database.SaveResult r : EventBus.publish(events)) {
@@ -586,7 +594,7 @@ public without sharing class FinalEmailService {
         );
         if (fits && isDirect(row) && room() < 1) {
             row.Status__c = WAITING;
-            row.Detail__c = 'Held: the org is close to its daily email limit.';
+            row.Detail__c = HELD;
         }
         return row;
     }
@@ -680,136 +688,6 @@ public without sharing class FinalEmailService {
     }
 
     // --------------------------------------------------------- plain address
-
-    /** Sends these rows' own subject and body to their address, and records
-     *  the outcome. Salesforce sends only if this transaction commits, so a
-     *  row marked Sent and its email always go together. */
-    public static void sendDirect(List<Form_Recipient__c> rows) {
-        if (rows.isEmpty()) {
-            return;
-        }
-        Id fromId = senderId();
-        Id layoutId = templateId('Respondent_Copy');
-        Set<Id> readable = readableRows(rows);
-        List<Messaging.SingleEmailMessage> mails = new List<Messaging.SingleEmailMessage>();
-        for (Form_Recipient__c row : rows) {
-            Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
-            mail.setToAddresses(new List<String>{ row.Destination_Email__c });
-            mail.setSubject(row.Subject__c);
-            mail.setHtmlBody(
-                rendered(row, layoutId, readable.contains(row.Id))
-            );
-            mail.setSaveAsActivity(false);
-            if (fromId != null) {
-                mail.setOrgWideEmailAddressId(fromId);
-            }
-            mails.add(mail);
-        }
-        List<String> problems = new List<String>();
-        try {
-            if (testSendError != null) {
-                throw new EmailException(testSendError);
-            }
-            for (
-                Messaging.SendEmailResult r : Messaging.sendEmail(mails, false)
-            ) {
-                problems.add(
-                    r.isSuccess() ? null : r.getErrors()[0].getMessage()
-                );
-            }
-        } catch (Exception e) {
-            problems.clear();
-            for (Integer i = 0; i < rows.size(); i++) {
-                problems.add(e.getMessage());
-            }
-        }
-        List<Form_Recipient__c> updates = new List<Form_Recipient__c>();
-        for (Integer i = 0; i < rows.size(); i++) {
-            Form_Recipient__c change = new Form_Recipient__c(
-                Id = rows[i].Id,
-                Status__c = problems[i] == null ? SENT : FAILED
-            );
-            if (problems[i] != null) {
-                change.Detail__c = problems[i].abbreviate(255);
-            }
-            updates.add(change);
-        }
-        Database.update(updates, true, AccessLevel.SYSTEM_MODE);
-    }
-
-    /** Through the same template the alerts use, so an admin's edits to it
-     *  reach everyone; the bare answers if it can't be rendered. */
-    private static String rendered(
-        Form_Recipient__c row,
-        Id templateId,
-        Boolean readable
-    ) {
-        String body =
-            blankIfNull(row.Body__c) +
-            blankIfNull(row.Body_2__c) +
-            blankIfNull(row.Body_3__c);
-        try {
-            String html = Messaging.renderStoredEmailTemplate(
-                    templateId,
-                    null,
-                    row.Id
-                )
-                .getHtmlBody();
-            // someone who can't read the row gets a template with no answers
-            if (readable && String.isNotBlank(html)) {
-                return html;
-            }
-        } catch (Exception e) {
-            System.debug(LoggingLevel.WARN, 'Form emails: ' + e.getMessage());
-        }
-        return '<html><body style="margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1d2433">' +
-            body +
-            '</body></html>';
-    }
-
-    /** The rows this user could open: the template merges only those. */
-    private static Set<Id> readableRows(List<Form_Recipient__c> rows) {
-        try {
-            return new Map<Id, Form_Recipient__c>(
-                    [
-                        SELECT Id, Body__c, Body_2__c, Body_3__c
-                        FROM Form_Recipient__c
-                        WHERE Id IN :rows
-                        WITH USER_MODE
-                    ]
-                )
-                .keySet();
-        } catch (Exception e) {
-            return new Set<Id>();
-        }
-    }
-
-    private static Id templateId(String name) {
-        List<EmailTemplate> found = [
-            SELECT Id
-            FROM EmailTemplate
-            WHERE DeveloperName = :name AND Folder.DeveloperName = 'Final_Forms'
-            WITH SYSTEM_MODE
-            LIMIT 1
-        ];
-        return found.isEmpty() ? null : found[0].Id;
-    }
-
-    /** The verified address chosen in Settings, while it still exists. */
-    private static Id senderId() {
-        Final_Settings__c s = Final_Settings__c.getInstance('org');
-        if (s == null || String.isBlank(s.Email_Sender__c)) {
-            return null;
-        }
-        List<OrgWideEmailAddress> found = [
-            SELECT Id
-            FROM OrgWideEmailAddress
-            WHERE Address = :s.Email_Sender__c
-            WITH SYSTEM_MODE
-            LIMIT 1
-        ];
-        return found.isEmpty() ? null : found[0].Id;
-    }
 
     // ---------------------------------------------------- telling the admins
 
@@ -916,10 +794,6 @@ public without sharing class FinalEmailService {
     }
 
     // -------------------------------------------------------------- helpers
-
-    private static String blankIfNull(String s) {
-        return s == null ? '' : s;
-    }
 
     private static Id idOrNull(Object raw) {
         try {
