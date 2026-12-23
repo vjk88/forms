@@ -456,6 +456,31 @@ private class FinalEmailServiceTest {
         Assert.areEqual(0, count('Failed'));
     }
 
+    /** Salesforce can hand the Flow 200 emails at once, of every kind. */
+    @IsTest
+    static void aMixedRushGoesThroughTheFlowTogether() {
+        Contact c = person('rush@formmail.example.com');
+        List<Form_Recipient__c> all = new List<Form_Recipient__c>();
+        for (Integer i = 0; i < 200; i++) {
+            Form_Recipient__c row = plain('Pending');
+            if (i < 100) {
+                row.Type__c = 'Team';
+                row.Recipient_User__c = UserInfo.getUserId();
+            } else if (i < 190) {
+                row.Recipient_Contact__c = c.Id;
+            }
+            all.add(row);
+        }
+        insert all;
+        List<Id> ids = new List<Id>(
+            new Map<Id, Form_Recipient__c>(all).keySet()
+        );
+        Test.startTest();
+        FinalEmailService.wake(ids);
+        Test.stopTest();
+        Assert.areEqual(200, count('Sent'));
+    }
+
     @IsTest
     static void onlyUnsentPlainAddressesAreSent() {
         Form_Recipient__c own = plain('Pending');

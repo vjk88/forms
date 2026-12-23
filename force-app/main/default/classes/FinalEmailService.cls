@@ -5,11 +5,11 @@
  * Each email is one Form_Recipient__c row, and the Flow Form_Emails_Send sends
  * them all, as the default workflow user (Salesforce refuses an alert that a
  * site guest triggers): a User or a Contact gets an email alert, a plain
- * address gets the Flow's Send Email. There is no backup route: a refused send is marked
- * Failed and stays that way.
+ * address gets the Flow's Send Email. There is no backup route: a refused
+ * send is marked Failed and stays that way.
  *
  * Nothing here may cost a respondent their answers. The match is caught, and
- * the writing and sending happen in a background job AFTER the save, so even
+ * the writing and sending happen in the background AFTER the save, so even
  * an error Apex cannot catch only loses the email.
  *
  * `without sharing` and system mode: a guest submits, and a guest can read or
@@ -24,7 +24,7 @@ public without sharing class FinalEmailService {
     public static final String FAILED = 'Failed';
     public static final String HELD = 'Held: the org is close to its daily email limit.';
     public static final Integer MAX_TEAM = 25;
-    /** The last 5% of the org's Apex emails stays for the customer's own. */
+    /** The last 5% of the org's daily emails stays for the customer's own. */
     private static final Decimal CEILING = 0.95;
     private static final Integer BODY_PARTS = 3;
 
@@ -317,7 +317,7 @@ public without sharing class FinalEmailService {
 
     // ------------------------------------------------- rows and the sending
 
-    /** Creates the rows (the Flow sends the alerts) and the direct emails. */
+    /** Writes the emails as rows. The Flow sends them. */
     public static void deliver(FinalEmailJob job) {
         List<Form_Version__c> versions = [
             SELECT
@@ -672,7 +672,7 @@ public without sharing class FinalEmailService {
 
     // ---------------------------------------------------- the daily ceiling
 
-    /** How many more Apex emails we may send now, under the 95% ceiling. */
+    /** How many more plain-address emails we may send now, under the 95% ceiling. */
     public static Integer room() {
         Integer used = testUsed;
         Integer max = testMax;
@@ -687,13 +687,11 @@ public without sharing class FinalEmailService {
         return Math.max(0, line - used);
     }
 
-    // --------------------------------------------------------- plain address
-
     // ---------------------------------------------------- telling the admins
 
     /**
      * The first copy held today tells the people picked in Settings. It goes
-     * by email alert, which still works while Apex emails are held. The
+     * by email alert, which doesn't count toward that limit. The
      * settings row is locked, so two submits at once send one notice.
      */
     public static void sayHeld() {
@@ -739,7 +737,7 @@ public without sharing class FinalEmailService {
         String subject = 'Form response copies are being held';
         String body =
             heading(subject, '') +
-            '<p style="margin:0 0 14px">Your org has used 95% of its daily Apex emails, so ' +
+            '<p style="margin:0 0 14px">Your org has used 95% of its daily email limit, so ' +
             (held == 1 ? '1 response copy is' : held + ' response copies are') +
             ' waiting. We keep the last 5% for your other emails.</p>' +
             '<p style="margin:0">You don’t need to do anything. We check every 10 minutes and send them once there is room.</p>';
