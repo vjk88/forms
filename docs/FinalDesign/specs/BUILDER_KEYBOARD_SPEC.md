@@ -1,5 +1,10 @@
 # Builder navigation and reordering
 
+**2026-12-24: the selected item has one Move… button** (owner approved the sketch and picked variant A; DESIGN_SYSTEM 5.40).
+It opens a dialog that asks for the page, section and position. It closes the gap accepted below on 2026-09-06: dragging is no
+longer the only way to another section or page. It is one button, not the rejected bar with Move up, Move down and Move to…,
+and the right-click menu stays gone. Alt + ↑ / ↓ and dragging are unchanged. The rest of this file is the older record.
+
 **2026-09-06 — the optional actions menu is REMOVED. Alt + ↑ / ↓ is the whole reorder story.**
 
 Two rejected iterations, kept on the record so neither gets re-proposed:

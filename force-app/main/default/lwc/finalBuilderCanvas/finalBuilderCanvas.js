@@ -3,7 +3,18 @@ import { isOnePerScreen } from 'c/finalLayoutRegistry';
 import { cardNotes, cardType } from './notes';
 import { actionsOf } from 'c/finalMappingModel';
 import { getObjectInfos } from 'lightning/uiObjectInfoApi';
-import { canMoveElement, findItem } from './movement';
+import {
+    BLOCK_LABELS,
+    canMoveElement,
+    currentDestination,
+    findItem,
+    labelOf,
+    labelsOf,
+    moveDestinations,
+    moveIntent,
+    moveSource,
+    sameSpot
+} from './movement';
 export { canMoveElement } from './movement';
 
 /**
@@ -53,28 +64,6 @@ export const PALETTE_FILE_MIME = 'final/palette-el-file';
  *  section (C12). */
 export const PALETTE_CALC_MIME = 'final/palette-calc';
 
-/** Blueprint labels for content types (schema §4 / BUILDER_SURFACES §1). */
-const BLOCK_LABELS = {
-    richText: 'Display text',
-    image: 'Image',
-    divider: 'Divider',
-    spacer: 'Spacer',
-    callout: 'Callout',
-    consent: 'Consent',
-    emptySpace: 'Empty space',
-    file: 'File upload',
-    nps: 'NPS',
-    rating: 'Rating',
-    scale: 'Opinion scale',
-    emojiScale: 'Emoji scale',
-    likert: 'Likert',
-    yesNo: 'Yes / No',
-    imageChoice: 'Image choice',
-    ranking: 'Ranking',
-    matrix: 'Matrix',
-    formula: 'Calculated'
-};
-
 /** Survey question registry keys — field-like on the blueprint: their chip
  *  shows the authored question text (SURVEY_PLAN §2.1). */
 const SURVEY_QUESTION_TYPES = new Set([
@@ -114,6 +103,10 @@ function suggestShortSection(section, spec) {
         ).length > 3
     );
 }
+
+/** The Move dialog's lists need a value for "at the end" and "a new one". */
+const END = '__end';
+const NEW_SECTION = '__new';
 
 export default class FinalBuilderCanvas extends LightningElement {
     @api spec;
@@ -261,12 +254,7 @@ export default class FinalBuilderCanvas extends LightningElement {
     }
 
     _label(kind, item) {
-        if (kind === 'page') return item.name || 'Untitled page';
-        if (kind === 'section')
-            return item.block
-                ? BLOCK_LABELS[item.elements?.[0]?.type] || 'Block'
-                : item.title || 'Untitled section';
-        return item.label || BLOCK_LABELS[item.type] || item.type;
+        return labelOf(kind, item);
     }
 
     get selectedLabel() {
@@ -356,6 +344,203 @@ export default class FinalBuilderCanvas extends LightningElement {
             });
     }
 
+    // ---- Move… (DESIGN_SYSTEM 5.40): anywhere, without dragging ----
+
+    /** The open dialog: { kind, id, label, to, problem }. */
+    moving = null;
+    _focusMove = false;
+
+    /** What carries the Move… button: the selected item. */
+    get _movable() {
+        return moveSource(this.pages, this.selection);
+    }
+
+    handleMoveOpen(event) {
+        event.stopPropagation();
+        const { kind, id } = this._movable;
+        const { item } = findItem(this.pages, kind, id);
+        this.moving = {
+            kind,
+            id,
+            label: labelOf(kind, item),
+            to: currentDestination(this.pages, kind, id),
+            problem: ''
+        };
+    }
+
+    get moveTitle() {
+        return `Move “${this.moving.label}”`;
+    }
+
+    get _spots() {
+        return moveDestinations(this.pages, this.moving.kind, this.moving.id);
+    }
+
+    get canGoElsewhere() {
+        const { kind, id } = this.moving;
+        const now = currentDestination(this.pages, kind, id);
+        // gone meanwhile: Move says so
+        return !now || this._spots.some((spot) => !sameSpot(spot, now));
+    }
+
+    get moveButtonLabel() {
+        return this.canGoElsewhere ? 'Move' : 'OK';
+    }
+
+    get _pageChoices() {
+        const open = new Set(this._spots.map((spot) => spot.pageId));
+        return this.pageChips
+            .filter((page) => open.has(page.id))
+            .map(({ id, label }) => ({ value: id, label }));
+    }
+
+    get _sectionChoices() {
+        const { pageId } = this.moving.to;
+        const sections = this.pages.find((p) => p.id === pageId)?.sections;
+        const names = labelsOf('section', sections || []);
+        const open = [
+            ...new Set(
+                this._spots
+                    .filter((spot) => spot.pageId === pageId)
+                    .map((spot) => spot.sectionId)
+            )
+        ];
+        return open.map((id) => ({
+            value: id || NEW_SECTION,
+            label: id
+                ? names[sections.findIndex((s) => s.id === id)]
+                : 'A new section'
+        }));
+    }
+
+    get _positionChoices() {
+        const { pageId, sectionId } = this.moving.to;
+        return this._spots
+            .filter(
+                (spot) => spot.pageId === pageId && spot.sectionId === sectionId
+            )
+            .map(({ beforeId, label }) => ({ value: beforeId || END, label }));
+    }
+
+    /** Page, Section, Position: only the ones this kind of item needs.
+     *  Native lists: the platform's own is cut off at the dialog's edge. */
+    get moveLists() {
+        const { kind, to } = this.moving;
+        return [
+            kind !== 'page' && ['page', 'Page', this._pageChoices, to.pageId],
+            kind === 'element' && [
+                'section',
+                'Section',
+                this._sectionChoices,
+                to.sectionId || NEW_SECTION
+            ],
+            ['position', 'Position', this._positionChoices, to.beforeId || END]
+        ]
+            .filter(Boolean)
+            .map(([name, label, choices, value]) => ({
+                name,
+                label,
+                // the chosen place went away while the dialog was open
+                stale: !choices.some((c) => c.value === value),
+                options: choices.map((c) => ({
+                    ...c,
+                    selected: c.value === value
+                }))
+            }));
+    }
+
+    /** A new page or section starts at its end; back home, at the old spot. */
+    _headFor(matches) {
+        const { kind, id } = this.moving;
+        const now = currentDestination(this.pages, kind, id);
+        const first = this._spots.find(matches);
+        const to =
+            now && matches(now)
+                ? now
+                : first && {
+                      pageId: first.pageId,
+                      sectionId: first.sectionId,
+                      beforeId: null
+                  };
+        if (to) this.moving = { ...this.moving, to, problem: '' };
+    }
+
+    handleMoveChoice(event) {
+        const { value } = event.target;
+        const { to } = this.moving;
+        const list = event.target.dataset.move;
+        if (list === 'page') {
+            this._headFor((spot) => spot.pageId === value);
+        } else if (list === 'section') {
+            this._headFor(
+                (spot) =>
+                    spot.pageId === to.pageId &&
+                    (spot.sectionId || NEW_SECTION) === value
+            );
+        } else {
+            const beforeId = value === END ? null : value;
+            this.moving = {
+                ...this.moving,
+                to: { ...to, beforeId },
+                problem: ''
+            };
+        }
+    }
+
+    handleMoveDismiss() {
+        this.moving = null;
+        this._focusMove = true;
+    }
+
+    handleMoveConfirm() {
+        const { kind, id, label, to } = this.moving;
+        const now = currentDestination(this.pages, kind, id);
+        if (now && (sameSpot(now, to) || !this.canGoElsewhere)) {
+            this.handleMoveDismiss();
+            return;
+        }
+        // checked against the form as it is now, not as it was on opening
+        const intent = moveIntent(this.pages, { kind, id }, to);
+        if (!intent) {
+            this.moving = {
+                ...this.moving,
+                problem: now
+                    ? 'That place isn’t there any more. Choose another.'
+                    : `“${label}” isn’t there any more. Press Cancel to go back.`
+            };
+            return;
+        }
+        this._queueAction(
+            kind,
+            id,
+            `${label} moved to ${this._placeWords(to)}.`,
+            (pages) => {
+                const at = currentDestination(pages, kind, id);
+                return to.sectionId || kind !== 'element'
+                    ? sameSpot(at, to)
+                    : at?.pageId === to.pageId;
+            }
+        );
+        this.handleMoveDismiss();
+        this._emit(intent.name, intent.detail);
+    }
+
+    /** "Follow-up, Notifications, before Phone" */
+    _placeWords({ pageId, sectionId, beforeId }) {
+        const { kind } = this.moving;
+        const page = this.pages.find((p) => p.id === pageId);
+        const section = page?.sections?.find((s) => s.id === sectionId);
+        const next = beforeId && findItem(this.pages, kind, beforeId).item;
+        return [
+            page && labelOf('page', page),
+            section && labelOf('section', section),
+            kind === 'element' && !section && 'a new section',
+            next ? `before ${labelOf(kind, next)}` : 'at the end'
+        ]
+            .filter(Boolean)
+            .join(', ');
+    }
+
     _prepareRemoval(kind, id) {
         const hit = findItem(this.pages, kind, id);
         if (!hit || (kind === 'page' && this.pages.length < 2)) return;
@@ -431,7 +616,12 @@ export default class FinalBuilderCanvas extends LightningElement {
             if (pending.verify(this.pages)) {
                 this._focusItem(pending.kind, pending.id);
                 this.announcement = pending.message;
+                this._focusMove = false;
             }
+        }
+        if (this._focusMove && !this.moving) {
+            this._focusMove = false;
+            this.template.querySelector('.bc-move')?.focus();
         }
         const root = this.template.querySelector('.bc');
         if (root && root !== this._boundRootEl) {
@@ -482,10 +672,16 @@ export default class FinalBuilderCanvas extends LightningElement {
 
     get pageChips() {
         const sel = this.selection || {};
+        const movable = this._movable;
         return this.pages.map((p, i) => ({
             id: p.id,
             label: `Page ${i + 1} · ${p.name || 'Untitled'}`,
             removeLabel: `Remove page ${i + 1}: ${p.name || 'Untitled'}`,
+            // the only page has nowhere to go, like its ×
+            moveLabel:
+                movable?.id === p.id && this.pages.length > 1
+                    ? `Move… ${labelOf('page', p)}`
+                    : null,
             pressed: String(sel.kind === 'page' && sel.id === p.id),
             current: i === Number(this.currentPageIndex) ? 'page' : null,
             // the ACTIVE chip carries the remove affordance (never the only page)
@@ -511,6 +707,11 @@ export default class FinalBuilderCanvas extends LightningElement {
             return [];
         }
         const notesFor = cardNotes(this.spec, this._objectLabels, this._fields);
+        const movable = this._movable;
+        const moveLabel = (kind, item) => {
+            const isIt = movable?.kind === kind && movable.id === item.id;
+            return isIt ? `Move… ${labelOf(kind, item)}` : null;
+        };
         return (page.sections || []).map((s) => {
             const selected = sel.kind === 'section' && sel.id === s.id;
             // §3: a standalone content block is a marked wrapper section —
@@ -526,6 +727,7 @@ export default class FinalBuilderCanvas extends LightningElement {
                 isBlock,
                 pressed: String(selected),
                 removeLabel: `Remove ${s.block ? 'block' : 'section'}: ${this._label('section', s)}`,
+                moveLabel: moveLabel('section', s),
                 blockLabel: isBlock
                     ? BLOCK_LABELS[first && first.type] || 'Block'
                     : null,
@@ -600,6 +802,7 @@ export default class FinalBuilderCanvas extends LightningElement {
                                   sel.kind === 'element' && sel.id === el.id
                               ),
                               removeLabel: `Remove ${this._label('element', el)}`,
+                              moveLabel: moveLabel('element', el),
                               isField,
                               // a calculated answer wears a tag, and a
                               // second one when respondents never see it

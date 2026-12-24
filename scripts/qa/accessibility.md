@@ -37,7 +37,7 @@ Guest results need a deploy **and** a site publish first.
 | R2 | Matrix rows sit in a group named after their question, in every repeat entry | guest, lightning |
 | R3 | Instructions and errors are read with the answer; consent shows the author's label, and a blank one stops Publish | guest, lightning, studio |
 | R4 | Required choices are announced; one-answer looks act as radio buttons; uploads say which question they are | guest, lightning |
-| R5 | A question can be moved to another section without dragging | studio |
+| R5 | A question goes to another page by keyboard, a section by clicks alone with one Undo, and an answer option by its Move menu | studio |
 | R6 | Pictures can be chosen with the keyboard | studio |
 | R7a | The form declares its language and follows the menu, also after a quick change of mind. The redirect line is translated (guest only) | guest, lightning |
 | INSERT | The Insert answer menu and its field dialog work by keyboard, are named, and give focus back | studio |

@@ -15,13 +15,13 @@ Measured with the slice 0 checker on the guest site, the Lightning tab and the S
 | R2 Matrix | **Fixed** (slice 2). | Done. |
 | R3 Instructions, consent | **Fixed** (slice 3), Publish check included. | Done. |
 | R4 Choices, uploads | **Fixed** (slices 2 and 4). | Done. |
-| R5 Move | Broken. Only sibling moves by keyboard. | None. Mock first. |
+| R5 Move | **Fixed** (slice 5, variant A). Any page, section, block or question can go anywhere it fits, by keyboard or clicks. Each answer option has a Move menu. | Done. |
 | R6 Pictures | **Fixed** (slice 6, part 2). | Done. |
 | R7a Language | **Fixed** (slice 7a). The redirect line was already translated (PR 587). | Done. |
 | R8 Progress bar | **Fixed** (slice 2). | Done. |
 | R9 Theme cards | **Fixed** (slice 6, part 1). Was 15 in the gallery and 1 in the small picture. | Done. |
 
-**Order.** The theme-card half of slice 6 and the slice 5 mock ([sketch](../mocks/accessibility-move-mock.html), waiting for the owner's pick) go first. Slices 1 to 5, the picture half of slice 6 and 7a wait for the three "Answers inside text" PRs (DEFERRED #80), which edit the same files.
+**Order.** The theme-card half of slice 6 and the slice 5 mock ([sketch](../mocks/accessibility-move-mock.html), the owner picked A on December 24) go first. Slices 1 to 5, the picture half of slice 6 and 7a wait for the three "Answers inside text" PRs (DEFERRED #80), which edit the same files.
 
 **Goal** — Address the nine repair groups from the December 13 Terra audit in two stages. Deliver slices 0–7a first. Keep the mixed-language portion of R7 open for a separately scheduled slice 7b. A respondent can follow the next page, understand and correct each answer and finish the form. An author can reorganize and illustrate a form with keyboard or clicks alone.
 
