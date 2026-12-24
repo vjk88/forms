@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <aggregates>
+        <calculatedFormula
+        >IF(CDF1:SUM = 0, NULL, Form_Response_Answer__c.Normalized_Score__c:SUM / CDF1:SUM)</calculatedFormula>
+        <datatype>number</datatype>
+        <developerName>FORMULA1</developerName>
+        <isActive>true</isActive>
+        <isCrossBlock>false</isCrossBlock>
+        <masterLabel>Average score</masterLabel>
+        <scale>1</scale>
+    </aggregates>
     <chart>
         <backgroundColor1>#FFFFFF</backgroundColor1>
         <backgroundColor2>#FFFFFF</backgroundColor2>
@@ -29,26 +39,42 @@
         <field>Form_Response__c$Name</field>
     </columns>
     <columns>
-        <field>Form_Response__c$Status__c</field>
-    </columns>
-    <columns>
-        <field>Form_Response__c$Submitted_Date__c</field>
-    </columns>
-    <columns>
-        <field>Form_Response__c.Answers__r$Topic_Snapshot__c</field>
-    </columns>
-    <columns>
-        <field>Form_Response__c.Answers__r$Numeric_Value__c</field>
+        <field>CDF1</field>
     </columns>
     <columns>
         <field>Form_Response__c.Answers__r$Normalized_Score__c</field>
     </columns>
+    <columns>
+        <field>Form_Response__c.Answers__r$Topic_Snapshot__c</field>
+    </columns>
+    <customDetailFormulas>
+        <calculatedFormula
+        >IF(ISBLANK(Form_Response_Answer__c.Normalized_Score__c), 0, 1)</calculatedFormula>
+        <dataType>Double</dataType>
+        <developerName>CDF1</developerName>
+        <label>Has a score</label>
+        <scale>0</scale>
+    </customDetailFormulas>
     <description
-    >Count of stored survey answer rows grouped by the question as asked.</description>
+    >Answers and average score (0-100) for each question, then for each survey that asks it. Questions without a score show a dash.</description>
+    <filter>
+        <criteriaItems>
+            <column>Form_Response__c$Status__c</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>false</isUnlocked>
+            <operator>equals</operator>
+            <value>Completed</value>
+        </criteriaItems>
+    </filter>
     <format>Summary</format>
     <groupingsDown>
         <dateGranularity>Day</dateGranularity>
         <field>Form_Response__c.Answers__r$Label_Snapshot__c</field>
+        <sortOrder>Asc</sortOrder>
+    </groupingsDown>
+    <groupingsDown>
+        <dateGranularity>Day</dateGranularity>
+        <field>Form_Response__c$Form_Version__c.Form__c</field>
         <sortOrder>Asc</sortOrder>
     </groupingsDown>
     <name>Survey Answers by Question</name>
@@ -57,12 +83,12 @@
         <value>1</value>
     </params>
     <reportType>Survey_Responses_with_Answers__c</reportType>
-    <scope>user</scope>
-    <showDetails>true</showDetails>
+    <scope>organization</scope>
+    <showDetails>false</showDetails>
     <showGrandTotal>true</showGrandTotal>
     <showSubTotals>true</showSubTotals>
     <timeFrameFilter>
         <dateColumn>Form_Response__c$Submitted_Date__c</dateColumn>
-        <interval>INTERVAL_CURRENT</interval>
+        <interval>INTERVAL_CUSTOM</interval>
     </timeFrameFilter>
 </Report>

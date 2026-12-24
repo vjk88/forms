@@ -12,6 +12,8 @@ import {
     mappingSteps,
     mappingTarget,
     isTextGuide,
+    isScored,
+    questions,
     textUses
 } from 'c/finalNosyGuides';
 import { usesMappingSteps, SURVEY } from 'c/finalFormTypes';
@@ -367,6 +369,24 @@ export default class FinalNosyPanel extends LightningElement {
             m.disabled = !this.canPublish;
             m.last =
                 'If the form is public, Copy public link appears near the top once it’s live.';
+        } else if (topic === 'results') {
+            const scored = questions(this.spec).filter((q) => isScored(q.el));
+            const tagged = scored.filter(
+                (q) => q.el.analytics.topics?.length
+            ).length;
+            m.title = scored.length
+                ? 'Scored questions'
+                : 'No rating questions yet';
+            m.summary = scored.length
+                ? scored.length +
+                  (scored.length === 1 ? ' question gets' : ' questions get') +
+                  ' a score · ' +
+                  tagged +
+                  ' with a topic'
+                : 'Add a rating, a scale or a 0 to 10 question to get scores.';
+            if (!el) m.action = 'Show available questions';
+            m.last =
+                'Click Refresh. Use Survey and Submitted at the top to narrow it down.';
         } else if (topic === 'emails') {
             m.title = 'Emails for this form';
             m.summary = EMAILS[emailsStatus(this.spec)];

@@ -88,9 +88,9 @@ function setup(topic) {
 }
 afterEach(() => document.body.replaceChildren());
 it.each(['form', 'survey', 'freeform'])(
-    'has eleven searchable guides on %s',
+    'has a full set of searchable guides on %s',
     (type) => {
-        expect(guides(type)).toHaveLength(11);
+        expect(guides(type)).toHaveLength(type === 'survey' ? 12 : 11);
         for (const word of ['hide', 'skip', 'conditional', 'visibility'])
             expect(guides(type, word)[0].id).toBe('visibility');
         for (const word of [
@@ -335,6 +335,51 @@ it('says whether the question was selected or picked as an example', async () =>
     panel.selected = null;
     await Promise.resolve();
     expect(card(panel)).toContain('An example from this form');
+});
+it('explains survey results on surveys only', async () => {
+    for (const word of ['dashboard', 'report', 'topic', 'average'])
+        expect(guides('survey', word)[0].id).toBe('results');
+    for (const type of ['form', 'freeform'])
+        expect(guides(type).map((g) => g.id)).not.toContain('results');
+    const scored = (id, topics) => ({
+        id,
+        type: 'rating',
+        label: id,
+        analytics: { role: 'score', scaleMin: 1, scaleMax: 5, topics }
+    });
+    const panel = setup('results');
+    panel.selected = null;
+    panel.spec = {
+        form: { type: 'survey' },
+        pages: [
+            {
+                sections: [
+                    {
+                        elements: [
+                            reply,
+                            scored('tagged', [{ id: 't', name: 'Support' }]),
+                            scored('plain', [])
+                        ]
+                    }
+                ]
+            }
+        ]
+    };
+    const go = jest.fn();
+    panel.addEventListener('showguide', go);
+    await Promise.resolve();
+    expect(card(panel)).toContain('2 questions get a score · 1 with a topic');
+    panel.shadowRoot.querySelector('.ny-action').click();
+    expect(go.mock.calls[0][0].detail).toMatchObject({
+        topic: 'results',
+        id: 'plain'
+    });
+    panel.spec = spec;
+    await Promise.resolve();
+    expect(card(panel)).toContain('No rating questions yet');
+    expect(panel.shadowRoot.querySelector('.ny-action').textContent).toContain(
+        'Show available questions'
+    );
 });
 it('has one action button per guide', async () => {
     const panel = setup('visibility');

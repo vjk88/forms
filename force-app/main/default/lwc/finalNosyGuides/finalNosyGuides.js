@@ -1,4 +1,10 @@
-import { usesMappingSteps, usesAutofill, FORM, SURVEY } from 'c/finalFormTypes';
+import {
+    usesMappingSteps,
+    usesAutofill,
+    usesAnalytics,
+    FORM,
+    SURVEY
+} from 'c/finalFormTypes';
 import { actionsOf, answerIndex } from 'c/finalMappingModel';
 import { isAnswerable } from 'c/finalRepeatGroups';
 import { previewChoices } from 'c/finalSampleAnswers';
@@ -114,6 +120,27 @@ const topics = [
         related: ['testing', 'emails', 'translate']
     },
     {
+        id: 'results',
+        title: 'See how your survey is doing',
+        terms: 'dashboard report results score average topic chart tag responses analytics statistics numbers compare lowest',
+        first: 'In Structure, click a rating question. In its properties, under Topics (chart tags), pick a topic.',
+        second: 'Publish and collect responses. Then open the App Launcher, search for Dashboards and open Survey results.',
+        action: 'Show a rating question',
+        tips: [
+            'Ratings, scales, emoji, agree or disagree, 0 to 10 and grids get a score from 0 (worst) to 100 (best). Text, choices, yes/no and rankings are saved but not scored.',
+            'A calculated answer counts too, if you turn on Count in score reports in its properties.',
+            'A high answer always counts as good. Ask “How easy was this?”, not “How hard was this?”.',
+            'One topic per question reads best. A question with two gets its own bar, like “Support; Onboarding”.',
+            'Topics are saved with each answer, so a new topic counts for new responses only.',
+            'Give each survey its own name. The dashboard counts surveys with the same name together.',
+            'If your survey isn’t in the Survey list, someone who can edit the dashboard can add its name to that filter. The list holds up to 50.',
+            'To see any survey without that, open the report One survey, question by question. Open its filters and type the survey’s name.',
+            'To compare a question that several surveys ask, open the report Survey Answers by Question.',
+            'Each person sees only the responses they have access to.'
+        ],
+        related: ['publish', 'formula', 'emails']
+    },
+    {
         id: 'emails',
         title: 'Send emails about responses',
         terms: 'email notify notification confirmation confirm copy receipt alert team recipient message respondent',
@@ -148,6 +175,7 @@ export function guides(type, query = '') {
     const inTitle = (g) => g.title.toLowerCase().includes(q);
     const found = topics
         .filter(({ id }) => id !== 'autofill' || usesAutofill(type))
+        .filter(({ id }) => id !== 'results' || usesAnalytics(type))
         .map((topic) => {
             if (topic.id === 'textRecord')
                 return { ...topic, tips: [recordTip(type), ...topic.tips] };
@@ -231,6 +259,8 @@ export function textUses(spec, id, names) {
         }));
 }
 
+/** Does this question count in the score reports? */
+export const isScored = (el) => el?.analytics?.role === 'score';
 const checks = (el) => el?.validation?.some((v) => v.type !== 'required');
 export function suggested(spec, selected, tool) {
     const el = questions(spec).find((x) => x.el.id === selected)?.el;
@@ -262,6 +292,7 @@ export function exampleFor(spec, selected, id) {
         if (id === 'checks')
             return el.type === 'field' && el.config?.inputType !== 'address';
         if (id === 'formula') return el.type === 'formula';
+        if (id === 'results') return isScored(el);
         if (id === 'mapping' && !usesMappingSteps(spec?.form?.type))
             return el.type === 'field';
         return !(el.type === 'formula' && el.config?.showOnForm === false);
@@ -274,6 +305,7 @@ export function exampleFor(spec, selected, id) {
             if (id === 'checks') return checks(el);
             if (id === 'mapping') return el.binding?.field || index.has(el.id);
             if (id === 'formula') return true;
+            if (id === 'results') return !el.analytics.topics?.length;
             return el.visibility?.rules?.length;
         }) || eligible[0]
     );

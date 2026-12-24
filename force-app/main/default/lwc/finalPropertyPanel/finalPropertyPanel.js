@@ -1264,11 +1264,14 @@ export default class FinalPropertyPanel extends LightningElement {
                 ?.focusInsert();
             return undefined;
         }
+        const topics =
+            category === 'results' && this.template.querySelector('.pp-topics');
         const checks =
             category === 'checks' &&
             this.template.querySelector('c-final-validation-editor');
         const target =
             checks ||
+            topics ||
             this.template.querySelector(
                 '[data-prop="label"], lightning-input, lightning-combobox'
             );

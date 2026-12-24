@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns>
+        <field>Form_Response__c$Name</field>
+    </columns>
+    <columns>
+        <field>Form_Response__c$Form_Version__c.Form__c</field>
+    </columns>
+    <columns>
+        <field>Form_Response__c.Answers__r$Label_Snapshot__c</field>
+    </columns>
+    <columns>
+        <aggregateTypes>Average</aggregateTypes>
+        <field>Form_Response__c.Answers__r$Normalized_Score__c</field>
+    </columns>
+    <description
+    >Average 0-100 score by question topic, across all surveys, lowest first. A question with two topics shows as its own pair, such as Support; Onboarding.</description>
+    <filter>
+        <criteriaItems>
+            <column>Form_Response__c$Status__c</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>false</isUnlocked>
+            <operator>equals</operator>
+            <value>Completed</value>
+        </criteriaItems>
+        <criteriaItems>
+            <column>Form_Response__c.Answers__r$Normalized_Score__c</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>false</isUnlocked>
+            <operator>notEqual</operator>
+            <value />
+        </criteriaItems>
+        <criteriaItems>
+            <column>Form_Response__c.Answers__r$Topic_Snapshot__c</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>false</isUnlocked>
+            <operator>notEqual</operator>
+            <value />
+        </criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown>
+        <aggregateType>Average</aggregateType>
+        <dateGranularity>Day</dateGranularity>
+        <field>Form_Response__c.Answers__r$Topic_Snapshot__c</field>
+        <sortByName>Form_Response__c.Answers__r$Normalized_Score__c</sortByName>
+        <sortOrder>Asc</sortOrder>
+        <sortType>Aggregate</sortType>
+    </groupingsDown>
+    <name>Average score by topic</name>
+    <params>
+        <name>co</name>
+        <value>1</value>
+    </params>
+    <reportType>Survey_Responses_with_Answers__c</reportType>
+    <scope>organization</scope>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+    <timeFrameFilter>
+        <dateColumn>Form_Response__c$Submitted_Date__c</dateColumn>
+        <interval>INTERVAL_CUSTOM</interval>
+    </timeFrameFilter>
+</Report>
