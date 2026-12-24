@@ -21,7 +21,14 @@ import { usesAnswerStore } from 'c/finalFormTypes';
 import LOCALE from '@salesforce/i18n/locale';
 import CURRENCY from '@salesforce/i18n/currency';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
-import { answerWords, fillHtml, fillText, readsOf } from 'c/finalAnswerWords';
+import {
+    answerWords,
+    fillHtml,
+    fillText,
+    readsOf,
+    RECORD,
+    recordWords
+} from 'c/finalAnswerWords';
 import { formatResult } from 'c/finalFormulaEngine';
 import {
     calculate,
@@ -2329,6 +2336,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // the person can see the record, for mapping steps to update.
         this._recordCtx = null;
         this._ruleFacts = null;
+        this._editedRecordText = null;
         const rid = this._resolveRecordInput(this._surveyInput);
         this._surveyContextKey = this._surveyKey();
         this._surveyLoading = false;
@@ -2357,7 +2365,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         if (
             this._recordCtx &&
-            (specHasLinkAutofill(spec) || specHasRecordRules(spec))
+            (specHasLinkAutofill(spec) ||
+                specHasRecordRules(spec) ||
+                this._textShowsRecord)
         ) {
             this._surveyLoading = true;
             getRecordContext({
@@ -2384,7 +2394,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                     this._injectedFromPage = true;
                     this._injectedCtx = {
                         ruleFacts: (res && res.ruleFacts) || null,
-                        autofill: (res && res.autofill) || []
+                        autofill: (res && res.autofill) || [],
+                        recordText: res && res.recordText
                     };
                     this._applyInjectedContext();
                 })
@@ -2404,7 +2415,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         if (
             this._editRecordId &&
             this._requiresEditRecord(spec) &&
-            specHasRecordRules(spec)
+            (specHasRecordRules(spec) || this._textShowsRecord)
         ) {
             getRecordContext({
                 versionId: this.effectiveVersionId || null,
@@ -2414,6 +2425,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 .then((res) => {
                     if (seq === this._applySeq && this.isConnected) {
                         this._ruleFacts = (res && res.ruleFacts) || {};
+                        this._editedRecordText = res && res.recordText;
                     }
                 })
                 .catch(() => {
@@ -3640,6 +3652,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _namedLookups = [];
     /** { record id: name }; '' while it is being read, or can't be. */
     _recordNames = {};
+    /** A text shows a field of the record in the link. */
+    _textShowsRecord = false;
+    /** Those fields, from the record this Form is editing. */
+    _editedRecordText = null;
 
     _indexAnswerTexts(spec) {
         const defaults = spec.settings?.fieldDefaults || {};
@@ -3666,6 +3682,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 .forEach((id) => read.add(id));
         }
         this._questionById = byId;
+        this._textShowsRecord = [...read].some((id) => id.startsWith(RECORD));
         this._namedLookups = [...read].filter((id) => {
             const el = byId.get(id);
             return Boolean(el) && isLookupInput(el);
@@ -3682,8 +3699,20 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     /** One answer in words, or '' for none. A question a rule hides has no
-     *  answer, and neither has a formula that can't be worked out. */
+     *  answer, and neither has a formula that can't be worked out. The server
+     *  sends only the record's fields this person may see. */
     _answerInWords(id, ctx) {
+        if (id.startsWith(RECORD)) {
+            const fields =
+                this._editedRecordText || this._injectedCtx?.recordText;
+            return recordWords(fields?.[id.slice(RECORD.length)], {
+                locale: this._readerLocale,
+                currency: CURRENCY,
+                timeZone: this._servedTimeZone || TIME_ZONE,
+                yes: t('Final_Run_Yes'),
+                no: t('Final_Run_No')
+            });
+        }
         const el = this._questionById.get(id);
         if (!el || (ctx.isHidden && ctx.isHidden(id))) return '';
         if (isFormula(el)) {

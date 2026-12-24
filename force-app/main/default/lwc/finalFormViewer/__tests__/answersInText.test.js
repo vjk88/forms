@@ -2,6 +2,7 @@ import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
 import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 import recordNames from '@salesforce/apex/FinalLookupController.recordNames';
+import getRecordContext from '@salesforce/apex/FinalSurveyObjectController.getRecordContext';
 
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
@@ -13,6 +14,12 @@ jest.mock(
 );
 jest.mock(
     '@salesforce/apex/FinalLookupController.recordNames',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+
+jest.mock(
+    '@salesforce/apex/FinalSurveyObjectController.getRecordContext',
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
@@ -215,5 +222,59 @@ describe('answers inside text (#80)', () => {
     it('a deleted question shows the backup words', async () => {
         const el = await mount(SPEC('<p>Hi {!el_gone|you}{!el_gone2}</p>'));
         expect(shown(el).value).toBe('<p>Hi you</p>');
+    });
+
+    describe('fields of the record in the link', () => {
+        const RECORD = '003000000000001AAA';
+        const text = (value) => ({ type: 'text', value });
+
+        it('a guest’s form has codes, and values stay plain text', async () => {
+            const el = await mount(
+                SPEC('<p>{!$link.f1|there} {!$link.f2|soon}</p>'),
+                { delegateSubmit: true }
+            );
+            expect(shown(el).value).toBe('<p>there soon</p>');
+            el.recordContext = {
+                status: 'applied',
+                recordText: { f1: text('<b>Sarah</b> www.evil.com') }
+            };
+            await flush();
+            expect(shown(el).value).toBe(
+                '<p>&lt;b&gt;Sarah&lt;/b&gt; www.evil.com soon</p>'
+            );
+            expect(shown(el).disableLinkify).toBe(true);
+            el.recordContext = null;
+            await flush();
+            expect(shown(el).value).toBe('<p>there soon</p>');
+        });
+
+        it('a survey on a record page asks for its record', async () => {
+            getRecordContext.mockResolvedValue({
+                recordText: {
+                    Amount: { type: 'currency', value: 250 }
+                }
+            });
+            const el = await mount(
+                SPEC('<p>{!$link.Amount|nothing}</p>', {
+                    form: { type: 'survey', targetObject: 'Contact' }
+                }),
+                { surveyContextRecordId: RECORD }
+            );
+            await flush();
+            expect(getRecordContext).toHaveBeenCalledWith(
+                expect.objectContaining({ recordId: RECORD })
+            );
+            expect(shown(el).value).toBe('<p>$250.00</p>');
+        });
+
+        it('a survey without such text asks for nothing', async () => {
+            await mount(
+                SPEC('<p>Hi {!el_name}</p>', {
+                    form: { type: 'survey', targetObject: 'Contact' }
+                }),
+                { surveyContextRecordId: RECORD }
+            );
+            expect(getRecordContext).not.toHaveBeenCalled();
+        });
     });
 });

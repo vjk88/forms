@@ -11,6 +11,8 @@ public with sharing class FinalTextAnswers {
     private static final Pattern TOKEN = Pattern.compile(
         '\\{!([A-Za-z0-9_$][\\w$.:-]*)(\\|[^{}]*)?\\}'
     );
+    /** A placeholder that reads a Salesforce field (FinalRecordText). */
+    private static final String RECORD = '$link.';
     private static final Set<String> TEXT_BLOCKS = new Set<String>{
         'richText',
         'callout'
@@ -106,7 +108,8 @@ public with sharing class FinalTextAnswers {
 
     /**
      * Text that shows an answer it can't have: the question is gone, or it
-     * now sits in a repeating section and has several answers. The backup
+     * now sits in a repeating section and has several answers. The same goes
+     * for a field that isn't on the record's object, or the author can't see. The backup
      * words show instead, so this is a warning and never stops a publish.
      */
     public static List<FinalPublishWarnings.ChoiceProblem> problems(
@@ -145,6 +148,7 @@ public with sharing class FinalTextAnswers {
                 }
             }
         }
+        String recordObject = FinalRecordText.objectOf(spec);
         List<Map<String, Object>> endings = endingsOf(spec);
         for (Integer i = 0; i < endings.size(); i++) {
             if (endings[i].get('mode') != 'toast') {
@@ -155,7 +159,12 @@ public with sharing class FinalTextAnswers {
         for (FormText t : texts) {
             Boolean gone = false;
             for (String id : readsOf(t.text)) {
-                if (repeating.containsKey(id)) {
+                if (id.startsWith(RECORD)) {
+                    String field = id.removeStart(RECORD);
+                    if (!FinalRecordText.canShow(recordObject, field)) {
+                        out.add(problem(t, fieldProblem(recordObject, field)));
+                    }
+                } else if (repeating.containsKey(id)) {
                     String label = repeating.get(id);
                     out.add(
                         problem(
@@ -181,6 +190,16 @@ public with sharing class FinalTextAnswers {
             }
         }
         return out;
+    }
+
+    private static String fieldProblem(String objectName, String field) {
+        return objectName == null
+            ? 'shows a field from the record in the link, but this form isn’t connected to an object. Connect it, or insert an answer instead.'
+            : 'shows the field ' +
+              field +
+              ', which isn’t on ' +
+              objectName +
+              ' or isn’t one you can see. Insert another field.';
     }
 
     private static FormText textOf(Map<String, Object> el, String id) {

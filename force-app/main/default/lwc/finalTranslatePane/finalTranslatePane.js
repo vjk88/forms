@@ -162,6 +162,9 @@ export default class FinalTranslatePane extends LightningElement {
         this._spec = value || null;
     }
 
+    /** What the record fields inside text read as (DEFERRED 80). */
+    @api recordFieldNames;
+
     /** The org's active languages: [{ code, label }]. */
     @api
     get languages() {
@@ -375,7 +378,7 @@ export default class FinalTranslatePane extends LightningElement {
         }
         const all = translationStatus(spec, code);
         // answers inside text (#80) read as {First name} here too
-        const questions = answerQuestions(spec);
+        const questions = answerQuestions(spec, this.recordFieldNames);
         const answerNames = new Map(questions.map((x) => [x.id, x.name]));
         const counts = vm.counts;
         const filter = this._filter;
@@ -869,7 +872,11 @@ export default class FinalTranslatePane extends LightningElement {
             value = '';
         }
         const shown = value;
-        value = toStored(value, answerQuestions(this._spec), { rich });
+        value = toStored(
+            value,
+            answerQuestions(this._spec, this.recordFieldNames),
+            { rich }
+        );
         this._typed.set(`${this.activeCode}|${key}`, { shown, stored: value });
         this._pending.set(key, { lang: this.activeCode, value });
         clearTimeout(this._timer);

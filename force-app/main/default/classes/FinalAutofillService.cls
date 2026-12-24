@@ -64,6 +64,18 @@ public with sharing class FinalAutofillService {
                 }
             }
         }
+        // Ticked fields the form's text shows (DEFERRED 80). One that is no
+        // longer in the org gives nothing away.
+        if (String.isNotBlank(contract.objectApiName)) {
+            for (String field : FinalRecordText.guestFieldsOf(contract.spec)) {
+                if (
+                    FinalLookupService.fieldAt(contract.objectApiName, field) !=
+                    null
+                ) {
+                    addDisclosedField(out, contract.objectApiName, field);
+                }
+            }
+        }
 
         return out;
     }
@@ -138,6 +150,7 @@ public with sharing class FinalAutofillService {
 
     /**
      * Extracts normalized set of "object:field->destination" disclosure tokens.
+     * A field shown in text has no destination: "object:field->text".
      */
     public static Set<String> extractGuestDisclosures(
         Map<String, Object> spec
@@ -147,7 +160,17 @@ public with sharing class FinalAutofillService {
             return disclosures;
         }
 
-        // 1. Autofill rules link disclosures
+        String textObject = FinalRecordText.objectOf(spec);
+        for (String field : FinalRecordText.guestFieldsOf(spec)) {
+            disclosures.add(
+                String.valueOf(textObject).toLowerCase() +
+                    ':' +
+                    field.toLowerCase() +
+                    '->text'
+            );
+        }
+
+        // Autofill rules link disclosures
         Map<String, Object> settings = asMap(spec.get('settings'));
         Map<String, Object> prefill = settings != null
             ? asMap(settings.get('prefill'))
@@ -268,7 +291,11 @@ public with sharing class FinalAutofillService {
         // One token supplies one source record (§7), so a connected survey keeps
         // its primary context object. Surveys carrying NO autofill rule still
         // resolve — that is the pre-existing prefill path.
-        String resolvedObject = isSurvey ? primaryContextObject : ruleObject;
+        // A form with no link rule may still show the record's fields in its
+        // text, from the object the author chose there (DEFERRED 80).
+        String resolvedObject = isSurvey
+            ? primaryContextObject
+            : ruleObject ?? FinalRecordText.chosenObject(spec);
         if (String.isBlank(resolvedObject)) {
             return null;
         }

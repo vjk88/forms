@@ -1,0 +1,64 @@
+<template>
+    <div class="rf">
+        <div class="rf-object">
+            <template lwc:if={objectApi}>
+                <c-final-object-icon
+                    object-api={objectApi}
+                ></c-final-object-icon>
+            </template>
+            <template lwc:if={isLocked}>
+                <div>
+                    <p class="rf-name">{objectLabel}</p>
+                    <p class="rf-help">{lockedWhy}</p>
+                </div>
+            </template>
+            <template lwc:else>
+                <c-final-object-picker
+                    class="rf-grow"
+                    label="Object in the link"
+                    objects={objects}
+                    value={objectApi}
+                    onpick={handleObject}
+                ></c-final-object-picker>
+            </template>
+        </div>
+        <template lwc:if={objectError}>
+            <p class="rf-error" role="alert">{objectError}</p>
+        </template>
+        <c-final-field-picker
+            label="Field"
+            object-api={objectApi}
+            purpose="read"
+            allowed-types={fieldTypes}
+            disabled={noObject}
+            value={field}
+            onfieldchange={handleField}
+        ></c-final-field-picker>
+        <div>
+            <lightning-input
+                label="Backup words (optional)"
+                value={backup}
+                aria-describedby="backup-help"
+                onchange={handleBackup}
+            ></lightning-input>
+            <p id="backup-help" class="rf-help">
+                These show when the field is blank, when someone opens the form
+                without a link, or when they can’t see the field.
+            </p>
+        </div>
+        <div>
+            <lightning-input
+                type="checkbox"
+                label="Show to people who aren’t signed in"
+                checked={guests}
+                aria-describedby="guests-help"
+                onchange={handleGuests}
+            ></lightning-input>
+            <p id="guests-help" class="rf-help">
+                Anyone who opens the link will see it. When you publish this
+                change, links you made earlier stop filling in, so make new
+                ones.
+            </p>
+        </div>
+    </div>
+</template>

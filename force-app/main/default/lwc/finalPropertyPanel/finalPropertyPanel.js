@@ -208,6 +208,8 @@ export default class FinalPropertyPanel extends LightningElement {
 
     /** The questions a text can show the answer to, [{ id, name }]. */
     @api answerQuestions;
+    /** Where its record fields come from (recordSource). */
+    @api recordSource;
 
     /** A question inside a repeating group takes no starting value. */
     get inRepeatSection() {

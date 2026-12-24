@@ -54,6 +54,13 @@
     background: var(--ta-surface);
 }
 
+.ta-input:disabled {
+    border-color: var(--ta-rule);
+    background: var(--c-studio-workspace);
+    color: var(--ta-weak);
+    cursor: not-allowed;
+}
+
 .ta-input:focus {
     outline: none;
     border-color: var(--ta-brand);

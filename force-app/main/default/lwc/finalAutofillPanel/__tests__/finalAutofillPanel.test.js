@@ -526,4 +526,33 @@ describe('c-final-autofill-panel', () => {
         expect(errors.join(' ')).not.toMatch(/Revenue|Industry|el_rev|el_ind/);
         expect(errors.join(' ')).toMatch(/gone or can’t be filled/);
     });
+
+    it('makes links for a form whose text shows the record (#80)', () => {
+        const element = createElement('c-final-autofill-panel', {
+            is: FinalAutofillPanel
+        });
+        element.spec = {
+            form: { type: 'freeform' },
+            pages: [
+                {
+                    sections: [
+                        {
+                            elements: [
+                                {
+                                    id: 'el_t',
+                                    type: 'richText',
+                                    config: { html: '{!$link.FirstName}' }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ],
+            settings: { linkRecord: { objectApiName: 'Contact' } }
+        };
+        document.body.appendChild(element);
+        expect(
+            element.shadowRoot.querySelector('.ap-mint-section')
+        ).not.toBeNull();
+    });
 });

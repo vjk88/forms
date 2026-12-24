@@ -65,6 +65,12 @@ Version records are never edited in place. "Fix the live form" = edit records �
       "source": "urlParams", // "urlParams" | "sourceRecord" | "none"
       "autofillRules": [] // form-level prefill rules (catalog §4 formViewer)
     },
+    "linkRecord": {
+      // OPTIONAL: only when a text shows a field of the record in the link (#80).
+      // Taken out of the guest's copy of the spec.
+      "objectApiName": "Contact",
+      "guestFields": ["FirstName"] // fields people who aren't signed in may see
+    },
     "draft": {
       // v2 — Save & Resume DEFERRED (DEFERRED.md #2); always enabled:false in v1
       "enabled": false,
@@ -390,6 +396,32 @@ a first-class **Repeating Group** item, catalog §5).
   outcome's text or links. The Studio says so under the list.
 - Clone and import rewrite the ids in `when`. AI actions keep outcomes and refuse to remove a question one
   reads, but can't create or edit outcomes yet.
+
+### Answers and record fields inside text (DEFERRED 80)
+
+Display text and Callout `config.html`, and the thank-you `title` and `message` (outcomes too), can hold
+placeholders. Nothing else is scanned: no labels, consent text, emails or redirect links.
+
+| Stored | Shows |
+| --- | --- |
+| `{!el_x}` | the answer to question `el_x`, in the reader's words (choice label, date and money format) |
+| `{!$link.FirstName}`, `{!$link.Account.Name}` | a field of the record, one hop at most |
+| `{!el_x\|there}` | the same, or the backup words when there is nothing to show |
+
+- **Plain text always.** Values are escaped (`c/finalAnswerWords`); a text with a value in it is not
+  auto-linked. The author sees names, `{First name|there}`; `c/finalTextAnswers` converts both ways.
+- **An answer is blank** when it is empty, its question is hidden, deleted or in a repeating section, or its
+  formula can't be worked out.
+- **The record** is the one in a signed link (`c__rt`), the one a survey is about, or the one a Form is
+  editing (only if it is the same object). Its object: the survey's own; else the link Autofill rule's; else
+  `settings.linkRecord.objectApiName`.
+- **Signed-in people** get what they can read (`FinalRecordText.forSignedIn`, USER_MODE), ticked or not.
+- **Guests** get `guestFields` only, and only through a signed link. Their copy of the spec holds codes
+  (`{!$link.f1}`) in place of every field name, translations included, and values come back under the same
+  codes. A plain record id in the address gives nothing. Signed-in people on the public site count as guests here.
+- **Links:** whoever makes one must be able to read every ticked field in use. Publishing a changed set of ticked
+  fields in use ends the links made before it.
+- **Publish warns, never blocks,** about a text that reads a missing question or field.
 
 ## 5 · The `resolved` block (resolve-at-publish)
 

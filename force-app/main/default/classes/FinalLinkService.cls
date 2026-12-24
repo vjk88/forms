@@ -24,7 +24,8 @@ public without sharing class FinalLinkService {
 
     /**
      * Values + rule verdicts for a link-holder, against the given active
-     * version. Returns { versionId, status, prefill, ruleFacts, autofill };
+     * version. Returns { versionId, status, prefill, ruleFacts, autofill,
+     * recordText (only when applied) };
      * status is 'applied', 'empty' (no token) or 'unavailable'. Any failure
      * degrades to 'unavailable' — a stale link must never break the form.
      */
@@ -54,9 +55,8 @@ public without sharing class FinalLinkService {
         try {
             // Parse before any projection: projectForGuest strips
             // settings.prefill in place.
-            Map<String, Object> activeSpec = parseSpec(
-                FinalSpecStore.read(version)
-            );
+            String specJson = FinalSpecStore.read(version);
+            Map<String, Object> activeSpec = parseSpec(specJson);
 
             // R9 — a closed/capped form discloses nothing, even to a valid link.
             if (
@@ -89,7 +89,7 @@ public without sharing class FinalLinkService {
             }
 
             Map<String, Object> computed = FinalGuestContextService.compute(
-                parseSpec(FinalSpecStore.read(version)),
+                parseSpec(specJson),
                 targetObject,
                 c.recordId,
                 signedIn
@@ -108,6 +108,23 @@ public without sharing class FinalLinkService {
             if (computed.get('autofill') != null) {
                 res.put('autofill', computed.get('autofill'));
             }
+            // The fields its text shows (DEFERRED 80): a guest gets the ticked
+            // ones, a signed-in person what they can read.
+            res.put(
+                'recordText',
+                signedIn == true
+                    ? FinalRecordText.forSignedIn(
+                          specJson,
+                          targetObject,
+                          c.recordId
+                      )
+                    : FinalRecordText.forGuestLink(
+                          activeSpec,
+                          specJson,
+                          targetObject,
+                          c.recordId
+                      )
+            );
             return res;
         } catch (Exception e) {
             return context(version.Id, 'unavailable');

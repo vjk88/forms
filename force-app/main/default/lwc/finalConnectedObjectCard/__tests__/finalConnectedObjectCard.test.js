@@ -49,13 +49,14 @@ describe('connected object editor', () => {
     it('shows the connected object and what uses it', () => {
         const element = mount({
             objectApi: 'Contact',
-            objectUsesText: 'Used by 3 Autofill rules and mapping steps.'
+            objectUsesText:
+                'Used in 3 places: Autofill rules, mapping steps or text.'
         });
         expect(element.shadowRoot.querySelector('.oc-title').textContent).toBe(
             'Contact'
         );
         expect(element.shadowRoot.querySelector('.oc-help').textContent).toBe(
-            'Used by 3 Autofill rules and mapping steps.'
+            'Used in 3 places: Autofill rules, mapping steps or text.'
         );
         expect(buttonByLabel(element, 'Change object')).toBeDefined();
         expect(buttonByLabel(element, 'Disconnect')).toBeDefined();

@@ -1,4 +1,10 @@
-import { answerWords, fillHtml, fillText, readsOf } from 'c/finalAnswerWords';
+import {
+    answerWords,
+    fillHtml,
+    fillText,
+    readsOf,
+    recordWords
+} from 'c/finalAnswerWords';
 
 const CTX = {
     locale: 'en-US',
@@ -201,4 +207,20 @@ describe('answerWords', () => {
     it('survives an answer that doesn’t fit its question', () => {
         expect(answerWords(field('date'), 'soon', CTX)).toBe('soon');
     });
+});
+
+it('recordWords reads a record’s field in the reader’s language', () => {
+    const ctx = { ...CTX, yes: 'Oui', no: 'Non' };
+    const words = (type, value, currency) =>
+        recordWords({ type, value, currency }, ctx);
+    expect(words('text', 'Sarah')).toBe('Sarah');
+    expect(words('checkbox', true)).toBe('Oui');
+    expect(words('checkbox', false)).toBe('Non');
+    expect(words('currency', 1250.5, 'EUR')).toBe('€1,250.50');
+    expect(words('currency', 1250.5)).toBe('$1,250.50');
+    expect(words('percent', 12.5)).toBe('12.5%');
+    expect(words('date', '2026-12-24')).toBe('Dec 24, 2026');
+    expect(words('datetime', '2026-12-24T15:30:00.000+0000')).toMatch(/10:30/);
+    expect(words('time', '15:30:00.000Z')).toMatch(/^3:30/);
+    expect(recordWords(undefined, ctx)).toBe('');
 });

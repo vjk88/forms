@@ -5,6 +5,8 @@ import {
     watchLinkActions
 } from 'c/finalStudioLinkActions';
 import { answerTypeOf } from 'c/finalAutofillFit';
+import { linkObjectOf } from 'c/finalMappingModel';
+import { recordFieldsIn } from 'c/finalTextAnswers';
 
 /**
  * finalAutofillPanel — the Autofill rail: the list of rules, and the
@@ -86,9 +88,14 @@ export default class FinalAutofillPanel extends LightningElement {
         return this.rules.filter((r) => r.enabled).length >= 20;
     }
 
-    /** A link rule is on: its links can be made here, under the list. */
+    /** A link rule is on, or text shows fields of the record in the link
+     *  (DEFERRED 80): links can be made here, under the list. */
     get hasEnabledLinkRule() {
-        return this.rules.some((r) => r.enabled && r.source?.type === 'link');
+        return (
+            this.rules.some((r) => r.enabled && r.source?.type === 'link') ||
+            (Boolean(linkObjectOf(this.spec)) &&
+                recordFieldsIn(this.spec).length > 0)
+        );
     }
 
     get formElements() {

@@ -16,12 +16,17 @@ import { agreementPoints, emojiName, questionText } from 'c/finalTranslate';
  *  The twin of Apex FinalTextAnswers.TOKEN. */
 const TOKEN = /\{!([A-Za-z0-9_$][\w$.:-]*)(?:\|([^{}]*))?\}/g;
 
+/** A placeholder that reads a field of the record in the link:
+ *  `{!$link.FirstName}`, or `{!$link.f1}` on a guest's form (Apex
+ *  FinalRecordText). */
+export const RECORD = '$link.';
+
 /** A copy: a shared global regex would carry its position between callers. */
 export function answerPattern() {
     return new RegExp(TOKEN.source, 'g');
 }
 
-/** What a text reads (question ids), each once, in the order written. */
+/** What a text reads (question ids, record fields), each once, in the order written. */
 export function readsOf(text) {
     if (typeof text !== 'string' || !text.includes('{!')) return [];
     return [...new Set([...text.matchAll(answerPattern())].map((m) => m[1]))];
@@ -295,4 +300,26 @@ export function answerWords(el, value, ctx) {
         // an answer that doesn't fit its question (an old draft, a bad link)
         return typeof value === 'object' ? '' : String(value);
     }
+}
+
+/**
+ * A field of the record in the link, in words. `entry` is what the server
+ * sent: { type, value, currency }, or nothing when the field is blank or this
+ * person may not see it. ctx: as answerWords, with yes and no.
+ */
+export function recordWords(entry, ctx) {
+    if (!entry) return '';
+    return answerWords(
+        {
+            type: 'field',
+            config: {
+                inputType: entry.type,
+                yesLabel: ctx.yes,
+                noLabel: ctx.no
+            },
+            render: { currencyCode: entry.currency }
+        },
+        entry.value,
+        ctx
+    );
 }

@@ -34,19 +34,42 @@ public with sharing class FinalSurveyObjectController {
         Ctx ctx = load(versionId, formId, recordId);
         if (ctx.isSurvey) {
             // load() already proved this runner can see the record.
-            return FinalGuestContextService.compute(
+            Map<String, Object> out = FinalGuestContextService.compute(
                 ctx.spec,
                 ctx.targetObject,
                 ctx.recordId,
                 true
             );
+            out.put(
+                'recordText',
+                FinalRecordText.forSignedIn(
+                    ctx.specJson,
+                    ctx.targetObject,
+                    ctx.recordId
+                )
+            );
+            return out;
         }
         // A Form's values load through its own edit path, so it only needs
         // the verdicts (D56).
         return new Map<String, Object>{
             'prefill' => new Map<String, Object>(),
-            'ruleFacts' => ruleFacts(ctx)
+            'ruleFacts' => ruleFacts(ctx),
+            'recordText' => editedRecordText(ctx)
         };
+    }
+
+    /** The fields a Form's text shows, from the record it is editing. A form
+     *  whose links carry another object's record means that record instead. */
+    private static Map<String, Object> editedRecordText(Ctx ctx) {
+        String shown = FinalRecordText.objectOf(ctx.spec);
+        return ctx.targetObject.equalsIgnoreCase(shown)
+            ? FinalRecordText.forSignedIn(
+                  ctx.specJson,
+                  ctx.targetObject,
+                  ctx.recordId
+              )
+            : new Map<String, Object>();
     }
 
     /**
@@ -69,6 +92,7 @@ public with sharing class FinalSurveyObjectController {
     // ------------------------------------------------------------ shared core
 
     private class Ctx {
+        String specJson;
         Map<String, Object> spec;
         String targetObject;
         Id recordId;
@@ -100,9 +124,8 @@ public with sharing class FinalSurveyObjectController {
             throw new AuraHandledException('Survey version not found.');
         }
         Ctx ctx = new Ctx();
-        ctx.spec = (Map<String, Object>) JSON.deserializeUntyped(
-            FinalSpecStore.read(versions[0])
-        );
+        ctx.specJson = FinalSpecStore.read(versions[0]);
+        ctx.spec = (Map<String, Object>) JSON.deserializeUntyped(ctx.specJson);
         ctx.recordId = recordId;
         Map<String, Object> formNode = (Map<String, Object>) ctx.spec.get(
             'form'
