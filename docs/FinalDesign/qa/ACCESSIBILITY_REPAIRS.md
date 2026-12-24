@@ -127,6 +127,21 @@ Checked on the public site at 1280 and 320 and on the Lightning tab.
 
 Checked on the Studio's own page and inside Lightning, opening and closing the file window. A finished, a failed and a repeated upload are covered by component tests, not by a real upload.
 
+## Slice 7a: the form's language (R7, first part), 2026-12-24
+
+- A form with language settings tells screen readers its language (`lang` on the form itself, such as `fr-CA`), from the link, the menu or its default. It changes with the menu. The page around it keeps its own.
+- A form without language settings gets no tag. Nobody told us what language its words are in, so guessing could make a screen reader pronounce it wrong.
+- Two codes Salesforce still uses are written the way the web writes them now: Hebrew `iw` as `he`, Indonesian `in` as `id`.
+- **Also fixed:** picking another language and going straight back, before the first had loaded, left the form in the wrong one. The menu ignored the second pick. Built-in words arriving late could also overwrite the right ones. Seen on both hosts before the fix.
+- Words nobody translated are still read in the form's language. That is slice 7b, planned separately.
+
+| | Before | After |
+| --- | --- | --- |
+| R7a Public site | 2 of 3 | 5 of 5 |
+| R7a Lightning | new check | 4 of 4 |
+
+The "Taking you to the next page…" line is only checked on the public site. The checker never sends a form, and only the site gets a pretend reply.
+
 ## Found on the way, not part of this plan
 
 - **Links in consent terms** stand out by colour only, with no underline (axe `link-in-text-block`, on both hosts). It was like this before. Underlining them restyles published forms, so it waits for the owner's word. The SCAN pages leave the consent page out until then.

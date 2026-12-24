@@ -3,6 +3,7 @@ import {
     tn,
     resolveLanguage,
     normalizeLanguage,
+    htmlLanguage,
     loadLanguage,
     setLabelOverrides,
     clearLabelOverrides,
@@ -116,6 +117,20 @@ describe('language codes', () => {
         undefined
     ])('rejects %p', (input) => {
         expect(normalizeLanguage(input)).toBeNull();
+    });
+
+    it.each([
+        ['fr_CA', 'fr-CA'],
+        ['fr', 'fr'],
+        ['en-US', 'en-US'],
+        // Salesforce keeps two codes the web has replaced
+        ['iw', 'he'],
+        ['in', 'id'],
+        ['french', null],
+        ['', null],
+        [undefined, null]
+    ])('writes %p for a web page as %p', (input, expected) => {
+        expect(htmlLanguage(input)).toBe(expected);
     });
 
     it('reads ?lang= from the URL when no param is given', () => {

@@ -61,7 +61,9 @@ export default class FinalLanguageMenu extends LightningElement {
 
     handleChange(event) {
         const code = event.target.value;
-        if (code && code !== this.value) {
+        // Not compared with `value`: that is the language on screen, and the
+        // one before this pick may still be loading. The form knows both.
+        if (code) {
             this.dispatchEvent(
                 new CustomEvent('languagechange', {
                     detail: { language: code }

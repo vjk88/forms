@@ -446,6 +446,19 @@ export function normalizeLanguage(value) {
     return region ? lang + '_' + region.toUpperCase() : lang;
 }
 
+/** Codes Salesforce still uses that the web has replaced. */
+const WEB_CODES = { iw: 'he', in: 'id' };
+
+/** A form language as a web page writes it ("fr_CA" -> "fr-CA"), or null. */
+export function htmlLanguage(value) {
+    const code = normalizeLanguage(value);
+    if (!code) {
+        return null;
+    }
+    const [lang, region] = code.split('_');
+    return [WEB_CODES[lang] || lang, region].filter(Boolean).join('-');
+}
+
 function fromUrl() {
     try {
         const params = new URL(window.location.href).searchParams;
@@ -464,18 +477,23 @@ export function resolveLanguage({ param } = {}) {
     return normalizeLanguage(param || fromUrl());
 }
 
-/** Load one language's translations; null puts everything back to defaults. */
+let latestLoad = 0;
+
+/** Load one language's translations; null puts everything back to defaults.
+ *  The last language asked for wins, in whatever order they arrive. */
 export async function loadLanguage(lang) {
+    const load = ++latestLoad;
     if (!lang) {
         clearLabelOverrides();
         return;
     }
     try {
         const fetchLabels = IS_GUEST ? guestLabels : signedInLabels;
-        setLabelOverrides(await fetchLabels({ lang }));
+        const labels = await fetchLabels({ lang });
+        if (load === latestLoad) setLabelOverrides(labels);
     } catch {
         // fall back silently to the imported (running user's language) labels
-        clearLabelOverrides();
+        if (load === latestLoad) clearLabelOverrides();
     }
 }
 
