@@ -22,3 +22,9 @@
     box-shadow: var(--c-focus-ring-inset, var(--c-focus-ring));
     pointer-events: none;
 }
+
+/* Scrolled to after Next or Back: stop a little early, so the ring's top edge
+   shows inside a scrolling column. */
+.page-start {
+    scroll-margin-top: 8px;
+}

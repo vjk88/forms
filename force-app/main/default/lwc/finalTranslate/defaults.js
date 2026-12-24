@@ -22,6 +22,7 @@ export const EN = {
     Final_Run_Pages: 'Pages',
     Final_Run_FormPages: 'Form pages',
     Final_Run_FormSteps: 'Form steps',
+    Final_Run_FormProgress: 'Form progress',
     Final_Run_PressCtrlEnter: 'or press Ctrl+Enter',
     Final_Run_PressReturn: 'or press Return',
     Final_Run_ExpandCollapse: 'Expand or collapse this section',

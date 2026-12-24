@@ -56,6 +56,29 @@ Checked on the public site and the Lightning tab at 1280 and 320 wide, in a wind
 
 A name is the page name (One at a time: the section title first), or "Step 2" when the author left it empty.
 
+## Slice 2: matrix, progress bar and one-answer choices (R2, R8, part of R4), 2026-12-24
+
+- **Matrix:** the question names a group around its rows. A row without a statement reads "(untitled)", never an id.
+- **Progress bar:** called "Form progress" and reads "Step 1 of 3", also when the author hides the count.
+- **Yes/No, one-answer chips, cards and pictures** are radio buttons sharing one key handler: one Tab stop, arrows move, pick and wrap. Several-answer questions stay on/off buttons.
+- **Other:** arrowing onto it stays on the button; clicking, Space or Enter goes to its text box. Typed words survive a detour to another option, and are sent only while Other is picked. Clicking a picked Other no longer unpicks it.
+
+| | Before | After |
+| --- | --- | --- |
+| R2 Matrix | 3 of 5 | 5 of 5 |
+| R8 Progress bar | 1 of 3 | 3 of 3 |
+| R4 Choices | 4 of 22 | 21 of 24 (two Other checks could run at last; the 3 left are slice 4) |
+| SCAN | 6 of 7 layouts | 7 of 7 |
+| Look, 1280 x 900 | | Matrix, progress bar and stepper: not one pixel differs. [Other after arrowing](accessibility-repairs/2-choices/after-other.png) |
+
+**Corrects slice 1.** In the Side rail layout the questions scroll in a column of their own. That column cut the ring down to [one line](accessibility-repairs/2-choices/before-side-rail-ring.png), and a long next page opened near its end. Both are fixed ([after](accessibility-repairs/2-choices/after-side-rail-ring.png)). The checker had passed them because it only asked whether a ring existed; it now also checks that no scroll box cuts it off, and runs long pages on Side rail and Split Hero.
+
+Checked on the public site and the Lightning tab at 1280 and 320, and Next and Back in the Studio preview. APG radio pattern followed, with one difference: arrows with Alt, Ctrl or Cmd are left to the browser.
+
+## Found on the way, not part of this plan
+
+- **Side rail in a very short window:** its height is the window minus everything above it. In Lightning at 1280 x 420 (about a laptop at 150% zoom) nothing is left and the questions disappear. It was like this before these repairs.
+
 ## Checks that need a person
 
 Not done. Nobody has been named yet.

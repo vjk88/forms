@@ -163,6 +163,14 @@
         <value>Form steps</value>
     </labels>
     <labels>
+        <fullName>Final_Run_FormProgress</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Accessible name of the progress bar</shortDescription>
+        <value>Form progress</value>
+    </labels>
+    <labels>
         <fullName>Final_Run_PressCtrlEnter</fullName>
         <categories>FinalRuntime</categories>
         <language>en_US</language>

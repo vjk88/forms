@@ -219,14 +219,20 @@ export default class FinalNavStepper extends LightningElement {
         return t('Final_Run_FormSteps');
     }
 
-    get stepCountText() {
-        return this.opts.showStepCount
-            ? t(
-                  'Final_Run_StepOf',
-                  (this.currentPageIndex || 0) + 1,
-                  (this.pages || []).length
-              )
+    get progressLabel() {
+        return t('Final_Run_FormProgress');
+    }
+
+    /** Read out with the bar whether or not the author shows the count. */
+    get progressValueText() {
+        const count = (this.pages || []).length;
+        return count
+            ? t('Final_Run_StepOf', (this.currentPageIndex || 0) + 1, count)
             : null;
+    }
+
+    get stepCountText() {
+        return this.opts.showStepCount ? this.progressValueText : null;
     }
 
     get progressPercent() {

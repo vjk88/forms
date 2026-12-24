@@ -44,6 +44,8 @@ export default class FinalNavRail extends LightningElement {
 
     @api
     showStart() {
+        // docked, the questions scroll in a column of their own
+        showStart(this.template.querySelector('.page-start'));
         showStart(this.template.querySelector('.stuck-sentinel'));
     }
 

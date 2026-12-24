@@ -1807,7 +1807,7 @@ export default class FinalElementRenderer extends LightningElement {
                     row: r.value,
                     value: pt.value,
                     pointLabel: pt.label,
-                    aria: `${r.label || r.value} — ${pt.label}`,
+                    aria: `${r.label || t('Final_Run_Untitled')} — ${pt.label}`,
                     cls: picked === pt.value ? 'mx-dot selected' : 'mx-dot',
                     ariaChecked: picked === pt.value ? 'true' : 'false',
                     tabIndex: (hasPick ? picked === pt.value : i === 0)
@@ -1954,30 +1954,111 @@ export default class FinalElementRenderer extends LightningElement {
         }
     }
 
+    get choiceName() {
+        return this.el.label || t('Final_Run_Untitled');
+    }
+
+    /** One answer: radio buttons. Several: on/off buttons in a plain group,
+     *  where aria-required is not allowed. */
+    get choiceRole() {
+        return this.choiceIsMulti ? 'group' : 'radiogroup';
+    }
+
+    get radioRequired() {
+        return this.choiceIsMulti ? null : this.ariaRequired;
+    }
+
+    /** What each option says about itself. Radios share one Tab stop: the
+     *  picked one, or the first when nothing is picked. */
+    _withChoiceState(items) {
+        const state = (on) => (on ? 'true' : 'false');
+        if (this.choiceIsMulti) {
+            return items.map((i) => ({ ...i, ariaPressed: state(i.selected) }));
+        }
+        const stop = Math.max(
+            0,
+            items.findIndex((i) => i.selected)
+        );
+        return items.map((i, at) => ({
+            ...i,
+            role: 'radio',
+            ariaChecked: state(i.selected),
+            tabIndex: at === stop ? '0' : '-1'
+        }));
+    }
+
     get yesNoItems() {
         const sel = this.choiceSelectedSet;
         const yes = this.cfg.yesLabel || this._t('Final_Run_Yes');
         const no = this.cfg.noLabel || this._t('Final_Run_No');
-        return [
-            {
-                value: 'true',
-                display: yes,
-                cls: sel.has('true') ? 'yn-btn selected' : 'yn-btn',
-                ariaChecked: sel.has('true') ? 'true' : 'false'
-            },
-            {
-                value: 'false',
-                display: no,
-                cls: sel.has('false') ? 'yn-btn selected' : 'yn-btn',
-                ariaChecked: sel.has('false') ? 'true' : 'false'
-            }
-        ];
+        return this._withChoiceState(
+            [
+                ['true', yes],
+                ['false', no]
+            ].map(([value, display]) => ({
+                value,
+                display,
+                selected: sel.has(value),
+                cls: sel.has(value) ? 'yn-btn selected' : 'yn-btn'
+            }))
+        );
     }
 
     handleYesNo(event) {
-        const v = event.currentTarget.dataset.value;
-        this._choiceValue = v;
-        this.dispatchValue(v === 'true');
+        this._pickSingle(event.currentTarget.dataset.value);
+    }
+
+    /** THE save path for one-answer choices: click, Space, Enter and arrows.
+     *  Picking the picked answer again does nothing (radios never unpick). */
+    _pickSingle(value) {
+        if (value === '__other__') {
+            if (this._otherOn) return;
+            // Other REPLACES the previous pick — never two lit chips with a
+            // blank answer (S4 gate finding #6)
+            this._otherOn = true;
+            this._choiceValue = null;
+            this._dispatchChoice();
+            return;
+        }
+        if (this.choiceSelectedSet.has(value)) return;
+        this._choiceValue = value;
+        if (this.isChipChoice) {
+            // Words typed under Other stay in the box for a way back; only a
+            // picked Other sends them.
+            this._otherOn = false;
+            this._dispatchChoice();
+        } else {
+            this.dispatchValue(this.isYesNo ? value === 'true' : value);
+        }
+    }
+
+    /** Arrow keys for every one-answer choice (WAI-ARIA radio group): move,
+     *  pick and wrap. With Alt, Ctrl or Cmd they belong to the browser. */
+    handleSingleChoiceKey(event) {
+        const step = {
+            ArrowRight: 1,
+            ArrowDown: 1,
+            ArrowLeft: -1,
+            ArrowUp: -1
+        }[event.key];
+        if (
+            !step ||
+            this.choiceIsMulti ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey
+        ) {
+            return;
+        }
+        const radios = [
+            ...event.currentTarget.querySelectorAll('button[data-value]')
+        ];
+        const at = radios.findIndex((r) => r.contains(event.target));
+        if (at < 0) return;
+        event.preventDefault();
+        const next = radios[(at + step + radios.length) % radios.length];
+        this._pickSingle(next.dataset.value);
+        next.focus();
     }
 
     renderedCallback() {
@@ -2028,18 +2109,18 @@ export default class FinalElementRenderer extends LightningElement {
             description: o.description,
             // Card Deck parity (owner 2026-08-01): optional per-option emoji
             emoji: o.emoji,
-            cls: sel.has(o.value) ? `${base} selected` : base,
-            ariaChecked: sel.has(o.value) ? 'true' : 'false'
+            selected: sel.has(o.value),
+            cls: sel.has(o.value) ? `${base} selected` : base
         }));
         if (this.cfg.allowOther) {
             items.push({
                 value: '__other__',
                 display: this._t('Final_Run_Other'),
-                cls: this._otherOn ? `${base} selected` : base,
-                ariaChecked: this._otherOn ? 'true' : 'false'
+                selected: this._otherOn,
+                cls: this._otherOn ? `${base} selected` : base
             });
         }
-        return items;
+        return this._withChoiceState(items);
     }
 
     get showOtherInput() {
@@ -2048,44 +2129,40 @@ export default class FinalElementRenderer extends LightningElement {
 
     handleChipChoice(event) {
         const v = event.currentTarget.dataset.value;
-        if (v === '__other__') {
-            if (this.choiceIsMulti && !this._otherOn) {
+        const other = v === '__other__';
+        if (!this.choiceIsMulti) {
+            this._pickSingle(v);
+            if (other) this._focusOther();
+            return;
+        }
+        if (other) {
+            if (!this._otherOn) {
                 this._choiceValues = [...this.choiceSelectedSet];
             }
             this._otherOn = !this._otherOn;
-            if (this._otherOn && !this.choiceIsMulti) {
-                // single-select: Other REPLACES the previous pick — never two
-                // lit chips with a blank answer (S4 gate finding #6)
-                this._choiceValue = null;
-            }
-            if (!this._otherOn) {
+            if (this._otherOn) {
+                this._focusOther();
+            } else {
                 this._otherText = '';
             }
-            this._dispatchChoice();
-            if (this._otherOn) {
-                Promise.resolve().then(() => {
-                    const input = this.template.querySelector('.choice-other');
-                    if (input) {
-                        input.focus();
-                    }
-                });
-            }
-            return;
-        }
-        if (this.choiceIsMulti) {
-            const next = new Set(this.choiceSelectedSet);
-            if (next.has(v)) {
-                next.delete(v);
-            } else {
-                next.add(v);
-            }
-            this._choiceValues = [...next];
         } else {
-            this._choiceValue = v;
-            this._otherOn = false;
-            this._otherText = '';
+            this._toggleChoice(v);
         }
         this._dispatchChoice();
+    }
+
+    _toggleChoice(value) {
+        const next = new Set(this.choiceSelectedSet);
+        if (!next.delete(value)) next.add(value);
+        this._choiceValues = [...next];
+    }
+
+    /** Only when Other itself is pressed: arrowing past it must not drop a
+     *  person into a text box. */
+    _focusOther() {
+        Promise.resolve().then(() =>
+            this.template.querySelector('.choice-other')?.focus()
+        );
     }
 
     get otherAriaLabel() {
@@ -2123,7 +2200,7 @@ export default class FinalElementRenderer extends LightningElement {
      *  button so nothing is read twice. "Untitled" only when both are blank. */
     get imageTiles() {
         const sel = this.choiceSelectedSet;
-        return (this.cfg.options || []).map((o) => {
+        const tiles = (this.cfg.options || []).map((o) => {
             const label = String(o.label || '').trim();
             const alt = String(o.alt || '').trim();
             const name =
@@ -2138,10 +2215,11 @@ export default class FinalElementRenderer extends LightningElement {
                 alt,
                 url: o.url,
                 hasImage: Boolean(o.url),
-                cls: sel.has(o.value) ? 'ic-tile selected' : 'ic-tile',
-                ariaChecked: sel.has(o.value) ? 'true' : 'false'
+                selected: sel.has(o.value),
+                cls: sel.has(o.value) ? 'ic-tile selected' : 'ic-tile'
             };
         });
+        return this._withChoiceState(tiles);
     }
 
     get hasImageTiles() {
@@ -2151,17 +2229,10 @@ export default class FinalElementRenderer extends LightningElement {
     handleImagePick(event) {
         const v = event.currentTarget.dataset.value;
         if (this.choiceIsMulti) {
-            const next = new Set(this.choiceSelectedSet);
-            if (next.has(v)) {
-                next.delete(v);
-            } else {
-                next.add(v);
-            }
-            this._choiceValues = [...next];
-            this.dispatchValue([...next]);
+            this._toggleChoice(v);
+            this.dispatchValue([...this._choiceValues]);
         } else {
-            this._choiceValue = v;
-            this.dispatchValue(v);
+            this._pickSingle(v);
         }
     }
 

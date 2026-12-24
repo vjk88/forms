@@ -185,3 +185,26 @@ describe('aria-required on custom radiogroups', () => {
         ).toBe(false);
     });
 });
+
+describe('a matrix says its question', () => {
+    it('is a group named after the question, around the rows', () => {
+        const el = mount(matrix());
+        const group = el.shadowRoot.querySelector('.mx-table');
+        expect(group.getAttribute('role')).toBe('group');
+        expect(group.getAttribute('aria-label')).toBe('How do you feel?');
+        expect(group.querySelectorAll('[role="radiogroup"]')).toHaveLength(2);
+    });
+
+    it('a blank question or row reads (untitled), never an id', () => {
+        const el = mount(
+            matrix({ label: '', config: { rows: [{ value: 'row_x9' }] } })
+        );
+        const group = el.shadowRoot.querySelector('.mx-table');
+        expect(group.getAttribute('aria-label')).toBe('(untitled)');
+        const names = [...group.querySelectorAll('[aria-label]')].map((n) =>
+            n.getAttribute('aria-label')
+        );
+        expect(names.length).toBeGreaterThan(2);
+        expect(names.every((n) => n.startsWith('(untitled)'))).toBe(true);
+    });
+});

@@ -103,6 +103,21 @@ const focusPath = (page) =>
         const out = [];
         const style = el ? getComputedStyle(el) : null;
         const box = el ? el.getBoundingClientRect() : null;
+        // Sides where a scroll box around it hides its ring (or its first line).
+        const cut = new Set();
+        const reach = el
+            ? -parseFloat(getComputedStyle(el, '::after').left) *
+                  (el.currentCSSZoom || 1) || 0
+            : 0;
+        const pageRoots = [el, document.body, document.documentElement];
+        for (let n = el; n; n = n.assignedSlot || n.parentNode || n.host) {
+            if (n.nodeType !== 1 || pageRoots.includes(n)) continue;
+            if (getComputedStyle(n).overflowX === 'visible') continue;
+            const edge = n.getBoundingClientRect();
+            if (box.left - reach < edge.left - 1) cut.add('left');
+            if (box.right + reach > edge.right + 1) cut.add('right');
+            if (box.top - reach < edge.top - 1) cut.add('top');
+        }
         for (let n = el; n; n = n.parentNode || n.host) {
             if (n.nodeType === 1) {
                 out.push({
@@ -127,6 +142,7 @@ const focusPath = (page) =>
                             )) ||
                         (look.boxShadow !== 'none' && look.content !== 'none')
                 ),
+            cut: [...cut].join(' and '),
             top: box ? Math.round(box.top) : null,
             screen: window.innerHeight
         };
@@ -156,6 +172,13 @@ const landsOn = {
     tabs: { panel: 'page-panel' },
     rail: { panel: 'page-panel' },
     splitHero: { panel: 'page-panel' },
+    // These two can scroll the questions in a column of their own.
+    'rail, long page': { panel: 'page-panel', layout: 'rail', long: true },
+    'splitHero, long page': {
+        panel: 'page-panel',
+        layout: 'splitHero',
+        long: true
+    },
     // These two show one question at a time and move by themselves. A blocked
     // Next leaves focus on the button when the red question is already in view.
     oneAtATime: { panel: 'screen-panel', stays: true },
@@ -167,13 +190,16 @@ const landsOn = {
     }
 };
 
-const navigationRun = ([name, { panel, stays, layout, layoutOptions }]) => ({
+const navigationRun = ([
+    name,
+    { panel, stays, layout, layoutOptions, long }
+]) => ({
     name,
     height: 420, // Next is below the fold, as on a phone: the page must scroll up
     spec: {
         layout: layout || name,
         layoutOptions,
-        pages: ['about', 'scales', 'last']
+        pages: ['about', long ? 'choices' : 'scales', 'last']
     },
     async check(page, t) {
         const next = page
@@ -205,12 +231,12 @@ const navigationRun = ([name, { panel, stays, layout, layoutOptions }]) => ({
         t('Next puts focus on the new page', landed, `focus is on ${say(at)}`);
         t(
             'the keyboard focus on the new page can be seen',
-            landed && at.ring,
-            landed ? 'no outline' : never
+            landed && at.ring && !at.cut,
+            !landed ? never : at.ring ? `cut off: ${at.cut}` : 'no outline'
         );
         await t.photo('keyboard');
         const heard = await tree(page);
-        const title = stays ? 'Your ratings' : 'Scales';
+        const title = long ? 'Choices' : stays ? 'Your ratings' : 'Scales';
         t(
             'the new page says its name',
             [...heard.all('group'), ...heard.all('tabpanel')].some(
@@ -366,7 +392,7 @@ const choicesRun = {
             );
         }
 
-        const other = radio('Campus chips', 'Other');
+        const other = radio('Campus chips', 'Other…');
         if (await present(other)) {
             await radio('Campus chips', 'Online').focus();
             await press(page, 'ArrowRight');
@@ -953,7 +979,12 @@ async function openRun(browser, shared, address, id, run) {
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     if (run.height && HOST !== 'studio')
-        await page.setViewportSize({ width: WIDTH, height: run.height });
+        await page.setViewportSize({
+            width: WIDTH,
+            // Salesforce's own header takes 180px; a docked side rail needs
+            // room below it (see "Found on the way" in the evidence log)
+            height: run.height + (HOST === 'lightning' && WIDTH > 540 ? 260 : 0)
+        });
     const checks = [];
     const blocked = [];
     const file = `${HOST}-${id}-${run.name.replace(/\W+/g, '-')}`;
