@@ -1,3 +1,5 @@
+@import 'c/finalPageFocus';
+
 /* Size container for the narrow behavior (fade-edge scroll; tabs NEVER wrap).
    Queried classes live on descendants — a container query can't style its own
    container. width:100% guards the container-type flex/grid collapse. */

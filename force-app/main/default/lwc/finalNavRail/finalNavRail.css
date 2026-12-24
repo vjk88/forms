@@ -1,3 +1,5 @@
+@import 'c/finalPageFocus';
+
 /* Size container; queried classes live on .layout (a container query can't
    style its own container). width:100% guards container-type collapse. */
 .railnav {

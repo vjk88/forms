@@ -1,6 +1,7 @@
 import { LightningElement, api } from 'lwc';
 import {
     focusTarget,
+    showStart,
     targetTop,
     relayFormTarget
 } from 'c/finalViewDestination';
@@ -64,6 +65,11 @@ export default class FinalNavStepper extends LightningElement {
     @api
     focusDestination() {
         return focusTarget(this.template.querySelector('.page-panel'));
+    }
+
+    @api
+    showStart() {
+        showStart(this.template.querySelector('.stuck-sentinel'));
     }
 
     @api
@@ -233,6 +239,14 @@ export default class FinalNavStepper extends LightningElement {
     get progressFillStyle() {
         // scaleX, not width — compositor-only animation (design hook: layout-transition)
         return `transform: scaleX(${this.progressPercent / 100})`;
+    }
+
+    /** Focus lands on the page after Next, so it says which page it is. */
+    get panelLabel() {
+        const index = this.currentPageIndex || 0;
+        return (
+            (this.pages || [])[index]?.name || t('Final_Run_StepN', index + 1)
+        );
     }
 
     /** One-item list so the keyed template remounts (and animates) per step. */

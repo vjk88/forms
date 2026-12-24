@@ -1,6 +1,7 @@
 import { LightningElement, api, track } from 'lwc';
 import {
     focusTarget,
+    showStart,
     targetTop,
     relayFormTarget
 } from 'c/finalViewDestination';
@@ -70,6 +71,11 @@ export default class FinalNavSplitHero extends LightningElement {
         return focusTarget(
             this.template.querySelector('.screen-panel, .page-panel')
         );
+    }
+
+    @api
+    showStart() {
+        showStart(this.template.querySelector('.page-start'));
     }
 
     @api
@@ -437,6 +443,14 @@ export default class FinalNavSplitHero extends LightningElement {
         return `transform: scaleX(${this.stepCount ? this.stepNumber / this.stepCount : 0})`;
     }
 
+    /** Focus lands on the page after Next, so it says which page it is. */
+    get panelLabel() {
+        const index = this.currentPageIndex || 0;
+        return (
+            (this._pages || [])[index]?.name || t('Final_Run_StepN', index + 1)
+        );
+    }
+
     // ---- form pane: Pages flow ----
 
     get currentPageList() {
@@ -457,6 +471,16 @@ export default class FinalNavSplitHero extends LightningElement {
     @api
     get currentSectionId() {
         return this._screens[this.screenIndex]?.section.id;
+    }
+
+    /** Focus lands on the screen after Continue, so it says which one it is. */
+    get screenLabel() {
+        const screen = this._screens[this.screenIndex];
+        return (
+            screen?.section.title ||
+            screen?.pageName ||
+            t('Final_Run_StepN', this.screenIndex + 1)
+        );
     }
 
     get currentScreenList() {

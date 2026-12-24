@@ -4986,12 +4986,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const confirmation = kind === 'confirmation';
         const failure = kind === 'submitError';
         const sized = this.contentSized;
-        if (
-            !this.isConnected ||
-            !this.model ||
-            (!sized && !confirmation && !failure)
-        )
-            return;
+        if (!this.isConnected || !this.model) return;
         this._cancelViewMove();
         const sequence = this._viewSequence;
         const nav = this.refs.navigation;
@@ -5044,6 +5039,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 this._revealLocalStatus(target, current);
                 return;
             }
+            if (!sized) {
+                nav.showStart();
+                return;
+            }
             const top = confirmation
                 ? targetTop(target)
                 : nav.getPanelTop(kind);
@@ -5056,7 +5055,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     handleScreenChange() {
-        if (!this._submitting && this.model.ownsAdvance)
+        // Outside a website frame these layouts move their own focus.
+        if (this.contentSized && !this._submitting && this.model.ownsAdvance)
             this._queueViewMove('panel');
     }
 
@@ -5072,7 +5072,12 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             index <= this.lastPageIndex
         ) {
             this.pageIndex = index;
-            if (['stepper', 'tabs', 'rail'].includes(this._appliedLayoutType)) {
+            // Outside a website frame focus stays on the step, tab or page
+            // name that was just picked.
+            if (
+                this.contentSized &&
+                ['stepper', 'tabs', 'rail'].includes(this._appliedLayoutType)
+            ) {
                 this._queueViewMove(
                     this._appliedLayoutType === 'tabs' ? 'tab' : 'panel'
                 );

@@ -123,6 +123,8 @@
                                 class="screen-panel"
                                 key={screen.key}
                                 tabindex="-1"
+                                role="group"
+                                aria-label={screenLabel}
                             >
                                 <c-final-layout-zones
                                     onformtargetready={handleTargetReady}
@@ -161,11 +163,14 @@
                         </div>
                     </template>
                     <template lwc:else>
+                        <div class="page-start" aria-hidden="true"></div>
                         <template for:each={currentPageList} for:item="page">
                             <div
                                 class="page-panel"
                                 key={page.key}
                                 tabindex="-1"
+                                role="group"
+                                aria-label={panelLabel}
                             >
                                 <c-final-layout-zones
                                     onformtargetready={handleTargetReady}

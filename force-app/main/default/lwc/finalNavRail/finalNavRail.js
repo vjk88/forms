@@ -1,6 +1,7 @@
 import { LightningElement, api, track } from 'lwc';
 import {
     focusTarget,
+    showStart,
     targetTop,
     relayFormTarget
 } from 'c/finalViewDestination';
@@ -39,6 +40,11 @@ export default class FinalNavRail extends LightningElement {
     @api
     focusDestination() {
         return focusTarget(this.template.querySelector('.page-panel'));
+    }
+
+    @api
+    showStart() {
+        showStart(this.template.querySelector('.stuck-sentinel'));
     }
 
     @api
@@ -181,6 +187,14 @@ export default class FinalNavRail extends LightningElement {
         const count = (this.pages || []).length;
         const fraction = count ? ((this.currentPageIndex || 0) + 1) / count : 0;
         return `transform: scaleX(${fraction})`;
+    }
+
+    /** Focus lands on the page after Next, so it says which page it is. */
+    get panelLabel() {
+        const index = this.currentPageIndex || 0;
+        return (
+            (this.pages || [])[index]?.name || t('Final_Run_StepN', index + 1)
+        );
     }
 
     /** One-item list so the keyed template remounts (and animates) per page. */

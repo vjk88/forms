@@ -1,0 +1,24 @@
+/*
+ * The ring on the page (or screen) that takes focus after Next or Back.
+ * :focus-visible, so it follows the keyboard and stays away after a mouse
+ * click or a tap (owner 2026-12-14).
+ *
+ * Drawn on a layer of its own: a section card fills the page edge to edge
+ * and would cover a ring painted on the page itself.
+ */
+.page-panel:focus-visible,
+.screen-panel:focus-visible {
+    position: relative;
+    outline: 2px solid transparent;
+}
+
+.page-panel:focus-visible::after,
+.screen-panel:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    z-index: 1;
+    border-radius: var(--c-radius);
+    box-shadow: var(--c-focus-ring-inset, var(--c-focus-ring));
+    pointer-events: none;
+}
