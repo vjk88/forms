@@ -10,6 +10,7 @@ import {
     loadLanguage,
     pickLanguage,
     normalizeLanguage,
+    htmlLanguage,
     localizeSpec
 } from 'c/finalTranslate';
 import { CurrentPageReference, NavigationMixin } from 'lightning/navigation';
@@ -1562,6 +1563,18 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
     }
 
+    /** Screen readers pronounce the form by the `lang` on this component; the
+     *  page around it keeps its own. A form without language settings gets
+     *  none: nobody told us what language its words are in. */
+    _sayLanguage(code) {
+        const lang = htmlLanguage(code);
+        if (lang) {
+            this.setAttribute('lang', lang);
+        } else {
+            this.removeAttribute('lang');
+        }
+    }
+
     /**
      * The menu's data, or null when it must not show: needs 2+ offered
      * languages and the author's switch left on. Record-edit forms never show
@@ -1679,6 +1692,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // spec: it is what a re-apply starts from, and nothing is ever saved
         // or emitted from the copy.
         const spec = localizeSpec(incoming, wanted);
+        this._sayLanguage(incoming.languages ? wanted : null);
         if (
             !keepSession &&
             (this._requiresEditRecord(spec) || this._editState !== 'inactive')

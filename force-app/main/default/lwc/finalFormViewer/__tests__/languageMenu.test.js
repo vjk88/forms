@@ -1,6 +1,8 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
+import { t } from 'c/finalTranslate';
 import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
+import runtimeLabels from '@salesforce/apex/FinalRuntimeController.runtimeLabels';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
 
 jest.mock(
@@ -160,6 +162,7 @@ describe('c-final-form-viewer language menu', () => {
             // ignore
         }
         jest.clearAllMocks();
+        runtimeLabels.mockImplementation(() => Promise.resolve({}));
     });
 
     it('is hidden with one language, or with no languages block', async () => {
@@ -308,6 +311,95 @@ describe('c-final-form-viewer language menu', () => {
             ).toBeUndefined();
         }
     );
+
+    describe('tells screen readers its language', () => {
+        const canadian = (extra) =>
+            spec({
+                languages: { default: 'en_US', available: ['en_US', 'fr_CA'] },
+                translations: { fr_CA: { 'el:el_name.label': 'Votre nom' } },
+                ...extra
+            });
+
+        it('from the link, and it follows the menu', async () => {
+            window.history.replaceState({}, '', '/?lang=fr_CA');
+            const el = mount(canadian());
+            await settle();
+            expect(el.getAttribute('lang')).toBe('fr-CA');
+            // the page around the form keeps its own
+            expect(document.documentElement.lang).not.toBe('fr-CA');
+            await choose(el, 'en_US');
+            expect(el.getAttribute('lang')).toBe('en-US');
+        });
+
+        it('the default when nothing else fits, also after sending', async () => {
+            window.history.replaceState({}, '', '/?lang=de');
+            const el = mount(
+                canadian({
+                    languages: { default: 'es', available: ['es', 'fr_CA'] }
+                })
+            );
+            await settle();
+            expect(el.getAttribute('lang')).toBe('es');
+            el.completeSubmit();
+            await settle();
+            expect(el.getAttribute('lang')).toBe('es');
+        });
+
+        it('nothing when the author set no languages, even with a link', async () => {
+            window.history.replaceState({}, '', '/?lang=fr');
+            const el = mount(canadian());
+            await settle();
+            expect(el.getAttribute('lang')).toBe('fr-CA');
+            // the words of this one could be in any language
+            el.spec = spec({ languages: undefined });
+            await settle();
+            expect(el.hasAttribute('lang')).toBe(false);
+        });
+
+        it('switching back before the first language arrived goes back', async () => {
+            const arrive = {};
+            const el = mount(canadian(), { authoring: true });
+            await settle();
+            expect(deepText(el.shadowRoot)).toContain('Your name');
+            runtimeLabels.mockImplementation(
+                ({ lang }) =>
+                    new Promise((resolve) => {
+                        arrive[lang] = () =>
+                            resolve({ Final_Run_Next: `Next in ${lang}` });
+                    })
+            );
+            const next = () =>
+                deepQuery(el.shadowRoot, 'c-final-submit-bar')
+                    .shadowRoot.querySelector('.next')
+                    .textContent.trim();
+            await choose(el, 'fr_CA'); // still loading
+            await choose(el, 'en_US');
+            // the slow one arrives last
+            arrive.en_US();
+            await settle();
+            arrive.fr_CA();
+            await settle();
+            expect(el.getAttribute('lang')).toBe('en-US');
+            expect(deepText(el.shadowRoot)).toContain('Your name');
+            expect(t('Final_Run_Next')).toBe('Next in en_US');
+            expect(next()).not.toMatch(/fr_CA/);
+        });
+
+        it('the last of two quick switches wins, and two forms keep their own', async () => {
+            const one = mount(canadian(), { authoring: true });
+            const two = mount(canadian(), { authoring: true });
+            await settle();
+            const select = selectOf(one);
+            for (const code of ['fr_CA', 'en_US', 'fr_CA']) {
+                select.value = code;
+                select.dispatchEvent(new Event('change'));
+            }
+            await settle();
+            expect(one.getAttribute('lang')).toBe('fr-CA');
+            expect(two.getAttribute('lang')).toBe('en-US');
+            expect(deepText(one.shadowRoot)).toContain('Votre nom');
+        });
+    });
 
     it('shows in the Studio preview too', async () => {
         const el = mount(spec(), { authoring: true });

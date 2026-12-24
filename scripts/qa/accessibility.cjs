@@ -651,7 +651,7 @@ const languageRun = {
             redirectUrl: 'https://example.com/next'
         }
     },
-    query: 'lang=fr_CA',
+    query: HOST === 'lightning' ? 'c__lang=fr_CA' : 'lang=fr_CA',
     async check(page, t) {
         const label = page
             .getByText('Adresse courriel', { exact: false })
@@ -672,6 +672,37 @@ const languageRun = {
             /^fr-CA on (?!html)/.test(lang),
             `language is ${lang}`
         );
+        const menu = page.locator('c-final-language-menu select');
+        const now = () =>
+            page
+                .locator('c-final-form-viewer')
+                .first()
+                .evaluate((el) => el.getAttribute('lang'));
+        const codes = await menu
+            .locator('option')
+            .evaluateAll((all) => all.map((o) => o.value));
+        // away and straight back, before the other language arrived (so this
+        // goes first: later on, both are remembered)
+        await menu.selectOption(codes.find((c) => c.startsWith('en')));
+        await menu.selectOption(codes.find((c) => c.startsWith('fr')));
+        await page.waitForTimeout(3000);
+        t(
+            'switching away and straight back stays French',
+            (await now()) === 'fr-CA' && (await label.isVisible()),
+            `${await now()}`
+        );
+        const said = [];
+        for (const start of ['en', 'fr']) {
+            await menu.selectOption(codes.find((c) => c.startsWith(start)));
+            await page.waitForTimeout(3000);
+            said.push(await now());
+        }
+        t(
+            'picking another language in the menu changes it, and back',
+            /^en/.test(said[0]) && said[1] === 'fr-CA',
+            said.join()
+        );
+        if (HOST !== 'guest') return; // nothing is sent; only the site gets a pretend reply
         await page
             .getByRole('textbox', { name: /Adresse courriel/ })
             .first()
@@ -988,7 +1019,7 @@ const CASES = {
     },
     R7a: {
         title: 'The form tells its language',
-        hosts: ['guest'],
+        hosts: FORMS,
         runs: [languageRun]
     },
     R7b: {
