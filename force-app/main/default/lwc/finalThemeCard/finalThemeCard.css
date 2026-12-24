@@ -147,16 +147,17 @@
 }
 
 .tc-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     margin-top: 2px;
     height: 22px;
-    border: none;
     border-radius: var(--c-radius, 8px);
     background: var(--c-submit-bg, var(--c-accent, #6366f1));
     color: var(--c-submit-text, #ffffff);
     font-family: var(--c-font-body, inherit);
     font-size: 0.62rem;
     font-weight: 600;
-    cursor: pointer;
 }
 
 /* A chosen answer in the highlight colour (accentSample). Chosen states

@@ -890,12 +890,16 @@ async function guard(page, run, blocked) {
 
 const signedInPath = {
     lightning: `/lightning/n/Final_P0_Test?c__formId=${FORM_ID}`,
-    studio: `/apex/FinalStudio?c__formId=${FORM_ID}`
+    // the Studio opens on its own page, or inside Lightning (--studio-in tab)
+    studio:
+        arg('studio-in', 'page') === 'tab'
+            ? `/lightning/n/Final_Studio?c__formId=${FORM_ID}`
+            : `/apex/FinalStudio?c__formId=${FORM_ID}`
 };
 const ready = {
     guest: '.field-label, .sec-title',
     lightning: '.field-label, .sec-title',
-    studio: '.field-label'
+    studio: '.st-modes button:not([disabled])'
 };
 
 /** Signs in once. The address is a one-time key: never print or save it. */

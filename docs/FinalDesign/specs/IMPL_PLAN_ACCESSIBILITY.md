@@ -19,9 +19,9 @@ Measured with the slice 0 checker on the guest site, the Lightning tab and the S
 | R6 Pictures | Broken in both places. The new section icon picker (PR 589) has no file control and is keyboard-ready. | None. |
 | R7a Language | **Half done.** PR 587 replaced the English toast with "Taking you to the next page…", translatable per form. | Drop the toast task and `Final_Run_RedirectingTo`. Only `lang` on the form is left. |
 | R8 Progress bar | Broken. | None. |
-| R9 Theme cards | Broken: 15 in the gallery, 1 in the small picture. | None. |
+| R9 Theme cards | **Fixed** (slice 6, part 1). Was 15 in the gallery and 1 in the small picture. | Done. |
 
-**Order.** Slice 6 and the slice 5 mock go first. Slices 1 to 5 and 7a wait for the three "Answers inside text" PRs (DEFERRED #80), which edit the same files.
+**Order.** The theme-card half of slice 6 and the slice 5 mock ([sketch](../mocks/accessibility-move-mock.html), waiting for the owner's pick) go first. Slices 1 to 5, the picture half of slice 6 and 7a wait for the three "Answers inside text" PRs (DEFERRED #80), which edit the same files.
 
 **Goal** — Address the nine repair groups from the December 13 Terra audit in two stages. Deliver slices 0–7a first. Keep the mixed-language portion of R7 open for a separately scheduled slice 7b. A respondent can follow the next page, understand and correct each answer and finish the form. An author can reorganize and illustrate a form with keyboard or clicks alone.
 
@@ -184,7 +184,7 @@ await expect(scalesPanel).not.toBeVisible();
 
 - [ ] In both property-panel paths prove the chooser opens with Enter and Space. Use `const chooser = page.waitForEvent('filechooser')` before the key, then `await (await chooser).setFiles([])` for the no-write case. Check the second picture option separately. A synthetic change event alone cannot demonstrate keyboard reachability.
 - [ ] Retain each native file input inside its label, replacing `display:none` on `.pp-upload input[type='file']` and `.pp-file-hidden` with a focusable visually hidden treatment. Outline the visible label on focus-within. Include the option's name or number in its accessible label. Preserve type restrictions, busy/disabled guards and index routing. Verify cancel, success, failure, retry and focus return.
-- [ ] Convert every illustrative `.tc-btn` inside the theme preview to a styled span. Remove button-only attributes, hide purely visual mock content from the accessibility tree and keep real selection semantics on the root. Check button and picture modes, all preview variants, selected state, Enter/Space firing once, and unchanged appearance. Assert `expect(card.querySelectorAll('.tc-preview button')).toHaveLength(0)` and zero `nested-interactive` findings.
+- [x] Convert every illustrative `.tc-btn` inside the theme preview to a styled span. Remove button-only attributes, hide purely visual mock content from the accessibility tree and keep real selection semantics on the root. Check button and picture modes, all preview variants, selected state, Enter/Space firing once, and unchanged appearance. Assert `expect(card.querySelectorAll('.tc-preview button')).toHaveLength(0)` and zero `nested-interactive` findings.
 
 ### 7a. Set the form language and translate the toast · R7, part 1 · 3.1.2
 
