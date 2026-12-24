@@ -74,6 +74,10 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* a scroll box cuts off what is drawn outside it: 6px of room for the
+       focus ring (finalPageFocus), taken back so nothing moves */
+    margin: -6px;
+    padding: 6px;
 }
 
 .dock .rail {
@@ -323,6 +327,11 @@
     .dock .content,
     .dock .rail {
         overflow-y: visible;
+    }
+
+    .dock .content {
+        margin: 0;
+        padding: 0;
     }
 }
 

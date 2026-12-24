@@ -194,15 +194,17 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
             ).toBe(true);
         }
     );
-    it.each(['stepper', 'tabs', 'rail', 'splitHero'])(
+    it.each([
+        ['stepper', ['stuck-sentinel']],
+        ['tabs', ['stuck-sentinel']],
+        // docked, its questions scroll in a column of their own
+        ['rail', ['page-start', 'stuck-sentinel']],
+        ['splitHero', ['page-start']]
+    ])(
         'shows the start of the new page in %s, in the form itself',
-        async (type) => {
-            const { nav, bar, move } = await navigate(type);
-            const start = nav.shadowRoot.querySelector(
-                '.stuck-sentinel, .page-start'
-            );
+        async (type, starts) => {
+            const { bar, move } = await navigate(type);
             const shown = [];
-            // The start of a Split Hero page is drawn again with the page.
             HTMLElement.prototype.scrollIntoView = function reveal(options) {
                 shown.push([this.className, options.block]);
             };
@@ -212,9 +214,8 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
             } finally {
                 delete HTMLElement.prototype.scrollIntoView;
             }
-            expect(Boolean(start)).toBe(true);
             expect(shown).toEqual(
-                contentSized ? [] : [[start.className, 'nearest']]
+                contentSized ? [] : starts.map((name) => [name, 'nearest'])
             );
         }
     );

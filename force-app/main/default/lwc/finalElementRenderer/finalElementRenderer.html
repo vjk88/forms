@@ -33,14 +33,23 @@
             </template>
 
             <template lwc:if={isChipChoice}>
-                <div class="choice-row" role="group" aria-label={el.label}>
+                <div
+                    class="choice-row"
+                    role={choiceRole}
+                    aria-label={choiceName}
+                    aria-required={radioRequired}
+                    onkeydown={handleSingleChoiceKey}
+                >
                     <template for:each={chipChoiceItems} for:item="item">
                         <button
                             key={item.value}
                             type="button"
+                            role={item.role}
                             class={item.cls}
-                            aria-pressed={item.ariaChecked}
+                            aria-checked={item.ariaChecked}
+                            aria-pressed={item.ariaPressed}
                             data-value={item.value}
+                            tabindex={item.tabIndex}
                             onclick={handleChipChoice}
                         >
                             <template lwc:if={item.emoji}>
@@ -806,7 +815,7 @@
             <template lwc:if={hasMatrixRows}>
                 <!-- one wrapper around the head and every row, so the invalid
                      line can be drawn around the whole matrix -->
-                <div class="mx-table">
+                <div class="mx-table" role="group" aria-label={choiceName}>
                     <div class="mx-head" aria-hidden="true">
                         <span class="mx-corner"></span>
                         <template for:each={matrixPoints} for:item="pt">
@@ -894,8 +903,9 @@
             <div
                 class="scale-row yn-row"
                 role="radiogroup"
-                aria-label={el.label}
+                aria-label={choiceName}
                 aria-required={ariaRequired}
+                onkeydown={handleSingleChoiceKey}
             >
                 <template for:each={yesNoItems} for:item="item">
                     <button
@@ -905,6 +915,7 @@
                         class={item.cls}
                         aria-checked={item.ariaChecked}
                         data-value={item.value}
+                        tabindex={item.tabIndex}
                         onclick={handleYesNo}
                     >
                         <span class="chip-text" data-text={item.display}
@@ -945,15 +956,24 @@
                 </template>
             </template>
             <template lwc:if={hasImageTiles}>
-                <div class="ic-grid" role="group" aria-label={el.label}>
+                <div
+                    class="ic-grid"
+                    role={choiceRole}
+                    aria-label={choiceName}
+                    aria-required={radioRequired}
+                    onkeydown={handleSingleChoiceKey}
+                >
                     <template for:each={imageTiles} for:item="t">
                         <button
                             key={t.value}
                             type="button"
+                            role={t.role}
                             class={t.cls}
-                            aria-pressed={t.ariaChecked}
+                            aria-checked={t.ariaChecked}
+                            aria-pressed={t.ariaPressed}
                             aria-label={t.name}
                             data-value={t.value}
+                            tabindex={t.tabIndex}
                             onclick={handleImagePick}
                         >
                             <template lwc:if={t.hasImage}>

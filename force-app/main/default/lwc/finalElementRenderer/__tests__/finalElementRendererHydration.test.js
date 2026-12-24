@@ -34,9 +34,11 @@ const chipField = {
 const chip = (el, value) =>
     el.shadowRoot.querySelector(`[data-value="${value}"]`);
 const pressedChips = (el) =>
-    [...el.shadowRoot.querySelectorAll('[aria-pressed="true"]')].map(
-        (button) => button.dataset.value
-    );
+    [
+        ...el.shadowRoot.querySelectorAll(
+            '[aria-checked="true"], [aria-pressed="true"]'
+        )
+    ].map((button) => button.dataset.value);
 
 afterEach(() => {
     while (document.body.firstChild) {

@@ -12,13 +12,13 @@ Measured with the slice 0 checker on the guest site, the Lightning tab and the S
 | --- | --- | --- |
 | R1 Next and Back | **Fixed** (slice 1). Every layout, on every host: focus lands on the named page, visibly for keyboard users. | Done. |
 | R1 blocked Next | Works on Stepper, Tabs, Rail and Split Hero (PRs 566 to 568). One at a time deliberately leaves focus on the button when the red question is already in view, and announces it. | Keep. The checker guards both. |
-| R2 Matrix | Broken. Rows are fine; the question isn't a group. | None. |
+| R2 Matrix | **Fixed** (slice 2). | Done. |
 | R3 Instructions, consent | Broken on both hosts. | None. |
-| R4 Choices, uploads | Broken. The upload-right-away path already has a named group; only its required cue is missing. | Slightly smaller. |
+| R4 Choices, uploads | **Half fixed.** One-answer choices are radio buttons and say they are required (slice 2). Several-answer choices and uploads still lack the cue; upload buttons still lack the question. | Slice 4. |
 | R5 Move | Broken. Only sibling moves by keyboard. | None. Mock first. |
 | R6 Pictures | Broken in both places. The new section icon picker (PR 589) has no file control and is keyboard-ready. | None. |
 | R7a Language | **Half done.** PR 587 replaced the English toast with "Taking you to the next page…", translatable per form. | Drop the toast task and `Final_Run_RedirectingTo`. Only `lang` on the form is left. |
-| R8 Progress bar | Broken. | None. |
+| R8 Progress bar | **Fixed** (slice 2). | Done. |
 | R9 Theme cards | **Fixed** (slice 6, part 1). Was 15 in the gallery and 1 in the small picture. | Done. |
 
 **Order.** The theme-card half of slice 6 and the slice 5 mock ([sketch](../mocks/accessibility-move-mock.html), waiting for the owner's pick) go first. Slices 1 to 5, the picture half of slice 6 and 7a wait for the three "Answers inside text" PRs (DEFERRED #80), which edit the same files.
