@@ -1,6 +1,7 @@
 import { LightningElement, api } from 'lwc';
 import {
     focusTarget,
+    showStart,
     targetTop,
     relayFormTarget
 } from 'c/finalViewDestination';
@@ -54,6 +55,11 @@ export default class FinalNavTabs extends LightningElement {
         else if (selected.right > bounds.right)
             strip.scrollLeft += selected.right - bounds.right;
         return true;
+    }
+
+    @api
+    showStart() {
+        showStart(this.template.querySelector('.stuck-sentinel'));
     }
 
     @api

@@ -46,7 +46,13 @@
             </nav>
             <div class="content">
                 <template for:each={currentPageList} for:item="page">
-                    <div class="page-panel" key={page.key} tabindex="-1">
+                    <div
+                        class="page-panel"
+                        key={page.key}
+                        tabindex="-1"
+                        role="group"
+                        aria-label={panelLabel}
+                    >
                         <c-final-layout-zones
                             onformtargetready={handleTargetReady}
                             onvaluechange={handleValueChange}

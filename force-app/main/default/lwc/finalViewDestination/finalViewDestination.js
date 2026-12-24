@@ -14,6 +14,17 @@ export function focusTarget(element) {
     return element.getRootNode().activeElement === element;
 }
 
+/** The start of a page, brought back into view after Next or Back. `nearest`
+ *  moves nothing when it already shows, and stops at every scroll box on the
+ *  way out (the Studio preview, a Split Hero pane). */
+export function showStart(element) {
+    element?.scrollIntoView?.({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: 'instant'
+    });
+}
+
 // Keep this event inside the component chain. No DOM reference or field
 // identity crosses a shadow boundary.
 export function relayFormTarget(owner, detail) {

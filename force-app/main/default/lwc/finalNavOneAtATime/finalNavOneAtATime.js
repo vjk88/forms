@@ -160,6 +160,16 @@ export default class FinalNavOneAtATime extends LightningElement {
         return this._screens[this.screenIndex]?.section.id;
     }
 
+    /** Focus lands on the screen after Continue, so it says which one it is. */
+    get screenLabel() {
+        const screen = this._screens[this.screenIndex];
+        return (
+            screen?.section.title ||
+            screen?.pageName ||
+            t('Final_Run_StepN', this.screenIndex + 1)
+        );
+    }
+
     get currentScreenList() {
         const screen = this._screens[this.screenIndex];
         return screen ? [screen] : [];

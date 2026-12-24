@@ -178,13 +178,54 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
             const panel = nav.shadowRoot.querySelector('.page-panel');
             expect(requests).toEqual(contentSized ? [96] : []);
             expect(panel.tabIndex).toBe(-1);
-            expect(nav.shadowRoot.activeElement === panel).toBe(contentSized);
+            // every form moves focus to the new page; only a website frame
+            // asks its parent to scroll
+            // (compared as true/false: printing a live element crashes Jest)
+            expect(nav.shadowRoot.activeElement === panel).toBe(true);
             expect(focus.mock.calls.some(([opts]) => opts?.preventScroll)).toBe(
-                contentSized
+                true
             );
             move(bar, 'back');
             await tick();
             expect(requests).toEqual(contentSized ? [96, 96] : []);
+            expect(
+                nav.shadowRoot.activeElement ===
+                    nav.shadowRoot.querySelector('.page-panel')
+            ).toBe(true);
+        }
+    );
+    it.each(['stepper', 'tabs', 'rail', 'splitHero'])(
+        'shows the start of the new page in %s, in the form itself',
+        async (type) => {
+            const { nav, bar, move } = await navigate(type);
+            const start = nav.shadowRoot.querySelector(
+                '.stuck-sentinel, .page-start'
+            );
+            const shown = [];
+            // The start of a Split Hero page is drawn again with the page.
+            HTMLElement.prototype.scrollIntoView = function reveal(options) {
+                shown.push([this.className, options.block]);
+            };
+            try {
+                move(bar, 'next');
+                await tick();
+            } finally {
+                delete HTMLElement.prototype.scrollIntoView;
+            }
+            expect(Boolean(start)).toBe(true);
+            expect(shown).toEqual(
+                contentSized ? [] : [[start.className, 'nearest']]
+            );
+        }
+    );
+    it.each(['stepper', 'tabs', 'rail'])(
+        'leaves focus alone when a page is picked in %s',
+        async (type) => {
+            const { nav, move } = await navigate(type);
+            focus.mockClear();
+            move(nav, 'pagechange', { index: 1 });
+            await tick();
+            expect(focus.mock.calls.length > 0).toBe(contentSized);
         }
     );
     it.each(['stepper', 'tabs', 'rail', 'accordion', 'scroll'])(

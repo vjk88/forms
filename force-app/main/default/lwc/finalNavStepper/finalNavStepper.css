@@ -1,3 +1,5 @@
+@import 'c/finalPageFocus';
+
 /* Container for the narrow-behavior query — the stepper spans the panel, so its
    own inline size IS the panel width (contract: container, never viewport).
    width:100% guards the container-type flex/grid collapse. */

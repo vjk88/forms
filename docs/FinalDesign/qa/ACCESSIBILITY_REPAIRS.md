@@ -40,6 +40,22 @@ Checked on the Studio page, in the Studio's Lightning tab and at 690px wide. Jes
 
 Still open in slice 6: the two picture uploads (R6), which live in `finalPropertyPanel`.
 
+## Slice 1: Next and Back land on the page (R1), 2026-12-24
+
+After Next or Back, keyboard focus now goes to the new page, the page scrolls into view, a screen reader hears its name, and keyboard users see a ring around it. A mouse click or a tap shows no ring. Picking a step, tab or page name leaves focus on what was picked.
+
+Baseline rerun first on main at `1b13ea07`: same results as above.
+
+| | Before | After |
+| --- | --- | --- |
+| Stepper, Tabs, Rail, Split Hero | 2 of 7 checks | 8 of 8 (one check added: the page says its name) |
+| One at a time, Split Hero one at a time | 6 of 7 | 8 of 8 |
+| Look with the keyboard | [before](accessibility-repairs/1-next-and-back/before-stepper.png) | [after](accessibility-repairs/1-next-and-back/after-stepper.png), [on a phone](accessibility-repairs/1-next-and-back/after-split-hero-phone.png) |
+
+Checked on the public site and the Lightning tab at 1280 and 320 wide, in a window only 420px high so that Next starts below the fold, and in the Studio's Design preview. The checker no longer counts a transparent outline as a visible ring.
+
+A name is the page name (One at a time: the section title first), or "Step 2" when the author left it empty.
+
 ## Checks that need a person
 
 Not done. Nobody has been named yet.

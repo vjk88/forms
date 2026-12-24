@@ -1,3 +1,5 @@
+@import 'c/finalPageFocus';
+
 .oaat {
     width: 100%;
     font-family: var(--c-font-body);
@@ -165,7 +167,6 @@
 
 /* ---------- screen motion: our own short fade/rise (signature distance) ---------- */
 .screen-panel {
-    outline: none;
     animation: final-oaat-in 0.25s ease-out;
 }
 

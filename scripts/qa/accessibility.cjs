@@ -117,10 +117,16 @@ const focusPath = (page) =>
         return {
             path: out,
             ring:
-                style &&
-                ((style.outlineStyle !== 'none' &&
-                    parseFloat(style.outlineWidth) > 0) ||
-                    style.boxShadow !== 'none'),
+                Boolean(el) &&
+                [style, getComputedStyle(el, '::after')].some(
+                    (look) =>
+                        (look.outlineStyle !== 'none' &&
+                            parseFloat(look.outlineWidth) > 0 &&
+                            !/^(transparent|rgba\(.*, 0\))$/.test(
+                                look.outlineColor
+                            )) ||
+                        (look.boxShadow !== 'none' && look.content !== 'none')
+                ),
             top: box ? Math.round(box.top) : null,
             screen: window.innerHeight
         };
@@ -163,6 +169,7 @@ const landsOn = {
 
 const navigationRun = ([name, { panel, stays, layout, layoutOptions }]) => ({
     name,
+    height: 420, // Next is below the fold, as on a phone: the page must scroll up
     spec: {
         layout: layout || name,
         layoutOptions,
@@ -201,6 +208,16 @@ const navigationRun = ([name, { panel, stays, layout, layoutOptions }]) => ({
             landed && at.ring,
             landed ? 'no outline' : never
         );
+        await t.photo('keyboard');
+        const heard = await tree(page);
+        const title = stays ? 'Your ratings' : 'Scales';
+        t(
+            'the new page says its name',
+            [...heard.all('group'), ...heard.all('tabpanel')].some(
+                (n) => n.name === title
+            ),
+            `nothing is called "${title}"`
+        );
         t(
             'the new page starts on screen',
             landed && at.top >= 0 && at.top < at.screen,
@@ -213,7 +230,7 @@ const navigationRun = ([name, { panel, stays, layout, layoutOptions }]) => ({
             at.path[0]?.role === 'radio' && within(at, panel),
             `Tab went to ${say(at)}`
         );
-        await page.getByRole('button', { name: 'Back' }).first().focus();
+        await button(page, 'Back').focus();
         await press(page, 'Enter');
         at = await focusPath(page);
         t(
@@ -752,7 +769,7 @@ const STUDIO = ['studio'];
 const CASES = {
     R1: {
         title: 'Next and Back land on the new page',
-        hosts: FORMS,
+        hosts: [...FORMS, ...STUDIO], // Studio: the preview in Design
         runs: Object.entries(landsOn).map(navigationRun)
     },
     R2: {
@@ -935,8 +952,11 @@ async function openRun(browser, shared, address, id, run) {
     const context = shared || (await browser.newContext({ viewport: size }));
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
+    if (run.height && HOST !== 'studio')
+        await page.setViewportSize({ width: WIDTH, height: run.height });
     const checks = [];
     const blocked = [];
+    const file = `${HOST}-${id}-${run.name.replace(/\W+/g, '-')}`;
     let trouble = null;
     try {
         await guard(page, run, blocked);
@@ -953,14 +973,19 @@ async function openRun(browser, shared, address, id, run) {
                 throw new Error('the form did not appear');
             });
         await page.waitForTimeout(1200);
-        await run.check(page, (name, ok, detail) =>
-            checks.push({ name, ok: Boolean(ok), detail: String(detail ?? '') })
-        );
+        const note = (name, ok, detail) =>
+            checks.push({
+                name,
+                ok: Boolean(ok),
+                detail: String(detail ?? '')
+            });
+        note.photo = (moment) =>
+            page.screenshot({ path: path.join(OUT, `${file}-${moment}.png`) });
+        await run.check(page, note);
         if (!checks.length) trouble = 'nothing was checked';
     } catch (error) {
         trouble = String(error.message || error).split('\n')[0];
     }
-    const file = `${HOST}-${id}-${run.name.replace(/\W+/g, '-')}`;
     await page
         .screenshot({ path: path.join(OUT, `${file}.png`) })
         .catch(() => {});

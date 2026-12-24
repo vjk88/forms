@@ -11,7 +11,9 @@ module.exports = {
             '<rootDir>/force-app/test/jest-mocks/lightning/modal',
         // The Salesforce Jest resolver does not discover CSS-only shared bundles.
         '^c/finalStudioStyles$':
-            '<rootDir>/force-app/main/default/lwc/finalStudioStyles/finalStudioStyles.css'
+            '<rootDir>/force-app/main/default/lwc/finalStudioStyles/finalStudioStyles.css',
+        '^c/finalPageFocus$':
+            '<rootDir>/force-app/main/default/lwc/finalPageFocus/finalPageFocus.css'
     },
     modulePathIgnorePatterns: ['<rootDir>/.localdevserver'],
     // Other Claude sessions keep git worktrees under .claude/worktrees; their

@@ -28,6 +28,7 @@ const BUNDLE = path.join(
 
 // Respondent components (DESIGN_SYSTEM §1) follow the theme, not this guard.
 const RESPONDENT = new Set([
+    'finalPageFocus',
     'finalPageFrame',
     'finalFormViewer',
     'finalFormHeader',

@@ -33,7 +33,7 @@ Guest results need a deploy **and** a site publish first.
 
 | Case | What it proves | Hosts |
 | --- | --- | --- |
-| R1 | Next and Back put focus on the new page, visibly; a blocked Next still goes to the question to fix | guest, lightning |
+| R1 | Next and Back put focus on the new page, visibly; a blocked Next still goes to the question to fix | guest, lightning, studio (the Design preview) |
 | R2 | Matrix rows sit in a group named after their question, in every repeat entry | guest, lightning |
 | R3 | Instructions and errors are read with the answer; consent shows the author's label | guest, lightning |
 | R4 | Required choices are announced; one-answer looks act as radio buttons; uploads say which question they are | guest, lightning |

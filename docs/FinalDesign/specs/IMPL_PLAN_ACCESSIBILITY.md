@@ -10,7 +10,7 @@ Measured with the slice 0 checker on the guest site, the Lightning tab and the S
 
 | Finding | Today | What changes in the plan |
 | --- | --- | --- |
-| R1 Next and Back | **Half built, switched off for normal forms.** PR 563 added `focusDestination()` to every layout and `_queueViewMove()` to the viewer, but the viewer skips it unless the form is an auto-sized website embed (`contentSized`). Elsewhere focus still stays on Next. **Split Hero fails too**; the audit missed it. | Slice 1 opens that existing path to every host. Drop the proposed `focusCurrentPage` API and destination key: `_viewSequence` already cancels stale moves. The visible-ring work stands, for all layouts. |
+| R1 Next and Back | **Fixed** (slice 1). Every layout, on every host: focus lands on the named page, visibly for keyboard users. | Done. |
 | R1 blocked Next | Works on Stepper, Tabs, Rail and Split Hero (PRs 566 to 568). One at a time deliberately leaves focus on the button when the red question is already in view, and announces it. | Keep. The checker guards both. |
 | R2 Matrix | Broken. Rows are fine; the question isn't a group. | None. |
 | R3 Instructions, consent | Broken on both hosts. | None. |

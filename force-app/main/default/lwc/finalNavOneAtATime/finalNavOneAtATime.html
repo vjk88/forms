@@ -32,7 +32,13 @@
             </template>
 
             <template for:each={currentScreenList} for:item="screen">
-                <div class="screen-panel" key={screen.key} tabindex="-1">
+                <div
+                    class="screen-panel"
+                    key={screen.key}
+                    tabindex="-1"
+                    role="group"
+                    aria-label={screenLabel}
+                >
                     <c-final-layout-zones
                         onformtargetready={handleTargetReady}
                         onvaluechange={handleValueChange}

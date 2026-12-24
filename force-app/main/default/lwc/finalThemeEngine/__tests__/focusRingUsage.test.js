@@ -110,6 +110,7 @@ describe('focus stays visible in Windows High Contrast', () => {
         'finalNavSplitHero',
         'finalNavStepper',
         'finalNavTabs',
+        'finalPageFocus',
         'finalPageFrame',
         'finalRowDelete',
         'finalSectionRenderer',
@@ -161,11 +162,7 @@ describe('focus stays visible in Windows High Contrast', () => {
     const ALLOWED = [
         // the slider draws a real outline on its thumb (::-webkit-slider-thumb,
         // ::-moz-range-thumb), which forced colours keep
-        '.slider-input:focus-visible',
-        // programmatic focus targets (tabindex="-1", moved to on page change),
-        // never reached with Tab (.page-panel has no tabindex at all)
-        '.screen-panel',
-        '.page-panel, .screen-panel'
+        '.slider-input:focus-visible'
     ];
     // outline: none / 0 / 0px (with or without more values or !important),
     // and the longhands outline-style: none and outline-width: 0
