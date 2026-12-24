@@ -168,7 +168,7 @@ public with sharing class FinalSpecTransferValidator {
         validateRules(pages, result);
         // After-submit outcomes read answers, never from a repeating section
         for (Map<String, Object> outcome : FinalOutcomes.listOf(spec)) {
-            validateRule(outcome.get('when'), result, null);
+            validateRule(finishedRules(outcome.get('when')), result, null);
         }
         validateAutofill(spec, result);
         return result;
@@ -441,6 +441,25 @@ public with sharing class FinalSpecTransferValidator {
                 }
             }
         }
+    }
+
+    /**
+     * An outcome's conditions are saved as they are typed, so a draft can hold
+     * one with no question yet. It copies as it is; Publish asks for it.
+     */
+    private static Object finishedRules(Object whenValue) {
+        Map<String, Object> block = FinalMappingRules.asMap(whenValue)?.clone();
+        if (!(block?.get('rules') instanceof List<Object>)) {
+            return whenValue;
+        }
+        List<Object> finished = new List<Object>();
+        for (Object row : (List<Object>) block.get('rules')) {
+            if (FinalMappingRules.asMap(row)?.get('source') != '') {
+                finished.add(row);
+            }
+        }
+        block.put('rules', finished);
+        return block;
     }
 
     private static void validateRule(

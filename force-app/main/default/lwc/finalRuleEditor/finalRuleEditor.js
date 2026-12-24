@@ -333,6 +333,33 @@ export default class FinalRuleEditor extends LightningElement {
      */
     @api answersOnly = false;
 
+    /** A pane about 500px wide (Design › Finish): each condition stays on one
+     *  line. Column names, numbers and the All / Any choice show only once
+     *  they say something: several conditions, or custom logic. */
+    @api compact = false;
+
+    get showLogic() {
+        return !this.compact || this.rules.length > 1 || this.isCustomLogic;
+    }
+
+    get fieldPlaceholder() {
+        return this.answersOnly ? 'Select a question' : 'Select field';
+    }
+
+    /** What a condition reads, in the middle of a sentence. */
+    get fieldNoun() {
+        if (this.answersOnly) return 'question';
+        return this.isVisibility ? 'question or field' : 'field';
+    }
+
+    get showHead() {
+        return !this.compact;
+    }
+
+    get logicVariant() {
+        return this.compact ? 'label-hidden' : 'standard';
+    }
+
     get showAction() {
         return this.isVisibility && !this.answersOnly;
     }
@@ -644,6 +671,11 @@ export default class FinalRuleEditor extends LightningElement {
     }
 
     get gridClass() {
+        if (this.compact) {
+            return this.isCustomLogic
+                ? 're-grid re-grid--compact re-grid--numbered'
+                : 're-grid re-grid--compact';
+        }
         return this.showKind || this.showCompare
             ? 're-grid re-grid--4'
             : 're-grid re-grid--3';
@@ -1103,9 +1135,7 @@ export default class FinalRuleEditor extends LightningElement {
                 out.push({
                     rowIndex: i,
                     control: 'field',
-                    message: this.isVisibility
-                        ? 'Choose a question or field.'
-                        : 'Choose a field.'
+                    message: `Choose a ${this.fieldNoun}.`
                 });
             }
             if (!rule.operator) {
@@ -1444,9 +1474,7 @@ export default class FinalRuleEditor extends LightningElement {
                 // Every row's controls say which condition they belong to;
                 // "Field" four times over tells a screen reader nothing.
                 kindLabel: `Condition ${i + 1}: source`,
-                fieldLabel: `Condition ${i + 1}: ${
-                    this.isVisibility ? 'question or field' : 'field'
-                }`,
+                fieldLabel: `Condition ${i + 1}: ${this.fieldNoun}`,
                 operatorLabel: `Condition ${i + 1}: operator`,
                 valueLabel:
                     valueKind === 'choiceList'

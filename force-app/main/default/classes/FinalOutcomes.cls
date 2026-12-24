@@ -95,6 +95,22 @@ public with sharing class FinalOutcomes {
         if (String.isBlank(text(outcome.get('id'))) || rules.isEmpty()) {
             return 'Add a condition, or this outcome is never used.';
         }
+        for (Integer i = 0; i < rules.size(); i++) {
+            if (isUnfinished(FinalMappingRules.asMap(rules[i]))) {
+                return rules.size() == 1
+                    ? 'Finish the condition.'
+                    : 'Finish condition ' + (i + 1) + ', or remove it.';
+            }
+        }
+        if (
+            whenBlock.get('logic') == 'custom' &&
+            !FinalAiRules.isCustomLogic(
+                text(whenBlock.get('customLogic')),
+                rules.size()
+            )
+        ) {
+            return 'Finish the custom logic.';
+        }
         for (Object raw : rules) {
             String source = text(FinalMappingRules.asMap(raw)?.get('source'));
             if (!offered.contains(source)) {
@@ -118,6 +134,17 @@ public with sharing class FinalOutcomes {
             return 'Enter the web address the button opens, starting with https://.';
         }
         return null;
+    }
+
+    /** Conditions are saved as they are typed, so one can be half done. */
+    private static Boolean isUnfinished(Map<String, Object> rule) {
+        String operator = text(rule?.get('operator'));
+        Object value = rule?.get('value');
+        return String.isBlank(text(rule?.get('source'))) ||
+            String.isBlank(operator) ||
+            (operator != 'isBlank' &&
+            operator != 'isNotBlank' &&
+            (value == null || String.isBlank(String.valueOf(value))));
     }
 
     private static Boolean isWebAddress(Object value) {

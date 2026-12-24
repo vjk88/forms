@@ -1,0 +1,257 @@
+<template>
+    <section class="oe" aria-label={title}>
+        <header class="oe-head">
+            <h2 class="oe-title" tabindex="-1">{title}</h2>
+            <template for:each={picked} for:item="o">
+                <span key={o.id} class="oe-moves">
+                    <lightning-button-icon
+                        icon-name="utility:up"
+                        variant="bare"
+                        alternative-text={o.upLabel}
+                        title={o.upLabel}
+                        data-move="up"
+                        disabled={o.first}
+                        onclick={handleMove}
+                    ></lightning-button-icon>
+                    <lightning-button-icon
+                        icon-name="utility:down"
+                        variant="bare"
+                        alternative-text={o.downLabel}
+                        title={o.downLabel}
+                        data-move="down"
+                        disabled={o.last}
+                        onclick={handleMove}
+                    ></lightning-button-icon>
+                    <lightning-button-icon
+                        icon-name="utility:close"
+                        variant="bare"
+                        alternative-text={o.removeLabel}
+                        title={o.removeLabel}
+                        data-remove
+                        onclick={handleRemove}
+                    ></lightning-button-icon>
+                </span>
+            </template>
+        </header>
+        <p class="oe-sr" role="status">{moved}</p>
+
+        <div class="oe-body">
+            <template for:each={picked} for:item="o">
+                <div key={o.id} class="oe-group">
+                    <div data-control="name">
+                        <lightning-input
+                            label="Outcome name"
+                            field-level-help="For you only. People who fill in the form never see it."
+                            value={o.name}
+                            placeholder={o.placeholder}
+                            max-length="80"
+                            data-key="name"
+                            data-id={o.id}
+                            onchange={handleName}
+                        ></lightning-input>
+                    </div>
+                    <div>
+                        <h3 class="oe-heading">Use when</h3>
+                        <c-final-rule-editor
+                            compact
+                            answers-only
+                            columns="visibility"
+                            noun="outcome"
+                            logic-heading="Use this outcome when"
+                            value={o.when}
+                            sources={sources}
+                            source-index={sourceIndex}
+                            data-id={o.id}
+                            onrulechange={handleRules}
+                        ></c-final-rule-editor>
+                    </div>
+                </div>
+            </template>
+            <template lwc:if={isFallback}>
+                <div>
+                    <h3 class="oe-heading">Use when</h3>
+                    <p class="oe-help">Nothing in the list above matches.</p>
+                </div>
+            </template>
+
+            <div class="oe-group">
+                <div>
+                    <template lwc:if={hasOutcomes}>
+                        <h3 class="oe-heading">Then</h3>
+                    </template>
+                    <div
+                        class="oe-tiles"
+                        role="group"
+                        aria-label="After submit"
+                        data-control="asMode"
+                    >
+                        <template for:each={tiles} for:item="t">
+                            <button
+                                key={t.value}
+                                type="button"
+                                class={t.tileClass}
+                                aria-pressed={t.pressed}
+                                data-key="asMode"
+                                data-value={t.value}
+                                onclick={handleTile}
+                            >
+                                <svg
+                                    class="oe-art"
+                                    viewBox="0 0 52 36"
+                                    aria-hidden="true"
+                                    focusable="false"
+                                >
+                                    <template lwc:if={t.toast}>
+                                        <rect
+                                            class="oe-art-ink"
+                                            x="7"
+                                            y="7"
+                                            width="38"
+                                            height="7"
+                                            rx="2"
+                                        ></rect>
+                                        <path
+                                            class="oe-art-line"
+                                            d="M20 24h12M28 20l4 4-4 4"
+                                        ></path>
+                                    </template>
+                                    <template lwc:else>
+                                        <circle
+                                            class="oe-art-accent"
+                                            cx="26"
+                                            cy="11"
+                                            r="5"
+                                        ></circle>
+                                        <rect
+                                            class="oe-art-weak"
+                                            x="13"
+                                            y="20"
+                                            width="26"
+                                            height="3"
+                                            rx="1"
+                                        ></rect>
+                                        <rect
+                                            class="oe-art-weak"
+                                            x="17"
+                                            y="26"
+                                            width="18"
+                                            height="3"
+                                            rx="1"
+                                        ></rect>
+                                    </template>
+                                </svg>
+                                <span class="oe-tile-text">
+                                    <span class="oe-tile-label">{t.label}</span>
+                                    <span class="oe-help">{t.hint}</span>
+                                </span>
+                                <template lwc:if={t.on}>
+                                    <svg
+                                        class="oe-check"
+                                        viewBox="0 0 16 16"
+                                        aria-hidden="true"
+                                        focusable="false"
+                                    >
+                                        <path d="M4.5 8.2l2.4 2.4 4.6-5"></path>
+                                    </svg>
+                                </template>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                <template lwc:if={titleControl}>
+                    <div data-control="asTitle">
+                        <lightning-input
+                            label={titleControl.label}
+                            placeholder={titleControl.placeholder}
+                            value={titleControl.value}
+                            data-key="asTitle"
+                            onchange={handleValue}
+                        ></lightning-input>
+                    </div>
+                </template>
+                <template for:each={message} for:item="m">
+                    <div key={m.id} data-control="asMessage">
+                        <span class="oe-label" aria-hidden="true"
+                            >{m.label}</span
+                        >
+                        <lightning-input-rich-text
+                            label={m.label}
+                            placeholder={m.placeholder}
+                            value={m.value}
+                            variant="bottom-toolbar"
+                            data-key="asMessage"
+                            data-id={m.id}
+                            onchange={handleMessage}
+                        ></lightning-input-rich-text>
+                        <template lwc:if={m.blankHint}>
+                            <p class="oe-help oe-help--under">{m.blankHint}</p>
+                        </template>
+                    </div>
+                </template>
+
+                <div class="oe-cards">
+                    <template for:each={cards} for:item="card">
+                        <div key={card.key} class={card.cardClass}>
+                            <template lwc:if={card.toggle}>
+                                <div
+                                    class="oe-switch"
+                                    data-control={card.toggle.key}
+                                >
+                                    <span
+                                        class="oe-switch-label"
+                                        aria-hidden="true"
+                                        >{card.toggle.label}</span
+                                    >
+                                    <lightning-input
+                                        type="toggle"
+                                        variant="label-hidden"
+                                        label={card.toggle.label}
+                                        checked={card.toggle.checked}
+                                        message-toggle-active=""
+                                        message-toggle-inactive=""
+                                        data-key={card.toggle.key}
+                                        onchange={handleToggle}
+                                    ></lightning-input>
+                                </div>
+                            </template>
+                            <template for:each={card.fields} for:item="f">
+                                <div key={f.key} data-control={f.key}>
+                                    <template lwc:if={f.isSelect}>
+                                        <lightning-combobox
+                                            label={f.label}
+                                            options={f.comboOptions}
+                                            value={f.value}
+                                            data-key={f.key}
+                                            onchange={handleValue}
+                                        ></lightning-combobox>
+                                    </template>
+                                    <template lwc:elseif={f.isNumber}>
+                                        <lightning-input
+                                            type="number"
+                                            label={f.label}
+                                            min={f.min}
+                                            max={f.max}
+                                            value={f.value}
+                                            data-key={f.key}
+                                            oncommit={handleNumber}
+                                        ></lightning-input>
+                                    </template>
+                                    <template lwc:else>
+                                        <lightning-input
+                                            label={f.label}
+                                            placeholder={f.placeholder}
+                                            value={f.value}
+                                            data-key={f.key}
+                                            onchange={handleValue}
+                                        ></lightning-input>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </section>
+</template>

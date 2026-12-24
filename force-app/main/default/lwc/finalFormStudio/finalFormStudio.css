@@ -439,6 +439,11 @@
     border-right: 1px solid var(--c-studio-border);
 }
 
+/* The design panel sets its own width: Finish is wider than the rest. */
+.st-left--design {
+    width: auto;
+}
+
 .st-stagearea {
     flex: 1;
     min-width: 0;

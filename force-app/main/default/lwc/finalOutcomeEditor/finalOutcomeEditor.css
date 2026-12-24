@@ -1,0 +1,219 @@
+@import 'c/finalStudioStyles';
+
+/* Builder chrome: Studio tokens only (DESIGN_SYSTEM §4). */
+:host {
+    display: block;
+    color: var(--c-studio-text);
+    font-size: var(--c-studio-fs-body);
+}
+
+.oe-head {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-4);
+    min-height: 56px;
+    padding: 0 var(--fin-pad, var(--c-studio-space-6));
+    border-bottom: 1px solid var(--c-studio-border);
+    /* where the pane follows the list, a pick brings up a good part of it */
+    scroll-margin-bottom: 40vh;
+}
+.oe-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--c-studio-fs-subhead);
+    font-weight: var(--c-studio-fw-strong);
+    line-height: var(--c-studio-lh-tight);
+    overflow-wrap: anywhere;
+}
+.oe-title:focus {
+    outline: none;
+}
+.oe-title:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: 2px;
+}
+.oe-moves {
+    display: flex;
+    flex: none;
+    gap: var(--c-studio-space-4);
+}
+/* The press is heard on the whole box, not just the icon in it. */
+@media (pointer: coarse) {
+    .oe-moves {
+        gap: 0;
+        margin-inline-end: calc(-1 * var(--c-studio-space-4));
+    }
+    .oe-moves lightning-button-icon {
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        cursor: pointer;
+    }
+}
+.oe-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.oe-body,
+.oe-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-5);
+}
+.oe-body {
+    gap: var(--c-studio-space-6);
+    padding: var(--c-studio-space-5) var(--fin-pad, var(--c-studio-space-6))
+        var(--c-studio-space-7);
+}
+
+/* A titled section that doesn't collapse (5.29). */
+.oe-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    margin: 0 0 var(--c-studio-space-4);
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+}
+.oe-heading::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--c-studio-border);
+}
+.oe-help {
+    margin: 0;
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}
+.oe-help--under {
+    margin-top: var(--c-studio-space-2);
+}
+.oe-label {
+    display: block;
+    margin-bottom: var(--c-studio-space-2);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}
+
+/* Two across while they fit, one under the other when they don't. */
+.oe-tiles,
+.oe-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    align-items: start;
+    gap: var(--c-studio-space-4);
+}
+.oe-cards:empty {
+    display: none;
+}
+
+/* Selectable cards (5.11): the picture, then the words. */
+.oe-tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-4);
+    height: 100%;
+    padding: var(--c-studio-space-4);
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-md);
+    background: var(--c-studio-surface);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.oe-tile:hover {
+    border-color: var(--c-studio-border-strong);
+}
+.oe-tile--on,
+.oe-tile--on:hover {
+    border-color: var(--c-studio-accent);
+    background: var(--c-studio-accent-surface);
+    box-shadow: var(--c-studio-selected-ring);
+}
+.oe-tile:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: 2px;
+}
+.oe-tile-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.oe-tile-label {
+    font-weight: var(--c-studio-fw-strong);
+}
+.oe-tile--on .oe-tile-label {
+    color: var(--c-studio-accent-text);
+}
+.oe-check {
+    position: absolute;
+    top: var(--c-studio-space-2);
+    right: var(--c-studio-space-2);
+    width: 16px;
+    height: 16px;
+    border-radius: var(--c-studio-radius-pill);
+    background: var(--c-studio-accent);
+    fill: none;
+    stroke: var(--c-studio-on-accent);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.oe-art {
+    flex: none;
+    width: 52px;
+    height: 36px;
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-sm);
+    background: var(--c-studio-surface);
+}
+.oe-art-ink {
+    fill: var(--c-studio-text-weak);
+}
+.oe-art-weak {
+    fill: var(--c-studio-border-strong);
+}
+.oe-art-accent {
+    fill: var(--c-studio-accent);
+}
+.oe-art-line {
+    fill: none;
+    stroke: var(--c-studio-accent);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.oe-card,
+.oe-plain {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-4);
+    min-width: 0;
+}
+.oe-card {
+    padding: var(--c-studio-space-4);
+    border: 1px solid var(--c-studio-border);
+    border-radius: var(--c-studio-radius-md);
+}
+.oe-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--c-studio-space-4);
+}
+.oe-switch-label {
+    min-width: 0;
+    font-weight: var(--c-studio-fw-strong);
+}

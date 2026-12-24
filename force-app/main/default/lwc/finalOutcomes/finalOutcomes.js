@@ -1,4 +1,4 @@
-import { conditionResult } from 'c/finalExpressionEngine';
+import { conditionResult, validateCustomLogic } from 'c/finalExpressionEngine';
 
 /**
  * After-submit outcomes (DEFERRED 79): which thank-you or redirect a
@@ -91,6 +91,17 @@ export function pickOutcome(completion, ctx) {
     );
 }
 
+/** Conditions are typed straight into the form (no Apply), so one can be
+ *  saved half done: no question yet, or nothing to compare it with. */
+function unfinished(rule) {
+    return (
+        !rule.source ||
+        !rule.operator ||
+        (!['isBlank', 'isNotBlank'].includes(rule.operator) &&
+            String(rule.value ?? '').trim() === '')
+    );
+}
+
 /**
  * What stops an outcome from working, in the author's words, or ''.
  * `offered` is a Set of the question ids a condition may read.
@@ -99,6 +110,18 @@ export function outcomeProblem(outcome, offered) {
     const rules = rulesOf(outcome);
     if (!rules.length) {
         return 'Add a condition, or this outcome is never used.';
+    }
+    const open = rules.findIndex(unfinished);
+    if (open >= 0) {
+        return rules.length === 1
+            ? 'Finish the condition.'
+            : `Finish condition ${open + 1}, or remove it.`;
+    }
+    if (
+        outcome.when.logic === 'custom' &&
+        validateCustomLogic(outcome.when.customLogic, rules.length)
+    ) {
+        return 'Finish the custom logic.';
     }
     if (rules.some((r) => !offered.has(r.source))) {
         return 'A condition reads a question that was removed or is in a repeating section. Edit the conditions.';

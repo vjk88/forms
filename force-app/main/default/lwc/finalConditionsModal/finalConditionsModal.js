@@ -33,7 +33,6 @@ export default class FinalConditionsModal extends LightningModal {
     @api fieldObject;
     @api isPublic = false;
     @api allowCurrentUser = false;
-    @api answersOnly = false;
     @api compareRecordObject;
     @api logicHeading;
     @api answerChoices = [];

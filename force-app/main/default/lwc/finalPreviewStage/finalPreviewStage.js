@@ -124,7 +124,8 @@ export default class FinalPreviewStage extends LightningElement {
         const at = outcomes.findIndex((o) => o.id === id);
         if (id !== EVERYONE_ELSE && at < 0) return '';
         const setup = at < 0 ? completion : outcomes[at];
-        const name = at < 0 ? 'Everyone else' : outcomeName(setup, at);
+        const rest = outcomes.length ? 'Everyone else' : 'Everyone';
+        const name = at < 0 ? rest : outcomeName(setup, at);
         const lead = !byAnswers
             ? `Showing “${name}”.`
             : at < 0

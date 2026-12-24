@@ -494,6 +494,12 @@ private class FinalSpecTransferServiceTest {
             JSON.serialize(spec),
             'survey'
         );
+        // half-done conditions are part of a draft; they copy, not refuse
+        outcome.put('when', visibility(''));
+        FinalSpecTransferService.PreparedSpec halfDone = FinalSpecTransferService.prepareClone(
+            JSON.serialize(spec),
+            'survey'
+        );
         outcome.put('when', visibility('el_missing'));
         String refused;
         try {
@@ -519,6 +525,15 @@ private class FinalSpecTransferServiceTest {
         Assert.areEqual(element.get('id'), row.get('source'));
         Assert.areEqual('Sorry', copy.get('title'));
         Assert.isTrue(refused.contains('el_missing'), refused);
+        Assert.areEqual(
+            1,
+            listAt(
+                    (Map<String, Object>) FinalOutcomes.listOf(halfDone.spec)[0]
+                        .get('when'),
+                    'rules'
+                )
+                .size()
+        );
     }
 
     // Review 7-3: clone used to refuse anything over 131,072 characters,

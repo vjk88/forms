@@ -203,6 +203,29 @@ it('answers only (after-submit outcomes): no Show/Hide, no Source column', async
     );
 });
 
+it('compact (Design › Finish): All / Any and numbers only once they matter', async () => {
+    const one = rule('el_1', 'equals', 'x');
+    const el = mount({
+        answersOnly: true,
+        compact: true,
+        value: { logic: 'all', rules: [one] }
+    });
+    const has = (s) => Boolean(el.shadowRoot.querySelector(s));
+    await flush();
+    expect(has('.re-logic')).toBe(false);
+    expect(has('.re-head')).toBe(false);
+    el.value = { logic: 'all', rules: [one, one] };
+    await flush();
+    expect(has('.re-logic')).toBe(true);
+    expect(has('.re-grid--numbered')).toBe(false);
+    // custom logic stays reachable after its other conditions are removed
+    el.value = { logic: 'custom', customLogic: '1', rules: [one] };
+    await flush();
+    expect(has('.re-logic')).toBe(true);
+    expect(has('.re-custom')).toBe(true);
+    expect(has('.re-grid--numbered')).toBe(true);
+});
+
 describe('problems beside their controls', () => {
     it('lists every problem with its row and control', async () => {
         const el = mount({

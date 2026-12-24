@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Design › Finish: three layouts to try</title>
+        <style>
+            :root {
+                --surface: #fff;
+                --subtle: #f7f9fa;
+                --work: #eef2f3;
+                --hover: #e9eff1;
+                --text: #172733;
+                --weak: #516372;
+                --line: #d9e2e6;
+                --faint: #e5ebee;
+                --strong: #74838d;
+                --accent: #087568;
+                --atext: #095e56;
+                --asurf: #e3f5ef;
+                --info: #315a98;
+                --infos: #eaf1ff;
+                --violet: #6844ac;
+                --violets: #f1ecff;
+                --warn: #73510d;
+                --warns: #fff5df;
+                --navy: #1e3a8a;
+                --sh1: 0 1px 2px rgb(23 39 51/5%), 0 4px 14px rgb(23 39 51/4%);
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                width: 1440px;
+                height: 940px;
+                overflow: hidden;
+                font:
+                    13px/1.45 'Segoe UI',
+                    system-ui,
+                    sans-serif;
+                color: var(--text);
+                background: var(--work);
+            }
+            button,
+            input,
+            select {
+                font: inherit;
+                color: inherit;
+            }
+            svg.i {
+                width: 18px;
+                height: 18px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.8;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                flex: none;
+            }
+            b,
+            strong {
+                font-weight: 600;
+            }
+            .weak {
+                color: var(--weak);
+            }
+            .small {
+                font-size: 12px;
+            }
+            .top {
+                height: 56px;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                padding: 0 16px 0 24px;
+                background: var(--surface);
+                border-bottom: 1px solid var(--line);
+            }
+            .logo {
+                width: 30px;
+                height: 30px;
+                border-radius: 8px;
+                background: var(--accent);
+                color: #fff;
+                display: grid;
+                place-items: center;
+                font-weight: 700;
+            }
+            .seg {
+                display: inline-flex;
+                padding: 3px;
+                gap: 2px;
+                border-radius: 8px;
+                background: var(--work);
+            }
+            .seg > span {
+                padding: 5px 14px;
+                border-radius: 6px;
+                font-weight: 600;
+                color: var(--weak);
+                white-space: nowrap;
+            }
+            .seg > .on {
+                background: var(--accent);
+                color: #fff;
+            }
+            .btn {
+                height: 32px;
+                padding: 0 14px;
+                border: 1px solid var(--strong);
+                border-radius: 8px;
+                background: var(--surface);
+                font-weight: 600;
+                color: var(--atext);
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                white-space: nowrap;
+            }
+            .btn.pri {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+            }
+            .link {
+                color: var(--atext);
+                font-weight: 600;
+            }
+            .app {
+                display: flex;
+                height: 844px;
+            }
+            .rail {
+                width: 72px;
+                flex: none;
+                background: var(--subtle);
+                border-right: 1px solid var(--line);
+                padding: 10px 4px;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+            .rail div {
+                height: 60px;
+                border-radius: 8px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--weak);
+            }
+            .rail .on {
+                background: var(--asurf);
+                color: var(--atext);
+                box-shadow: inset 3px 0 0 var(--accent);
+            }
+            .badge {
+                height: 20px;
+                padding: 0 7px;
+                border-radius: 4px;
+                font-size: 11px;
+                font-weight: 600;
+                display: inline-flex;
+                align-items: center;
+                background: var(--work);
+                color: var(--weak);
+            }
+            .num {
+                width: 24px;
+                height: 24px;
+                border-radius: 999px;
+                border: 1px solid var(--strong);
+                display: grid;
+                place-items: center;
+                font-size: 12px;
+                font-weight: 600;
+                flex: none;
+                background: var(--surface);
+            }
+            .on .num {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+            }
+            label.f {
+                display: block;
+                margin-bottom: 4px;
+            }
+            .in {
+                height: 32px;
+                border: 1px solid var(--strong);
+                border-radius: 8px;
+                background: var(--surface);
+                padding: 0 12px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                white-space: nowrap;
+                overflow: hidden;
+            }
+            .in span {
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .add {
+                height: 36px;
+                border: 1px dashed var(--strong);
+                border-radius: 8px;
+                display: grid;
+                place-items: center;
+                color: var(--atext);
+                font-weight: 600;
+                background: none;
+            }
+            .tile {
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                padding: 12px;
+                display: flex;
+                gap: 12px;
+                align-items: center;
+                background: var(--surface);
+            }
+            .tile.on {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 1px var(--accent);
+                background: var(--asurf);
+            }
+            .pic {
+                width: 52px;
+                height: 36px;
+                border-radius: 4px;
+                border: 1px solid var(--line);
+                background: #fff;
+                flex: none;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+            }
+            .pic i {
+                display: block;
+                height: 3px;
+                border-radius: 2px;
+                background: #b7c3ca;
+            }
+            .pic .dot {
+                width: 9px;
+                height: 9px;
+                border-radius: 9px;
+                background: var(--accent);
+            }
+            .toggle {
+                width: 36px;
+                height: 20px;
+                border-radius: 99px;
+                background: #9aa7af;
+                position: relative;
+                flex: none;
+            }
+            .toggle:after {
+                content: '';
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: 16px;
+                height: 16px;
+                border-radius: 99px;
+                background: #fff;
+            }
+            .toggle.on {
+                background: var(--accent);
+            }
+            .toggle.on:after {
+                left: 18px;
+            }
+            .rt {
+                border: 1px solid var(--strong);
+                border-radius: 8px;
+                overflow: hidden;
+                background: #fff;
+            }
+            .rt .bar {
+                display: flex;
+                gap: 14px;
+                padding: 7px 12px;
+                border-bottom: 1px solid var(--faint);
+                background: var(--subtle);
+                color: var(--weak);
+                font-weight: 600;
+            }
+            .rt .body {
+                padding: 10px 12px;
+                min-height: 58px;
+            }
+            .h {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin: 0 0 12px;
+                font-weight: 600;
+            }
+            .h:after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: var(--line);
+            }
+            .sheet {
+                background: #fff;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                box-shadow: 0 10px 24px rgb(15 23 42/8%);
+            }
+            .tick {
+                width: 52px;
+                height: 52px;
+                border-radius: 99px;
+                background: #dfe4f1;
+                display: grid;
+                place-items: center;
+            }
+            .tick span {
+                width: 26px;
+                height: 26px;
+                border-radius: 99px;
+                background: var(--navy);
+                color: #fff;
+                display: grid;
+                place-items: center;
+                font-size: 15px;
+            }
+            /* A */
+            .list {
+                width: 284px;
+                flex: none;
+                background: var(--surface);
+                border-right: 1px solid var(--line);
+                display: flex;
+                flex-direction: column;
+            }
+            .pad {
+                padding: 16px;
+            }
+            .row {
+                display: flex;
+                gap: 12px;
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--faint);
+            }
+            .row.on {
+                background: var(--asurf);
+                box-shadow: inset 3px 0 0 var(--accent);
+            }
+            .row p {
+                margin: 2px 0 0;
+                font-size: 12px;
+                color: var(--weak);
+            }
+            .edit {
+                width: 540px;
+                flex: none;
+                background: var(--surface);
+                border-right: 1px solid var(--line);
+                display: flex;
+                flex-direction: column;
+            }
+            .ehead {
+                height: 56px;
+                flex: none;
+                padding: 0 24px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                border-bottom: 1px solid var(--line);
+                font-size: 16px;
+                font-weight: 600;
+            }
+            .ebody {
+                padding: 20px 24px;
+                display: flex;
+                flex-direction: column;
+                gap: 24px;
+            }
+            .cond {
+                display: grid;
+                grid-template-columns: 1fr 124px 64px 24px;
+                gap: 8px;
+                align-items: center;
+            }
+            .stage {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+            }
+            .shead {
+                height: 56px;
+                flex: none;
+                padding: 0 16px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                background: var(--surface);
+                border-bottom: 1px solid var(--line);
+            }
+            /* B */
+            .board {
+                flex: 1;
+                padding: 24px 40px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+            .card {
+                background: var(--surface);
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                box-shadow: var(--sh1);
+            }
+            .card.on {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 1px var(--accent);
+            }
+            .line {
+                display: grid;
+                grid-template-columns: 24px 150px 1fr 24px 1fr 84px;
+                gap: 16px;
+                align-items: center;
+                padding: 14px 20px;
+            }
+            .thumb {
+                display: flex;
+                gap: 12px;
+                align-items: center;
+            }
+            .open {
+                display: grid;
+                grid-template-columns: 1fr 400px;
+                border-top: 1px solid var(--line);
+            }
+
+            .pick {
+                height: 40px;
+                background: #172733;
+                color: #fff;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 0 16px;
+            }
+            .pick button {
+                border: 0;
+                background: none;
+                color: #c9d6dc;
+                height: 28px;
+                padding: 0 14px;
+                border-radius: 6px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .pick button.on {
+                background: #fff;
+                color: #172733;
+            }
+            button {
+                cursor: pointer;
+            }
+            [data-do] {
+                cursor: pointer;
+            }
+            :focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+            input.in,
+            select.in {
+                width: 100%;
+                display: block;
+                outline-offset: 0;
+            }
+            select.in {
+                padding: 0 8px;
+            }
+            .ic {
+                border: 0;
+                background: none;
+                padding: 3px;
+                border-radius: 6px;
+                color: var(--weak);
+                display: inline-flex;
+            }
+            .ic:hover {
+                background: var(--hover);
+            }
+            .ic:disabled {
+                opacity: 0.35;
+            }
+            button.link {
+                border: 0;
+                background: none;
+                padding: 0;
+                text-align: left;
+            }
+            .add {
+                width: 100%;
+                cursor: pointer;
+            }
+            .add:hover,
+            .row:not(.on):hover {
+                background: var(--hover);
+            }
+            button.tile {
+                text-align: left;
+                font: inherit;
+                width: 100%;
+            }
+            button.row {
+                width: 100%;
+                border: 0;
+                border-bottom: 1px solid var(--faint);
+                background: none;
+                text-align: left;
+            }
+            button.row.on {
+                background: var(--asurf);
+            }
+            button.toggle {
+                border: 0;
+                padding: 0;
+            }
+            .scroll {
+                overflow: auto;
+                flex: 1;
+                min-height: 0;
+            }
+            .edit .cond {
+                margin-bottom: 8px;
+            }
+            .err {
+                color: #8e2018;
+                font-size: 12px;
+                margin-top: 4px;
+            }
+            .scale {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .scale button {
+                width: 38px;
+                height: 36px;
+                border: 1px solid #b7c3ca;
+                border-radius: 6px;
+                background: #fff;
+            }
+            .scale button.on {
+                background: var(--navy);
+                color: #fff;
+                border-color: var(--navy);
+            }
+            .pbtn {
+                height: 38px;
+                padding: 0 20px;
+                border: 0;
+                border-radius: 6px;
+                background: var(--navy);
+                color: #fff;
+                font-weight: 600;
+            }
+            .toast {
+                background: #1f2937;
+                color: #fff;
+                border-radius: 8px;
+                padding: 14px 18px;
+                font-weight: 600;
+            }
+            .goes {
+                border: 1px dashed #b7c3ca;
+                border-radius: 8px;
+                padding: 12px 18px;
+                margin-top: 12px;
+                color: var(--weak);
+            }
+            .tabs {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+            .tab {
+                height: 36px;
+                padding: 0 14px 0 7px;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: var(--surface);
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-weight: 600;
+            }
+            .tab.on {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 1px var(--accent);
+                background: var(--asurf);
+                color: var(--atext);
+            }
+            .live {
+                border-radius: 6px;
+                padding: 4px 10px;
+                outline: 1px dashed #9db0ba;
+                outline-offset: 2px;
+                min-width: 120px;
+            }
+            .live:hover {
+                background: #f3f7f8;
+            }
+            .live:focus {
+                outline: 2px solid var(--accent);
+                background: #fff;
+            }
+            .live:empty:before {
+                content: attr(data-ph);
+                color: #7b8b95;
+            }
+        </style>
+    </head>
+    <body>
+        <svg width="0" height="0" style="position: absolute">
+            <defs>
+                <symbol id="up" viewBox="0 0 24 24">
+                    <path d="M6 15l6-6 6 6" />
+                </symbol>
+                <symbol id="dn" viewBox="0 0 24 24">
+                    <path d="M6 9l6 6 6-6" />
+                </symbol>
+                <symbol id="x" viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                </symbol>
+                <symbol id="ar" viewBox="0 0 24 24">
+                    <path d="M4 12h16M14 6l6 6-6 6" />
+                </symbol>
+                <symbol id="ck" viewBox="0 0 24 24">
+                    <path d="M12 3a9 9 0 1 0 9 9M8 11l4 4 9-10" />
+                </symbol>
+                <symbol id="la" viewBox="0 0 24 24">
+                    <path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5" />
+                </symbol>
+                <symbol id="tx" viewBox="0 0 24 24">
+                    <path d="M6 17l6-13 6 13M8 13h8M4 21h16" />
+                </symbol>
+                <symbol id="pg" viewBox="0 0 24 24">
+                    <path d="M4 4h16v16H4zM4 9h16M10 9v11" />
+                </symbol>
+                <symbol id="fl" viewBox="0 0 24 24">
+                    <path d="M3 7h6v10H3zM15 7h6v10h-6zM12 4v16" />
+                </symbol>
+                <symbol id="br" viewBox="0 0 24 24">
+                    <path
+                        d="M20 4L10 14M10 14c-4 0-3 6-7 6 6 1 9-1 9-4zM20 4l-6 12"
+                    />
+                </symbol>
+                <symbol id="ex" viewBox="0 0 24 24">
+                    <path d="M9 4H4v16h16v-5M13 4h7v7M20 4l-9 9" />
+                </symbol>
+            </defs>
+        </svg>
+        <div class="pick">
+            <b style="margin-right: 8px">Mock: click around</b
+            ><button data-v="a">A · Side by side</button
+            ><button data-v="b">B · Rows</button
+            ><button data-v="c">C · On the page</button>
+        </div>
+        <header class="top">
+            <span class="logo">F</span><span class="link">← Back to forms</span
+            ><strong style="font-size: 14px">Client feedback</strong
+            ><span class="badge">v2 · Draft</span
+            ><span class="seg"
+                ><span>Build</span><span class="on">Design</span
+                ><span>Translate</span></span
+            ><span class="weak small">✓ All changes saved</span
+            ><span style="flex: 1"></span><span class="btn">Actions ▾</span
+            ><span class="btn">Nosy</span><span class="btn pri">Publish</span>
+        </header>
+        <div class="app">
+            <nav class="rail"></nav>
+            <main id="m" style="display: flex; flex: 1; min-width: 0"></main>
+        </div>
+        <script>
+            const ic = (n, c = '') =>
+                    `<svg class="i ${c}" aria-hidden="true"><use href="#${n}"/></svg>`,
+                esc = (s) =>
+                    String(s ?? '').replace(
+                        /[&<>"]/g,
+                        (c) =>
+                            ({
+                                '&': '&amp;',
+                                '<': '&lt;',
+                                '>': '&gt;',
+                                '"': '&quot;'
+                            })[c]
+                    );
+            document.querySelector('.rail').innerHTML = [
+                ['la', 'Theme'],
+                ['tx', 'Brand'],
+                ['pg', 'Page'],
+                ['fl', 'Fields'],
+                ['ar', 'Buttons'],
+                ['ck', 'Finish'],
+                ['br', 'Colors']
+            ]
+                .map(
+                    ([i, n]) =>
+                        `<div class="${n === 'Finish' ? 'on' : ''}">${ic(i)}${n}</div>`
+                )
+                .join('');
+            const Q = {
+                    score: 'How likely are you to recommend us?',
+                    customer: 'Are you a customer?'
+                },
+                OP = { eq: 'Equals', lt: 'Less than', gt: 'Greater than' },
+                SAY = { eq: 'is', lt: 'is less than', gt: 'is greater than' };
+            const S = {
+                v: new URLSearchParams(location.search).get('v') || 'a',
+                sel: 'u',
+                form: false,
+                score: null,
+                cust: null,
+                by: false,
+                list: [
+                    {
+                        id: 'u',
+                        name: 'Unhappy',
+                        rules: [{ q: 'score', op: 'lt', v: '7' }],
+                        mode: 'screen',
+                        title: 'Sorry, we’ll be in touch',
+                        msg: 'Thank you for being honest. Someone from our team will call you within one working day.',
+                        btn: false,
+                        label: 'Continue',
+                        burl: '',
+                        red: false,
+                        url: '',
+                        secs: 5
+                    },
+                    {
+                        id: 'h',
+                        name: 'Happy',
+                        rules: [{ q: 'score', op: 'gt', v: '8' }],
+                        mode: 'toast',
+                        title: '',
+                        msg: '',
+                        btn: false,
+                        label: 'Continue',
+                        burl: '',
+                        red: false,
+                        url: 'https://g.page/acme/review',
+                        secs: 5
+                    },
+                    {
+                        id: 'e',
+                        name: 'Everyone else',
+                        rules: [],
+                        mode: 'screen',
+                        title: 'Thanks!',
+                        msg: 'We read every answer.',
+                        btn: true,
+                        label: 'Back to our site',
+                        burl: 'https://acme.com',
+                        red: false,
+                        url: '',
+                        secs: 5
+                    }
+                ]
+            };
+            const cur = () => S.list.find((o) => o.id === S.sel),
+                isE = (o) => o.id === 'e';
+            const when = (o, b) =>
+                isE(o)
+                    ? 'Used when nothing above matches'
+                    : o.rules.length
+                      ? o.rules
+                            .map(
+                                (r) =>
+                                    `${Q[r.q]} ${b ? '<b>' : ''}${SAY[r.op]} ${esc(r.v) || '…'}${b ? '</b>' : ''}`
+                            )
+                            .join(' and ')
+                      : '<span style="color:#8e2018">Add a condition, or this outcome is never used.</span>';
+            const goes = (o) =>
+                o.mode === 'toast'
+                    ? `Opens ${esc(o.url.replace('https://', '')) || '…'}`
+                    : `Shows “${esc(o.title || 'Thank you!')}”`;
+            const pic = (m) =>
+                m === 'toast'
+                    ? `<span class="pic" style="justify-content:flex-start;padding-top:6px"><i style="width:38px;height:7px;background:#516372"></i><svg class="i" style="width:13px;height:13px;color:var(--accent)"><use href="#ar"/></svg></span>`
+                    : `<span class="pic"><span class="dot"></span><i style="width:26px"></i><i style="width:18px"></i></span>`;
+            const seg = () =>
+                    `<div class="seg" style="display:flex"><span style="flex:1;text-align:center">Simple</span><span class="on" style="flex:1;text-align:center;padding:5px 10px">Advanced design</span></div>`,
+                find = `<div class="in weak">Find a design setting…</div>`;
+            const note = `Anyone who opens the form can find every outcome’s text and links in the page. Don’t put codes or secrets in them.`;
+            const num = (o, i) =>
+                `<span class="num" ${isE(o) ? 'style="border-style:dashed"' : ''}>${isE(o) ? '–' : i + 1}</span>`;
+            const moves = (o, i) =>
+                isE(o)
+                    ? ''
+                    : `<span style="display:flex;gap:4px"><button class="ic" title="Move ${esc(o.name)} up" data-do="up" data-id="${o.id}" ${i === 0 ? 'disabled' : ''}>${ic('up')}</button><button class="ic" title="Move ${esc(o.name)} down" data-do="dn" data-id="${o.id}" ${i === S.list.length - 2 ? 'disabled' : ''}>${ic('dn')}</button><button class="ic" title="Remove ${esc(o.name)}" data-do="rm" data-id="${o.id}">${ic('x')}</button></span>`;
+            const inp = (k, o, ph = '') =>
+                `<input class="in" data-k="${k}" value="${esc(o[k])}" placeholder="${ph}">`;
+            const sel = (k, i, opts, v) =>
+                `<select class="in" data-r="${i}" data-k="${k}">${Object.entries(
+                    opts
+                )
+                    .map(
+                        ([a, b]) =>
+                            `<option value="${a}" ${a === v ? 'selected' : ''}>${b}</option>`
+                    )
+                    .join('')}</select>`;
+            const conds = (o) =>
+                isE(o)
+                    ? `<div class="weak">Used when nothing above matches.</div>`
+                    : o.rules
+                          .map(
+                              (r, i) =>
+                                  `<div class="cond">${sel('q', i, Q, r.q)}${sel('op', i, OP, r.op)}<input class="in" data-r="${i}" data-k="v" value="${esc(r.v)}"><button class="ic" title="Remove condition" data-do="rmc" data-i="${i}">${ic('x')}</button></div>`
+                          )
+                          .join('') +
+                      `<button class="link" data-do="addc">+ Add condition</button>`;
+            const tiles = (o, col) =>
+                [
+                    ['screen', 'Completion screen', 'Show a thank-you page'],
+                    ['toast', 'Toast & go', 'Quick note, then a page']
+                ]
+                    .map(
+                        ([m, t, d]) =>
+                            `<button class="tile ${o.mode === m ? 'on' : ''}" data-do="mode" data-m="${m}">${pic(m)}<span><strong>${t}</strong><br><span class="weak small">${d}</span></span></button>`
+                    )
+                    .join('');
+            const rt = (o) =>
+                `<div class="rt"><div class="bar"><span><b>B</b></span><span><i>I</i></span><span><u>U</u></span><span>•≡</span><span>1≡</span></div><div class="body" contenteditable="true" data-k="msg" style="outline:0">${esc(o.msg)}</div></div>`;
+            const tog = (k, t) => {
+                const o = cur();
+                return `<button class="toggle ${o[k] ? 'on' : ''}" role="switch" aria-checked="${o[k]}" aria-label="${t}" data-do="tog" data-k="${k}"></button>`;
+            };
+            const sw = (k, t, body) => {
+                const o = cur();
+                return `<div class="tile" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${t}</strong>${tog(k, t)}</div>${o[k] ? `<div style="display:grid;gap:8px;margin-top:10px">${body}</div>` : ''}</div>`;
+            };
+            const btnB = (o) =>
+                    sw(
+                        'btn',
+                        'Action button',
+                        inp('label', o, 'Button label') +
+                            inp('burl', o, 'https://')
+                    ),
+                redB = (o) =>
+                    sw(
+                        'red',
+                        'Auto-redirect',
+                        inp('url', o, 'https://') +
+                            `<label style="display:flex;align-items:center;gap:8px">After <input class="in" style="width:64px" data-k="secs" value="${esc(o.secs)}"> seconds</label>`
+                    );
+            const L = (t, x) => `<div><label class="f">${t}</label>${x}</div>`;
+            function result(o, big, live) {
+                if (o.mode === 'toast')
+                    return `<div class="toast">✓ &nbsp;Success! Your submission was recorded.</div><div class="goes">→ Taking you to the next page…</div>`;
+                const t = live
+                    ? `<div class="live" contenteditable="true" data-k="title" data-ph="Add a title" style="font-size:28px;font-weight:600">${esc(o.title)}</div><div class="live" contenteditable="true" data-k="msg" data-ph="Thank you! Your response has been recorded." style="font-size:16px;max-width:460px">${esc(o.msg)}</div>`
+                    : `<div style="font-size:${big ? 22 : 17}px;font-weight:600">${esc(o.title)}</div><div style="max-width:330px;font-size:${big ? 14 : 12}px">${esc(o.msg) || 'Thank you! Your response has been recorded.'}</div>`;
+                const b = o.btn
+                    ? live
+                        ? `<span class="pbtn live" contenteditable="true" data-k="label" style="display:inline-flex;align-items:center;min-width:0">${esc(o.label)}</span>`
+                        : `<button class="pbtn">${esc(o.label)}</button>`
+                    : live
+                      ? `<button class="add" style="width:auto;padding:0 18px" data-do="tog" data-k="btn">+ Add a button</button>`
+                      : '';
+                return `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px"><span class="tick"><span>✓</span></span>${t}${b}${o.red ? `<span class="badge" style="height:26px;border-radius:99px;padding:0 12px">Taking you to the next page in ${esc(o.secs)} seconds…</span>` : ''}</div>`;
+            }
+            const form = () =>
+                `<div style="margin-bottom:8px;font-weight:600">${Q.score}</div><div class="scale">${[...Array(11).keys()].map((n) => `<button class="${S.score === n ? 'on' : ''}" data-do="score" data-n="${n}">${n}</button>`).join('')}</div><div style="margin:20px 0 8px;font-weight:600">${Q.customer}</div><div class="scale">${['Yes', 'No'].map((n) => `<button style="width:90px" class="${S.cust === n ? 'on' : ''}" data-do="cust" data-n="${n}">${n}</button>`).join('')}</div><div style="text-align:right;margin-top:24px"><button class="pbtn" data-do="submit">Submit</button></div>`;
+            const say = () =>
+                S.form
+                    ? 'Fill it in and submit to see which outcome matches'
+                    : S.by
+                      ? isE(cur())
+                          ? 'These answers match no outcome'
+                          : `These answers match “${esc(cur().name)}”`
+                      : `Showing “${esc(cur().name)}”`;
+            const head = () =>
+                `<div class="shead"><strong id="say">${say()}</strong><span style="flex:1"></span><span class="seg"><span class="on">Desktop</span><span>Mobile</span></span><button class="link" data-do="form">${S.form ? '' : 'Back to the form'}</button></div>`;
+            const sheet = (big, live) =>
+                `<div class="sheet" style="padding:${big ? '32px 32px 48px' : '18px 20px 28px'}"><div style="font-size:${big ? 20 : 14}px;font-weight:700;margin-bottom:${big ? (S.form ? 24 : 44) : 22}px">Client feedback</div><div id="res">${S.form && big ? form() : result(cur(), big, live)}</div></div>`;
+            const V = {
+                a() {
+                    const o = cur(),
+                        i = S.list.indexOf(o);
+                    return `<section class="list"><div style="padding:12px 16px;border-bottom:1px solid var(--line);display:grid;gap:8px">${seg()}${find}</div><div class="scroll"><div class="pad" style="padding-bottom:12px"><strong style="font-size:14px">Outcomes</strong><div class="weak small">Checked from the top. The first one that matches is used.</div></div>${S.list.map((x, j) => `<button class="row ${x.id === S.sel ? 'on' : ''}" data-do="sel" data-id="${x.id}">${num(x, j)}<span style="flex:1"><strong>${esc(x.name)}</strong><p>${when(x)}</p><p>${goes(x)}</p></span></button>`).join('')}<div class="pad"><button class="add" data-do="new">+ Add an outcome</button><p class="weak small" style="margin:12px 0 0">${note}</p></div></div></section>
+<section class="edit"><div class="ehead"><span id="nm">${esc(o.name)}</span><span style="flex:1"></span>${moves(o, i)}</div><div class="ebody scroll">${isE(o) ? '' : L('Outcome name', inp('name', o))}<div><h3 class="h" style="font-size:13px">Use when</h3>${conds(o)}</div><div><h3 class="h" style="font-size:13px">Then</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">${tiles(o)}</div>${o.mode === 'toast' ? L('Web address', inp('url', o, 'https://')) : `<div style="display:grid;gap:16px">${L('Confirmation title', inp('title', o))}${L('Thank-you message', rt(o))}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">${btnB(o)}${redB(o)}</div></div>`}</div></div></section>
+<section class="stage">${head()}<div class="scroll" style="padding:32px 28px">${sheet(true)}</div></section>`;
+                },
+                b() {
+                    return `<section class="board scroll"><div style="display:flex;align-items:flex-end;margin-bottom:4px"><div><strong style="font-size:16px">What people get after they submit</strong><div class="weak">Checked from the top. The first one that matches is used.</div></div><span style="flex:1"></span><div style="width:240px">${seg()}</div><div style="width:220px;margin-left:12px">${find}</div></div>${S.list
+                        .map((o, i) => {
+                            const on = o.id === S.sel;
+                            return (
+                                (isE(o)
+                                    ? `<button class="add" style="flex:none" data-do="new">+ Add an outcome</button>`
+                                    : '') +
+                                `<div class="card ${on ? 'on' : ''}" style="flex:none"><div class="line ${on ? 'on' : ''}" data-do="sel" data-id="${o.id}">${num(o, i)}<strong style="font-size:14px">${esc(o.name)}</strong><div>${when(o, 1)}</div>${ic('ar', 'weak')}<div class="thumb">${pic(o.mode)}<div>${goes(o)}</div></div>${moves(o, i) || '<span></span>'}</div>${on ? `<div class="open"><div style="padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;align-content:start"><div style="grid-column:1/-1;display:grid;grid-template-columns:${isE(o) ? '1fr' : '200px 1fr'};gap:28px">${isE(o) ? '' : L('Outcome name', inp('name', o))}${L('Use when', conds(o))}</div>${tiles(o)}${o.mode === 'toast' ? L('Web address', inp('url', o, 'https://')) : `<div style="display:grid;gap:12px;align-content:start">${L('Confirmation title', inp('title', o))}${btnB(o)}${redB(o)}</div>${L('Thank-you message', rt(o))}`}</div><div style="background:var(--work);border-radius:0 0 12px 0;padding:20px">${sheet(false)}</div></div>` : ''}</div>`
+                            );
+                        })
+                        .join(
+                            ''
+                        )}<div class="weak small">${note}</div></section>`;
+                },
+                c() {
+                    const o = cur(),
+                        i = S.list.indexOf(o);
+                    return `<section class="stage" style="border-right:1px solid var(--line)"><div style="background:var(--surface);border-bottom:1px solid var(--line);padding:12px 24px;display:grid;gap:12px"><div class="tabs">${S.list.map((x, j) => `<button class="tab ${x.id === S.sel ? 'on' : ''}" data-do="sel" data-id="${x.id}">${num(x, j)}${esc(x.name)}</button>`).join('')}<button class="link" style="margin-left:8px" data-do="new">+ Add an outcome</button><span style="flex:1"></span><button class="link" data-do="form">${S.form ? '' : 'Try the form'}</button></div><div style="display:grid;grid-template-columns:76px minmax(0,620px);align-items:start"><strong style="line-height:32px">Use when</strong><div ${isE(o) ? 'style="line-height:32px"' : 'class="edit" style="width:auto;border:0;display:block"'}>${conds(o)}</div></div></div><div class="scroll" style="padding:28px 24px"><div class="weak small" id="say" style="text-align:center;margin-bottom:12px">${S.form || S.by ? say() : o.mode === 'toast' ? 'What people see before the page opens' : 'Click any text on the page to change it'}</div><div style="max-width:760px;margin:0 auto">${sheet(true, true)}</div></div></section>
+<section class="list" style="width:300px;border:0"><div style="padding:12px 16px;border-bottom:1px solid var(--line);display:grid;gap:8px">${seg()}${find}</div><div class="scroll pad" style="display:grid;gap:16px;align-content:start">${isE(o) ? '' : `<div style="display:flex;align-items:end;gap:8px"><div style="flex:1">${L('Outcome name', inp('name', o))}</div></div>`}<div style="display:grid;gap:8px"><strong>Then</strong>${tiles(o)}</div>${o.mode === 'toast' ? L('Web address', inp('url', o, 'https://')) : btnB(o) + redB(o)}${isE(o) ? '' : `<div style="display:flex;justify-content:space-between;align-items:center"><span class="weak small">Checked ${i + 1} of ${S.list.length - 1}. First match wins.</span>${moves(o, i)}</div>`}<div class="weak small">${note}</div></div></section>`;
+                }
+            };
+            const M = document.getElementById('m');
+            function draw() {
+                const k = [...M.querySelectorAll('.scroll')].map(
+                    (e) => e.scrollTop
+                );
+                M.innerHTML = V[S.v]();
+                [...M.querySelectorAll('.scroll')].forEach(
+                    (e, i) => (e.scrollTop = k[i] || 0)
+                );
+                document
+                    .querySelectorAll('.pick button')
+                    .forEach((b) =>
+                        b.classList.toggle('on', b.dataset.v === S.v)
+                    );
+            }
+            const hit = (o) =>
+                o.rules.length &&
+                o.rules.every((r) => {
+                    const a = r.q === 'score' ? S.score : S.cust;
+                    if (a === null) return false;
+                    return r.op === 'eq'
+                        ? String(a).toLowerCase() === r.v.trim().toLowerCase()
+                        : r.op === 'lt'
+                          ? +a < +r.v
+                          : +a > +r.v;
+                });
+            document.addEventListener('click', (e) => {
+                const v = e.target.closest('.pick button');
+                if (v) {
+                    S.v = v.dataset.v;
+                    S.form = false;
+                    return draw();
+                }
+                const b = e.target.closest('[data-do]');
+                if (!b || b.disabled) return;
+                const d = b.dataset,
+                    o = cur(),
+                    i = S.list.findIndex((x) => x.id === d.id);
+                ({
+                    sel() {
+                        S.sel = d.id;
+                        S.form = S.by = false;
+                    },
+                    new() {
+                        const id = 'n' + Date.now();
+                        S.list.splice(-1, 0, {
+                            id,
+                            name: 'Outcome ' + S.list.length,
+                            rules: [{ q: 'score', op: 'eq', v: '' }],
+                            mode: 'screen',
+                            title: 'Thank you',
+                            msg: '',
+                            btn: false,
+                            label: 'Continue',
+                            burl: '',
+                            red: false,
+                            url: '',
+                            secs: 5
+                        });
+                        S.sel = id;
+                        S.form = S.by = false;
+                    },
+                    up() {
+                        S.list.splice(i - 1, 0, S.list.splice(i, 1)[0]);
+                    },
+                    dn() {
+                        S.list.splice(i + 1, 0, S.list.splice(i, 1)[0]);
+                    },
+                    rm() {
+                        S.list.splice(i, 1);
+                        if (S.sel === d.id)
+                            S.sel = S.list[Math.min(i, S.list.length - 1)].id;
+                        S.form = S.by = false;
+                    },
+                    addc() {
+                        o.rules.push({ q: 'customer', op: 'eq', v: 'Yes' });
+                    },
+                    rmc() {
+                        o.rules.splice(+d.i, 1);
+                    },
+                    mode() {
+                        o.mode = d.m;
+                    },
+                    tog() {
+                        o[d.k] = !o[d.k];
+                    },
+                    form() {
+                        S.form = true;
+                        S.by = false;
+                        S.score = S.cust = null;
+                    },
+                    score() {
+                        S.score = +d.n;
+                    },
+                    cust() {
+                        S.cust = d.n;
+                    },
+                    submit() {
+                        S.sel = (
+                            S.list.find((x) => !isE(x) && hit(x)) ||
+                            S.list[S.list.length - 1]
+                        ).id;
+                        S.form = false;
+                        S.by = true;
+                    }
+                })[d.do]();
+                draw();
+            });
+            const edit = (e) => {
+                const t = e.target,
+                    k = t.dataset.k;
+                if (!k) return;
+                const o = cur(),
+                    v = t.isContentEditable ? t.innerText : t.value;
+                if (t.dataset.r !== undefined) o.rules[+t.dataset.r][k] = v;
+                else o[k] = v;
+                const f = document.createElement('div');
+                f.innerHTML = V[S.v]();
+                const swap = (q) => {
+                    const a = [...M.querySelectorAll(q)],
+                        b = [...f.querySelectorAll(q)];
+                    a.forEach((x, i) => {
+                        if (b[i] && !x.contains(t))
+                            x.innerHTML = b[i].innerHTML;
+                    });
+                };
+                ['.row', '.line', '#nm', '#say', '.tab', '#res'].forEach(swap);
+            };
+            document.addEventListener('input', edit);
+            const fit = () => {
+                document.documentElement.style.zoom = Math.min(
+                    1,
+                    innerWidth / 1440
+                );
+            };
+            addEventListener('resize', fit);
+            fit();
+            draw();
+        </script>
+    </body>
+</html>

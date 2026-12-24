@@ -1,74 +1,36 @@
 <template>
     <section class="ol" aria-label="Outcomes">
-        <h3 class="ol-head">
-            <span>Outcomes</span
-            ><span class="ol-line" aria-hidden="true"></span>
-        </h3>
+        <h2 class="ol-head">Outcomes</h2>
         <p class="ol-help">{help}</p>
-        <template lwc:if={hasOutcomes}>
-            <ol class="ol-rows">
-                <template for:each={rows} for:item="r">
-                    <li key={r.key} class={r.rowClass}>
-                        <button
-                            type="button"
-                            class="ol-pick"
-                            data-id={r.id}
-                            aria-current={r.current}
-                            onclick={handlePick}
+        <ol class="ol-rows">
+            <template for:each={rows} for:item="r">
+                <li key={r.key} class={r.rowClass}>
+                    <button
+                        type="button"
+                        class="ol-pick"
+                        data-id={r.id}
+                        aria-current={r.current}
+                        onclick={handlePick}
+                    >
+                        <span class={r.numClass} aria-hidden="true"
+                            >{r.number}</span
                         >
-                            <span class="ol-num" aria-hidden="true"
-                                >{r.number}</span
-                            >
-                            <span class="ol-text">
-                                <span class="ol-name">{r.name}</span>
-                                <template lwc:if={r.when}>
-                                    <span class="ol-detail">{r.when}</span>
-                                </template>
-                                <template lwc:if={r.goes}>
-                                    <span class="ol-detail">{r.goes}</span>
-                                </template>
-                                <template lwc:if={r.problem}>
-                                    <span class="ol-problem">{r.problem}</span>
-                                </template>
-                            </span>
-                        </button>
-                        <template lwc:if={r.movable}>
-                            <span class="ol-moves">
-                                <lightning-button-icon
-                                    icon-name="utility:up"
-                                    variant="bare"
-                                    alternative-text={r.upLabel}
-                                    title={r.upLabel}
-                                    data-id={r.id}
-                                    data-move="up"
-                                    disabled={r.first}
-                                    onclick={handleMove}
-                                ></lightning-button-icon>
-                                <lightning-button-icon
-                                    icon-name="utility:down"
-                                    variant="bare"
-                                    alternative-text={r.downLabel}
-                                    title={r.downLabel}
-                                    data-id={r.id}
-                                    data-move="down"
-                                    disabled={r.last}
-                                    onclick={handleMove}
-                                ></lightning-button-icon>
-                                <lightning-button-icon
-                                    icon-name="utility:close"
-                                    variant="bare"
-                                    alternative-text={r.removeLabel}
-                                    title={r.removeLabel}
-                                    data-id={r.id}
-                                    data-remove
-                                    onclick={handleRemove}
-                                ></lightning-button-icon>
-                            </span>
-                        </template>
-                    </li>
-                </template>
-            </ol>
-        </template>
+                        <span class="ol-text">
+                            <span class="ol-name">{r.name}</span>
+                            <template lwc:if={r.when}>
+                                <span class="ol-detail">{r.when}</span>
+                            </template>
+                            <template lwc:if={r.goes}>
+                                <span class="ol-detail">{r.goes}</span>
+                            </template>
+                            <template lwc:if={r.problem}>
+                                <span class={r.problemClass}>{r.problem}</span>
+                            </template>
+                        </span>
+                    </button>
+                </li>
+            </template>
+        </ol>
         <button type="button" class="ol-add" onclick={handleAdd}>
             + Add an outcome
         </button>
@@ -77,35 +39,6 @@
                 Anyone who opens the form can find every outcome’s text and
                 links in the page. Don’t put codes or secrets in them.
             </p>
-            <h3 class="ol-head ol-head--editing">
-                <span class="ol-editing">{editingName}</span
-                ><span class="ol-line" aria-hidden="true"></span>
-            </h3>
-        </template>
-        <template lwc:if={active}>
-            <lightning-input
-                class="ol-input"
-                label="Outcome name"
-                field-level-help="For you only. People who fill in the form never see it."
-                value={active.name}
-                placeholder={editingName}
-                max-length="80"
-                oncommit={handleName}
-            ></lightning-input>
-            <div class="ol-when">
-                <c-final-conditions-summary
-                    value={active.when}
-                    columns="visibility"
-                    answers-only
-                    sources={sources}
-                    source-index={sourceIndex}
-                    noun="outcome"
-                    logic-heading="Use this outcome when"
-                    label={dialogLabel}
-                    description="The answers that lead to this outcome. A question that was hidden counts as unanswered."
-                    onconditionschange={handleConditions}
-                ></c-final-conditions-summary>
-            </div>
         </template>
     </section>
 </template>

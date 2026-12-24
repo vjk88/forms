@@ -180,8 +180,6 @@ export default class FinalConditionsSummary extends LightningElement {
     @api isPublic = false;
     /** Lookup filters: may compare with the signed-in person (D55). */
     @api allowCurrentUser = false;
-    /** After-submit outcomes: answers only, no Show/Hide. */
-    @api answersOnly = false;
     /** A related list: rows may compare with this record's fields. */
     @api compareRecordObject;
 
@@ -247,9 +245,6 @@ export default class FinalConditionsSummary extends LightningElement {
         if (this.isMapping) {
             return 'No conditions yet. Add at least one that compares with an answer, like Email equals the answer to “Your email”.';
         }
-        if (this.answersOnly) {
-            return 'No conditions yet';
-        }
         return this.isVisibility ? 'Always shown' : 'No conditions';
     }
 
@@ -274,8 +269,7 @@ export default class FinalConditionsSummary extends LightningElement {
             this.value && this.value.action === 'hide'
                 ? 'Hide when'
                 : 'Show when';
-        const answersLead = this.answersOnly ? 'Use when' : visibilityLead;
-        const lead = this.isVisibility ? answersLead : 'Only records where';
+        const lead = this.isVisibility ? visibilityLead : 'Only records where';
         if (this.rules.length === 1) {
             return `${lead}:`;
         }
@@ -496,7 +490,6 @@ export default class FinalConditionsSummary extends LightningElement {
                 fieldObject: this.fieldObject,
                 isPublic: this.isPublic,
                 allowCurrentUser: this.allowCurrentUser,
-                answersOnly: this.answersOnly,
                 compareRecordObject: this.compareRecordObject,
                 logicHeading: this.logicHeading,
                 answerChoices: this.answerChoices,

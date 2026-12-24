@@ -293,6 +293,27 @@
                             </template>
                         </section>
                     </template>
+                    <template lwc:if={isFinish}>
+                        <c-final-outcome-list
+                            class="fin-list"
+                            completion={completion}
+                            active-id={shownOutcomeId}
+                            sources={outcomeSources}
+                            source-index={outcomeSourceIndex}
+                            onoutcomeselect={handleOutcomeSelect}
+                            onoutcomeadd={handleOutcomeAdd}
+                        ></c-final-outcome-list>
+                        <c-final-outcome-editor
+                            class="fin-editor"
+                            completion={completion}
+                            active-id={shownOutcomeId}
+                            sources={outcomeSources}
+                            source-index={outcomeSourceIndex}
+                            controls={finishControls}
+                            onoutcomeschange={handleOutcomesChange}
+                            oncontrolchange={handleFinishControl}
+                        ></c-final-outcome-editor>
+                    </template>
                     <template for:each={activeSections} for:item="s">
                         <section key={s.key} class="design-section">
                             <header class="area-head">
@@ -312,16 +333,6 @@
                             </header>
                             <div>
                                 <template lwc:if={s.open}>
-                                    <template lwc:if={s.hasOutcomes}>
-                                        <c-final-outcome-list
-                                            completion={completion}
-                                            active-id={shownOutcomeId}
-                                            sources={outcomeSources}
-                                            source-index={outcomeSourceIndex}
-                                            onoutcomeselect={handleOutcomeSelect}
-                                            onoutcomeschange={handleOutcomesChange}
-                                        ></c-final-outcome-list>
-                                    </template>
                                     <template for:each={s.groups} for:item="g">
                                         <div class="group-wrap" key={g.key}>
                                             <details
