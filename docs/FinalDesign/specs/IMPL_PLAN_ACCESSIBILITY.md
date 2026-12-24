@@ -243,6 +243,8 @@ node scripts/qa/accessibility.cjs --host studio --case all
 
 **Owner** — The product owner assigns a human accessibility test lead. Before testing, record the actual tester’s name for each environment in `docs/FinalDesign/qa/ACCESSIBILITY_REPAIRS.md`. The same person may cover both. Browser automation cannot sign off this stage.
 
+**2026-12-24:** Claude ran NVDA and read its speech log for these journeys ([results](../qa/ACCESSIBILITY_REPAIRS.md)). It found and fixed one fault. Nobody has listened yet, so the boxes stay open. VoiceOver has not been run.
+
 - [ ] **Windows · NVDA with Chrome.** Complete the keyboard-only author and respondent journeys. Record spoken matrix and progress context, inputs and consent, radio selection and Other, required uploads, the Move controls and return focus after navigation, correction and dialog close.
 - [ ] **iPhone · VoiceOver with Safari.** Use a physical device for the public respondent journey. Swipe through the new page after Next, explore single and multiple choices, enter Other text, follow the terms link, recover from errors and verify confirmation. Check translated speech with the required voices available.
 - [ ] Log build, environment versions, date, named tester, observed speech, pass or failure and retest evidence for each path. Check 200% text, 400% zoom, 320 CSS px reflow, sticky focus, forced colors and both high- and low-contrast themes. Capture what was spoken, including the first invalid control on revisit. Keep unavailable combinations marked unverified. Extend to JAWS, desktop VoiceOver, TalkBack and broader theme and host coverage in the full evaluation.

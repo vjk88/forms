@@ -401,9 +401,6 @@
                     </template>
                 </div>
             </template>
-            <template lwc:if={saysRequired}>
-                <span id={requiredId} hidden>{requiredTitle}</span>
-            </template>
         </div>
     </template>
     <template lwc:elseif={isCalculated}>
@@ -597,9 +594,6 @@
                     >
                 </div></template
             >
-            <template lwc:if={saysRequired}>
-                <span id={requiredId} hidden>{requiredTitle}</span>
-            </template>
         </div>
     </template>
     <template lwc:elseif={isFile}>
@@ -1055,9 +1049,6 @@
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
                 </div>
-            </template>
-            <template lwc:if={saysRequired}>
-                <span id={requiredId} hidden>{requiredTitle}</span>
             </template>
         </div>
     </template>

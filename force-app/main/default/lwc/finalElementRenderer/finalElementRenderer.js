@@ -919,7 +919,7 @@ export default class FinalElementRenderer extends LightningElement {
         return this.el.type === 'file' && this.el.upload?.staged === true;
     }
     get uploadQuestionLabel() {
-        return this.el.label || this.filePrompt;
+        return this._buttonGroupName(this.el.label || this.filePrompt);
     }
 
     get uploadContext() {
@@ -1283,12 +1283,20 @@ export default class FinalElementRenderer extends LightningElement {
         return shown ? this.captionText : undefined;
     }
 
-    /** These can't carry aria-required: a group of on/off buttons, an upload.
-     *  (Salesforce's own checkbox group says it by itself.) */
+    /** A group whose own controls are buttons: on/off choices, or an upload
+     *  that sends right away. NVDA skips a group's description there (heard
+     *  2026-12-24) and aria-required isn't allowed, so its name says it all. */
+    get isButtonGroup() {
+        return Boolean(
+            this.isStagedFile ||
+            (this.choiceIsMulti && (this.isChipChoice || this.isImageChoice))
+        );
+    }
+
+    /** An upload sent with the form can't carry aria-required either; its
+     *  button is described as required. */
     get saysRequired() {
-        const severalButtons =
-            this.choiceIsMulti && (this.isChipChoice || this.isImageChoice);
-        return Boolean(this.el.required && (severalButtons || this.isFile));
+        return Boolean(this.el.required && this.isFile && !this.isStagedFile);
     }
 
     /** What a screen reader adds after a control's name: the instructions, a
@@ -1310,18 +1318,35 @@ export default class FinalElementRenderer extends LightningElement {
     }
 
     get describedBy() {
-        return this._describe();
+        return this.isButtonGroup ? null : this._describe();
+    }
+
+    _sayAll(words) {
+        return words
+            .filter(Boolean)
+            .map((w) => w.trim())
+            .join('. ')
+            .replace(/([.!?:…。！？])\. /g, '$1 ');
+    }
+
+    _buttonGroupName(label) {
+        return this._sayAll([
+            label,
+            this.el.required && this.requiredTitle,
+            this.shownInstructions,
+            ...this.errors
+        ]);
     }
 
     /** Salesforce's radio and checkbox groups drop a description (org-proven
      *  2026-12-24; its text boxes keep one), so their hidden label says the
      *  same words in the same order. */
     get platformGroupLabel() {
-        return [this.el.label, this.shownInstructions, ...this.errors]
-            .filter(Boolean)
-            .map((words) => words.trim())
-            .join('. ')
-            .replace(/([.!?:…。！？])\. /g, '$1 ');
+        return this._sayAll([
+            this.el.label,
+            this.shownInstructions,
+            ...this.errors
+        ]);
     }
 
     /** ⓘ content: authored help wins; else description-as-help. */
@@ -2044,7 +2069,8 @@ export default class FinalElementRenderer extends LightningElement {
     }
 
     get choiceName() {
-        return this.el.label || t('Final_Run_Untitled');
+        const label = this.el.label || t('Final_Run_Untitled');
+        return this.isButtonGroup ? this._buttonGroupName(label) : label;
     }
 
     /** One answer: radio buttons. Several: on/off buttons in a plain group,

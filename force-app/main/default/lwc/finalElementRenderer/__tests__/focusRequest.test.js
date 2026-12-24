@@ -62,13 +62,12 @@ describe('the renderer takes the cursor for a blocked click', () => {
         expect(group).not.toBeNull();
         expect(cmp.shadowRoot.activeElement).toBe(group);
         expect(group.tabIndex).toBe(-1);
-        expect(group.getAttribute('aria-label')).toBe('Proof');
-        expect(group.getAttribute('aria-describedby')).toBe(
-            cmp.shadowRoot.querySelector('[role="alert"]').id
-        );
+        expect(group.getAttribute('aria-label')).toBe('Proof. Attach a file.');
+        // the error is in the name, so it isn't a description as well
+        expect(group.hasAttribute('aria-describedby')).toBe(false);
         cmp.element = { ...element, errors: [] };
         await flush();
-        expect(group.hasAttribute('aria-describedby')).toBe(false);
+        expect(group.getAttribute('aria-label')).toBe('Proof');
         expect(focusSpy).toHaveBeenCalledTimes(1);
     });
 

@@ -390,6 +390,7 @@ Adding an exception = one row here + a comment on the selector naming this secti
 - 200% zoom and long names (form names, question labels, API names) never hide an action.
 - Reduced motion honored everywhere.
 - State never rides on color alone: selection has a bar or check, errors have text and an icon.
+- **A group of buttons says everything in its name** (several-answer chips, cards and pictures, instant uploads): label, required, instructions, error. NVDA skips a group's description when Tab lands on a button (heard 2026-12-24).
 
 ## 10. Enforcement and done
 
@@ -436,6 +437,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-24 v2.37.** §9: a group of buttons carries "required", its instructions and its error in its name.
 - **2026-12-24 v2.36.** New pattern 5.40 (Move without dragging): Move… on the selected item in Structure, and a Move menu on each answer option. Dragging is no longer the only way to another section or page.
 - **2026-12-24 v2.35.** Nosy gains two guides, Show an answer in your text and Show record details in your text, and the **Good to know** list under a guide’s card.
 - **2026-12-24 v2.34.** 5.39 gains the record's fields and their guest ticks; `finalStudioDialog` gains size small (35rem) for a short form.

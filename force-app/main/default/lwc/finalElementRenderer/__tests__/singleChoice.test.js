@@ -263,7 +263,7 @@ describe('several answers', () => {
     ])('%s stay on/off buttons', async (name, question) => {
         const q = mount(question);
         const group = q.root.querySelector('[role="group"]');
-        expect(group.getAttribute('aria-label')).toBe('Campus');
+        expect(group.getAttribute('aria-label')).toBe('Campus. required');
         expect(group.hasAttribute('aria-required')).toBe(false);
         expect(q.radios()).toHaveLength(0);
         const buttons = [...group.querySelectorAll('button')];
