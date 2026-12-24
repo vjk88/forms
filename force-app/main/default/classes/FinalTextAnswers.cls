@@ -121,7 +121,7 @@ public with sharing class FinalTextAnswers {
                                 (String.isBlank(label)
                                     ? 'a question'
                                     : '“' + label + '”') +
-                                ', which is in a repeating section and can have several answers.'
+                                ', which is in a repeating section and can have several answers. Insert another answer.'
                         )
                     );
                 } else if (!single.contains(id)) {
@@ -132,7 +132,7 @@ public with sharing class FinalTextAnswers {
                 out.add(
                     problem(
                         t,
-                        'shows the answer to a question that’s no longer on the form.'
+                        'shows the answer to a question that’s no longer on the form. Take out the part that starts with {! or insert another answer.'
                     )
                 );
             }
@@ -163,7 +163,7 @@ public with sharing class FinalTextAnswers {
             t.name +
             '” ' +
             what +
-            ' People will see the backup words, or nothing.';
+            ' Until then, people see the backup words, or nothing.';
         return p;
     }
 

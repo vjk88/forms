@@ -1333,16 +1333,16 @@ export function translationStatus(spec, lang) {
         // A translation that lost an answer still shows (better than falling
         // back to another language), but it needs a look.
         const kept = answersIn(translation || '');
-        const lostAnswer =
-            hasText(translation) &&
-            entry.answers.some((id) => !kept.includes(id));
+        const lostAnswers = hasText(translation)
+            ? entry.answers.filter((id) => !kept.includes(id))
+            : [];
         const invalidTokens =
             hasText(translation) && !keepsTokens(translation, entry.tokens);
         let status = 'missing';
         if (hasText(translation)) {
             status =
                 !invalidTokens &&
-                !lostAnswer &&
+                !lostAnswers.length &&
                 sources[entry.key] === textFingerprint(entry.text)
                     ? 'done'
                     : 'changed';
@@ -1350,7 +1350,7 @@ export function translationStatus(spec, lang) {
         return {
             ...entry,
             invalidTokens,
-            lostAnswer,
+            lostAnswers,
             source: entry.text,
             translation: hasText(translation) ? translation : '',
             status
@@ -1358,15 +1358,17 @@ export function translationStatus(spec, lang) {
     });
 }
 
-/** { total, done, missing, changed } for one language. */
+/** { total, done, missing, changed, lost } for one language; `lost` is how
+ *  many of the changed ones only lack an answer their text shows. */
 export function translationProgress(spec, lang) {
-    const out = { total: 0, done: 0, missing: 0, changed: 0 };
+    const out = { total: 0, done: 0, missing: 0, changed: 0, lost: 0 };
     // Optional system overrides remain in the inventory for editing,
     // localization and pruning, but never affect a language's completion.
-    translationStatus(spec, lang).forEach(({ status, advanced }) => {
-        if (advanced) return;
+    translationStatus(spec, lang).forEach((row) => {
+        if (row.advanced) return;
         out.total += 1;
-        out[status] += 1;
+        out[row.status] += 1;
+        if (row.lostAnswers.length) out.lost += 1;
     });
     return out;
 }

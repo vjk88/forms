@@ -292,12 +292,15 @@ describe('answers inside text (#80)', () => {
 
     it('backup words may be translated', () => {
         const row = rowOf(textSpec('Hi {!el_a|there}', 'Salut {!el_a|toi}'));
-        expect(row).toMatchObject({ status: 'done', lostAnswer: false });
+        expect(row).toMatchObject({ status: 'done', lostAnswers: [] });
     });
 
     it('a translation that lost an answer needs a look but still shows', () => {
         const s = textSpec('Hi {!el_a|there}', 'Salut');
-        expect(rowOf(s)).toMatchObject({ status: 'changed', lostAnswer: true });
+        expect(rowOf(s)).toMatchObject({
+            status: 'changed',
+            lostAnswers: ['el_a']
+        });
         expect(
             localizeSpec(s, 'fr').pages[0].sections[0].elements[0].config.html
         ).toBe('Salut');

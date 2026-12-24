@@ -66,14 +66,30 @@ function plainText(html) {
 }
 
 /** Which placeholders a translation must keep, and what may change in them. */
+function namesOf(ids, answerNames) {
+    return ids
+        .map((id) => answerNames.get(id))
+        .filter(Boolean)
+        .map((name) => `{${name}}`)
+        .join(', ');
+}
+
+/** Which answers a translation lost, or '' when it has them all. */
+function lostLine(ids, answerNames) {
+    if (!ids.length) return '';
+    const names = namesOf(ids, answerNames) || 'An answer';
+    return ids.length === 1
+        ? `${names} is missing from this translation. Add it, or people won’t see it.`
+        : `${names} are missing from this translation. Add them, or people won’t see them.`;
+}
+
 function keepHint(row, answerNames) {
     if (row.tokens) {
         return 'Keep ' + row.tokens.join(', ') + ' in the translation.';
     }
-    const names = row.answers.map((id) => answerNames.get(id)).filter(Boolean);
-    if (!names.length) return '';
-    const keep = names.map((name) => `{${name}}`).join(', ');
-    return `Keep ${keep} in the translation. Words after a bar can be translated.`;
+    const names = namesOf(row.answers, answerNames);
+    if (!names) return '';
+    return `Keep ${names} in the translation. Words after a bar can be translated.`;
 }
 
 function displayName(code) {
@@ -328,9 +344,13 @@ export default class FinalTranslatePane extends LightningElement {
                 barStyle: `width: ${pct}%`,
                 hasBar: p.total > 0,
                 missingText: p.missing ? `${p.missing} missing` : '',
-                changedText: p.changed
-                    ? `${p.changed} changed in ${this.defaultName}`
-                    : '',
+                changedText: [
+                    p.changed > p.lost &&
+                        `${p.changed - p.lost} changed in ${this.defaultName}`,
+                    p.lost && `${p.lost} missing an answer`
+                ]
+                    .filter(Boolean)
+                    .join(' · '),
                 hasMissing: p.missing > 0,
                 hasChanged: p.changed > 0,
                 separator: p.missing > 0 && p.changed > 0,
@@ -454,11 +474,11 @@ export default class FinalTranslatePane extends LightningElement {
                 pillClass: pill.cls,
                 invalidTokens: row.invalidTokens,
                 tokenHint: keepHint(row, answerNames),
-                lostAnswer: row.lostAnswer,
+                lostAnswer: lostLine(row.lostAnswers, answerNames),
                 isChanged:
                     row.status === 'changed' &&
                     !row.invalidTokens &&
-                    !row.lostAnswer
+                    !row.lostAnswers.length
             });
         });
         vm.name = name;

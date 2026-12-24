@@ -593,7 +593,10 @@ describe('c-final-translate-pane', () => {
             box().dispatchEvent(new CustomEvent('blur'));
             await flush();
             expect(row().querySelector('.tr-was').textContent).toContain(
-                'An answer is missing from this translation.'
+                '{Your name} is missing from this translation.'
+            );
+            expect(sr(el).querySelector('.tr-lang--on').textContent).toContain(
+                '1 missing an answer'
             );
         });
 

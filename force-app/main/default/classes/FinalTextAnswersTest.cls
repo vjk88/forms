@@ -103,7 +103,7 @@ private class FinalTextAnswersTest {
         Assert.areEqual(2, found.size(), 'one per text and reason');
         Assert.areEqual('el_t', found[0].elementId);
         Assert.areEqual(
-            '“Summary” shows the answer to a question that’s no longer on the form. People will see the backup words, or nothing.',
+            '“Summary” shows the answer to a question that’s no longer on the form. Take out the part that starts with {! or insert another answer. Until then, people see the backup words, or nothing.',
             found[0].text
         );
         Assert.areEqual('Callout', found[1].label);

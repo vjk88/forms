@@ -11,8 +11,14 @@
             ></lightning-input-rich-text>
         </div>
         <p class="at-help">
-            The words after the bar show when the answer is blank:
-            <code class="at-code">{sample}</code>
+            <template lwc:if={noQuestions}>
+                Add a question outside a repeating section to show its answer
+                here.
+            </template>
+            <template lwc:else>
+                The words after the bar show when the answer is blank:
+                <code class="at-code">{sample}</code>
+            </template>
         </p>
         <lightning-button-menu
             class="at-insert"

@@ -7114,7 +7114,7 @@ describe('Calculated answers in the Studio (#78)', () => {
         expect(
             el.shadowRoot.querySelector('.st-removed-text').textContent.trim()
         ).toBe(
-            '“Summary” shows the answer to “First name”. It now shows the backup words, or nothing.'
+            '“Summary” used the answer to “First name”. People will now see the backup words, or nothing.'
         );
     });
 

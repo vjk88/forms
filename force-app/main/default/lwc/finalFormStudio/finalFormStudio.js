@@ -4615,11 +4615,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             (name) => `“${name}”`
         );
         if (texts.length) {
-            const one = texts.length === 1;
             sentences.push(
-                `${listOf(texts)} ${one ? 'shows' : 'show'} the answer to ${what}. ${
-                    one ? 'It now shows' : 'They now show'
-                } the backup words, or nothing.`
+                `${listOf(texts)} used the answer to ${what}. People will now see the backup words, or nothing.`
             );
         }
         this.removedNotice = sentences.length
