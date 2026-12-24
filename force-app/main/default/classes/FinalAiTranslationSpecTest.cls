@@ -6,7 +6,7 @@ private with sharing class FinalAiTranslationSpecTest {
         '{"header":{"title":"Service  😀\\tDesk","highlight":{"text":"Before you start"}},"layout":{"options":{"paneTitle":"Customer intake","advanceLabel":"Continue"}},"settings":{"completion":{"message":"<p>Thanks</p>","outcomes":[{"id":"out_low","name":"Unhappy","title":"We are sorry"},',
         '{"id":"out_high","message":"<p>Great</p>","buttonLabel":"Go"}]},"fieldDefaults":{"number":"Slider"}},"pages":[{"name":"Tell us about yourself","sections":[{"id":"sec_fixture","title":"Details","repeat":{"entryLabel":"Contact {index}"},"elements":[{"id":"el_fixture","type":"field","label":"Your name","help":"Given and family names","config":{"leftLabel":"Very  low","options":[{"value":"photo","label":"Photo","description":"Available","alt":"Form sample 😀"}]},"validation":[{"type":"required","message":"Required text"},',
         '{"id":"vr_fixture","type":"range","message":"Enter a valid value"}]},',
-        '{"id":"el_copy","label":"Illustrated message","type":"richText","config":{"html":"<p><img src=\\"https://example.test/demo.png\\">Welcome 😀</p>"}},',
+        '{"id":"el_copy","label":"Illustrated message","type":"richText","config":{"html":"<p><img src=\\"https://example.test/demo.png\\">Welcome 😀 {!el_text|friend}</p>"}},',
         '{"id":"el_text","type":"field","label":"Question text","config":{"inputType":"text"}},',
         '{"id":"el_textarea","type":"field","label":"Question textarea","config":{"inputType":"textarea"}},',
         '{"id":"el_number","type":"field","label":"Question number","config":{"inputType":"number"}},',
@@ -57,7 +57,7 @@ private with sharing class FinalAiTranslationSpecTest {
         '{"key":"el:el_fixture.msg:0","source":"Required text","kind":"Error message","rich":false,"fingerprint":"591dc657"},',
         '{"key":"el:el_fixture.msg:vr_fixture","source":"Enter a valid value","kind":"Error message","rich":false,"fingerprint":"6010f1c9"},',
         '{"key":"el:el_copy.label","source":"Illustrated message","kind":"Question","rich":false,"fingerprint":"e8215119"},',
-        '{"key":"el:el_copy.html","source":"<p><img src=\\"https://example.test/demo.png\\">Welcome 😀</p>","kind":"Content","rich":true,"fingerprint":"98df746d"},',
+        '{"key":"el:el_copy.html","source":"<p><img src=\\"https://example.test/demo.png\\">Welcome 😀 {!el_text|friend}</p>","kind":"Content","rich":true,"fingerprint":"d41b0d1e"},',
         '{"key":"el:el_text.label","source":"Question text","kind":"Question","rich":false,"fingerprint":"e9756da8"},',
         '{"key":"el:el_textarea.label","source":"Question textarea","kind":"Question","rich":false,"fingerprint":"02300e21"},',
         '{"key":"el:el_number.label","source":"Question number","kind":"Question","rich":false,"fingerprint":"e2f89b9e"},',
@@ -191,7 +191,7 @@ private with sharing class FinalAiTranslationSpecTest {
     // prettier-ignore
     private static final String CHANGES = String.join(new List<String>{
         '[{"op":"addLanguage","language":"fr-ca"},',
-        '{"op":"setTranslations","language":"fr_CA","translations":{"header.title":"  Service  😀 Québec  ","page:0.name":"À votre sujet","el:el_fixture.msg:0":"Erreur obligatoire","el:el_fixture.optalt:photo":"Exemple de photo","sec:sec_fixture.entryLabel":"Personne {index}","submit.nextLabel":"Suivant","submit.label":"Envoyer","outcome:out_low.title":"Nous sommes désolés","el:yn.yesLabel":"Oui","el:service.point:2":"Sans avis","el:location.ui:AddressCity":"Ville","question:Required":"obligatoire","question:MoveUp":"Monter {0}","el:el_copy.html":"<p><img src=\\"https://example.test/demo.png\\">Bonjour 😀</p>"}},',
+        '{"op":"setTranslations","language":"fr_CA","translations":{"header.title":"  Service  😀 Québec  ","page:0.name":"À votre sujet","el:el_fixture.msg:0":"Erreur obligatoire","el:el_fixture.optalt:photo":"Exemple de photo","sec:sec_fixture.entryLabel":"Personne {index}","submit.nextLabel":"Suivant","submit.label":"Envoyer","outcome:out_low.title":"Nous sommes désolés","el:yn.yesLabel":"Oui","el:service.point:2":"Sans avis","el:location.ui:AddressCity":"Ville","question:Required":"obligatoire","question:MoveUp":"Monter {0}","el:el_copy.html":"<p><img src=\\"https://example.test/demo.png\\">Bonjour 😀 {!el_text|toi}</p>"}},',
         '{"op":"addLanguage","language":"es"},',
         '{"op":"setTranslations","language":"es","translations":{"header.title":"Servicio"}},',
         '{"op":"setTranslations","language":"fr_CA","translations":{"el:el_fixture.optalt:photo":" "}},',
@@ -199,7 +199,7 @@ private with sharing class FinalAiTranslationSpecTest {
     }, '');
     // prettier-ignore
     private static final String EXPECTED_EDIT = String.join(new List<String>{
-        '{"languages":{"default":"en_US","available":["en_US","fr_CA"]},"translations":{"fr":{"page:0.name":"Parlez-nous de vous","el:el_fixture.msg:0":"Obligatoire"},"fr_CA":{"header.title":"  Service  😀 Québec  ","page:0.name":"À votre sujet","el:el_fixture.msg:0":"Erreur obligatoire","sec:sec_fixture.entryLabel":"Personne {index}","submit.nextLabel":"Suivant","submit.label":"Envoyer","outcome:out_low.title":"Nous sommes désolés","el:yn.yesLabel":"Oui","el:service.point:2":"Sans avis","el:location.ui:AddressCity":"Ville","question:Required":"obligatoire","question:MoveUp":"Monter {0}","el:el_copy.html":"<p><img src=\\"https://example.test/demo.png\\">Bonjour 😀</p>"}},"translationSources":{"fr":{"page:0.name":"page-source","el:el_fixture.msg:0":"fixture-source"},"fr_CA":{"header.title":"4b07ba0e","page:0.name":"3969ee38","el:el_fixture.msg:0":"591dc657","sec:sec_fixture.entryLabel":"4f367675","submit.nextLabel":"dce2da08","submit.label":"4078e545","outcome:out_low.title":"0a8dc71e","el:yn.yesLabel":"b3a43630","el:service.point:2":"e9330778","el:location.ui:AddressCity":"906b3662","question:Required":"848c8620","question:MoveUp":"eecc4cff","el:el_copy.html":"98df746d"}},"statuses":[{"key":"header.title","translation":"  Service  😀 Québec  ","status":"done"},',
+        '{"languages":{"default":"en_US","available":["en_US","fr_CA"]},"translations":{"fr":{"page:0.name":"Parlez-nous de vous","el:el_fixture.msg:0":"Obligatoire"},"fr_CA":{"header.title":"  Service  😀 Québec  ","page:0.name":"À votre sujet","el:el_fixture.msg:0":"Erreur obligatoire","sec:sec_fixture.entryLabel":"Personne {index}","submit.nextLabel":"Suivant","submit.label":"Envoyer","outcome:out_low.title":"Nous sommes désolés","el:yn.yesLabel":"Oui","el:service.point:2":"Sans avis","el:location.ui:AddressCity":"Ville","question:Required":"obligatoire","question:MoveUp":"Monter {0}","el:el_copy.html":"<p><img src=\\"https://example.test/demo.png\\">Bonjour 😀 {!el_text|toi}</p>"}},"translationSources":{"fr":{"page:0.name":"page-source","el:el_fixture.msg:0":"fixture-source"},"fr_CA":{"header.title":"4b07ba0e","page:0.name":"3969ee38","el:el_fixture.msg:0":"591dc657","sec:sec_fixture.entryLabel":"4f367675","submit.nextLabel":"dce2da08","submit.label":"4078e545","outcome:out_low.title":"0a8dc71e","el:yn.yesLabel":"b3a43630","el:service.point:2":"e9330778","el:location.ui:AddressCity":"906b3662","question:Required":"848c8620","question:MoveUp":"eecc4cff","el:el_copy.html":"d41b0d1e"}},"statuses":[{"key":"header.title","translation":"  Service  😀 Québec  ","status":"done"},',
         '{"key":"header.highlight","translation":"","status":"missing"},',
         '{"key":"pane.title","translation":"","status":"missing"},',
         '{"key":"page:0.name","translation":"À votre sujet","status":"done"},',
@@ -216,7 +216,7 @@ private with sharing class FinalAiTranslationSpecTest {
         '{"key":"el:el_fixture.msg:0","translation":"Erreur obligatoire","status":"done"},',
         '{"key":"el:el_fixture.msg:vr_fixture","translation":"","status":"missing"},',
         '{"key":"el:el_copy.label","translation":"","status":"missing"},',
-        '{"key":"el:el_copy.html","translation":"<p><img src=\\"https://example.test/demo.png\\">Bonjour 😀</p>","status":"done"},',
+        '{"key":"el:el_copy.html","translation":"<p><img src=\\"https://example.test/demo.png\\">Bonjour 😀 {!el_text|toi}</p>","status":"done"},',
         '{"key":"el:el_text.label","translation":"","status":"missing"},',
         '{"key":"el:el_textarea.label","translation":"","status":"missing"},',
         '{"key":"el:el_number.label","translation":"","status":"missing"},',

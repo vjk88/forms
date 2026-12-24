@@ -120,6 +120,7 @@ const NOT_TEXT = [
     'firstPanelOpen',
     'focusRequest',
     'fullBleed',
+    'hasAnswers', // viewer-stamped: this text shows answers (#80)
     'hdr', // header style bundle
     'icon',
     'iconPosition',

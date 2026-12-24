@@ -76,7 +76,7 @@
                 "label": "Illustrated message",
                 "type": "richText",
                 "config": {
-                  "html": "<p><img src=\"https://example.test/demo.png\">Welcome 😀</p>"
+                  "html": "<p><img src=\"https://example.test/demo.png\">Welcome 😀 {!el_text|friend}</p>"
                 }
               },
               {
@@ -480,10 +480,10 @@
     },
     {
       "key": "el:el_copy.html",
-      "source": "<p><img src=\"https://example.test/demo.png\">Welcome 😀</p>",
+      "source": "<p><img src=\"https://example.test/demo.png\">Welcome 😀 {!el_text|friend}</p>",
       "kind": "Content",
       "rich": true,
-      "fingerprint": "98df746d"
+      "fingerprint": "d41b0d1e"
     },
     {
       "key": "el:el_text.label",
@@ -1411,7 +1411,7 @@
         "el:location.ui:AddressCity": "Ville",
         "question:Required": "obligatoire",
         "question:MoveUp": "Monter {0}",
-        "el:el_copy.html": "<p><img src=\"https://example.test/demo.png\">Bonjour 😀</p>"
+        "el:el_copy.html": "<p><img src=\"https://example.test/demo.png\">Bonjour 😀 {!el_text|toi}</p>"
       }
     },
     {
@@ -1460,7 +1460,7 @@
         "el:location.ui:AddressCity": "Ville",
         "question:Required": "obligatoire",
         "question:MoveUp": "Monter {0}",
-        "el:el_copy.html": "<p><img src=\"https://example.test/demo.png\">Bonjour 😀</p>"
+        "el:el_copy.html": "<p><img src=\"https://example.test/demo.png\">Bonjour 😀 {!el_text|toi}</p>"
       }
     },
     "translationSources": {
@@ -1481,7 +1481,7 @@
         "el:location.ui:AddressCity": "906b3662",
         "question:Required": "848c8620",
         "question:MoveUp": "eecc4cff",
-        "el:el_copy.html": "98df746d"
+        "el:el_copy.html": "d41b0d1e"
       }
     },
     "statuses": [
@@ -1572,7 +1572,7 @@
       },
       {
         "key": "el:el_copy.html",
-        "translation": "<p><img src=\"https://example.test/demo.png\">Bonjour 😀</p>",
+        "translation": "<p><img src=\"https://example.test/demo.png\">Bonjour 😀 {!el_text|toi}</p>",
         "status": "done"
       },
       {

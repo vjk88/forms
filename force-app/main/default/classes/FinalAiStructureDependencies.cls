@@ -213,6 +213,16 @@ public with sharing class FinalAiStructureDependencies {
                 'Conditional validation'
             );
         }
+        if (FinalTextAnswers.isAnswerText(element)) {
+            Map<String, Object> config = FinalMappingRules.asMap(
+                element.get('config')
+            );
+            for (
+                String read : FinalTextAnswers.readsOf(str(config?.get('html')))
+            ) {
+                result.add(id, read, null, 'Text', false);
+            }
+        }
         Object lookup = element.get('lookupConfig');
         if (lookup != null) {
             inspectExpressions(result, lookup, id, 'Lookup filter');

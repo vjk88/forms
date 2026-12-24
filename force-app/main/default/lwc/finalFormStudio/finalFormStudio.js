@@ -54,6 +54,7 @@ import {
     readableQuestions,
     takenNames
 } from 'c/finalFormulaAuthoring';
+import { answerQuestions, textsReading } from 'c/finalTextAnswers';
 import { toSchemaOptions, ruleChoicesFor } from 'c/finalChoiceLook';
 import { goneValues, goneValueEffect } from 'c/finalExpressionEngine';
 import { outcomeName, outcomesOf, outcomesReading } from 'c/finalOutcomes';
@@ -1821,6 +1822,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             ),
             calculated: this.previewValues.calculated || {}
         };
+    }
+
+    /** What Insert answer offers under a text box (DEFERRED 80). */
+    get answerQuestions() {
+        return answerQuestions(this.spec);
     }
 
     /** A Form's object fields, for formula names (#78 §6): [{apiName, label}]. */
@@ -4551,7 +4557,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      * Remove stays one click with Undo (DESIGN_SYSTEM §5.0). When the
      * deleted questions fed calculated answers that are still on the form, or
      * an after-submit outcome's conditions, a warning notice (5.19) names
-     * them, with Undo (spec §6). Both hold Publish until fixed.
+     * them, with Undo (spec §6). Both hold Publish until fixed. Text that
+     * shows the deleted answers is named too, but Publish goes ahead.
      */
     _noteBrokenReaders(removedIds, what) {
         const removed = new Set(removedIds);
@@ -4602,6 +4609,14 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 )} ${one ? 'uses' : 'use'} ${what}. Publish waits until you fix ${
                     one ? 'it' : 'them'
                 } in Design › Advanced design › Finish or undo.`
+            );
+        }
+        const texts = textsReading(this.spec, removedIds).map(
+            (name) => `“${name}”`
+        );
+        if (texts.length) {
+            sentences.push(
+                `${listOf(texts)} used the answer to ${what}. People will now see the backup words, or nothing.`
             );
         }
         this.removedNotice = sentences.length

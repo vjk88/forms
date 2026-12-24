@@ -396,7 +396,7 @@ it('keeps answer wording and every action in the main list, separating system pr
 
 it('leaves missing, existing, and stale system overrides out of progress while keeping them available at runtime', () => {
     const s = wrap({ id: 'files', type: 'file' });
-    const progress = { total: 8, done: 0, missing: 8, changed: 0 };
+    const progress = { total: 8, done: 0, missing: 8, changed: 0, lost: 0 };
     expect(translationProgress(s, 'fr')).toEqual(progress);
     const translated = setTranslation(
         s,

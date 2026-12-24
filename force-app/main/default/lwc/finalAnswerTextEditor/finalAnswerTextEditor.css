@@ -1,0 +1,16 @@
+@import 'c/finalStudioStyles';
+
+.at-help {
+    margin: var(--c-studio-space-2) 0;
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}
+
+.at-code {
+    padding: 0 var(--c-studio-space-1);
+    border-radius: var(--c-studio-radius-sm);
+    background: var(--c-studio-workspace);
+    color: var(--c-studio-text);
+    font-size: inherit;
+}

@@ -8,6 +8,7 @@ import {
     translationProgress,
     translationStatus
 } from 'c/finalTranslate';
+import { answerQuestions, toDisplay, toStored } from 'c/finalTextAnswers';
 
 /**
  * Translate shares the Studio shell and previews the current draft using
@@ -62,6 +63,33 @@ function plainText(html) {
         .replace(/&amp;/gi, '&')
         .replace(/\s+/g, ' ')
         .trim();
+}
+
+/** Which placeholders a translation must keep, and what may change in them. */
+function namesOf(ids, answerNames) {
+    return ids
+        .map((id) => answerNames.get(id))
+        .filter(Boolean)
+        .map((name) => `{${name}}`)
+        .join(', ');
+}
+
+/** Which answers a translation lost, or '' when it has them all. */
+function lostLine(ids, answerNames) {
+    if (!ids.length) return '';
+    const names = namesOf(ids, answerNames) || 'An answer';
+    return ids.length === 1
+        ? `${names} is missing from this translation. Add it, or people won’t see it.`
+        : `${names} are missing from this translation. Add them, or people won’t see them.`;
+}
+
+function keepHint(row, answerNames) {
+    if (row.tokens) {
+        return 'Keep ' + row.tokens.join(', ') + ' in the translation.';
+    }
+    const names = namesOf(row.answers, answerNames);
+    if (!names) return '';
+    return `Keep ${names} in the translation. Words after a bar can be translated.`;
 }
 
 function displayName(code) {
@@ -173,6 +201,8 @@ export default class FinalTranslatePane extends LightningElement {
     confirmingRemove = false;
 
     _pending = new Map();
+    /** Edits as typed, { shown, stored }, by language and text key. */
+    _typed = new Map();
     _timer = null;
     _pinned = new Set();
     _pinRev = 0;
@@ -314,9 +344,13 @@ export default class FinalTranslatePane extends LightningElement {
                 barStyle: `width: ${pct}%`,
                 hasBar: p.total > 0,
                 missingText: p.missing ? `${p.missing} missing` : '',
-                changedText: p.changed
-                    ? `${p.changed} changed in ${this.defaultName}`
-                    : '',
+                changedText: [
+                    p.changed > p.lost &&
+                        `${p.changed - p.lost} changed in ${this.defaultName}`,
+                    p.lost && `${p.lost} missing an answer`
+                ]
+                    .filter(Boolean)
+                    .join(' · '),
                 hasMissing: p.missing > 0,
                 hasChanged: p.changed > 0,
                 separator: p.missing > 0 && p.changed > 0,
@@ -340,6 +374,9 @@ export default class FinalTranslatePane extends LightningElement {
             return vm;
         }
         const all = translationStatus(spec, code);
+        // answers inside text (#80) read as {First name} here too
+        const questions = answerQuestions(spec);
+        const answerNames = new Map(questions.map((x) => [x.id, x.name]));
         const counts = vm.counts;
         const filter = this._filter;
         const q = this.query.trim().toLowerCase();
@@ -361,10 +398,17 @@ export default class FinalTranslatePane extends LightningElement {
                 )
                     return;
             }
-            const sourcePlain = row.rich ? plainText(row.source) : row.source;
-            const valuePlain = row.rich
-                ? plainText(row.translation)
-                : row.translation;
+            const rich = { rich: row.rich };
+            const source = toDisplay(row.source, questions, rich);
+            const typed = this._typed.get(`${code}|${row.key}`);
+            // the editor's own words while they still say the same thing: a
+            // rewritten value would move the cursor mid-typing
+            const value =
+                typed && typed.stored === row.translation
+                    ? typed.shown
+                    : toDisplay(row.translation, questions, rich);
+            const sourcePlain = row.rich ? plainText(source) : source;
+            const valuePlain = row.rich ? plainText(value) : value;
             if (
                 q &&
                 !sourcePlain.toLowerCase().includes(q) &&
@@ -413,7 +457,7 @@ export default class FinalTranslatePane extends LightningElement {
                 isRich: row.rich,
                 isLong: long,
                 isPlain: !row.rich && !long,
-                value: row.translation,
+                value,
                 inputLabel: [name, row.kind, sourcePlain, pill.label].join(
                     ' · '
                 ),
@@ -429,10 +473,12 @@ export default class FinalTranslatePane extends LightningElement {
                 pillLabel: pill.label,
                 pillClass: pill.cls,
                 invalidTokens: row.invalidTokens,
-                tokenHint: row.tokens
-                    ? 'Keep ' + row.tokens.join(', ') + ' in the translation.'
-                    : '',
-                isChanged: row.status === 'changed' && !row.invalidTokens
+                tokenHint: keepHint(row, answerNames),
+                lostAnswer: lostLine(row.lostAnswers, answerNames),
+                isChanged:
+                    row.status === 'changed' &&
+                    !row.invalidTokens &&
+                    !row.lostAnswers.length
             });
         });
         vm.name = name;
@@ -822,6 +868,9 @@ export default class FinalTranslatePane extends LightningElement {
         if (rich && plainText(value) === '') {
             value = '';
         }
+        const shown = value;
+        value = toStored(value, answerQuestions(this._spec), { rich });
+        this._typed.set(`${this.activeCode}|${key}`, { shown, stored: value });
         this._pending.set(key, { lang: this.activeCode, value });
         clearTimeout(this._timer);
         // eslint-disable-next-line @lwc/lwc/no-async-operation

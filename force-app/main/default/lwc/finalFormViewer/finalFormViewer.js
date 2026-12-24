@@ -21,6 +21,7 @@ import { usesAnswerStore } from 'c/finalFormTypes';
 import LOCALE from '@salesforce/i18n/locale';
 import CURRENCY from '@salesforce/i18n/currency';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
+import { answerWords, fillHtml, readsOf } from 'c/finalAnswerWords';
 import { formatResult } from 'c/finalFormulaEngine';
 import {
     calculate,
@@ -36,6 +37,8 @@ import {
 /** Calculated answers wait this long after typing pauses (#78, §9.1). */
 const RECALC_MS = 150;
 const NO_CALC = Object.freeze({ results: {}, ruleValues: {} });
+/** Blocks whose text can show answers (#80). */
+const ANSWER_TEXTS = new Set(['richText', 'callout']);
 import USER_OBJECT from '@salesforce/schema/User';
 import getSpecEnvelope from '@salesforce/apex/FinalRuntimeController.getSpecEnvelope';
 import submitForm from '@salesforce/apex/FinalSubmitController.submitForm';
@@ -116,6 +119,7 @@ import {
     buildLinkPlan,
     linkValues
 } from './linkPrefill';
+import recordNames from '@salesforce/apex/FinalLookupController.recordNames';
 import resolveLinked from '@salesforce/apex/FinalLookupController.resolveLinked';
 
 /** How long a link fill (member plan, lookup check) may hold the form. */
@@ -1852,6 +1856,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const plan = formulaPlan(spec);
         this._formulaPlan = plan.order.length ? plan : null;
         this._releaseCalc();
+        this._indexAnswerTexts(spec);
         const drawnPages = this._formulaPlan
             ? withoutHelpers(spec.pages || [])
             : spec.pages || [];
@@ -3620,10 +3625,121 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 resultType: config.resultType,
                 decimals: config.decimals,
                 currencyCode: (el.render && el.render.currencyCode) || CURRENCY,
-                locale: LOCALE
+                locale: this._readerLocale
             }),
             checked: result.value === true
         };
+    }
+
+    // ---- answers inside text (#80) ----
+
+    /** Questions by id, in the language on screen; none in a repeating
+     *  section, whose answers text can't show. */
+    _questionById = new Map();
+    /** Record lookups whose name a text shows. */
+    _namedLookups = [];
+    /** { record id: name }; '' while it is being read, or can't be. */
+    _recordNames = {};
+
+    _indexAnswerTexts(spec) {
+        const defaults = spec.settings?.fieldDefaults || {};
+        const byId = new Map();
+        const read = new Set();
+        for (const page of spec.pages || []) {
+            for (const section of page.sections || []) {
+                for (const el of section.elements || []) {
+                    if (ANSWER_TEXTS.has(el.type)) {
+                        readsOf(el.config?.html).forEach((id) => read.add(id));
+                    } else if (!section.repeat) {
+                        byId.set(el.id, {
+                            ...el,
+                            renderDefault: defaults[el.config?.inputType]
+                        });
+                    }
+                }
+            }
+        }
+        this._questionById = byId;
+        this._namedLookups = [...read].filter((id) => {
+            const el = byId.get(id);
+            return Boolean(el) && isLookupInput(el);
+        });
+    }
+
+    /** Dates and amounts follow the form's language. The person's own
+     *  Salesforce locale wins when it is the same language (en-GB, en-IN). */
+    get _readerLocale() {
+        const tag = (this._lang || '').replace('_', '-');
+        if (!tag) return LOCALE;
+        const sameLanguage = tag.split('-')[0] === LOCALE.split('-')[0];
+        return sameLanguage && !tag.includes('-') ? LOCALE : tag;
+    }
+
+    /** One answer in words, or '' for none. A question a rule hides has no
+     *  answer, and neither has a formula that can't be worked out. */
+    _answerInWords(id, ctx) {
+        const el = this._questionById.get(id);
+        if (!el || (ctx.isHidden && ctx.isHidden(id))) return '';
+        if (isFormula(el)) {
+            const shown = this._calcDisplay(el);
+            return shown.error ? '' : shown.text;
+        }
+        return answerWords(el, ctx.getValue(id), {
+            locale: this._readerLocale,
+            currency: CURRENCY,
+            timeZone: this._servedTimeZone || TIME_ZONE,
+            recordName: (recordId) => this._recordNames[recordId]
+        });
+    }
+
+    /** Display text or Callout with its answers in; anything else as it is. */
+    _withAnswers(el, ctx) {
+        if (!ANSWER_TEXTS.has(el.type) || !readsOf(el.config?.html).length) {
+            return el;
+        }
+        return {
+            ...el,
+            hasAnswers: true,
+            config: {
+                ...el.config,
+                html: fillHtml(el.config.html, (id) =>
+                    this._answerInWords(id, ctx)
+                )
+            }
+        };
+    }
+
+    _nameRecord(recordId, name) {
+        if (recordId && name && this._recordNames[recordId] !== name) {
+            this._recordNames = { ...this._recordNames, [recordId]: name };
+        }
+    }
+
+    /**
+     * Our own lookup says the name with the pick. Salesforce's lookup field,
+     * Autofill and a saved record give only the id, so a signed-in person's
+     * names are read here. A guest's stay unknown (the backup words show).
+     */
+    _loadRecordNames() {
+        if (IS_GUEST || !this._namedLookups.length) return;
+        const wanted = this._namedLookups
+            .map((id) => this.answers[id])
+            .filter(
+                (v) =>
+                    typeof v === 'string' &&
+                    v !== '' &&
+                    this._recordNames[v] === undefined
+            );
+        if (!wanted.length) return;
+        const asked = Object.fromEntries(wanted.map((id) => [id, '']));
+        this._recordNames = { ...this._recordNames, ...asked };
+        recordNames({ recordIds: wanted })
+            .then((names) => {
+                this._recordNames = { ...this._recordNames, ...(names || {}) };
+            })
+            .catch(() => {
+                // no name: the text shows its backup words
+            });
     }
 
     /** The Studio's inspector and formula editor show the preview's values. */
@@ -3860,7 +3976,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                         let base =
                                             answered !== undefined && !s.repeat
                                                 ? { ...el, value: answered }
-                                                : el;
+                                                : this._withAnswers(el, ctx);
                                         if (isFormula(el)) {
                                             base = {
                                                 ...base,
@@ -4572,6 +4688,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     _applyValueChange(detail, immediate = false) {
         const { elementId, value } = detail;
+        this._nameRecord(value, detail.label);
         if (this.testing) {
             const ch = detail.change;
             const edited =
@@ -6282,6 +6399,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _guestReady = false;
 
     renderedCallback() {
+        this._loadRecordNames();
         // A tick is for the address on screen now. Retyping an old address, or
         // showing a hidden question again, must not bring the tick back.
         if (
@@ -6553,6 +6671,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                         ...this._lookupLabels,
                         [elementId]: row.title || ''
                     };
+                    this._nameRecord(row.id, row.title);
                     session.staticDefaults[elementId] = row.id;
                     session.startingSource[elementId] = 'link';
                     this._applyAutofillPatch({ [elementId]: row.id });

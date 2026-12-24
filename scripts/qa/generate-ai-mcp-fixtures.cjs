@@ -329,7 +329,7 @@ fixture.pages[0].sections[0].elements.push(
         label: 'Illustrated message',
         type: 'richText',
         config: {
-            html: '<p><img src="https://example.test/demo.png">Welcome 😀</p>'
+            html: '<p><img src="https://example.test/demo.png">Welcome 😀 {!el_text|friend}</p>'
         }
     },
     ...simpleTypes.map((type) => ({
@@ -429,7 +429,7 @@ const changes = [
             'question:Required': 'obligatoire',
             'question:MoveUp': 'Monter {0}',
             'el:el_copy.html':
-                '<p><img src="https://example.test/demo.png">Bonjour 😀</p>'
+                '<p><img src="https://example.test/demo.png">Bonjour 😀 {!el_text|toi}</p>'
         }
     },
     { op: 'addLanguage', language: 'es' },

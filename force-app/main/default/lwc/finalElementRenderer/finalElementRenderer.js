@@ -1139,6 +1139,12 @@ export default class FinalElementRenderer extends LightningElement {
         return Boolean(this.cfg.html);
     }
 
+    /** Answers are in this text (DEFERRED 80): an address a respondent typed
+     *  must not become a link. The viewer already linked the author's own. */
+    get hasAnswers() {
+        return this.el.hasAnswers === true;
+    }
+
     get richTextHtml() {
         return this.cfg.html || '';
     }
@@ -2268,7 +2274,7 @@ export default class FinalElementRenderer extends LightningElement {
 
     handleLookupChange(event) {
         if (event && event.detail) {
-            this.dispatchValue(event.detail.value);
+            this.dispatchValue(event.detail.value, event.detail.label);
         }
     }
 
@@ -2305,10 +2311,15 @@ export default class FinalElementRenderer extends LightningElement {
         this.dispatchValue(event.detail.value);
     }
 
-    dispatchValue(value) {
+    /** `label`: the name of a picked record, for text that shows it. */
+    dispatchValue(value, label) {
         this.dispatchEvent(
             new CustomEvent('valuechange', {
-                detail: { elementId: this.el.id, value }
+                detail: {
+                    elementId: this.el.id,
+                    value,
+                    ...(label ? { label } : {})
+                }
             })
         );
     }

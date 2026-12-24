@@ -131,6 +131,51 @@ public with sharing class FinalLookupController {
         }
     }
 
+    /** More lookups than any one form's text shows; also the query budget. */
+    private static final Integer MAX_NAMES = 20;
+
+    /**
+     * Answers inside text (DEFERRED 80): the names of picked records, for the
+     * text that shows them. Signed-in people only, and only records they can
+     * read (USER_MODE), so it says no more than opening the record would. A
+     * record with no readable name is left out.
+     */
+    @AuraEnabled
+    public static Map<String, String> recordNames(List<String> recordIds) {
+        Map<String, String> names = new Map<String, String>();
+        if (
+            recordIds == null ||
+            UserInfo.getUserType() == 'Guest' ||
+            treatAsGuest
+        ) {
+            return names;
+        }
+        Integer left = MAX_NAMES;
+        for (String recordId : new Set<String>(recordIds)) {
+            if (left-- == 0) {
+                break;
+            }
+            try {
+                Id rid = Id.valueOf(recordId);
+                FinalLookupService.Row found = FinalLookupService.row(
+                    new Map<String, Object>{
+                        'targetObject' => rid.getSobjectType()
+                            .getDescribe()
+                            .getName()
+                    },
+                    rid,
+                    new Map<String, Object>()
+                );
+                if (found != null && String.isNotBlank(found.title)) {
+                    names.put(recordId, found.title);
+                }
+            } catch (Exception e) {
+                continue; // not a record this person can name
+            }
+        }
+        return names;
+    }
+
     /**
      * The Studio preview: search with the draft's own lookup config. Fields
      * are still checked against describe and every value is bound
