@@ -93,9 +93,8 @@ import Final_Run_MinEntriesOne from '@salesforce/label/c.Final_Run_MinEntriesOne
 import Final_Run_MinEntriesMany from '@salesforce/label/c.Final_Run_MinEntriesMany';
 import Final_Run_Success from '@salesforce/label/c.Final_Run_Success';
 import Final_Run_ThankYou from '@salesforce/label/c.Final_Run_ThankYou';
+import Final_Run_Redirecting from '@salesforce/label/c.Final_Run_Redirecting';
 import Final_Run_RedirectIn from '@salesforce/label/c.Final_Run_RedirectIn';
-import Final_Run_DestRecord from '@salesforce/label/c.Final_Run_DestRecord';
-import Final_Run_DestUrl from '@salesforce/label/c.Final_Run_DestUrl';
 import Final_Run_RecordNoun from '@salesforce/label/c.Final_Run_RecordNoun';
 import Final_Run_PluralOf from '@salesforce/label/c.Final_Run_PluralOf';
 import Final_Run_ListNoYet from '@salesforce/label/c.Final_Run_ListNoYet';
@@ -244,9 +243,8 @@ const IMPORTED = {
     Final_Run_MinEntriesMany,
     Final_Run_Success,
     Final_Run_ThankYou,
+    Final_Run_Redirecting,
     Final_Run_RedirectIn,
-    Final_Run_DestRecord,
-    Final_Run_DestUrl,
     Final_Run_RecordNoun,
     Final_Run_PluralOf,
     Final_Run_ListNoYet,
@@ -489,8 +487,10 @@ export async function loadLanguage(lang) {
  * renderer guard test (rendererTextGuard.test.js) fails when a renderer reads
  * a property that is neither listed here nor known not to be text.
  *
- * Each row is [key, dotted path, kind, rich?, buttonLabel?]. Button rows
- * name a Custom Label so their English source exists even on old specs.
+ * Each row is [key, dotted path, kind, rich?, builtIn?, ending?]. `builtIn`
+ * names a Custom Label so the English source exists even on old specs. It is
+ * a button's caption, unless `ending` says which after-submit ending shows it
+ * as a line of text; a form without that ending lists it as a system label.
  * Paths start at the spec root, page, section or element. `kind` is the short
  * label the grid shows; `rich` marks texts rendered as HTML. Never listed:
  * choice/point/row VALUES, ids, URLs, icons, config.accept, schemaOptions
@@ -551,6 +551,32 @@ export const TEXT_KEYS = {
             'Thank-you button',
             false,
             'Final_Run_Continue'
+        ],
+        // Built-in lines around an ending: one set per form, for every
+        // outcome. Only the viewer's copy ever holds them (questionLabels).
+        [
+            'done.success',
+            'settings.completion.questionLabels.Final_Run_Success',
+            'Toast message',
+            false,
+            'Final_Run_Success',
+            'toast'
+        ],
+        [
+            'done.redirecting',
+            'settings.completion.questionLabels.Final_Run_Redirecting',
+            'Toast redirect line',
+            false,
+            'Final_Run_Redirecting',
+            'toast'
+        ],
+        [
+            'done.redirectIn',
+            'settings.completion.questionLabels.Final_Run_RedirectIn',
+            'Redirect countdown',
+            false,
+            'Final_Run_RedirectIn',
+            'countdown'
         ],
         [
             'closed.message',
@@ -671,6 +697,18 @@ function rootGroupOf(key) {
         return GROUP_BUTTONS;
     }
     return key.startsWith('done.') ? GROUP_DONE : GROUP_CLOSED;
+}
+
+/** The endings with built-in lines that this form can show: a toast, or a
+ *  confirmation screen that counts down to a redirect. */
+function endingsOf(spec) {
+    const completion = spec.settings?.completion;
+    return new Set(
+        [completion, ...asArray(completion?.outcomes)].map((setup) => {
+            if (setup?.mode === 'toast') return 'toast';
+            return setup?.autoRedirect ? 'countdown' : 'none';
+        })
+    );
 }
 
 function getAt(obj, path) {
@@ -948,14 +986,17 @@ export function listTexts(spec) {
             group: groups.get(group.id)
         });
     };
+    const endings = endingsOf(spec);
     const addRoot = (wanted) =>
-        TEXT_KEYS.root.forEach(([key, dotted, kind, rich, buttonLabel]) => {
+        TEXT_KEYS.root.forEach(([key, dotted, kind, rich, builtIn, ending]) => {
             const title = rootGroupOf(key);
             if (wanted(title)) {
                 add(key, dotted.split('.'), {
                     kind,
                     rich,
-                    buttonLabel,
+                    buttonLabel: ending ? undefined : builtIn,
+                    defaultLabel: builtIn,
+                    advanced: Boolean(ending) && !endings.has(ending),
                     group: { id: `root:${title}`, title }
                 });
             }

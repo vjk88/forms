@@ -175,6 +175,28 @@ it('guest: the outcome is the one the sent answers got', async () => {
     expect(ending(el)).toBe('We are sorry');
 });
 
+it("an outcome's toast uses the form's one translation of the built-in lines", async () => {
+    const spec = JSON.parse(JSON.stringify(SPEC));
+    Object.assign(spec.settings.completion.outcomes[1], {
+        mode: 'toast',
+        redirectTo: 'url',
+        redirectUrl: 'https://example.com'
+    });
+    spec.languages = { default: 'en_US', available: ['en_US', 'fr'] };
+    spec.translations = {
+        fr: {
+            'done.success': 'Merci !',
+            'done.redirecting': 'Page suivante…'
+        }
+    };
+    const el = await mount({ spec, authoring: true, previewLanguage: 'fr' });
+    el.previewOutcome = 'out_high';
+    await settle();
+    const done = deepAll(el.shadowRoot, 'c-final-after-submit')[0];
+    expect(done.shadowRoot.textContent).toContain('Merci !');
+    expect(done.shadowRoot.textContent).toContain('→ Page suivante…');
+});
+
 describe('Studio preview', () => {
     it('shows a picked outcome, and goes back to the form', async () => {
         const el = await mount({ spec: SPEC, authoring: true });
