@@ -814,6 +814,9 @@ export default class FinalPropertyPanel extends LightningElement {
                 alt: o.alt || '',
                 index,
                 key: `${index}`,
+                uploadName: `Upload a picture for ${
+                    (o.label || '').trim() || `option ${index + 1}`
+                }`,
                 hasImage: Boolean(o.url)
             })
         );
@@ -1990,6 +1993,15 @@ export default class FinalPropertyPanel extends LightningElement {
 
     get hasImageSrc() {
         return Boolean(this.cfg.src);
+    }
+
+    /** Not `disabled`: that would drop the keyboard's place mid-upload. */
+    get uploadBusy() {
+        return this.uploading ? 'true' : null;
+    }
+
+    handleUploadClick(event) {
+        if (this.uploading) event.preventDefault();
     }
 
     get uploadLabel() {

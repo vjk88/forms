@@ -765,6 +765,13 @@ const moveRun = {
 };
 
 const opensChooser = async (page, input, key) => {
+    // Listen for the whole visit: the browser only reports file windows while
+    // someone listens, and Enter is quicker than switching that on per press.
+    if (!page.listensForFiles) {
+        page.listensForFiles = true;
+        page.on('filechooser', () => {});
+        await page.waitForTimeout(300);
+    }
     await input.focus().catch(() => {});
     const focused = await input.evaluate(
         (el) => el.getRootNode().activeElement === el
@@ -778,6 +785,16 @@ const opensChooser = async (page, input, key) => {
     if (!opened) return 'the file window did not open';
     await opened.setFiles([]);
     return '';
+};
+/** The input is out of sight, so the label around it has to show the focus. */
+const labelRing = async (input) => {
+    await input.focus();
+    return input.evaluate((el) => {
+        const look = getComputedStyle(el.closest('label'));
+        return (
+            look.outlineStyle === 'solid' && parseFloat(look.outlineWidth) > 1
+        );
+    });
 };
 const imageRun = {
     name: 'choose a picture for an option',
@@ -801,6 +818,12 @@ const imageRun = {
                 problem
             );
         }
+        t(
+            'the focused option shows a ring',
+            await labelRing(inputs.nth(1)),
+            'nothing shows where the keyboard is'
+        );
+        await t.photo('focus');
         // Hidden controls have no accessible name, so read what is exposed.
         const ax = await tree(page);
         const named = ax
@@ -828,6 +851,12 @@ const imageBlockRun = {
             const problem = await opensChooser(page, input, key);
             t(`${key} opens the file window`, !problem, problem);
         }
+        t(
+            'the focused button shows a ring',
+            await labelRing(input),
+            'nothing shows where the keyboard is'
+        );
+        await t.photo('focus');
     }
 };
 

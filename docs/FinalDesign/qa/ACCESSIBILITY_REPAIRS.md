@@ -112,6 +112,21 @@ Checked on the public site at 1280 and 320, the Lightning tab, and the Studio pr
 
 Checked on the public site at 1280 and 320 and on the Lightning tab.
 
+## Slice 6, part 2: picture uploads (R6), 2026-12-24
+
+- **Both upload controls in Build** (a picture option, an image block) are reached with Tab and open the file window with Enter or Space. They were taken off the page before, so only a mouse could use them.
+- Each option's control says which picture it is for: "Upload a picture for North", or "for option 2" without a name.
+- The label around the control shows the focus ring.
+- During an upload the image block's control is marked busy instead of switched off, so the keyboard keeps its place.
+
+| | Before | After |
+| --- | --- | --- |
+| R6 Picture option | 1 of 5 | 5 of 5 |
+| R6 Image block | 1 of 4 | 4 of 4 |
+| Look | | Only the ring is new: [option](accessibility-repairs/6-pictures/after-option.png), [image block](accessibility-repairs/6-pictures/after-image-block.png) |
+
+Checked on the Studio's own page and inside Lightning, opening and closing the file window. A finished, a failed and a repeated upload are covered by component tests, not by a real upload.
+
 ## Found on the way, not part of this plan
 
 - **Links in consent terms** stand out by colour only, with no underline (axe `link-in-text-block`, on both hosts). It was like this before. Underlining them restyles published forms, so it waits for the owner's word. The SCAN pages leave the consent page out until then.
