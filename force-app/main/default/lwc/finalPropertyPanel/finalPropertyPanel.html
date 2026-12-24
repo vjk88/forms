@@ -1124,13 +1124,13 @@
                     value={n.label}
                     onchange={handleLabel}
                 ></lightning-input>
-                <lightning-input-rich-text
+                <c-final-answer-text-editor
                     label="Text"
                     data-prop="html"
-                    label-visible
+                    questions={answerQuestions}
                     value={cfg.html}
-                    onchange={handleRichText}
-                ></lightning-input-rich-text>
+                    ontextchange={handleAnswerText}
+                ></c-final-answer-text-editor>
             </div>
         </template>
 
@@ -1212,13 +1212,13 @@
                         onchange={handleCalloutTone}
                     ></c-final-button-group>
                 </div>
-                <lightning-input-rich-text
+                <c-final-answer-text-editor
                     label="Message"
                     data-prop="html"
-                    label-visible
+                    questions={answerQuestions}
                     value={cfg.html}
-                    onchange={handleRichText}
-                ></lightning-input-rich-text>
+                    ontextchange={handleAnswerText}
+                ></c-final-answer-text-editor>
             </div>
         </template>
 

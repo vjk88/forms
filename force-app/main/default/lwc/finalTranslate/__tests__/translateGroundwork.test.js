@@ -269,6 +269,50 @@ describe('listTexts entries', () => {
     });
 });
 
+describe('answers inside text (#80)', () => {
+    const textSpec = (html, fr) => ({
+        pages: [
+            {
+                id: 'p',
+                sections: [
+                    {
+                        id: 's',
+                        elements: [
+                            { id: 'el_t', type: 'richText', config: { html } }
+                        ]
+                    }
+                ]
+            }
+        ],
+        translations: { fr: { 'el:el_t.html': fr } },
+        translationSources: { fr: { 'el:el_t.html': textFingerprint(html) } }
+    });
+    const rowOf = (s) =>
+        translationStatus(s, 'fr').find((r) => r.key === 'el:el_t.html');
+
+    it('backup words may be translated', () => {
+        const row = rowOf(textSpec('Hi {!el_a|there}', 'Salut {!el_a|toi}'));
+        expect(row).toMatchObject({ status: 'done', lostAnswer: false });
+    });
+
+    it('a translation that lost an answer needs a look but still shows', () => {
+        const s = textSpec('Hi {!el_a|there}', 'Salut');
+        expect(rowOf(s)).toMatchObject({ status: 'changed', lostAnswer: true });
+        expect(
+            localizeSpec(s, 'fr').pages[0].sections[0].elements[0].config.html
+        ).toBe('Salut');
+    });
+
+    it('a copy’s new question ids are not a change to its text', () => {
+        expect(textFingerprint('Hi {!el_a|there}')).toBe(
+            textFingerprint('Hi {!el_zz9|there}')
+        );
+        expect(textFingerprint('Hi {!el_a|there}')).not.toBe(
+            textFingerprint('Hi {!el_a|you}')
+        );
+    });
+});
+
 describe('textFingerprint', () => {
     it('is 8 hex chars and stable across whitespace changes', () => {
         const a = textFingerprint('How  happy\n are you? ');

@@ -7078,6 +7078,46 @@ describe('Calculated answers in the Studio (#78)', () => {
         });
     });
 
+    it('deleting a question a text shows says so, with Undo (#80)', async () => {
+        const spec = calcSpec();
+        spec.pages[0].sections[0].elements.push(
+            {
+                id: 'el_who',
+                type: 'field',
+                binding: null,
+                label: 'First name',
+                config: { inputType: 'text' }
+            },
+            {
+                id: 'el_t1',
+                type: 'richText',
+                label: 'Summary',
+                config: { html: '<p>Hi {!el_who|there}</p>' }
+            }
+        );
+        const el = await openBuild(spec);
+        const canvas = el.shadowRoot.querySelector('c-final-builder-canvas');
+        canvas.dispatchEvent(
+            new CustomEvent('select', {
+                detail: { kind: 'element', id: 'el_t1' }
+            })
+        );
+        await Promise.resolve();
+        expect(
+            el.shadowRoot.querySelector('c-final-property-panel')
+                .answerQuestions
+        ).toContainEqual({ id: 'el_who', name: 'First name' });
+        canvas.dispatchEvent(
+            new CustomEvent('removeelement', { detail: { id: 'el_who' } })
+        );
+        await Promise.resolve();
+        expect(
+            el.shadowRoot.querySelector('.st-removed-text').textContent.trim()
+        ).toBe(
+            '“Summary” shows the answer to “First name”. It now shows the backup words, or nothing.'
+        );
+    });
+
     it("a Calculated answer's own rule never offers itself", async () => {
         const spec = calcSpec();
         spec.pages[0].sections[0].elements.push({

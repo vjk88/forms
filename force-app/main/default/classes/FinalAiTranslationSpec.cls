@@ -698,9 +698,15 @@ public with sharing class FinalAiTranslationSpec {
         return String.isNotEmpty(normalizeWhitespace(text));
     }
 
+    /** `{!el_x`, the start of an answer inside text (c/finalTranslate). */
+    private static final String ANSWER_READ = '\\{![A-Za-z0-9_$][\\w$.:-]*(?=[|}])';
+
     /** Matches Studio's FNV-1a over UTF-16 code units. */
     public static String textFingerprint(String text) {
-        String normalized = normalizeWhitespace(text);
+        // a copied form has new question ids; its text hasn't changed (#80)
+        String normalized = normalizeWhitespace(
+            (text ?? '').replaceAll(ANSWER_READ, '{!')
+        );
         Long hash = 2166136261L;
         for (Integer i = 0; i < normalized.length(); i++) {
             hash = ((hash ^ normalized.charAt(i)) * 16777619L) & 4294967295L;
@@ -895,9 +901,19 @@ public with sharing class FinalAiTranslationSpec {
         '\\{(?:[0-9]+|index)\\}'
     );
 
-    /** Studio also checks required substitutions on overrides of built-in labels. */
+    /** Studio also checks required substitutions on overrides of built-in
+     *  labels, and the answers an author's text shows (DEFERRED 80). */
     private static String missingToken(Text entry, String translated) {
-        if (!entry.builtIn || !entry.source.contains('{')) {
+        if (!entry.source.contains('{')) {
+            return null;
+        }
+        if (!entry.builtIn) {
+            Set<String> kept = FinalTextAnswers.readsOf(translated);
+            for (String read : FinalTextAnswers.readsOf(entry.source)) {
+                if (!kept.contains(read)) {
+                    return '{!' + read + '}';
+                }
+            }
             return null;
         }
         Matcher tokens = PLACEHOLDER.matcher(entry.source);

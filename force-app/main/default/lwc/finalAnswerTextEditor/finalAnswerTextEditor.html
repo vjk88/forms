@@ -1,0 +1,34 @@
+<template>
+    <div class="at">
+        <!-- its own focus area: a click here is what puts a cursor in the box -->
+        <div class="at-box" onfocusin={handleBoxFocus}>
+            <lightning-input-rich-text
+                lwc:ref="box"
+                label={label}
+                label-visible
+                value={shown}
+                onchange={handleChange}
+            ></lightning-input-rich-text>
+        </div>
+        <p class="at-help">
+            The words after the bar show when the answer is blank:
+            <code class="at-code">{sample}</code>
+        </p>
+        <lightning-button-menu
+            class="at-insert"
+            label="Insert answer"
+            alternative-text="Insert answer"
+            menu-alignment="auto"
+            disabled={noQuestions}
+            onselect={handleInsert}
+        >
+            <template for:each={questions} for:item="q">
+                <lightning-menu-item
+                    key={q.id}
+                    value={q.name}
+                    label={q.name}
+                ></lightning-menu-item>
+            </template>
+        </lightning-button-menu>
+    </div>
+</template>

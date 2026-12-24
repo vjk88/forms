@@ -209,6 +209,13 @@ public with sharing class FinalSpecTransferService {
                     if (element.get('type') == 'formula') {
                         rewriteFormula(element, validation.freshIdByOld);
                     }
+                    if (FinalTextAnswers.isAnswerText(element)) {
+                        rewriteText(
+                            element.get('config'),
+                            'html',
+                            validation.freshIdByOld
+                        );
+                    }
                     element.put(
                         'id',
                         validation.freshIdByOld.get(
@@ -246,6 +253,27 @@ public with sharing class FinalSpecTransferService {
                 'formula',
                 FinalFormulaService.renameReads(
                     (String) config.get('formula'),
+                    freshIdByOld
+                )
+            );
+        }
+    }
+
+    /** DEFERRED 80: answers inside text are read by question id too. */
+    private static void rewriteText(
+        Object holder,
+        String key,
+        Map<String, String> freshIdByOld
+    ) {
+        if (
+            holder instanceof Map<String, Object> &&
+            ((Map<String, Object>) holder).get(key) instanceof String
+        ) {
+            Map<String, Object> texts = (Map<String, Object>) holder;
+            texts.put(
+                key,
+                FinalTextAnswers.renameReads(
+                    (String) texts.get(key),
                     freshIdByOld
                 )
             );
@@ -291,6 +319,7 @@ public with sharing class FinalSpecTransferService {
                 Map<String, Object> table = (Map<String, Object>) tableObj;
                 Map<String, Object> renamed = new Map<String, Object>();
                 for (String key : table.keySet()) {
+                    rewriteText(table, key, freshIdByOld);
                     renamed.put(
                         renameTranslationKey(key, freshIdByOld),
                         table.get(key)

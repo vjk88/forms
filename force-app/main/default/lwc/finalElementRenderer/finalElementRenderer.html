@@ -403,6 +403,7 @@
         <template lwc:if={hasRichText}>
             <div class="block-richtext">
                 <lightning-formatted-rich-text
+                    disable-linkify={hasAnswers}
                     value={richTextHtml}
                 ></lightning-formatted-rich-text>
             </div>
@@ -449,6 +450,7 @@
                     size="x-small"
                 ></lightning-icon>
                 <lightning-formatted-rich-text
+                    disable-linkify={hasAnswers}
                     value={calloutHtml}
                 ></lightning-formatted-rich-text>
             </div>

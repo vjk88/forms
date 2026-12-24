@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Answers inside text: mock (DEFERRED 80)</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                font:
+                    13px/1.45 'Segoe UI',
+                    system-ui,
+                    sans-serif;
+                color: #1f2937;
+                background: #f1f5f9;
+            }
+            .top {
+                height: 56px;
+                background: #fff;
+                border-bottom: 1px solid #dce2e9;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                padding: 0 20px;
+            }
+            .top b {
+                font-size: 14px;
+            }
+            .weak {
+                color: #526071;
+                font-size: 12px;
+            }
+            .chip {
+                border: 1px solid #dce2e9;
+                border-radius: 4px;
+                padding: 2px 8px;
+                font-size: 12px;
+                color: #526071;
+            }
+            .pair {
+                display: flex;
+                border: 1px solid #7c8999;
+                border-radius: 8px;
+                overflow: hidden;
+            }
+            .pair span {
+                padding: 6px 14px;
+            }
+            .pair .on {
+                background: #0f766e;
+                color: #fff;
+                font-weight: 600;
+            }
+            .sp {
+                flex: 1;
+            }
+            .btn {
+                height: 32px;
+                border: 1px solid #7c8999;
+                border-radius: 8px;
+                background: #fff;
+                padding: 0 12px;
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .btn.main {
+                background: #0f766e;
+                border-color: #0f766e;
+                color: #fff;
+                font-weight: 600;
+            }
+            .btn.open {
+                outline: 2px solid #0f766e;
+                outline-offset: 2px;
+            }
+            .work {
+                display: flex;
+                height: 844px;
+            }
+            .rail {
+                width: 72px;
+                background: #f8fafc;
+                border-right: 1px solid #dce2e9;
+                padding-top: 8px;
+                text-align: center;
+                font-size: 12px;
+            }
+            .rail div {
+                padding: 17px 0;
+                border-left: 3px solid transparent;
+            }
+            .rail .on {
+                border-color: #0f766e;
+                background: #e8f5f2;
+                color: #115e59;
+                font-weight: 600;
+            }
+            .pane {
+                width: 372px;
+                background: #fff;
+                border-right: 1px solid #dce2e9;
+            }
+            .head {
+                height: 56px;
+                border-bottom: 1px solid #dce2e9;
+                padding: 8px 16px;
+            }
+            .head b {
+                font-size: 14px;
+                display: block;
+            }
+            .body {
+                padding: 16px;
+            }
+            .lab {
+                display: block;
+                margin: 0 0 4px;
+            }
+            .in {
+                border: 1px solid #7c8999;
+                border-radius: 8px;
+                height: 32px;
+                padding: 5px 10px;
+                margin-bottom: 16px;
+            }
+            .rt {
+                border: 1px solid #7c8999;
+                border-radius: 8px;
+                overflow: hidden;
+            }
+            .tools {
+                background: #f8fafc;
+                border-bottom: 1px solid #dce2e9;
+                padding: 7px 12px;
+                display: flex;
+                gap: 17px;
+                color: #526071;
+            }
+            .txt {
+                padding: 10px 12px 14px;
+                font-size: 14px;
+                min-height: 92px;
+            }
+            .help {
+                color: #526071;
+                font-size: 12px;
+                margin: 6px 0 12px;
+            }
+            code {
+                font:
+                    12px Consolas,
+                    monospace;
+                background: #eef2f6;
+                border-radius: 4px;
+                padding: 1px 4px;
+                color: #1f2937;
+            }
+            .menu {
+                width: 262px;
+                background: #fff;
+                border: 1px solid #dce2e9;
+                border-radius: 8px;
+                box-shadow: 0 10px 24px rgb(15 23 42 / 12%);
+                margin-top: 6px;
+                padding: 4px 0;
+            }
+            .menu div {
+                padding: 7px 14px;
+            }
+            .menu .hov {
+                background: #eef2f6;
+            }
+            .stage {
+                flex: 1;
+                padding: 34px 40px;
+            }
+            .form {
+                width: 620px;
+                margin: 0 auto;
+                background: #fff;
+                border-radius: 14px;
+                padding: 34px 44px 38px;
+                box-shadow: 0 2px 12px #0001;
+                font-size: 16px;
+            }
+            .form h1 {
+                font-size: 25px;
+                margin: 0 0 20px;
+            }
+            .form label {
+                display: block;
+                font-size: 14px;
+                font-weight: 600;
+                margin: 0 0 5px;
+            }
+            .f {
+                border: 1px solid #8a93a8;
+                border-radius: 8px;
+                height: 42px;
+                padding: 8px 13px;
+                margin-bottom: 18px;
+            }
+            .two {
+                display: flex;
+                gap: 16px;
+            }
+            .two > div {
+                flex: 1;
+            }
+            .shown {
+                position: relative;
+                border-radius: 6px;
+                padding: 12px 14px;
+                margin: 2px -14px 20px;
+                box-shadow: 0 0 0 2px #0f766e;
+                font-size: 18px;
+            }
+            .cta {
+                display: inline-block;
+                background: #3c55c9;
+                color: #fff;
+                border-radius: 8px;
+                padding: 10px 24px;
+            }
+            .also {
+                width: 620px;
+                margin: 26px auto 0;
+            }
+            .also p {
+                margin: 0 0 8px;
+                color: #526071;
+            }
+            .end {
+                background: #fff;
+                border-radius: 14px;
+                box-shadow: 0 2px 12px #0001;
+                padding: 24px;
+                text-align: center;
+            }
+            .end h2 {
+                font-size: 23px;
+                margin: 0 0 4px;
+            }
+            .end div {
+                font-size: 16px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="top">
+            <span>&#8592;</span><b>Ticket order</b
+            ><span class="chip">v2 &middot; Draft</span>
+            <div class="pair">
+                <span class="on">Build</span><span>Design</span>
+            </div>
+            <span class="sp"></span><span class="weak">Draft saved</span
+            ><span class="btn main">Publish</span>
+        </div>
+        <div class="work">
+            <div class="rail">
+                <div class="on">Fields</div>
+                <div>Pages</div>
+                <div>Rules</div>
+                <div>Mapping</div>
+            </div>
+            <div class="pane">
+                <div class="head">
+                    <span class="weak">&#8249; Fields</span><b>Display text</b>
+                </div>
+                <div class="body">
+                    <span class="lab">Label</span>
+                    <div class="in">Order summary</div>
+                    <span class="lab">Text</span>
+                    <div class="rt">
+                        <div class="tools">
+                            <b>B</b><i>I</i><u>U</u><s>S</s
+                            ><span>&#8226;&#8801;</span><span>1&#8801;</span
+                            ><span>&#128279;</span><span>T&#8339;</span>
+                        </div>
+                        <div class="txt">
+                            Thanks, <b>{First name|there}</b>! Your {Ticket
+                            type} tickets come to <b>{Order total}</b>.
+                        </div>
+                    </div>
+                    <p class="help">
+                        The words after the bar show when the answer is blank:
+                        <code>{First name|there}</code>
+                    </p>
+                    <span class="btn open"
+                        >Insert answer <span>&#9662;</span></span
+                    >
+                    <div class="menu">
+                        <div>First name</div>
+                        <div>Email</div>
+                        <div>Ticket type</div>
+                        <div>Quantity</div>
+                        <div class="hov">Order total</div>
+                    </div>
+                </div>
+            </div>
+            <div class="stage">
+                <div class="form">
+                    <h1>Order your tickets</h1>
+                    <label>First name</label>
+                    <div class="f">Sarah</div>
+                    <div class="two">
+                        <div>
+                            <label>Ticket type</label>
+                            <div class="f">VIP</div>
+                        </div>
+                        <div>
+                            <label>Quantity</label>
+                            <div class="f">2</div>
+                        </div>
+                    </div>
+                    <div class="shown">
+                        Thanks, <b>Sarah</b>! Your VIP tickets come to
+                        <b>$250.00</b>.
+                    </div>
+                    <span class="cta">Submit</span>
+                </div>
+                <div class="also">
+                    <p>
+                        The same button works in Design &#8250; Finish. After
+                        Sarah submits:
+                    </p>
+                    <div class="end">
+                        <h2>Thanks, Sarah!</h2>
+                        <div>We&rsquo;ve saved your order for $250.00.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

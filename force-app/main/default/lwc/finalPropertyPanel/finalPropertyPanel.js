@@ -206,6 +206,9 @@ export default class FinalPropertyPanel extends LightningElement {
      */
     @api formulaContext;
 
+    /** The questions a text can show the answer to, [{ id, name }]. */
+    @api answerQuestions;
+
     /** A question inside a repeating group takes no starting value. */
     get inRepeatSection() {
         return Boolean(this.hostRepeatSectionId);
@@ -2487,6 +2490,11 @@ export default class FinalPropertyPanel extends LightningElement {
     // content
     handleRichText(event) {
         this._config({ html: event.target.value });
+    }
+
+    /** Display text and Callout: text that can hold answers (DEFERRED 80). */
+    handleAnswerText(event) {
+        this._config({ html: event.detail.value });
     }
 
     handleImageAlt(event) {

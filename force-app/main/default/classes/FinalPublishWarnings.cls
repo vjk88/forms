@@ -221,6 +221,12 @@ public with sharing class FinalPublishWarnings {
             check.items.add(i);
         }
 
+        // 7. Text that shows an answer it can't have (DEFERRED 80).
+        for (ChoiceProblem p : FinalTextAnswers.problems(draft)) {
+            warnings.add(p.text);
+            check.items.add(buildItem(p.text, p.elementId, p.label));
+        }
+
         // Every choice option needs a label and a value, and no two values
         // may be the same: an answer is stored as its value, and Autofill
         // picks an option by its value only (owner 2026-09-27).

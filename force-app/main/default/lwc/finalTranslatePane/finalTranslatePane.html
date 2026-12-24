@@ -579,6 +579,15 @@
                                                 </div>
                                             </template>
                                             <template
+                                                lwc:elseif={row.lostAnswer}
+                                            >
+                                                <div class="tr-was">
+                                                    An answer is missing from
+                                                    this translation. Add it, or
+                                                    people won’t see it.
+                                                </div>
+                                            </template>
+                                            <template
                                                 lwc:elseif={row.isChanged}
                                             >
                                                 <div class="tr-was">

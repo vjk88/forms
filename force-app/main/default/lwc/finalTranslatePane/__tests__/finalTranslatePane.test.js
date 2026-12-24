@@ -557,6 +557,46 @@ describe('c-final-translate-pane', () => {
             );
         });
 
+        it('shows answers inside text by name and stores ids (#80)', async () => {
+            const base = baseSpec();
+            base.pages[0].sections[0].elements.push({
+                id: 'q4',
+                type: 'richText',
+                label: 'Summary',
+                config: { html: '<p>Hi {!q1|there}</p>' }
+            });
+            const el = await mount(addLanguage(base, 'fr'));
+            const events = [];
+            el.addEventListener('specchange', (e) => {
+                events.push(e.detail.spec);
+                el.spec = e.detail.spec;
+            });
+            const row = () => sr(el).querySelector('[data-row="el:q4.html"]');
+            expect(row().querySelector('.tr-src').textContent).toBe(
+                'Hi {Your name|there}'
+            );
+            expect(row().querySelector('.tr-hint').textContent).toBe(
+                'Keep {Your name} in the translation. Words after a bar can be translated.'
+            );
+            const box = () => inputOf(el, 'el:q4.html');
+            type(box(), '<p>Salut {your name|toi}</p>');
+            box().dispatchEvent(new CustomEvent('blur'));
+            await flush();
+            expect(events.at(-1).translations.fr['el:q4.html']).toBe(
+                '<p>Salut {!q1|toi}</p>'
+            );
+            // what was typed stays: a rewritten box would move the cursor
+            expect(box().value).toBe('<p>Salut {your name|toi}</p>');
+            expect(pill(el, 'el:q4.html')).toBe('Done');
+
+            type(box(), '<p>Salut</p>');
+            box().dispatchEvent(new CustomEvent('blur'));
+            await flush();
+            expect(row().querySelector('.tr-was').textContent).toContain(
+                'An answer is missing from this translation.'
+            );
+        });
+
         it('commits after a pause without a blur', async () => {
             const el = await mount(twoLangs());
             jest.useFakeTimers();
