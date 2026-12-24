@@ -36,6 +36,9 @@ import {
     setAt,
     deleteAt
 } from 'c/finalDesignRegistry';
+import { EVERYONE_ELSE, outcomesOf } from 'c/finalOutcomes';
+
+const COMPLETION = 'settings.completion';
 
 /**
  * finalDesignPanel — Design mode (FORM_STUDIO_IA §5–§7).
@@ -81,6 +84,81 @@ export default class FinalDesignPanel extends LightningElement {
     @api formId;
     /** Narrow Studio workspace: the rail becomes a strip above the settings. */
     @api narrow = false;
+    /** After-submit outcomes: the questions their conditions may read. */
+    @api outcomeSources = [];
+    @api outcomeSourceIndex;
+
+    // ----- after-submit outcomes (DEFERRED 79) -----
+
+    /** The outcome Finish is editing (an id), or 'else' for the setup used
+     *  when none matches. */
+    outcomeId = EVERYONE_ELSE;
+
+    get completion() {
+        return getAt(this._spec, COMPLETION);
+    }
+
+    /** The picked outcome's place in the list while Finish is open, or -1.
+     *  Everywhere else After submit means the everyone-else setup. */
+    get _outcomeIndex() {
+        return this.advanced && this.activeAreaKey === 'completion'
+            ? outcomesOf(this.completion).findIndex(
+                  (o) => o.id === this.outcomeId
+              )
+            : -1;
+    }
+
+    get shownOutcomeId() {
+        return this._outcomeIndex < 0 ? EVERYONE_ELSE : this.outcomeId;
+    }
+
+    /** Where a control reads and writes: an outcome holds the same settings
+     *  as `settings.completion`, so its controls are the same ones. */
+    _specPath(control) {
+        const at = this._outcomeIndex;
+        return at >= 0 && control.path?.startsWith(`${COMPLETION}.`)
+            ? control.path.replace(
+                  `${COMPLETION}.`,
+                  `${COMPLETION}.outcomes.${at}.`
+              )
+            : control.path;
+    }
+
+    handleOutcomeSelect(event) {
+        this.outcomeId = event.detail.id;
+        this._previewOutcome(this.outcomeId);
+    }
+
+    handleOutcomesChange(event) {
+        const { outcomes, activeId } = event.detail;
+        const path = `${COMPLETION}.outcomes`;
+        if (outcomes.length) {
+            setAt(this._spec, path, JSON.parse(JSON.stringify(outcomes)));
+        } else {
+            deleteAt(this._spec, path);
+        }
+        const moved = activeId !== this.outcomeId;
+        this.outcomeId = activeId;
+        this._spec = { ...this._spec };
+        this._emit();
+        if (moved) {
+            this._previewOutcome(activeId === EVERYONE_ELSE ? null : activeId);
+        }
+    }
+
+    /** Asks the host to show this ending in the preview; null = the form. */
+    _previewOutcome(id) {
+        this.dispatchEvent(
+            new CustomEvent('outcomepreview', { detail: { id } })
+        );
+    }
+
+    get outcomesLine() {
+        const n = outcomesOf(this.completion).length;
+        return n
+            ? `${n === 1 ? '1 outcome shows' : `${n} outcomes show`} a different ending to some people. This is what everyone else gets.`
+            : 'People can get a different ending depending on their answers.';
+    }
 
     get rootClass() {
         return this.narrow ? 'panel-root panel-root--narrow' : 'panel-root';
@@ -428,7 +506,7 @@ export default class FinalDesignPanel extends LightningElement {
             }
             return control.fallback;
         }
-        const sv = getAt(this._spec, control.path);
+        const sv = getAt(this._spec, this._specPath(control));
         return sv === undefined ? control.fallback : sv;
     }
 
@@ -764,6 +842,7 @@ export default class FinalDesignPanel extends LightningElement {
             return {
                 ...section,
                 open: section.key === this.activeAreaKey,
+                hasOutcomes: section.key === 'completion',
                 bodyId: `design-${section.key}`,
                 summary: this._sectionSummary(section.key),
                 edited: groups.some((group) => group.edited),
@@ -1060,6 +1139,7 @@ export default class FinalDesignPanel extends LightningElement {
     }
 
     handleRailSelect(event) {
+        if (event.detail.key !== this.activeAreaKey) this._previewOutcome(null);
         this.activeAreaKey = event.detail.key;
     }
 
@@ -1169,9 +1249,9 @@ export default class FinalDesignPanel extends LightningElement {
                 setAt(overrides, c.themePath, value);
             }
         } else if (value === undefined) {
-            deleteAt(this._spec, c.path);
+            deleteAt(this._spec, this._specPath(c));
         } else {
-            setAt(this._spec, c.path, value);
+            setAt(this._spec, this._specPath(c), value);
         }
         if (key === 'accent') {
             this._syncInkMode();
@@ -1443,6 +1523,7 @@ export default class FinalDesignPanel extends LightningElement {
             return;
         }
         this.advanced = advanced;
+        this._previewOutcome(null);
         this._keepTab();
     }
 

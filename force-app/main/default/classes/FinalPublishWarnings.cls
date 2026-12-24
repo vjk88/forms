@@ -251,6 +251,17 @@ public with sharing class FinalPublishWarnings {
             check.items.add(i);
         }
 
+        // After-submit outcomes that can't work (DEFERRED 79). The text names
+        // Design › Finish. Publish refuses these too.
+        for (ChoiceProblem p : FinalOutcomes.problems(draft)) {
+            check.blockers.add(p.text);
+            Item i = new Item();
+            i.severity = FinalMappingValidator.BLOCKER;
+            i.area = '';
+            i.text = p.text;
+            check.items.add(i);
+        }
+
         // Calculated answers (#78 §11): a formula that fails Check syntax, a
         // loop through formulas and rules, names, limits. Publish refuses
         // these too (FinalSpecController.publishSpec).

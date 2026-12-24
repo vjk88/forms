@@ -60,6 +60,12 @@ public with sharing class FinalAiTranslationSpec {
         new List<String>{ 'alt', 'config.alt', 'Image description', 'false' }
     };
     // prettier-ignore
+    private static final List<List<String>> OUTCOME_KEYS = new List<List<String>>{
+        new List<String>{ 'title', 'title', 'Thank-you title', 'false' },
+        new List<String>{ 'message', 'message', 'Thank-you message', 'true' },
+        new List<String>{ 'buttonLabel', 'buttonLabel', 'Thank-you button', 'false', 'Continue' }
+    };
+    // prettier-ignore
     private static final List<List<String>> LIST_KEYS = new List<List<String>>{
         new List<String>{ 'opt', 'config.options', 'label', 'value', 'Option' },
         new List<String>{ 'optdesc', 'config.options', 'description', 'value', 'Option description' },
@@ -324,6 +330,24 @@ public with sharing class FinalAiTranslationSpec {
             inv.texts.addAll(inv.families.get(family));
         }
         appendTextFields(inv.texts, spec, '', OTHER_ROOT_KEYS, null, false);
+        for (
+            Object rawOutcome : FinalMappingRules.asList(
+                valueAt(spec, 'settings.completion.outcomes')
+            )
+        ) {
+            Map<String, Object> outcome = FinalMappingRules.asMap(rawOutcome);
+            String outcomeId = getString(outcome?.get('id'));
+            if (String.isNotEmpty(outcomeId)) {
+                appendTextFields(
+                    inv.texts,
+                    outcome,
+                    'outcome:' + outcomeId + '.',
+                    OUTCOME_KEYS,
+                    null,
+                    false
+                );
+            }
+        }
         return inv.texts;
     }
 

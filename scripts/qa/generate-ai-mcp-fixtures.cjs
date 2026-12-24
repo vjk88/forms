@@ -110,6 +110,7 @@ const tables = {
     PAGE_KEYS: keys.page,
     SECTION_KEYS: keys.section,
     ELEMENT_KEYS: keys.element,
+    OUTCOME_KEYS: keys.outcome,
     LIST_KEYS: keys.elementLists.map(({ prefix, list, text, by, kind }) => [
         prefix,
         list,
@@ -241,7 +242,15 @@ const fixture = {
     layout: {
         options: { paneTitle: 'Customer intake', advanceLabel: 'Continue' }
     },
-    settings: { completion: { message: '<p>Thanks</p>' } },
+    settings: {
+        completion: {
+            message: '<p>Thanks</p>',
+            outcomes: [
+                { id: 'out_low', name: 'Unhappy', title: 'We are sorry' },
+                { id: 'out_high', message: '<p>Great</p>', buttonLabel: 'Go' }
+            ]
+        }
+    },
     pages: [
         {
             name: 'Tell us about yourself',
@@ -413,6 +422,7 @@ const changes = [
             'sec:sec_fixture.entryLabel': 'Personne {index}',
             'submit.nextLabel': 'Suivant',
             'submit.label': 'Envoyer',
+            'outcome:out_low.title': 'Nous sommes désolés',
             'el:yn.yesLabel': 'Oui',
             'el:service.point:2': 'Sans avis',
             'el:location.ui:AddressCity': 'Ville',

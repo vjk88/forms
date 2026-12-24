@@ -185,6 +185,24 @@ describe('c-final-rule-editor', () => {
     });
 });
 
+it('answers only (after-submit outcomes): no Show/Hide, no Source column', async () => {
+    const el = mount({
+        answersOnly: true,
+        noun: 'outcome',
+        value: { logic: 'all', rules: [rule('el_1', 'equals', 'x')] }
+    });
+    await flush();
+    expect(el.shadowRoot.querySelector('.re-action')).toBeNull();
+    expect(control(el, 0, 'kind')).toBeNull();
+    expect(control(el, 0, 'field')).not.toBeNull();
+    expect(el.shadowRoot.querySelector('.re-grid--4')).toBeNull();
+    el.value = null;
+    await flush();
+    expect(el.shadowRoot.querySelector('.re-empty').textContent).toContain(
+        'never used'
+    );
+});
+
 describe('problems beside their controls', () => {
     it('lists every problem with its row and control', async () => {
         const el = mount({

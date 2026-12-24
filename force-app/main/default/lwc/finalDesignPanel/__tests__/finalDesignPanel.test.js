@@ -462,6 +462,87 @@ describe('c-final-design-panel', () => {
         expect(el.spec.settings.completion).toEqual(spec.settings.completion);
     });
 
+    describe('after-submit outcomes (DEFERRED 79)', () => {
+        const rules = [{ source: 'q1', operator: 'lessThan', value: '7' }];
+        async function openFinish(outcomes) {
+            const spec = buildSampleSpec({ themeKey: 'nordic' });
+            spec.settings = { completion: { title: 'Thanks', outcomes } };
+            const el = mount(spec);
+            const edits = jest.fn();
+            const previews = [];
+            el.addEventListener('specchange', edits);
+            await goAdvanced(el);
+            await openArea(el, 'completion');
+            el.addEventListener('outcomepreview', (e) =>
+                previews.push(e.detail.id)
+            );
+            const list = () =>
+                el.shadowRoot.querySelector('c-final-outcome-list');
+            const pick = async (id) => {
+                list().dispatchEvent(
+                    new CustomEvent('outcomeselect', { detail: { id } })
+                );
+                await flush();
+            };
+            return { el, edits, previews, list, pick };
+        }
+        const titleOf = (el) =>
+            el.shadowRoot.querySelector('[data-key="asTitle"]');
+
+        it('the same controls edit the picked outcome, then everyone else', async () => {
+            const { el, edits, previews, list, pick } = await openFinish([
+                { id: 'a', name: 'Unhappy', when: { rules }, title: 'Sorry' },
+                { id: 'b', name: 'Happy', when: { rules } }
+            ]);
+            expect(titleOf(el).value).toBe('Thanks');
+            await pick('a');
+            expect(list().activeId).toBe('a');
+            expect(previews).toEqual(['a']);
+            expect(titleOf(el).value).toBe('Sorry');
+            titleOf(el).value = 'So sorry';
+            titleOf(el).dispatchEvent(new CustomEvent('commit'));
+            await flush();
+            let { completion } = lastSpec(edits).settings;
+            expect(completion.title).toBe('Thanks');
+            expect(completion.outcomes.map((o) => o.title)).toEqual([
+                'So sorry',
+                undefined
+            ]);
+            await pick('else');
+            titleOf(el).value = 'Cheers';
+            titleOf(el).dispatchEvent(new CustomEvent('commit'));
+            await flush();
+            ({ completion } = lastSpec(edits).settings);
+            expect(completion.title).toBe('Cheers');
+            expect(completion.outcomes[0].title).toBe('So sorry');
+        });
+
+        it('removing the last outcome leaves the form exactly as it was', async () => {
+            const { edits, list, previews } = await openFinish([
+                { id: 'a', when: { rules } }
+            ]);
+            list().dispatchEvent(
+                new CustomEvent('outcomeschange', {
+                    detail: { outcomes: [], activeId: 'else' }
+                })
+            );
+            await flush();
+            expect(lastSpec(edits).settings.completion).toEqual({
+                title: 'Thanks'
+            });
+            expect(previews).toEqual([]);
+        });
+
+        it('leaving Finish puts the preview back on the form', async () => {
+            const { el, previews, pick } = await openFinish([
+                { id: 'a', when: { rules } }
+            ]);
+            await pick('a');
+            await openArea(el, 'theme');
+            expect(previews.at(-1)).toBeNull();
+        });
+    });
+
     it('theme switching warns even when the customized control is hidden by a gate', async () => {
         const spec = buildSampleSpec({ themeKey: 'nordic' });
         spec.form.type = 'survey';

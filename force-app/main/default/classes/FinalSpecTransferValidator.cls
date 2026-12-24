@@ -166,6 +166,10 @@ public with sharing class FinalSpecTransferValidator {
         }
         collectNodes(pages, result);
         validateRules(pages, result);
+        // After-submit outcomes read answers, never from a repeating section
+        for (Map<String, Object> outcome : FinalOutcomes.listOf(spec)) {
+            validateRule(outcome.get('when'), result, null);
+        }
         validateAutofill(spec, result);
         return result;
     }

@@ -119,7 +119,7 @@ function describeGroup(row, spec) {
         name = spec.pages[page].sections[section].title || 'Untitled section';
         type = 'Section';
     } else if (key.startsWith('page:')) icon = 'page';
-    else if (key.startsWith('done.')) icon = 'done';
+    else if (/^(done\.|outcome:)/.test(key)) icon = 'done';
     else if (row.buttonLabel) icon = 'buttons';
     return { title, name, type, glyph: GLYPHS[icon], icon };
 }

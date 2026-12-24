@@ -327,6 +327,21 @@ export default class FinalRuleEditor extends LightningElement {
     @api allowCurrentUser = false;
 
     /**
+     * After-submit outcomes (DEFERRED 79): the conditions read answers only
+     * and always say when to use the outcome, so there is no Show/Hide choice
+     * and no Source column.
+     */
+    @api answersOnly = false;
+
+    get showAction() {
+        return this.isVisibility && !this.answersOnly;
+    }
+
+    get showKind() {
+        return this.isVisibility && !this.answersOnly;
+    }
+
+    /**
      * A related list's "Show" conditions (IMPL_PLAN_RELATED_RECORDS P2.4):
      * the form's own object (Contact). Set, a lookup row may compare with
      * one of its fields, saved as `$record.<path>` and read on the server
@@ -614,16 +629,22 @@ export default class FinalRuleEditor extends LightningElement {
         if (this.showCompare) {
             labels = ['Field', 'Operator', 'Compare with', 'Value'];
         }
+        if (this.answersOnly) {
+            labels = ['Question', 'Operator', 'Value'];
+        }
         return labels.map((label) => ({ key: label, label }));
     }
 
     /** The field column's heading, repeated above each field when stacked. */
     get fieldHeader() {
+        if (this.answersOnly) {
+            return 'Question';
+        }
         return this.isVisibility ? 'Question or field' : 'Field';
     }
 
     get gridClass() {
-        return this.isVisibility || this.showCompare
+        return this.showKind || this.showCompare
             ? 're-grid re-grid--4'
             : 're-grid re-grid--3';
     }
@@ -647,6 +668,9 @@ export default class FinalRuleEditor extends LightningElement {
         }
         if (!this.isVisibility) {
             return 'No conditions yet. Add one to narrow which records are searched.';
+        }
+        if (this.answersOnly) {
+            return `No conditions yet, so this ${this.noun} is never used. Add one to say which answers get it.`;
         }
         return `No conditions yet — this ${this.noun} is always shown. Add a condition to make it conditional.`;
     }
@@ -1509,7 +1533,7 @@ export default class FinalRuleEditor extends LightningElement {
         this._kinds[added] = 'answer';
         // Straight to the new row's first choice.
         this._focusNext = `[data-index="${added}"][data-control="${
-            this.isVisibility ? 'kind' : 'field'
+            this.showKind ? 'kind' : 'field'
         }"]`;
         this._emit(next);
     }

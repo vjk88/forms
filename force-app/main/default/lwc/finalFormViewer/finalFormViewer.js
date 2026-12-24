@@ -74,6 +74,12 @@ import {
     isEmailAddress
 } from 'c/finalExpressionEngine';
 import { sampleAnswer } from 'c/finalSampleAnswers';
+import {
+    EVERYONE_ELSE,
+    outcomesOf,
+    pickOutcome,
+    webAddress
+} from 'c/finalOutcomes';
 import { reconcileAnswers, pageAnchor, restorePage } from './previewSession';
 import { repeatsPageName } from 'c/finalPageName';
 import {
@@ -949,6 +955,36 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     /** Post-submit: true renders c/finalAfterSubmit instead of the nav.
      *  MUST be a declared field — undeclared assignments aren't reactive. */
     completed = false;
+
+    /** The after-submit outcome this submission got (DEFERRED 79): an outcome
+     *  id, or null for the setup everyone else gets. Decided once, from the
+     *  answers being sent: nothing that changes afterwards may swap it. */
+    _outcomeId = null;
+
+    /**
+     * Studio previews only: show this outcome's ending without filling the
+     * form in (an outcome id, or 'else' for everyone else's). Cleared, the
+     * preview goes back to the form.
+     */
+    _previewOutcome = null;
+    @api
+    get previewOutcome() {
+        return this._previewOutcome;
+    }
+    set previewOutcome(value) {
+        const was = this._previewOutcome;
+        this._previewOutcome = value || null;
+        if (!this.completionPreview || this._previewOutcome === was) return;
+        this.completed = Boolean(this._previewOutcome);
+    }
+
+    /** Studio previews only: from the ending back to the form, answers kept. */
+    @api
+    returnToForm() {
+        if (!this.completionPreview) return;
+        this._previewOutcome = null;
+        this.completed = false;
+    }
 
     /**
      * The page frame's tokens. On the One at a time open page the page's
@@ -1929,7 +1965,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // Any spec change resets the post-submit state — the Design preview
         // returns to the form the moment a control is touched.
         if (!keepSession) {
-            this.completed = false;
+            this.completed = Boolean(
+                this._previewOutcome && this.completionPreview
+            );
             this._emailCopyFor = null;
         }
         // ...and drops the idempotency key. The viewer is REUSED IN PLACE
@@ -5678,6 +5716,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 confirmOnly = true;
             }
         }
+        this._outcomeId =
+            pickOutcome(this.model.afterSubmit, this._ruleCtx())?.id || null;
         // Delegated submit (guest host): validation passed — hand the payload
         // to the host, which owns the guest Apex call. MUST precede the
         // inline-spec simulate below, because the host feeds the viewer an
@@ -6118,8 +6158,48 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         );
     }
 
+    /**
+     * The setup to show and follow: the outcome this submission got, else
+     * `settings.completion` itself. A preview picks again on every render, so
+     * an author editing conditions sees the ending they now lead to.
+     */
+    get completionSetup() {
+        const base = this.model?.afterSubmit || {};
+        const outcomes = outcomesOf(base);
+        if (!outcomes.length || !this.completed) return base;
+        return (
+            outcomes.find((o) => o.id === this._shownOutcomeId(base)) || base
+        );
+    }
+
+    _shownOutcomeId(completion) {
+        if (!this.completionPreview) return this._outcomeId;
+        if (this._previewOutcome) return this._previewOutcome;
+        return pickOutcome(completion, this._ruleCtx())?.id || null;
+    }
+
+    _outcomeSignature;
+
+    /** Tells the preview stage which ending is on screen, so it can say so. */
+    _sendShownOutcome() {
+        if (!this.completionPreview || !this.model) return;
+        const base = this.model.afterSubmit || {};
+        const setup = this.completionSetup;
+        const shown =
+            this.completed && outcomesOf(base).length
+                ? {
+                      id: setup === base ? EVERYONE_ELSE : setup.id,
+                      byAnswers: !this._previewOutcome
+                  }
+                : null;
+        const signature = shown ? `${shown.id}|${shown.byAnswers}` : '';
+        if (signature === (this._outcomeSignature || '')) return;
+        this._outcomeSignature = signature;
+        this.dispatchEvent(new CustomEvent('outcomeshown', { detail: shown }));
+    }
+
     get completionButtonAvailable() {
-        const c = this.model?.afterSubmit || {};
+        const c = this.completionSetup;
         return (
             this.completionPreview ||
             Boolean(this._completionDestination(c.buttonGoesTo, c.buttonUrl))
@@ -6127,7 +6207,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     get completionRedirectAvailable() {
-        const c = this.model?.afterSubmit || {};
+        const c = this.completionSetup;
         return (
             this.completionPreview ||
             Boolean(this._completionDestination(c.redirectTo, c.redirectUrl))
@@ -6136,17 +6216,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     _completionDestination(dest, url) {
         if (dest === 'url') {
-            if (typeof url !== 'string' || !url.trim()) {
-                return null;
-            }
-            try {
-                const target = new URL(url.trim(), window.location.href);
-                return ['http:', 'https:'].includes(target.protocol)
-                    ? { url: target.href }
-                    : null;
-            } catch {
-                return null;
-            }
+            const href = webAddress(url);
+            return href ? { url: href } : null;
         }
         return (!dest || dest === 'record') && this.submittedRecordId
             ? { recordId: this.submittedRecordId }
@@ -6154,7 +6225,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     }
 
     _scheduleCompletion() {
-        const c = (this.model && this.model.afterSubmit) || {};
+        const c = this.completionSetup;
         if (
             this.completionPreview ||
             !this.completionRedirectAvailable ||
@@ -6226,6 +6297,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // A language change may render a fresh surface while the save continues.
         if (this._submitting) this._lockSubmissionSurface(true);
         if (this._formulaPlan || this.testing) this._sendPreviewValues();
+        this._sendShownOutcome();
         if (
             this.testing &&
             this._spot?.summary &&

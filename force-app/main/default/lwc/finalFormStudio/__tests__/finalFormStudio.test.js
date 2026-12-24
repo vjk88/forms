@@ -6991,6 +6991,93 @@ describe('Calculated answers in the Studio (#78)', () => {
         });
     });
 
+    describe('after-submit outcomes (DEFERRED 79)', () => {
+        const outcomeSpec = () => {
+            const spec = calcSpec('survey');
+            spec.pages[0].sections[0].elements.push(
+                { id: 'el_likert', type: 'likert', label: 'How likely?' },
+                { id: 'el_rank', type: 'ranking', label: 'Order these' },
+                {
+                    id: 'el_pic',
+                    type: 'imageChoice',
+                    label: 'Pick one',
+                    config: { options: [{ value: 'a', label: 'A' }] }
+                }
+            );
+            spec.settings = {
+                completion: {
+                    outcomes: [
+                        {
+                            id: 'out_1',
+                            name: 'Unhappy',
+                            when: {
+                                logic: 'all',
+                                rules: [
+                                    {
+                                        source: 'el_likert',
+                                        operator: 'lessThan',
+                                        value: '7'
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            };
+            return spec;
+        };
+
+        it('Finish offers survey questions, but none from a repeating section', async () => {
+            const el = await openBuild(outcomeSpec());
+            el.shadowRoot.querySelectorAll('.st-mode')[1].click(); // Design
+            await Promise.resolve();
+            const panel = el.shadowRoot.querySelector('c-final-design-panel');
+            const ids = panel.outcomeSources.map((s) => s.id);
+            expect(ids).toEqual(
+                expect.arrayContaining(['el_likert', 'el_pic'])
+            );
+            expect(ids).not.toContain('el_rank');
+            expect(ids).not.toContain('el_r');
+            const index = panel.outcomeSourceIndex;
+            expect(index.get('el_likert').inputType).toBe('number');
+            expect(index.get('el_pic').inputType).toBe('picklist');
+        });
+
+        it('the preview shows the outcome Finish asks for, until it is closed', async () => {
+            const el = await openBuild(outcomeSpec());
+            el.shadowRoot.querySelectorAll('.st-mode')[1].click();
+            await Promise.resolve();
+            el.shadowRoot.querySelector('c-final-design-panel').dispatchEvent(
+                new CustomEvent('outcomepreview', {
+                    detail: { id: 'out_1' }
+                })
+            );
+            await Promise.resolve();
+            const stage = el.shadowRoot.querySelector('c-final-preview-stage');
+            expect(stage.previewOutcome).toBe('out_1');
+            stage.dispatchEvent(new CustomEvent('outcomeclose'));
+            await Promise.resolve();
+            expect(stage.previewOutcome).toBeNull();
+        });
+
+        it('deleting a question an outcome reads says so, with Undo', async () => {
+            const el = await openBuild(outcomeSpec());
+            el.shadowRoot.querySelector('c-final-builder-canvas').dispatchEvent(
+                new CustomEvent('removeelement', {
+                    detail: { id: 'el_likert' }
+                })
+            );
+            await Promise.resolve();
+            expect(
+                el.shadowRoot
+                    .querySelector('.st-removed-text')
+                    .textContent.trim()
+            ).toBe(
+                'The after-submit outcome “Unhappy” reads “How likely?”. Publish waits until you fix it in Design › Finish or undo.'
+            );
+        });
+    });
+
     it("a Calculated answer's own rule never offers itself", async () => {
         const spec = calcSpec();
         spec.pages[0].sections[0].elements.push({

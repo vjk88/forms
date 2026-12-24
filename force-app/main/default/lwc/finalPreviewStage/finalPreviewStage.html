@@ -80,6 +80,17 @@
             <span role="status">{fillStatus}</span>
         </div>
     </div>
+    <template lwc:if={outcomeText}>
+        <div class="ps-outcome">
+            <p class="ps-outcome-text" role="status">{outcomeText}</p>
+            <lightning-button
+                class="ps-outcome-back"
+                variant="base"
+                label="Back to the form"
+                onclick={handleOutcomeClose}
+            ></lightning-button>
+        </div>
+    </template>
     <div
         class="ps-viewport"
         tabindex="0"
@@ -102,6 +113,8 @@
                         explain-rules={explain}
                         preview-reasons={explanations}
                         preview-language={previewLanguage}
+                        preview-outcome={previewOutcome}
+                        onoutcomeshown={handleOutcomeShown}
                         embedded
                         onelementselect={handleElementSelect}
                         onpreviewvalues={handlePreviewValues}

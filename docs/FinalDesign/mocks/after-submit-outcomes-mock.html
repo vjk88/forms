@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>After submit outcomes: mock</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                font:
+                    13px/1.45 'Segoe UI',
+                    system-ui,
+                    sans-serif;
+                color: #172733;
+                background: #eef2f3;
+            }
+            .top {
+                height: 56px;
+                background: #fff;
+                border-bottom: 1px solid #d9e2e6;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                padding: 0 20px;
+            }
+            .top b {
+                font-size: 14px;
+            }
+            .chip {
+                border: 1px solid #d9e2e6;
+                border-radius: 4px;
+                padding: 2px 8px;
+                font-size: 12px;
+                color: #516372;
+            }
+            .pair {
+                display: flex;
+                border: 1px solid #74838d;
+                border-radius: 8px;
+                overflow: hidden;
+            }
+            .pair span {
+                padding: 6px 14px;
+            }
+            .pair .on {
+                background: #087568;
+                color: #fff;
+                font-weight: 600;
+            }
+            .sp {
+                flex: 1;
+            }
+            .btn {
+                height: 32px;
+                border: 1px solid #74838d;
+                border-radius: 8px;
+                background: #fff;
+                padding: 0 12px;
+                font: inherit;
+                display: inline-flex;
+                align-items: center;
+            }
+            .btn.main {
+                background: #087568;
+                border-color: #087568;
+                color: #fff;
+                font-weight: 600;
+            }
+            .work {
+                display: flex;
+                height: 904px;
+            }
+            .rail {
+                width: 72px;
+                background: #f7f9fa;
+                border-right: 1px solid #d9e2e6;
+                padding-top: 10px;
+                text-align: center;
+                font-size: 12px;
+            }
+            .rail div {
+                padding: 17px 0;
+                border-left: 3px solid transparent;
+            }
+            .rail .on {
+                border-color: #087568;
+                background: #e3f5ef;
+                color: #095e56;
+                font-weight: 600;
+            }
+            .pane {
+                width: 348px;
+                background: #fff;
+                border-right: 1px solid #d9e2e6;
+                padding: 0 16px;
+                overflow: hidden;
+            }
+            .pane .seg {
+                margin: 12px 0;
+            }
+            .pane .seg span {
+                flex: 1;
+                text-align: center;
+            }
+            h2 {
+                font-size: 14px;
+                margin: 14px 0 2px;
+            }
+            .weak {
+                color: #516372;
+                font-size: 12px;
+                margin: 0;
+            }
+            .g {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-weight: 600;
+                margin: 20px 0 10px;
+            }
+            .g:after {
+                content: '';
+                flex: 1;
+                border-top: 1px solid #d9e2e6;
+            }
+            .row {
+                display: flex;
+                gap: 10px;
+                padding: 9px 10px;
+                border-bottom: 1px solid #e5ebee;
+                border-left: 3px solid transparent;
+                align-items: flex-start;
+            }
+            .row.on {
+                border-left-color: #087568;
+                background: #e3f5ef;
+            }
+            .row .n {
+                color: #516372;
+                width: 12px;
+            }
+            .row .t {
+                flex: 1;
+            }
+            .row .t b {
+                display: block;
+            }
+            .ico {
+                color: #516372;
+                letter-spacing: 5px;
+                font-size: 13px;
+                white-space: nowrap;
+            }
+            .add {
+                border: 1px dashed #74838d;
+                border-radius: 8px;
+                text-align: center;
+                padding: 7px;
+                margin-top: 10px;
+                color: #095e56;
+                font-weight: 600;
+            }
+            label {
+                display: block;
+                margin: 12px 0 4px;
+            }
+            .in {
+                border: 1px solid #74838d;
+                border-radius: 8px;
+                min-height: 32px;
+                padding: 6px 10px;
+                background: #fff;
+            }
+            .tiles {
+                display: flex;
+                gap: 8px;
+            }
+            .tile {
+                flex: 1;
+                border: 1px solid #d9e2e6;
+                border-radius: 8px;
+                padding: 8px 10px;
+                font-size: 12px;
+                color: #516372;
+            }
+            .tile b {
+                display: block;
+                color: #172733;
+                font-size: 13px;
+            }
+            .tile.on {
+                border-color: #087568;
+                box-shadow: inset 0 0 0 1px #087568;
+            }
+            .stage {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+            }
+            .bar {
+                height: 44px;
+                background: #fff;
+                border-bottom: 1px solid #d9e2e6;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                padding: 0 18px;
+            }
+            .form {
+                width: 620px;
+                margin: 60px auto 0;
+                background: #fff;
+                border-radius: 14px;
+                padding: 56px 48px;
+                text-align: center;
+                box-shadow: 0 2px 12px #0001;
+            }
+            .tick {
+                width: 52px;
+                height: 52px;
+                border-radius: 50%;
+                background: #3c55c9;
+                color: #fff;
+                font-size: 27px;
+                line-height: 52px;
+                margin: 0 auto 18px;
+            }
+            .form h1 {
+                font-size: 25px;
+                margin: 0 0 8px;
+            }
+            .form p {
+                font-size: 16px;
+                margin: 0 0 24px;
+                color: #445;
+            }
+            .cta {
+                display: inline-block;
+                background: #3c55c9;
+                color: #fff;
+                border-radius: 8px;
+                padding: 11px 22px;
+                font-size: 15px;
+            }
+            .note {
+                margin: 22px auto 0;
+                width: 620px;
+                background: #eaf1ff;
+                color: #315a98;
+                border-radius: 8px;
+                padding: 10px 14px;
+                display: flex;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="top">
+            <span>&#8592;</span><b>Customer pulse</b
+            ><span class="chip">v4 &middot; Draft</span>
+            <div class="pair">
+                <span>Build</span><span class="on">Design</span>
+            </div>
+            <span class="sp"></span><span class="weak">Draft saved</span
+            ><span class="btn main">Publish</span>
+        </div>
+        <div class="work">
+            <div class="rail">
+                <div>Theme</div>
+                <div>Brand</div>
+                <div>Page</div>
+                <div>Fields</div>
+                <div>Buttons</div>
+                <div class="on">Finish</div>
+                <div>Colors</div>
+            </div>
+            <div class="pane">
+                <div class="pair seg">
+                    <span>Simple</span><span class="on">Advanced design</span>
+                </div>
+                <h2>After submit</h2>
+                <div class="g">Outcomes</div>
+                <p class="weak" style="margin-bottom: 8px">
+                    Checked from the top. The first one that matches is used.
+                </p>
+                <div class="row on">
+                    <span class="n">1</span
+                    ><span class="t"
+                        ><b>Unhappy</b
+                        ><span class="weak"
+                            >Recommend us? is less than &ldquo;7&rdquo;</span
+                        ></span
+                    ><span class="ico">&#8593;&#8595;&times;</span>
+                </div>
+                <div class="row">
+                    <span class="n">2</span
+                    ><span class="t"
+                        ><b>Big fans</b
+                        ><span class="weak"
+                            >Recommend us? is greater than &ldquo;8&rdquo;<br />Goes
+                            to g.page/acme/review</span
+                        ></span
+                    ><span class="ico">&#8593;&#8595;&times;</span>
+                </div>
+                <div class="row">
+                    <span class="n"></span
+                    ><span class="t"
+                        ><b>Everyone else</b
+                        ><span class="weak"
+                            >Used when nothing above matches</span
+                        ></span
+                    >
+                </div>
+                <div class="add">+ Add an outcome</div>
+                <div class="g">Unhappy</div>
+                <label style="margin-top: 0">Name (only you see this)</label>
+                <div class="in">Unhappy</div>
+                <label>Use this when</label>
+                <div style="margin-bottom: 8px">
+                    Recommend us? is less than &ldquo;7&rdquo;
+                </div>
+                <span class="btn">Edit conditions</span>
+                <label>After submit</label>
+                <div class="tiles">
+                    <div class="tile on">
+                        <b>Completion screen</b>Show a thank-you page
+                    </div>
+                    <div class="tile">
+                        <b>Toast &amp; go</b>Pop a toast, jump to record / URL
+                    </div>
+                </div>
+                <label>Confirmation title</label>
+                <div class="in">Sorry about that</div>
+                <label>Thank-you message</label>
+                <div class="in" style="min-height: 58px">
+                    Someone from our team will be in touch within a day.
+                </div>
+                <label>Button label</label>
+                <div class="in">Back to our site</div>
+            </div>
+            <div class="stage">
+                <div class="bar">
+                    <b>Live preview</b
+                    ><span class="weak"
+                        >Desktop &nbsp; Tablet &nbsp; Phone</span
+                    >
+                </div>
+                <div class="note">
+                    <span class="sp">Showing the <b>Unhappy</b> outcome.</span
+                    ><u>Back to the form</u>
+                </div>
+                <div class="form">
+                    <div class="tick">&#10003;</div>
+                    <h1>Sorry about that</h1>
+                    <p>Someone from our team will be in touch within a day.</p>
+                    <span class="cta">Back to our site</span>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>
