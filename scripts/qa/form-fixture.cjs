@@ -301,6 +301,37 @@ const A11Y_PAGES = {
             ])
         ]
     }),
+    // one of every kind of question, each with its own instructions
+    described: () => ({
+        id: 'pg_every',
+        name: 'Every kind',
+        sections: [
+            section(
+                's_every',
+                'Every kind',
+                [
+                    ...sections().flatMap((s) =>
+                        s.id === 's_convo' ? [] : s.elements
+                    ),
+                    fld('e_several', 'Several boxes', {
+                        inputType: 'multipicklist',
+                        renderAs: 'Checkbox_Group',
+                        options: choices
+                    }),
+                    fld('e_addr', 'Home address', { inputType: 'address' }),
+                    block('e_pics', 'imageChoice', 'Picture choice', {
+                        multiple: false,
+                        options: pictures
+                    })
+                ].map((el) => ({
+                    ...el,
+                    required: false,
+                    help: undefined,
+                    description: `About ${el.label}`
+                }))
+            )
+        ]
+    }),
     consent: () => ({
         id: 'pg_consent',
         name: 'Consent',

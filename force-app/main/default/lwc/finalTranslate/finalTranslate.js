@@ -58,6 +58,7 @@ import Final_Run_Pages from '@salesforce/label/c.Final_Run_Pages';
 import Final_Run_FormPages from '@salesforce/label/c.Final_Run_FormPages';
 import Final_Run_FormSteps from '@salesforce/label/c.Final_Run_FormSteps';
 import Final_Run_FormProgress from '@salesforce/label/c.Final_Run_FormProgress';
+import Final_Run_Consent from '@salesforce/label/c.Final_Run_Consent';
 import Final_Run_PressCtrlEnter from '@salesforce/label/c.Final_Run_PressCtrlEnter';
 import Final_Run_PressReturn from '@salesforce/label/c.Final_Run_PressReturn';
 import Final_Run_ExpandCollapse from '@salesforce/label/c.Final_Run_ExpandCollapse';
@@ -209,6 +210,7 @@ const IMPORTED = {
     Final_Run_FormPages,
     Final_Run_FormSteps,
     Final_Run_FormProgress,
+    Final_Run_Consent,
     Final_Run_PressCtrlEnter,
     Final_Run_PressReturn,
     Final_Run_ExpandCollapse,

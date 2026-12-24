@@ -67,6 +67,8 @@ export default class FinalLookup extends LightningElement {
 
     /** Parent-supplied message when the held record no longer qualifies. */
     @api validationError;
+    /** The question's visible instructions, read with the search box. */
+    @api instructions;
 
     /** Filter at pick time, restored when the viewer remounts this question. */
     @api savedFilterKey;
@@ -224,7 +226,13 @@ export default class FinalLookup extends LightningElement {
     }
 
     get inputDescription() {
-        return this.errorMessage ? 'status lookup-error' : 'status';
+        return [
+            this.instructions && 'instructions',
+            'status',
+            this.errorMessage && 'lookup-error'
+        ]
+            .filter(Boolean)
+            .join(' ');
     }
 
     get clearDescription() {

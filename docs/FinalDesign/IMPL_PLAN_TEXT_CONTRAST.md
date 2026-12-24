@@ -133,7 +133,7 @@ How each group is handled:
 - **Main text hook variables (7):** SLDS label and neutral colours = main text, unchanged.
 - **Label colour (1):** the label itself → §4.6.
 - **Fixed-colour islands, not affected:** the lookup's dropdown list (`#fff` with `#181818` ink).
-- **Added after this audit:** `.field-calc-value` (calculated answer, #78, 2026-12-18) is main text as text on the field's own surface, like `.consent-text`. It's covered as is.
+- **Added after this audit:** `.consent-label` (2026-12-24) is a question label on the field's own surface, like `.field-label`. `.field-calc-value` (calculated answer, #78, 2026-12-18) is main text as text on the field's own surface, like `.consent-text`. It's covered as is.
 
 ### T4. Scope swaps in the viewer
 

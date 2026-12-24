@@ -28,13 +28,14 @@
                     </template>
                 </div>
                 <template lwc:if={captionText}>
-                    <p class="field-caption">{captionText}</p>
+                    <p id={captionId} class="field-caption">{captionText}</p>
                 </template>
             </template>
 
             <template lwc:if={isChipChoice}>
                 <div
                     class="choice-row"
+                    aria-describedby={describedBy}
                     role={choiceRole}
                     aria-label={choiceName}
                     aria-required={radioRequired}
@@ -86,6 +87,7 @@
             <template lwc:elseif={isTextarea}>
                 <lightning-textarea
                     label={el.label}
+                    aria-describedby={describedBy}
                     value={el.value}
                     placeholder={el.placeholder}
                     required={el.required}
@@ -98,6 +100,7 @@
             <template lwc:elseif={isDropdown}>
                 <lightning-combobox
                     label={el.label}
+                    aria-describedby={describedBy}
                     value={el.value}
                     placeholder={el.placeholder}
                     options={nativeOptions}
@@ -110,7 +113,7 @@
             </template>
             <template lwc:elseif={isRadioGroup}>
                 <lightning-radio-group
-                    label={el.label}
+                    label={platformGroupLabel}
                     value={el.value}
                     options={nativeOptions}
                     required={el.required}
@@ -122,7 +125,7 @@
             </template>
             <template lwc:elseif={isCheckboxGroup}>
                 <lightning-checkbox-group
-                    label={el.label}
+                    label={platformGroupLabel}
                     options={nativeOptions}
                     value={checkboxGroupValues}
                     required={el.required}
@@ -135,6 +138,7 @@
             <template lwc:elseif={isToggle}>
                 <lightning-input
                     type="toggle"
+                    aria-describedby={describedBy}
                     label={el.label}
                     checked={toggleChecked}
                     required={el.required}
@@ -156,6 +160,7 @@
                     <input
                         type="range"
                         class="slider-input"
+                        aria-describedby={describedBy}
                         min={slider.min}
                         max={slider.max}
                         step={slider.step}
@@ -182,6 +187,9 @@
                 <lightning-record-edit-form
                     object-api-name={nativeObjectApiName}
                     record-id={nativeRecordId}
+                    role="group"
+                    aria-label={el.label}
+                    aria-describedby={describedBy}
                 >
                     <lightning-input-field
                         field-name={nativeFieldName}
@@ -195,6 +203,7 @@
             </template>
             <template lwc:elseif={isLookup}>
                 <c-final-lookup
+                    instructions={shownInstructions}
                     content-sized={el.contentSized}
                     question-labels={questionLabels}
                     element-id={el.id}
@@ -222,7 +231,12 @@
                  field, so the theme styles them identically. The question's own
                  label sits above; the group is named by it for assistive tech. -->
             <template lwc:elseif={isAddress}>
-                <div class="addr" role="group" aria-label={el.label}>
+                <div
+                    class="addr"
+                    aria-describedby={describedBy}
+                    role="group"
+                    aria-label={el.label}
+                >
                     <template lwc:if={addressSearchable}>
                         <div class="addr-search">
                             <c-final-address-search
@@ -365,6 +379,7 @@
             <template lwc:else>
                 <lightning-input
                     type={inputType}
+                    aria-describedby={describedBy}
                     formatter={nativeNumberFormatter}
                     step={nativeNumberStep}
                     label={el.label}
@@ -380,7 +395,7 @@
             </template>
 
             <template lwc:if={showFieldErrors}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <template for:each={fieldErrors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -479,19 +494,33 @@
             <div class={consentClass}>
                 <lightning-input
                     type="checkbox"
-                    label={el.label}
+                    label={consentLabel}
+                    checked={toggleChecked}
+                    aria-describedby={consentDescribedBy}
                     required={el.required}
                     variant="label-hidden"
                     onchange={handleCheckedChange}
                 ></lightning-input>
-                <div class="consent-text">
-                    <lightning-formatted-rich-text
-                        value={consentHtml}
-                    ></lightning-formatted-rich-text>
+                <div class="consent-body">
+                    <!-- the box carries this name (and the platform's own
+                         required mark); the terms and their links stay outside,
+                         so a link never ticks it -->
+                    <label
+                        class="consent-label"
+                        aria-hidden="true"
+                        onclick={handleConsentLabel}
+                    >
+                        {consentLabel}
+                    </label>
+                    <div id={termsId} class="consent-text">
+                        <lightning-formatted-rich-text
+                            value={consentHtml}
+                        ></lightning-formatted-rich-text>
+                    </div>
                 </div>
             </div>
             <template lwc:if={hasErrors}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -537,7 +566,9 @@
                 </div>
             </template>
             <template lwc:if={captionText}
-                ><p class="field-caption">{captionText}</p></template
+                ><p id={captionId} class="field-caption">
+                    {captionText}
+                </p></template
             >
             <div
                 role="group"
@@ -584,7 +615,7 @@
                     </template>
                 </div>
                 <template lwc:if={captionText}>
-                    <p class="field-caption">{captionText}</p>
+                    <p id={captionId} class="field-caption">{captionText}</p>
                 </template>
             </template>
 
@@ -644,12 +675,12 @@
             </template>
 
             <template lwc:if={fileError}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <p class="field-error">{fileError}</p>
                 </div>
             </template>
             <template lwc:if={hasErrors}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -676,11 +707,12 @@
                     </template>
                 </div>
                 <template lwc:if={captionText}>
-                    <p class="field-caption">{captionText}</p>
+                    <p id={captionId} class="field-caption">{captionText}</p>
                 </template>
             </template>
             <div
                 class="choice-row likert-row"
+                aria-describedby={describedBy}
                 role="radiogroup"
                 aria-label={el.label}
                 aria-required={ariaRequired}
@@ -704,7 +736,7 @@
                 </template>
             </div>
             <template lwc:if={hasErrors}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -731,10 +763,14 @@
                     </template>
                 </div>
                 <template lwc:if={captionText}>
-                    <p class="field-caption">{captionText}</p>
+                    <p id={captionId} class="field-caption">{captionText}</p>
                 </template>
             </template>
-            <ol class="rank-list" aria-label={el.label}>
+            <ol
+                class="rank-list"
+                aria-describedby={describedBy}
+                aria-label={el.label}
+            >
                 <template for:each={rankRows} for:item="r">
                     <li key={r.value} class={r.cls} data-index={r.index}>
                         <span
@@ -782,7 +818,7 @@
             </ol>
             <p class="rank-sr" aria-live="polite">{rankAnnouncement}</p>
             <template lwc:if={hasErrors}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -809,13 +845,18 @@
                     </template>
                 </div>
                 <template lwc:if={captionText}>
-                    <p class="field-caption">{captionText}</p>
+                    <p id={captionId} class="field-caption">{captionText}</p>
                 </template>
             </template>
             <template lwc:if={hasMatrixRows}>
                 <!-- one wrapper around the head and every row, so the invalid
                      line can be drawn around the whole matrix -->
-                <div class="mx-table" role="group" aria-label={choiceName}>
+                <div
+                    class="mx-table"
+                    aria-describedby={describedBy}
+                    role="group"
+                    aria-label={choiceName}
+                >
                     <div class="mx-head" aria-hidden="true">
                         <span class="mx-corner"></span>
                         <template for:each={matrixPoints} for:item="pt">
@@ -870,7 +911,7 @@
                 </div>
             </template>
             <template lwc:if={hasErrors}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -897,11 +938,12 @@
                     </template>
                 </div>
                 <template lwc:if={captionText}>
-                    <p class="field-caption">{captionText}</p>
+                    <p id={captionId} class="field-caption">{captionText}</p>
                 </template>
             </template>
             <div
                 class="scale-row yn-row"
+                aria-describedby={describedBy}
                 role="radiogroup"
                 aria-label={choiceName}
                 aria-required={ariaRequired}
@@ -925,7 +967,7 @@
                 </template>
             </div>
             <template lwc:if={hasErrors}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -952,12 +994,13 @@
                     </template>
                 </div>
                 <template lwc:if={captionText}>
-                    <p class="field-caption">{captionText}</p>
+                    <p id={captionId} class="field-caption">{captionText}</p>
                 </template>
             </template>
             <template lwc:if={hasImageTiles}>
                 <div
                     class="ic-grid"
+                    aria-describedby={describedBy}
                     role={choiceRole}
                     aria-label={choiceName}
                     aria-required={radioRequired}
@@ -997,7 +1040,7 @@
                 </div>
             </template>
             <template lwc:if={hasErrors}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -1024,7 +1067,7 @@
                     </template>
                 </div>
                 <template lwc:if={captionText}>
-                    <p class="field-caption">{captionText}</p>
+                    <p id={captionId} class="field-caption">{captionText}</p>
                 </template>
             </template>
             <div class={scaleGroupClass}>
@@ -1065,7 +1108,7 @@
                 </template>
             </div>
             <template lwc:if={hasErrors}>
-                <div class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>

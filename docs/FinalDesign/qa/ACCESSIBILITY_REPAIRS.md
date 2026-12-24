@@ -75,7 +75,28 @@ A name is the page name (One at a time: the section title first), or "Step 2" wh
 
 Checked on the public site and the Lightning tab at 1280 and 320, and Next and Back in the Studio preview. APG radio pattern followed, with one difference: arrows with Alt, Ctrl or Cmd are left to the browser.
 
+## Slice 3: instructions and consent (R3), 2026-12-24
+
+- **Instructions and errors** are read with the control they belong to, in that order, on all 22 kinds of question the checker draws. Text behind the help bubble stays there.
+- **How:** Salesforce's text boxes, date, dropdown and toggle pass `aria-describedby` on to the real control, so no workaround was needed. Its radio and checkbox groups drop it (seen on both hosts), so their hidden group label carries the same words instead.
+- **Consent** shows the author's label beside the box, with the terms under it. Clicking the label ticks the box; a link in the terms never does. No label (an older form): it says "Consent" (`Final_Run_Consent`, translatable).
+- **Also fixed:** a consent that starts ticked, or was ticked before Back, now shows its tick. Only the answer remembered it before.
+- **Publish** refuses a consent without a label: "Enter a checkbox label for this consent question." The dialog and the server share one check. Drafts still save.
+
+| | Before | After |
+| --- | --- | --- |
+| R3 Text question | 1 of 4 | 4 of 4 |
+| R3 Every kind of question | new check | 22 of 22 |
+| R3 Consent | 2 of 5 | 6 of 6 |
+| R3 Publish (Studio) | new check | 3 of 3 |
+| SCAN | 7 of 7 | 7 of 7, now with every kind of question on the page |
+| Look | [before](accessibility-repairs/3-instructions/before-consent.png) | [after](accessibility-repairs/3-instructions/after-consent.png), [phone](accessibility-repairs/3-instructions/after-consent-phone.png), [Publish](accessibility-repairs/3-instructions/after-publish-blocked.png) |
+
+Checked on the public site at 1280 and 320, the Lightning tab, and the Studio preview.
+
 ## Found on the way, not part of this plan
+
+- **Links in consent terms** stand out by colour only, with no underline (axe `link-in-text-block`, on both hosts). It was like this before. Underlining them restyles published forms, so it waits for the owner's word. The SCAN pages leave the consent page out until then.
 
 - **Side rail in a very short window:** its height is the window minus everything above it. In Lightning at 1280 x 420 (about a laptop at 150% zoom) nothing is left and the questions disappear. It was like this before these repairs.
 

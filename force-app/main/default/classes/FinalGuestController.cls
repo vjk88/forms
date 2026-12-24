@@ -53,6 +53,7 @@ public without sharing class FinalGuestController {
         'Final_Run_FormPages',
         'Final_Run_FormSteps',
         'Final_Run_FormProgress',
+        'Final_Run_Consent',
         'Final_Run_PressCtrlEnter',
         'Final_Run_PressReturn',
         'Final_Run_ExpandCollapse',
