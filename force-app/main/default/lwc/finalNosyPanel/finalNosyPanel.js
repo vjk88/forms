@@ -10,7 +10,9 @@ import {
     directFieldNote,
     human,
     mappingSteps,
-    mappingTarget
+    mappingTarget,
+    isTextGuide,
+    textUses
 } from 'c/finalNosyGuides';
 import { usesMappingSteps, SURVEY } from 'c/finalFormTypes';
 import { formatResult } from 'c/finalFormulaEngine';
@@ -42,6 +44,8 @@ export default class FinalNosyPanel extends LightningElement {
     @api selected;
     @api values;
     @api logicIndex = [];
+    /** What Insert answer offers (c/finalTextAnswers answerQuestions). */
+    @api textQuestions = [];
     @api canPublish = false;
     all = false;
     query = '';
@@ -92,6 +96,12 @@ export default class FinalNosyPanel extends LightningElement {
         return this.current.related
             .map((id) => list.find((g) => g.id === id))
             .filter(Boolean);
+    }
+    get tips() {
+        return (this.current.tips || []).map((text) => ({ text }));
+    }
+    get hasTips() {
+        return this.tips.length > 0;
     }
     get example() {
         return exampleFor(this.spec, this.selected, this.topic);
@@ -273,6 +283,28 @@ export default class FinalNosyPanel extends LightningElement {
                 m.last =
                     'This list shows existing records on a record page. It is read-only.';
             else m.last = 'Try the field in the preview.';
+        } else if (isTextGuide(topic)) {
+            const record = topic === 'textRecord';
+            m.conditions = textUses(this.spec, topic, this.textQuestions);
+            const none = !m.conditions.length;
+            if (record) {
+                m.title = none
+                    ? 'No record details in your text yet'
+                    : 'Text that shows record details';
+                m.last =
+                    'The preview shows the backup words. To see real details, open the form from a personal link.';
+            } else {
+                m.title = none
+                    ? 'No answers in your text yet'
+                    : 'Text that shows answers';
+                m.last =
+                    'Answer that question in the preview and watch the text change.';
+            }
+            if (none)
+                m.summary = record
+                    ? 'Greet people by name, or show details Salesforce already has.'
+                    : 'Use what people type, such as “Thanks, {First name|there}!”';
+            if (!el) m.action = 'Find Display text';
         } else if (topic === 'testing') {
             const vis = this.logicIndex.filter(
                 (r) => r.category === 'visibility'

@@ -1004,6 +1004,61 @@ describe('c-final-form-studio', () => {
         root.querySelector('.st-nosy').click();
     });
 
+    it('follows a selected text block in Nosy, and opens it at Insert answer', async () => {
+        const text = (elements) => ({
+            ...SPEC,
+            form: { name: 'Intake', type: 'freeform' },
+            pages: [{ id: 'p', sections: [{ id: 's', elements }] }]
+        });
+        const load = (elements) =>
+            loadStudio.mockResolvedValue({
+                name: 'Intake',
+                formType: 'Freeform',
+                specJson: JSON.stringify(text(elements)),
+                draftVersionId: 'a0V1',
+                versionNumber: 2,
+                activeVersionNumber: 1
+            });
+        load([
+            {
+                id: 'el_q',
+                type: 'field',
+                label: 'First name',
+                config: { inputType: 'text' }
+            },
+            {
+                id: 'el_t',
+                type: 'richText',
+                label: 'Hello',
+                config: { html: '<p>Hi {!el_q|there}</p>' }
+            }
+        ]);
+        const root = mount().shadowRoot;
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+        root.querySelector('.st-mode').click();
+        await flush();
+        root.querySelector('.st-nosy').click();
+        await flush();
+        root.querySelector('c-final-preview-stage').dispatchEvent(
+            new CustomEvent('elementselect', { detail: { elementId: 'el_t' } })
+        );
+        await flush();
+        const nosy = root.querySelector('c-final-nosy-panel');
+        expect(nosy.topic).toBe('textAnswers');
+        expect(nosy.shadowRoot.querySelector('.ny-card').textContent).toContain(
+            'First name'
+        );
+        const reveal = jest.spyOn(
+            root.querySelector('c-final-property-panel'),
+            'reveal'
+        );
+        nosy.shadowRoot.querySelector('.ny-action').click();
+        await flush();
+        expect(reveal).toHaveBeenCalledWith('textAnswers');
+        root.querySelector('.st-nosy').click();
+    });
+
     it('specchange autosaves ONCE after the debounce window', async () => {
         jest.useFakeTimers();
         loadStudio.mockResolvedValue({

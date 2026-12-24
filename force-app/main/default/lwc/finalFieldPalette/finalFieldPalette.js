@@ -9,6 +9,7 @@ import {
     PALETTE_CALC_MIME
 } from 'c/finalBuilderCanvas';
 import { usesQuestions, usesMappingSteps, FREEFORM } from 'c/finalFormTypes';
+import { isTextGuide } from 'c/finalNosyGuides';
 import { isAnswerable } from 'c/finalRepeatGroups';
 
 /** Survey question roster (SURVEY_PLAN §2.1 — S2 slice ships the scale
@@ -451,7 +452,8 @@ export default class FinalFieldPalette extends LightningElement {
         this.tab =
             topic === 'autofill'
                 ? 'autofill'
-                : topic === 'formula' && !this.usesQuestions
+                : isTextGuide(topic) ||
+                    (topic === 'formula' && !this.usesQuestions)
                   ? 'blocks'
                   : 'fields';
         Promise.resolve().then(() => {
@@ -461,10 +463,10 @@ export default class FinalFieldPalette extends LightningElement {
                     ?.focusSource(id);
                 return;
             }
-            const target =
-                topic === 'formula'
-                    ? this.template.querySelector('[data-type="calculated"]')
-                    : this.template.querySelector('.fp-search,.fp-item');
+            let find = '.fp-search,.fp-item';
+            if (topic === 'formula') find = '[data-type="calculated"]';
+            if (isTextGuide(topic)) find = '[data-type="richText"]';
+            const target = this.template.querySelector(find);
             target?.scrollIntoView?.({ block: 'nearest' });
             target?.focus();
         });

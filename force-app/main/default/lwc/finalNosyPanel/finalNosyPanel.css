@@ -102,6 +102,11 @@ ol {
     margin: var(--c-studio-space-4) 0;
     padding-left: var(--c-studio-space-5);
 }
+ul {
+    list-style: disc;
+    margin: var(--c-studio-space-3) 0 var(--c-studio-space-5);
+    padding-left: var(--c-studio-space-5);
+}
 li {
     padding-left: var(--c-studio-space-2);
     margin-bottom: var(--c-studio-space-3);

@@ -4,7 +4,8 @@ import {
     guides,
     exampleFor,
     controlFor,
-    mappingSteps
+    mappingSteps,
+    suggested
 } from 'c/finalNosyGuides';
 const reply = {
     id: 'reply',
@@ -87,9 +88,9 @@ function setup(topic) {
 }
 afterEach(() => document.body.replaceChildren());
 it.each(['form', 'survey', 'freeform'])(
-    'has nine searchable guides on %s',
+    'has eleven searchable guides on %s',
     (type) => {
-        expect(guides(type)).toHaveLength(9);
+        expect(guides(type)).toHaveLength(11);
         for (const word of ['hide', 'skip', 'conditional', 'visibility'])
             expect(guides(type, word)[0].id).toBe('visibility');
         for (const word of [
@@ -105,6 +106,12 @@ it.each(['form', 'survey', 'freeform'])(
             expect(guides(type, word)[0].id).toBe('emails');
         expect(guides(type, 'website')[0].id).toBe('publish');
         expect(guides(type, 'dummy data')[0].id).toBe('testing');
+        for (const word of ['insert answer', 'merge field', 'thank you'])
+            expect(guides(type, word).map((g) => g.id)).toEqual(
+                expect.arrayContaining(['textAnswers', 'textRecord'])
+            );
+        expect(guides(type, 'backup words')[0].id).toBe('textAnswers');
+        expect(guides(type, 'contact')[0].id).not.toBe('textAnswers');
     }
 );
 it('selects the second rule and asks to change only its controlling answer', () => {
@@ -439,4 +446,96 @@ it('waits for the preview instead of calling a condition unavailable', async () 
     await Promise.resolve();
     expect(card(panel)).toContain('Waiting for the preview');
     expect(card(panel)).not.toContain('conditions');
+});
+
+describe('text that shows answers and record details', () => {
+    const names = [
+        { id: 'reply', name: 'Reply by' },
+        {
+            id: '$link.FirstName',
+            name: 'Contact First Name',
+            record: true,
+            guests: true
+        }
+    ];
+    const withText = (elements, type = 'survey') => ({
+        form: { type },
+        pages: [{ sections: [{ elements }] }],
+        settings: {
+            completion: { mode: 'message', title: 'Bye {!reply|friend}' }
+        }
+    });
+    const block = (id, html) => ({
+        id,
+        type: 'richText',
+        label: id,
+        config: { html }
+    });
+    const open = async (topic, next, selected) => {
+        const panel = setup(topic);
+        panel.selected = selected;
+        panel.textQuestions = names;
+        panel.spec = next;
+        await Promise.resolve();
+        return panel;
+    };
+
+    it('lists each text with the answers it shows, or the record fields', async () => {
+        const next = withText([
+            reply,
+            block('Hello', '{!reply} {!$link.FirstName|there} {!gone}')
+        ]);
+        const answers = card(await open('textAnswers', next));
+        expect(answers).toContain('“Hello”');
+        expect(answers).toContain('Reply by, a deleted question');
+        expect(answers).toContain('The thank-you title');
+        expect(answers).not.toContain('First Name');
+        const record = card(await open('textRecord', next));
+        expect(record).toContain('Contact First Name (guests too)');
+        expect(record).not.toContain('Reply by');
+        expect(record).not.toContain('thank-you');
+    });
+
+    it('opens the selected text, else one that shows such a thing, else the first', () => {
+        const next = withText([
+            block('a', 'Plain'),
+            block('b', '{!reply}'),
+            block('c', '{!$link.FirstName}')
+        ]);
+        const id = (topic, selected) => exampleFor(next, selected, topic).el.id;
+        expect(id('textAnswers')).toBe('b');
+        expect(id('textRecord')).toBe('c');
+        expect(id('textAnswers', 'a')).toBe('a');
+        expect(suggested(next, 'a')).toBe('textAnswers');
+        expect(suggested(next, 'a', 'mapping')).toBe('mapping');
+    });
+
+    it('points to Display text when the form has no text block', async () => {
+        const next = withText([reply]);
+        next.settings = {};
+        const panel = await open('textAnswers', next);
+        expect(card(panel)).toContain('No answers in your text yet');
+        const button = panel.shadowRoot.querySelector('.ny-action');
+        expect(button.textContent).toContain('Find Display text');
+        const go = jest.fn();
+        panel.addEventListener('showguide', go);
+        button.click();
+        expect(go.mock.calls[0][0].detail).toMatchObject({
+            topic: 'textAnswers',
+            id: undefined
+        });
+    });
+
+    it.each([
+        ['form', 'the record this form is editing'],
+        ['survey', 'Connected object'],
+        ['freeform', 'You choose its object once']
+    ])('says where a %s gets its record', async (type, words) => {
+        const panel = await open('textRecord', withText([reply], type));
+        const tips = () => panel.shadowRoot.querySelector('.ny-tips');
+        expect(tips().querySelector('li').textContent).toContain(words);
+        panel.topic = 'publish';
+        await Promise.resolve();
+        expect(tips()).toBeNull();
+    });
 });
