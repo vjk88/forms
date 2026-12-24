@@ -106,6 +106,12 @@ export default class FinalAnswerTextEditor extends LightningElement {
         return this.plain ? 'at-insert at-insert--line' : 'at-insert';
     }
 
+    /** Read out right after the button's own words, "Insert answer": a screen
+     *  can hold several of these menus. */
+    get menuIsFor() {
+        return `in ${this.label}`;
+    }
+
     get hasHelp() {
         return !this.plain;
     }

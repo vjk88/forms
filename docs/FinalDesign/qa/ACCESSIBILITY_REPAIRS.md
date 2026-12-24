@@ -142,6 +142,31 @@ Checked on the Studio's own page and inside Lightning, opening and closing the f
 
 The "Taking you to the next page…" line is only checked on the public site. The checker never sends a form, and only the site gets a pretend reply.
 
+## Insert answer menu and its field dialog, 2026-12-24
+
+Added to the Studio by PRs 593 to 595, so checked here too, in the Studio page and inside Lightning.
+
+- The keyboard already worked: Enter opens the menu, arrows reach every line, Enter puts the answer in the text and typing goes on there. The field dialog takes focus, names its controls, reads their explanations, and Escape goes back to the menu button.
+- **Fixed:** the button was read out as "Insert answer Insert answer". It now says which text it belongs to, such as "Insert answer in Text". Nothing on screen changed.
+- Not tried by the checker: finishing the dialog with **Insert**. It has component tests.
+
+| | Before | After |
+| --- | --- | --- |
+| INSERT Studio page | 11 of 12 | 12 of 12 |
+| INSERT inside Lightning | 11 of 12 | 12 of 12 |
+
+## Final run, 2026-12-24
+
+Everything merged and live, all cases:
+
+| Where | Result |
+| --- | --- |
+| Public site, 1280 px | All pass |
+| Public site, 320 px | All pass |
+| Lightning tab, 1280 px | All pass |
+| Studio | All pass except R5 (moving a question without dragging), which is not built |
+| `phone-check.cjs` | All pass |
+
 ## Found on the way, not part of this plan
 
 - **Links in consent terms** stand out by colour only, with no underline (axe `link-in-text-block`, on both hosts). It was like this before. Underlining them restyles published forms, so it waits for the owner's word. The SCAN pages leave the consent page out until then.
@@ -156,3 +181,24 @@ Not done. Nobody has been named yet.
 | --- | --- | --- | --- |
 | Windows, NVDA with Chrome | | | |
 | iPhone, VoiceOver with Safari | | | |
+
+Use a published form with at least two pages and: a question with instructions, a required chips or cards question, a matrix, a consent, an upload, and two languages. Use made-up answers.
+
+**Windows, NVDA with Chrome**
+
+1. Start NVDA, open the public link, press Tab to the first question. Expect its name, "required" if it is, and its instructions.
+2. Leave a required question empty and press **Next**. Expect to land on that question and hear the error.
+3. Fill it in and press **Next**. Expect the new page's name, then its first question on the next Tab.
+4. Tab to the progress bar's page or press the down arrow through it. Expect "Form progress", "Step 2 of 3" or similar.
+5. On a one-answer chips or cards question, use the arrow keys. Expect "radio button" and "1 of 3" or similar.
+6. In the matrix, Tab from row to row. Expect the matrix question once, then each row's name.
+7. On the consent, expect its label, then its terms.
+8. On the upload, expect "Add a file" and the question's name.
+9. Pick the other language in the menu. Expect the voice to change to it (NVDA needs a voice for that language).
+10. Send the form. Expect the thank-you message to be read.
+
+**iPhone, VoiceOver with Safari**
+
+1. Turn on VoiceOver, open the same link, and swipe right through page one. Expect the same names, "required" and instructions as above.
+2. Double-tap **Next** with a required question empty, then again with it filled in. Expect to land on the question, then on the new page.
+3. Repeat steps 5 to 10 above with swipes and double-taps.
