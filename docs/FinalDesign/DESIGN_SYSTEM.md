@@ -304,8 +304,10 @@ icons and freeforms use teal pencil icons. Keep the type in text as well.
 - **Tones** (`tone=`): `blue` forms and plain fields, `violet` surveys and survey questions, `teal` freeforms and general inputs (also the default), `sand` warnings, `muted` neutral. Name a tone by its colour.
 - **Decoration only:** `aria-hidden`, beside visible text. The button or heading carries the name.
 - **Salesforce icons stay on Salesforce controls:** `lightning-button-icon`, menus, pickers, and status icons with a variant (`utility:error`, `utility:warning`) keep Salesforce's own icons.
-- **Section-header icons (respondent forms)** live in `finalSectionIcon` (`SECTION_ICONS`): same drawing rules, each with a friendly `label` and search `words`. The form draws them in the theme accent, sized in em so they grow with the section title (`--c-section-icon-size`, default 1.15em). The Studio picker shows the label on hover and to screen readers and searches label and words ("money" finds Money and Payment). The saved value is the plain key (`credit_card`); a name the set doesn't know (an old `utility:*` pick) draws nothing. Add an icon by adding a row there; the test checks keys, labels and drawings are all different.
-- **Customer icon packs** are not built yet (owner idea 2026-12-17, DEFERRED). Keys stay plain so a pack can later use `pack:key`.
+- **Section-header icons (respondent forms):** 300 of our own drawings, same drawing rules. The drawings are in `finalSectionIcon/drawings.js` (`DRAWINGS`, key to path), which every form loads, so nothing else goes in there. Their names, topics and search words are in `finalSectionIconNames`, which only the Studio loads. The form draws them in the theme accent, sized in em so they grow with the section title (`--c-section-icon-size`, default 1.15em). The saved value is the plain key (`credit_card`): never rename or remove one, published forms use it. A name the set doesn't know (an old `utility:*` pick) draws nothing.
+  - **Adding one:** a row in each file, under the same topic. The tests check that both sides match and that keys, labels and drawings are all different. Look at it at 20px beside its neighbours first.
+  - **The picker** groups icons by topic in one scroll box, names the chosen one beside "Header icon", and searches the start of each word in the label, words and key ("dentist" finds Dental). It is one Tab stop: arrow keys, Home and End move inside.
+- **No customer icons** (owner 2026-12-23, DEFERRED #82): we don't take uploads or icon packs, because other people's icons can't be kept to one size and style. If a customer needs a picture we don't have, draw it.
   Below 860px the same items and actions wrap into cards.
 
 The search and filter controls follow the coordinated query and view state in
@@ -432,6 +434,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-23 v2.32.** Section-header icons go from 46 to 300, all hand-drawn, grouped by topic in the picker. Names and search words moved to `finalSectionIconNames` so forms load only the drawings. Customer icon uploads are ruled out.
 - **2026-12-23 v2.31.** 5.38 rewritten: Design › Finish is a list, a roomy editor and the live result side by side (owner picked it from `mocks/finish-workspace-mock.html`, view A), replacing the single narrow column. The rule editor gains `compact`.
 - **2026-12-23 v2.30.** 5.17 gains the short question dialog (`finalStudioActionDialog`, `action="ask"`). First use: "Change link name?", which was inline in the settings drawer and was lost when the drawer closed.
 - **2026-12-22 v2.29.** New pattern 5.37 (People picker), from the form emails work. Respondent side: "Email me a copy of my responses" (`finalEmailCopy`) sits directly above the submit row, only once there is an address to send to, with where it goes written under it.
