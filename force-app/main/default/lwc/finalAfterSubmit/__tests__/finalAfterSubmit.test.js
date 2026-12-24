@@ -38,7 +38,6 @@ describe('c-final-after-submit', () => {
         expect(
             el.shadowRoot.querySelector('.continue').textContent.trim()
         ).toBe('Continue');
-        expect(el.shadowRoot.querySelector('.pill')).toBeNull();
         expect(el.shadowRoot.querySelector('.toast')).toBeNull();
         expect(el.shadowRoot.querySelector('.confirmation-title')).toBeNull();
     });
@@ -60,15 +59,18 @@ describe('c-final-after-submit', () => {
         ).toBeNull();
     });
 
-    it('auto-redirect renders the countdown pill with the delay', () => {
-        const el = mount({
-            autoRedirect: true,
-            redirectTo: 'url',
-            redirectDelay: 8
-        });
-        expect(el.shadowRoot.querySelector('.pill').textContent).toBe(
-            'Taking you to the next page in 8 seconds…'
+    it('a thank-you page never says it will move on by itself', () => {
+        const el = mount(
+            {
+                autoRedirect: true,
+                redirectTo: 'url',
+                redirectUrl: 'https://x.dev',
+                redirectDelay: 8
+            },
+            { redirectAvailable: true }
         );
+        expect(el.shadowRoot.querySelector('.screen')).not.toBeNull();
+        expect(el.shadowRoot.textContent).not.toContain('next page');
     });
 
     it('actionButton false hides the button; custom label + goesTo carry the intent', () => {
@@ -91,12 +93,8 @@ describe('c-final-after-submit', () => {
         });
     });
 
-    it('toast mode: success bar, no screen; redirect line only when auto-redirect is ON', () => {
-        const on = mount({
-            mode: 'toast',
-            autoRedirect: true,
-            redirectTo: 'record'
-        });
+    it('toast mode: success bar, no screen; the next-page line only when there is one', () => {
+        const on = mount({ mode: 'toast' }, { redirectAvailable: true });
         expect(on.shadowRoot.querySelector('.toast').textContent).toContain(
             'Success!'
         );
@@ -105,9 +103,8 @@ describe('c-final-after-submit', () => {
         );
         expect(on.shadowRoot.querySelector('.screen')).toBeNull();
 
-        // pre-fix: the line rendered even with auto-redirect disabled —
-        // promising a redirect that never happens
-        const off = mount({ mode: 'toast', redirectTo: 'record' });
+        // a guest has no record to open: don't promise a page
+        const off = mount({ mode: 'toast' }, { redirectAvailable: false });
         expect(off.shadowRoot.querySelector('.toast')).not.toBeNull();
         expect(off.shadowRoot.querySelector('.redirect-line')).toBeNull();
     });
@@ -115,19 +112,16 @@ describe('c-final-after-submit', () => {
     it("this form's own translations win over the built-in lines", () => {
         const labels = {
             Final_Run_Success: 'Merci !',
-            Final_Run_Redirecting: 'Un instant…',
-            Final_Run_RedirectIn: 'Suite dans {0} s…'
+            Final_Run_Redirecting: 'Un instant…'
         };
-        const toast = mount({ mode: 'toast', autoRedirect: true }, { labels });
+        const toast = mount(
+            { mode: 'toast' },
+            { labels, redirectAvailable: true }
+        );
         const text = (el, s) =>
             el.shadowRoot.querySelector(s).textContent.trim();
         expect(text(toast, '.toast')).toBe('Merci !');
         expect(text(toast, '.redirect-line')).toBe('→ Un instant…');
-        const screen = mount(
-            { autoRedirect: true, redirectDelay: 3 },
-            { labels }
-        );
-        expect(text(screen, '.pill')).toBe('Suite dans 3 s…');
     });
 
     it('bleed paints its own card surface (the panel is gone there)', () => {

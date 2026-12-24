@@ -9,7 +9,7 @@
                 </svg>
                 {toastText}
             </div>
-            <template lwc:if={showRedirect}>
+            <template lwc:if={showNextPage}>
                 <div class="redirect-line">→ {toastRedirectLine}</div>
             </template>
         </div>
@@ -40,9 +40,6 @@
                     >
                         {buttonLabel}
                     </button>
-                </template>
-                <template lwc:if={showRedirect}>
-                    <div class="pill">{redirectPill}</div>
                 </template>
             </div>
         </div>

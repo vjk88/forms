@@ -1354,13 +1354,6 @@
       "fingerprint": "a6ee1ada"
     },
     {
-      "key": "done.redirectIn",
-      "source": "Taking you to the next page in {0} seconds…",
-      "kind": "Redirect countdown",
-      "rich": false,
-      "fingerprint": "4d8ab722"
-    },
-    {
       "key": "outcome:out_low.title",
       "source": "We are sorry",
       "kind": "Thank-you title",
@@ -2192,11 +2185,6 @@
       },
       {
         "key": "done.redirecting",
-        "translation": "",
-        "status": "missing"
-      },
-      {
-        "key": "done.redirectIn",
         "translation": "",
         "status": "missing"
       },

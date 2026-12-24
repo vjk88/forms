@@ -424,7 +424,7 @@ describe('c-final-translate-pane', () => {
         });
         it('keeps the toast and redirect lines there until the form uses them', async () => {
             const el = await mount(twoLangs());
-            expect(disclosure(el).textContent).toContain('System labels (3)');
+            expect(disclosure(el).textContent).toContain('System labels (2)');
             expect(rowKeys(el)).not.toContain('done.success');
 
             const spec = twoLangs();
@@ -433,9 +433,7 @@ describe('c-final-translate-pane', () => {
                 completion: { ...spec.settings?.completion, mode: 'toast' }
             };
             const toast = await mount(spec);
-            expect(disclosure(toast).textContent).toContain(
-                'System labels (1)'
-            );
+            expect(disclosure(toast)).toBeNull();
             expect(rowKeys(toast)).toEqual(
                 expect.arrayContaining(['done.success', 'done.redirecting'])
             );

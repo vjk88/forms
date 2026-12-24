@@ -121,10 +121,7 @@ it('a condition with no question yet asks to be finished, nothing else', () => {
 
 it.each([
     [{ mode: 'toast' }, 'Opens the new / updated record'],
-    [
-        { mode: 'screen', title: 'Hi', autoRedirect: true },
-        'Opens the new / updated record'
-    ],
+    [{ mode: 'screen', title: 'Hi', autoRedirect: true }, 'Shows “Hi”'],
     [{ mode: 'screen', title: 'Hi' }, 'Shows “Hi”'],
     [{ mode: 'screen' }, 'Shows a thank-you page']
 ])('says where %o leads', (completion, words) => {

@@ -305,95 +305,100 @@ describe('c-final-form-viewer delegated submit (guest host, A2)', () => {
         );
     });
 
-    it.each([
-        ['url', 'record', true, false],
-        ['record', 'url', false, true]
-    ])(
-        'guest Continue to %s and auto-redirect to %s resolve independently',
-        async (
-            buttonGoesTo,
-            redirectTo,
-            buttonAvailable,
-            redirectAvailable
-        ) => {
+    const finished = async (completion) => {
+        const el = mount({ completion });
+        await flush();
+        await flush();
+        el.completeSubmit();
+        await flush();
+        return deepQuery(el.shadowRoot, 'c-final-after-submit');
+    };
+
+    describe('leaving the form after a send', () => {
+        afterEach(() => {
+            window.history.replaceState(null, '', window.location.pathname);
+            jest.useRealTimers();
+        });
+
+        it('a thank-you page stays until Continue is pressed', async () => {
+            jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout'] });
+            const timer = jest.spyOn(global, 'setTimeout');
+            const after = await finished({
+                buttonGoesTo: 'url',
+                buttonUrl: '#manual-complete',
+                // left over from the countdown forms used to have
+                autoRedirect: true,
+                redirectTo: 'url',
+                redirectUrl: '#auto-complete',
+                redirectDelay: 0
+            });
+            await flush();
+            const waits = timer.mock.calls.filter(([, ms]) => ms >= 1000);
+            timer.mockRestore();
+            expect(waits).toEqual([]);
+            expect(window.location.hash).toBe('');
+            after.shadowRoot.querySelector('.continue').click();
+            expect(window.location.hash).toBe('#manual-complete');
+        });
+
+        it('Continue is left out when a guest has no record to open', async () => {
+            const after = await finished({ buttonGoesTo: 'record' });
+            expect(after.shadowRoot.querySelector('.continue')).toBeNull();
+        });
+
+        it('Toast & go opens the next page at once, with no wait', async () => {
             const el = mount({
                 completion: {
-                    buttonGoesTo,
-                    buttonUrl: '#manual-complete',
-                    autoRedirect: true,
-                    redirectTo,
-                    redirectUrl: '#auto-complete',
-                    redirectDelay: 17
+                    mode: 'toast',
+                    redirectTo: 'url',
+                    redirectUrl: '#next-page'
                 }
             });
             await flush();
             await flush();
-            jest.useFakeTimers();
-            const timer = jest.spyOn(global, 'setTimeout');
-            try {
-                el.completeSubmit();
-                await Promise.resolve();
-                await Promise.resolve();
-                const after = deepQuery(el.shadowRoot, 'c-final-after-submit');
-                expect(
-                    Boolean(after.shadowRoot.querySelector('.continue'))
-                ).toBe(buttonAvailable);
-                expect(Boolean(after.shadowRoot.querySelector('.pill'))).toBe(
-                    redirectAvailable
-                );
-                expect(
-                    timer.mock.calls.some(([, delay]) => delay === 17000)
-                ).toBe(redirectAvailable);
-                if (buttonAvailable) {
-                    after.shadowRoot.querySelector('.continue').click();
-                } else {
-                    jest.advanceTimersByTime(17000);
-                }
-                expect(window.location.hash).toBe(
-                    buttonAvailable ? '#manual-complete' : '#auto-complete'
-                );
-            } finally {
-                window.history.replaceState(null, '', window.location.pathname);
-                timer.mockRestore();
-                jest.useRealTimers();
-            }
-        }
-    );
-
-    it('shows configured destinations in preview without scheduling navigation', async () => {
-        const el = mount({
-            delegate: false,
-            completion: {
-                actionButton: true,
-                buttonGoesTo: 'url',
-                buttonUrl: '#preview-manual',
-                autoRedirect: true,
-                redirectTo: 'url',
-                redirectUrl: '#preview-auto',
-                redirectDelay: 17
-            }
+            el.completeSubmit();
+            expect(window.location.hash).toBe('#next-page');
         });
-        await flush();
-        await flush();
-        jest.useFakeTimers();
-        const timer = jest.spyOn(global, 'setTimeout');
-        try {
+
+        it('Toast & go stays put when a guest has no record to open', async () => {
+            const after = await finished({ mode: 'toast' });
+            expect(window.location.hash).toBe('');
+            expect(after.shadowRoot.querySelector('.toast')).not.toBeNull();
+            expect(after.shadowRoot.querySelector('.redirect-line')).toBeNull();
+        });
+
+        it.each([
+            [
+                'Continue',
+                {
+                    buttonGoesTo: 'url',
+                    buttonUrl: '#preview-manual'
+                }
+            ],
+            [
+                'Toast & go',
+                {
+                    mode: 'toast',
+                    redirectTo: 'url',
+                    redirectUrl: '#preview-toast'
+                }
+            ]
+        ])('a preview shows %s but goes nowhere', async (_, completion) => {
+            const el = mount({ delegate: false, completion });
+            await flush();
+            await flush();
             deepQuery(el.shadowRoot, 'c-final-submit-bar').dispatchEvent(
                 new CustomEvent('submit')
             );
-            await Promise.resolve();
-            await Promise.resolve();
+            await flush();
             const after = deepQuery(el.shadowRoot, 'c-final-after-submit');
-            after.shadowRoot.querySelector('.continue').click();
+            const button = after.shadowRoot.querySelector('.continue');
+            const line = after.shadowRoot.querySelector('.redirect-line');
+            expect(Boolean(button)).toBe(completion.mode !== 'toast');
+            expect(Boolean(line)).toBe(completion.mode === 'toast');
+            button?.click();
             expect(window.location.hash).toBe('');
-            expect(after.shadowRoot.querySelector('.pill')).not.toBeNull();
-            expect(timer.mock.calls.some(([, delay]) => delay === 17000)).toBe(
-                false
-            );
-        } finally {
-            timer.mockRestore();
-            jest.useRealTimers();
-        }
+        });
     });
 
     describe('slow sends and a locked Submit', () => {

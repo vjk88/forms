@@ -117,8 +117,9 @@ describe('outcomeProblem', () => {
 
     it('checks only the address the respondent would use', () => {
         const bad = { redirectTo: 'url', redirectUrl: '' };
-        expect(problem({ ...bad, autoRedirect: true })).toContain('redirect');
-        expect(problem({ ...bad, autoRedirect: false })).toBe('');
+        expect(problem({ ...bad, mode: 'toast' })).toContain('redirect');
+        // only Toast & go leaves by itself, whatever an older form still says
+        expect(problem({ ...bad, autoRedirect: true })).toBe('');
         const button = { buttonGoesTo: 'url', buttonUrl: '' };
         expect(problem(button)).toContain('button');
         expect(problem({ ...button, actionButton: false })).toBe('');
@@ -143,6 +144,13 @@ it('gives the address a setup redirects to, and never a script', () => {
     ).toBe('https://a.test');
     expect(redirectAddress({ redirectTo: 'url', redirectUrl: 'x' })).toBe('');
     expect(redirectAddress(undefined)).toBe('');
+    expect(
+        redirectAddress({
+            autoRedirect: true,
+            redirectTo: 'url',
+            redirectUrl: 'https://a.test'
+        })
+    ).toBe('');
     // eslint-disable-next-line no-script-url
     expect(webAddress('javascript:alert(1)')).toBeNull();
     expect(webAddress(' https://a.test/x ')).toBe('https://a.test/x');

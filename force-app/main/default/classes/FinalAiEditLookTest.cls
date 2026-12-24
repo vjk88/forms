@@ -128,6 +128,10 @@ private with sharing class FinalAiEditLookTest {
             live.Form__c,
             '[{"op":"setHeader","title":"Discard this change"},{"op":"setAfterSubmit","buttonUrl":"javascript:alert(1)"}]'
         );
+        FinalAiEditLook.Response countdown = edit(
+            live.Form__c,
+            '[{"op":"setAfterSubmit","autoRedirect":true}]'
+        );
         FinalAiEditLook.Response hidden = edit(
             live.Form__c,
             '[{"op":"setTheme","key":"slate"}]'
@@ -148,6 +152,7 @@ private with sharing class FinalAiEditLookTest {
 
         Assert.isFalse(unsafe.ok);
         Assert.areEqual(2, unsafe.failedChange);
+        Assert.isFalse(countdown.ok, 'thank-you pages have no countdown');
         Assert.isFalse(hidden.ok);
         Assert.isFalse(wrongOptions.ok);
         Assert.isFalse(dates.ok);

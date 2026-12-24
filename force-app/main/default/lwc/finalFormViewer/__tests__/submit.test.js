@@ -104,9 +104,7 @@ describe('c-final-form-viewer submit engine (P3 gate)', () => {
         const spec = JSON.parse(JSON.stringify(SPEC));
         spec.settings.completion = {
             mode: 'screen',
-            actionButton: true,
-            autoRedirect: true,
-            redirectDelay: 60
+            actionButton: true
         };
         getSpecEnvelope.mockResolvedValue({
             versionId: 'a0Vserved',
@@ -150,7 +148,6 @@ describe('c-final-form-viewer submit engine (P3 gate)', () => {
         expect(payload.meta.submittedAt).toBeTruthy();
         const after = deepQuery(el.shadowRoot, 'c-final-after-submit');
         expect(after.shadowRoot.querySelector('.continue')).not.toBeNull();
-        expect(after.shadowRoot.querySelector('.pill')).not.toBeNull();
     });
 
     it('file answers lift OUT of answers into the top-level files array (schema §8)', async () => {

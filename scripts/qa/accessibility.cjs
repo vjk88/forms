@@ -831,6 +831,68 @@ const insertRun = {
         );
     }
 };
+const NEXT_PAGE = 'https://example.com/next';
+// A guest's Send gets a pretend reply; the Studio's is a preview.
+const endingRun = (mode) => ({
+    name: mode === 'toast' ? 'Toast and go' : 'thank-you page',
+    spec: {
+        pages: ['about'],
+        completion: {
+            mode,
+            title: 'All done',
+            buttonGoesTo: 'url',
+            buttonUrl: NEXT_PAGE,
+            redirectTo: 'url',
+            redirectUrl: NEXT_PAGE,
+            // left over from the countdown, removed 2026-12-24
+            autoRedirect: true,
+            redirectDelay: 1
+        }
+    },
+    async check(page, t) {
+        const visits = [];
+        page.on('request', (r) => {
+            if (r.url() === NEXT_PAGE) visits.push(Date.now());
+        });
+        await emailBox(page).fill('test');
+        const pressed = Date.now();
+        await button(page, 'Send').click();
+        const done = page.locator('c-final-after-submit').first();
+        await done.waitFor();
+        const goes = HOST === 'guest' ? 1 : 0; // a preview goes nowhere
+        if (mode === 'toast') {
+            await page.waitForTimeout(3000);
+            t(
+                goes
+                    ? 'opens the next page at once'
+                    : 'the preview goes nowhere',
+                visits.length === goes && !(visits[0] - pressed > 1200),
+                `${visits.length} visits, ${visits[0] - pressed} ms after Send`
+            );
+            return;
+        }
+        await page.waitForTimeout(7000);
+        const text = await done.innerText();
+        t(
+            'stays, and never says it will leave',
+            !visits.length && /All done/.test(text) && !/next page/.test(text),
+            `${visits.length} visits, "${text.replace(/\s+/g, ' ')}"`
+        );
+        await t.photo('thanks');
+        const problems = await scan(page);
+        t('the axe scanner finds nothing', !problems.length, problems.join());
+        const next = done.getByRole('button', { name: 'Continue' });
+        await next.focus();
+        await press(page, 'Enter');
+        await page.waitForTimeout(600);
+        t(
+            goes ? 'Continue opens the next page' : 'the preview goes nowhere',
+            visits.length === goes,
+            `${visits.length} visits`
+        );
+    }
+});
+
 const languageRun = {
     name: 'French form',
     spec: {
@@ -839,7 +901,7 @@ const languageRun = {
         completion: {
             mode: 'toast',
             redirectTo: 'url',
-            redirectUrl: 'https://example.com/next'
+            redirectUrl: NEXT_PAGE
         }
     },
     query: HOST === 'lightning' ? 'c__lang=fr_CA' : 'lang=fr_CA',
@@ -1404,6 +1466,11 @@ const CASES = {
         hosts: STUDIO,
         runs: [insertRun]
     },
+    ENDING: {
+        title: 'Nobody is moved on while they read the thank-you page',
+        hosts: ['guest', ...STUDIO],
+        runs: [endingRun('screen'), endingRun('toast')]
+    },
     R7b: {
         title: 'Untranslated passages tell their language',
         hosts: [],
@@ -1474,7 +1541,8 @@ async function guard(page, run, blocked) {
             });
         }
     };
-    await page.route(/example\.com/, (route) => route.abort());
+    // 'aborted' leaves the form on screen, so what it said can still be read
+    await page.route(/example\.com/, (route) => route.abort('aborted'));
     await page.route(
         /webruntime\/api\/apex\/execute|\/aura(\?|$)/,
         async (route) => {

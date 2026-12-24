@@ -1265,7 +1265,7 @@ const AREAS = [
                 // After Submit (owner FormBuilder port, screenshots 2026-07-09).
                 // All spec content; `needsValue` = render-only equality gates
                 // (hidden ALWAYS keeps values, IA §6). The runtime render is
-                // c/finalAfterSubmit; redirect EXECUTION lands with P3.
+                // c/finalAfterSubmit.
                 key: 'afterSubmit',
                 label: 'After submit',
                 controls: [
@@ -1306,56 +1306,6 @@ const AREAS = [
                         placeholder:
                             'Thank you! Your response has been recorded.',
                         needsValue: [{ key: 'asMode', equals: 'screen' }]
-                    },
-                    {
-                        key: 'asAutoRedirect',
-                        label: 'Auto-redirect',
-                        type: 'toggle',
-                        path: 'settings.completion.autoRedirect',
-                        needsValue: [{ key: 'asMode', equals: 'screen' }]
-                    },
-                    {
-                        key: 'asRedirectTo',
-                        label: 'Redirect to',
-                        type: 'select',
-                        path: 'settings.completion.redirectTo',
-                        fallback: 'record',
-                        options: [
-                            {
-                                value: 'record',
-                                label: 'The new / updated record'
-                            },
-                            { value: 'url', label: 'Custom URL' }
-                        ],
-                        needsValue: [
-                            { key: 'asMode', equals: 'screen' },
-                            { key: 'asAutoRedirect', equals: true }
-                        ]
-                    },
-                    {
-                        key: 'asRedirectUrl',
-                        label: 'Redirect URL',
-                        type: 'text',
-                        path: 'settings.completion.redirectUrl',
-                        placeholder: 'https://…',
-                        needsValue: [
-                            { key: 'asMode', equals: 'screen' },
-                            { key: 'asAutoRedirect', equals: true },
-                            { key: 'asRedirectTo', equals: 'url' }
-                        ]
-                    },
-                    {
-                        key: 'asRedirectDelay',
-                        label: 'Redirect delay (seconds)',
-                        type: 'number',
-                        path: 'settings.completion.redirectDelay',
-                        fallback: 5,
-                        min: 0,
-                        max: 60,
-                        needsValue: [
-                            { key: 'asMode', equals: 'screen' },
-                            { key: 'asAutoRedirect', equals: true }
-                        ]
                     },
                     {
                         key: 'asActionButton',
@@ -1406,8 +1356,8 @@ const AREAS = [
                             { key: 'asButtonGoesTo', equals: 'url' }
                         ]
                     },
-                    // Toast & go: same destination slots, its own gate — two
-                    // registry rows over ONE path is the OR of the mode gates.
+                    // Toast & go: the one ending that leaves by itself. A
+                    // thank-you page waits for its button (WCAG 2.2.1).
                     {
                         key: 'asToastGoTo',
                         label: 'Go to',
@@ -1676,14 +1626,7 @@ export const DESIGN_SECTIONS = [
             {
                 key: 'redirect',
                 label: 'Redirect',
-                controls: [
-                    'asAutoRedirect',
-                    'asRedirectTo',
-                    'asRedirectUrl',
-                    'asRedirectDelay',
-                    'asToastGoTo',
-                    'asToastUrl'
-                ]
+                controls: ['asToastGoTo', 'asToastUrl']
             }
         ]
     }

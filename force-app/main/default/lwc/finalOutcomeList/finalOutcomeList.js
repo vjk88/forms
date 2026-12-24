@@ -59,8 +59,7 @@ export default class FinalOutcomeList extends LightningElement {
         const leadsTo = (setup = {}) => {
             const address = redirectAddress(setup);
             if (address) return `Opens ${address}`;
-            const toast = setup.mode === 'toast';
-            if (toast || setup.autoRedirect === true) {
+            if (setup.mode === 'toast') {
                 return setup.redirectTo === 'url'
                     ? '' // the address is still missing; the problem line asks
                     : 'Opens the new / updated record';

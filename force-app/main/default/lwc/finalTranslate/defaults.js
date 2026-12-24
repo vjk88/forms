@@ -71,7 +71,6 @@ export const EN = {
     Final_Run_Success: 'Success! Your submission was recorded.',
     Final_Run_ThankYou: 'Thank you! Your response has been recorded.',
     Final_Run_Redirecting: 'Taking you to the next page…',
-    Final_Run_RedirectIn: 'Taking you to the next page in {0} seconds…',
     Final_Run_RecordNoun: 'record',
     Final_Run_PluralOf: '{0}s',
     Final_Run_ListNoYet: 'No {0} yet.',

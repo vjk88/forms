@@ -4,7 +4,6 @@ import { EVERYONE_ELSE, outcomeName, outcomesOf } from 'c/finalOutcomes';
 /** Each card's switch, then the settings it opens. Toast & go has no switch. */
 const CARDS = [
     ['asActionButton', ['asButtonLabel', 'asButtonGoesTo', 'asButtonUrl']],
-    ['asAutoRedirect', ['asRedirectTo', 'asRedirectUrl', 'asRedirectDelay']],
     [null, ['asToastGoTo', 'asToastUrl']]
 ];
 
@@ -250,15 +249,6 @@ export default class FinalOutcomeEditor extends LightningElement {
 
     handleToggle(event) {
         this._send(event.currentTarget.dataset.key, event.target.checked);
-    }
-
-    handleNumber(event) {
-        const raw = event.target.value;
-        const n = Number(raw);
-        this._send(
-            event.currentTarget.dataset.key,
-            raw === '' || !Number.isFinite(n) ? undefined : n
-        );
     }
 
     handleMessage(event) {

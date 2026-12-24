@@ -96,7 +96,6 @@ import Final_Run_MinEntriesMany from '@salesforce/label/c.Final_Run_MinEntriesMa
 import Final_Run_Success from '@salesforce/label/c.Final_Run_Success';
 import Final_Run_ThankYou from '@salesforce/label/c.Final_Run_ThankYou';
 import Final_Run_Redirecting from '@salesforce/label/c.Final_Run_Redirecting';
-import Final_Run_RedirectIn from '@salesforce/label/c.Final_Run_RedirectIn';
 import Final_Run_RecordNoun from '@salesforce/label/c.Final_Run_RecordNoun';
 import Final_Run_PluralOf from '@salesforce/label/c.Final_Run_PluralOf';
 import Final_Run_ListNoYet from '@salesforce/label/c.Final_Run_ListNoYet';
@@ -248,7 +247,6 @@ const IMPORTED = {
     Final_Run_Success,
     Final_Run_ThankYou,
     Final_Run_Redirecting,
-    Final_Run_RedirectIn,
     Final_Run_RecordNoun,
     Final_Run_PluralOf,
     Final_Run_ListNoYet,
@@ -593,14 +591,6 @@ export const TEXT_KEYS = {
             'toast'
         ],
         [
-            'done.redirectIn',
-            'settings.completion.questionLabels.Final_Run_RedirectIn',
-            'Redirect countdown',
-            false,
-            'Final_Run_RedirectIn',
-            'countdown'
-        ],
-        [
             'closed.message',
             'settings.availability.closedMessage',
             'Closed message'
@@ -721,15 +711,11 @@ function rootGroupOf(key) {
     return key.startsWith('done.') ? GROUP_DONE : GROUP_CLOSED;
 }
 
-/** The endings with built-in lines that this form can show: a toast, or a
- *  confirmation screen that counts down to a redirect. */
-function endingsOf(spec) {
+/** Can this form end in a toast, the ending with built-in lines? */
+function endsInToast(spec) {
     const completion = spec.settings?.completion;
-    return new Set(
-        [completion, ...asArray(completion?.outcomes)].map((setup) => {
-            if (setup?.mode === 'toast') return 'toast';
-            return setup?.autoRedirect ? 'countdown' : 'none';
-        })
+    return [completion, ...asArray(completion?.outcomes)].some(
+        (setup) => setup?.mode === 'toast'
     );
 }
 
@@ -1010,7 +996,7 @@ export function listTexts(spec) {
             group: groups.get(group.id)
         });
     };
-    const endings = endingsOf(spec);
+    const toasts = endsInToast(spec);
     const addRoot = (wanted) =>
         TEXT_KEYS.root.forEach(([key, dotted, kind, rich, builtIn, ending]) => {
             const title = rootGroupOf(key);
@@ -1020,7 +1006,7 @@ export function listTexts(spec) {
                     rich,
                     buttonLabel: ending ? undefined : builtIn,
                     defaultLabel: builtIn,
-                    advanced: Boolean(ending) && !endings.has(ending),
+                    advanced: Boolean(ending) && !toasts,
                     group: { id: `root:${title}`, title }
                 });
             }

@@ -522,37 +522,28 @@ it('built-in ending lines: one set per form, listed where the form shows them', 
     // a form that never redirects isn't asked to translate them
     expect(lines(undefined)).toEqual([
         ['done.success', true, false],
-        ['done.redirecting', true, false],
-        ['done.redirectIn', true, false]
-    ]);
-    expect(lines({ autoRedirect: true }).map((r) => r[1])).toEqual([
-        true,
-        true,
-        false
+        ['done.redirecting', true, false]
     ]);
     // one outcome that toasts is enough
     const form = {
         settings: { completion: { outcomes: [{ id: 'o', mode: 'toast' }] } },
         translations: {
             fr: {
-                'done.redirecting': 'Un instant…',
-                'done.redirectIn': 'Sans le nombre'
+                'done.redirecting': 'Un instant…'
             }
         }
     };
     expect(lines(form.settings.completion).map((r) => r[1])).toEqual([
         false,
-        false,
-        true
+        false
     ]);
     const { completion } = localizeSpec(form, 'fr').settings;
-    // a countdown that lost its {0} is not used
     expect(completion.questionLabels).toEqual({
         Final_Run_Redirecting: 'Un instant…'
     });
     expect(form.settings.completion.questionLabels).toBeUndefined();
     expect(Object.keys(pruneTranslations(form).translations.fr)).toHaveLength(
-        2
+        1
     );
 });
 

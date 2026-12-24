@@ -6,9 +6,10 @@ import { questionText, t } from 'c/finalTranslate';
  * finalAfterSubmit — the post-submit render (owner FormBuilder port, 2026-07-09).
  *
  * Two variants off `spec.afterSubmit.mode`:
- * - screen: thank-you card — rich-text message, optional action button,
- *   optional auto-redirect countdown pill.
- * - toast:  success bar + "Taking you to the next page…" line, no screen.
+ * - screen: thank-you card — rich-text message, optional action button. It
+ *   never moves on by itself (WCAG 2.2.1: no time limit to read it).
+ * - toast:  success bar + "Taking you to the next page…" line, no screen;
+ *   the viewer opens that page at once.
  *
  * The viewer resolves destinations and runs navigation. The same screen
  * renders the configured controls in Design preview.
@@ -63,25 +64,8 @@ export default class FinalAfterSubmit extends LightningElement {
         return this.cfg.buttonLabel || t('Final_Run_Continue');
     }
 
-    get showRedirect() {
-        return (
-            this.redirectAvailable !== false &&
-            (Boolean(this.cfg.autoRedirect) ||
-                (this.isToast && this.redirectAvailable === true))
-        );
-    }
-
-    get redirectDelay() {
-        const n = Number(this.cfg.redirectDelay);
-        return Number.isFinite(n) && n >= 0 ? n : 5;
-    }
-
-    get redirectPill() {
-        return questionText(
-            this.labels,
-            'Final_Run_RedirectIn',
-            this.redirectDelay
-        );
+    get showNextPage() {
+        return this.redirectAvailable === true;
     }
 
     get toastText() {

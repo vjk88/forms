@@ -83,11 +83,10 @@ Version records are never edited in place. "Fix the live form" = edit records �
       // rendered by c/finalAfterSubmit — display in P2, EXECUTION in P3)
       "mode": "screen", // "screen" (thank-you page) | "toast" (success toast + go)
       "message": "<p>Thanks!</p>", // rich text (screen); default thank-you when absent
-      "autoRedirect": false, // screen only — toast ALWAYS redirects
-      "redirectTo": "record", // "record" (the new/updated record) | "url" — shared by
-      // screen auto-redirect AND toast
+      // toast ALWAYS opens its page, at once; a screen never leaves by itself.
+      // (autoRedirect and redirectDelay were removed 2026-12-24 and are ignored.)
+      "redirectTo": "record", // toast: "record" (the new/updated record) | "url"
       "redirectUrl": null, // when redirectTo="url"
-      "redirectDelay": 5, // seconds (screen auto-redirect)
       "actionButton": true, // screen: the Continue button
       "buttonLabel": "Continue",
       "buttonGoesTo": "record", // "record" | "url"
@@ -623,10 +622,9 @@ This follows [SurveyJS's localizable navigation captions](https://github.com/sur
 where each action has a default string. Here Salesforce supplies org defaults and the existing
 `translations` table holds per-form overrides.
 
-**Toast and redirect lines.** "Success! Your submission was recorded.", "Taking you to the next page…" and
-the countdown "Taking you to the next page in {0} seconds…" are translated once per form and used by every
-after-submit outcome. Translate lists them under **After submit** when the form, or one of its outcomes, shows
-them; otherwise they wait under **Advanced · System labels** and don't count as missing.
+**Toast lines.** "Success! Your submission was recorded." and "Taking you to the next page…" are translated
+once per form and used by every after-submit outcome. Translate lists them under **After submit** when the
+form, or one of its outcomes, uses Toast & go; otherwise they wait under **Advanced · System labels** and don't count as missing.
 
 **Question labels.** Translate derives the English defaults from the current questions in every
 Form, Survey and Freeform, including existing versions. Search for a question such as `Service` to
@@ -695,7 +693,7 @@ point and row keys use the stored `value`, never the label.
 | `el:<id>.msg:<ruleId>`                                                               | `validation[].message` of the rule with that `id` (`msg:<index>` for a rule with no id) |
 | `submit.label` / `.nextLabel` / `.backLabel`, `layout.advanceLabel`                  | `submit.*`, `layout.options.advanceLabel`                                              |
 | `done.title` / `.message` / `.buttonLabel`                                           | `settings.completion.title` / `message` / `buttonLabel`                                |
-| `done.success` / `.redirecting` / `.redirectIn`                                      | Built-in ending lines, one set per form; applied to the viewer copy of `settings.completion.questionLabels` |
+| `done.success` / `.redirecting`                                                      | Built-in ending lines, one set per form; applied to the viewer copy of `settings.completion.questionLabels` |
 | `outcome:<id>.title` / `.message` / `.buttonLabel`                                   | The same texts of the after-submit outcome with that `id`                              |
 | `closed.message`                                                                     | `settings.availability.closedMessage`                                                  |
 

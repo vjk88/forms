@@ -119,7 +119,7 @@ public with sharing class FinalOutcomes {
         }
         Boolean toast = outcome.get('mode') == 'toast';
         if (
-            (toast || outcome.get('autoRedirect') == true) &&
+            toast &&
             outcome.get('redirectTo') == 'url' &&
             !isWebAddress(outcome.get('redirectUrl'))
         ) {
