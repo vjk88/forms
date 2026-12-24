@@ -470,6 +470,24 @@ describe('c-final-property-panel (the FormStudio port)', () => {
             expect(stops(el)).toEqual(['people']);
         });
 
+        it('a search does not follow you to the next section', async () => {
+            const el = await open();
+            const search = el.shadowRoot.querySelector(
+                '.pp-icsearch lightning-input'
+            );
+            search.value = 'dentist';
+            search.dispatchEvent(new CustomEvent('change'));
+            await flush();
+            expect(icons(el)).toHaveLength(1);
+            // the same section, edited: the search stays
+            el.node = { ...el.node, icon: 'tooth' };
+            await flush();
+            expect(icons(el)).toHaveLength(1);
+            el.node = { ...el.node, id: 'sec_2' };
+            await flush();
+            expect(icons(el)).toHaveLength(300);
+        });
+
         it('says so when nothing matches', async () => {
             const el = await open();
             const search = el.shadowRoot.querySelector(

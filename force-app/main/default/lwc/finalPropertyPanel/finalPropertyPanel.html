@@ -1452,7 +1452,11 @@
                                 ></lightning-button>
                             </template>
                         </div>
-                        <div class="pp-icgrid">
+                        <div
+                            class="pp-icgrid"
+                            role="toolbar"
+                            aria-label="Header icon"
+                        >
                             <template for:each={iconTopics} for:item="topic">
                                 <div
                                     key={topic.label}
@@ -1487,10 +1491,15 @@
                                     </template>
                                 </div>
                             </template>
-                            <p lwc:if={noIconMatch} class="pp-hint pp-icnone">
-                                No icon matches. Try a word like person, money
-                                or dates.
-                            </p>
+                            <div role="status">
+                                <p
+                                    lwc:if={noIconMatch}
+                                    class="pp-hint pp-icnone"
+                                >
+                                    No icon matches. Try a word like person,
+                                    money or dates.
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </template>

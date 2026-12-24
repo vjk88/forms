@@ -35,6 +35,33 @@ describe('c/finalSectionIconNames', () => {
         expect(labels('ental')).not.toContain('Dental');
     });
 
+    it('finds something for the titles people give their sections', () => {
+        for (const title of [
+            'Emergency contact',
+            'Medical history',
+            'Contact details',
+            'Phone number',
+            'Bank details',
+            'Driver license',
+            'Payments',
+            'Jobs',
+            'Kids',
+            'Allergies',
+            'Disabled',
+            'Health and safety'
+        ]) {
+            expect([title, labels(title).length > 0]).toEqual([title, true]);
+        }
+        // every word beats any word
+        expect(labels('medical history')).toEqual(['Medical record']);
+        expect(labels('allergies')).toEqual(['Grains']);
+    });
+
+    it('puts whole-word matches first', () => {
+        expect(labels('car')[0]).toBe('Vehicle');
+        expect(labels('car')).toContain('Care');
+    });
+
     it('names a saved icon, and stays quiet about one it does not know', () => {
         expect(iconLabel('credit_card')).toBe('Payment');
         expect(iconLabel('utility:user')).toBe('');

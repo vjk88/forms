@@ -23,7 +23,7 @@ account | Account | profile login user member
 manager | Manager | supervisor boss leader executive tie
 care | Care | caregiver kindness charity helping hand heart
 gender | Gender | sex male female pronouns identity
-hand | Raise a hand | volunteer participate stop palm
+hand | Raise a hand | volunteer participate palm
 presenter | Speaker | presenter trainer teacher talk host
 vip | VIP | special guest member loyalty star customer
 eligibility | Eligibility | approved person qualified verified applicant
@@ -108,7 +108,7 @@ award | Award | medal recognition nomination winner
         'Documents and work',
         `
 briefcase | Work | job employment career experience role
-building | Company | organization business employer office account
+building | Company | organization organisation business employer office account
 document | Document | details file form record terms
 attachment | Attachments | upload files paperclip documents
 signature | Signature | sign agreement consent declaration
@@ -122,7 +122,7 @@ note | Note | sticky memo comment reminder
 legal | Legal | scales justice law fairness compliance
 court | Court | gavel judge ruling auction dispute
 target | Target | aim objective focus kpi
-org_chart | Organization chart | structure hierarchy team departments
+org_chart | Organization chart | structure hierarchy team departments organisation
 presentation | Presentation | slides board pitch meeting
 name_badge | Name badge | visitor staff attendee pass
 resume | Resume | cv job application candidate experience
@@ -152,7 +152,7 @@ bone | Bones | orthopedic fracture joint skeleton
 blood | Blood | drop donor type test sample
 microscope | Microscope | laboratory pathology analysis
 test_tube | Lab test | tube sample result urine
-wheelchair | Mobility | wheelchair disability access
+wheelchair | Mobility | wheelchair disability disabled access
 hospital_bed | Inpatient | hospital bed admission stay ward
 hospital | Hospital | clinic building medical center
 ambulance | Ambulance | emergency transport paramedic urgent
@@ -293,7 +293,7 @@ qr_code | QR code | scan square link
         `
 meals | Meals | cutlery fork knife restaurant dining lunch
 coffee | Coffee | tea cup hot drink break cafe
-healthy_eating | Healthy eating | apple diet nutrition
+healthy_eating | Healthy eating | apple diet dietary nutrition
 pizza | Pizza | slice fast food order
 burger | Fast food | burger sandwich lunch
 dessert | Dessert | ice cream sweet treat
@@ -337,12 +337,12 @@ camera | Photos | picture image camera media
 soccer | Soccer | football ball team match
 basketball | Basketball | ball court league
 fitness | Fitness | gym dumbbell workout exercise training
-running | Running | jog race marathon active
+running | Running | jog marathon active
 wellness | Wellness | yoga meditation relax spa
 swimming | Swimming | pool water lessons
 games | Games | controller video play console
 music | Music | note song concert band
-art | Art | palette design creative color
+art | Art | palette design creative color colour
 theater | Theater | mask drama performance play
 movies | Movies | film cinema video
 gallery | Gallery | picture frame image artwork
@@ -382,7 +382,7 @@ options | Options | layers levels plans tiers
 categories | Categories | grid sections types apps
 awareness | Awareness | ribbon cause campaign cancer
 remembrance | Remembrance | candle memorial funeral tribute
-accessibility | Accessibility | accommodation inclusive support needs
+accessibility | Accessibility | accommodation inclusive support needs disability disabled
 journey | Journey | route path steps process stages
 `
     ]
@@ -409,22 +409,66 @@ export function iconLabel(key) {
     return LABELS.get(key) || '';
 }
 
+/** Every word an icon answers to, from its label, words and key. */
+const WORDS = new Map(
+    ICON_TOPICS.flatMap((topic) => topic.icons).map((i) => [
+        i.key,
+        `${i.label} ${i.words} ${i.key.replace(/_/g, ' ')}`
+            .toLowerCase()
+            .split(' ')
+    ])
+);
+
+/** A typed word and its singular: "allergies" also tries "allergy". */
+function forms(term) {
+    if (term.length > 4 && term.endsWith('ies')) {
+        return [term, `${term.slice(0, -3)}y`];
+    }
+    return term.length > 3 && term.endsWith('s')
+        ? [term, term.slice(0, -1)]
+        : [term];
+}
+
+/** 2 = the icon has this word, 1 = one of its words starts with it, 0 = no. */
+function match(icon, tries) {
+    const words = WORDS.get(icon.key);
+    if (tries.some((t) => words.includes(t))) return 2;
+    return tries.some((t) => words.some((w) => w.startsWith(t))) ? 1 : 0;
+}
+
 /**
- * The topics holding icons that match the search, empty ones left out. A
- * search matches the START of a word, so "car" finds Vehicle and Payment
- * (card) but never a word that only contains it.
+ * The topics holding icons that match the search, empty ones left out. People
+ * type their section's title ("Emergency contact"), so icons matching every
+ * word win, and when none does, any word will do. Whole words come first:
+ * "car" shows Vehicle before Care.
  */
 export function findIcons(search) {
-    const q = String(search || '')
-        .trim()
-        .toLowerCase();
-    if (!q) return ICON_TOPICS;
-    return ICON_TOPICS.map((topic) => ({
-        ...topic,
-        icons: topic.icons.filter((i) =>
-            ` ${i.label} ${i.words} ${i.key.replace(/_/g, ' ')}`
-                .toLowerCase()
-                .includes(` ${q}`)
-        )
-    })).filter((topic) => topic.icons.length);
+    const terms = String(search || '')
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(forms);
+    if (!terms.length) return ICON_TOPICS;
+    const scored = ICON_TOPICS.map((topic) => ({
+        label: topic.label,
+        rows: topic.icons.map((icon) => {
+            const hits = terms.map((tries) => match(icon, tries));
+            return { icon, all: hits.every(Boolean), best: Math.max(...hits) };
+        })
+    }));
+    const strict = scored.some((topic) => topic.rows.some((r) => r.all));
+    return scored
+        .map((topic) => {
+            const rows = topic.rows
+                .filter((r) => (strict ? r.all : r.best > 0))
+                .sort((a, b) => b.best - a.best);
+            return {
+                label: topic.label,
+                icons: rows.map((r) => r.icon),
+                best: rows.length ? rows[0].best : 0
+            };
+        })
+        .filter((topic) => topic.icons.length)
+        .sort((a, b) => b.best - a.best)
+        .map(({ label, icons }) => ({ label, icons }));
 }

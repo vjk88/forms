@@ -284,7 +284,9 @@
     align-items: center;
 }
 
+/* room for the chosen icon, so the first pick doesn't push the list down */
 .pp-ichead {
+    min-height: 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -319,9 +321,13 @@
     margin-top: var(--c-studio-space-3);
 }
 
+/* stays at the top while its topic scrolls by; covers the box's own padding */
 .pp-icname {
     grid-column: 1 / -1;
-    padding: 0 var(--c-studio-space-2);
+    position: sticky;
+    top: calc(-1 * var(--c-studio-space-2));
+    padding: var(--c-studio-space-2);
+    background: var(--c-studio-surface-subtle);
     color: var(--c-studio-text-weak);
     font-size: var(--c-studio-fs-small);
     font-weight: var(--c-studio-fw-strong);

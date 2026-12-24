@@ -233,6 +233,9 @@ export default class FinalPropertyPanel extends LightningElement {
         // a "Name in formulas" error belongs to the answer that had it
         if ((value && value.id) !== (this._node && this._node.id)) {
             this._clearNameError = true;
+            // nor does an icon search follow you to the next section
+            this.iconSearch = '';
+            this._iconStop = null;
         }
         this._node = value;
         // undefined (not null) keeps the wire idle when there is no repeater
@@ -2620,6 +2623,7 @@ export default class FinalPropertyPanel extends LightningElement {
     }
 
     handleSelectIcon(event) {
+        this._iconStop = event.currentTarget.dataset.icon;
         this._prop({ icon: event.currentTarget.dataset.icon });
     }
 
