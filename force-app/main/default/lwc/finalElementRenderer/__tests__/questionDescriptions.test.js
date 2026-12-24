@@ -151,6 +151,23 @@ describe('consent', () => {
     const box = (el) => el.shadowRoot.querySelector('lightning-input');
     const words = (el) => el.shadowRoot.querySelector('.consent-label');
 
+    it('links in the terms are underlined, whatever else they carry', () => {
+        const shown = (html) =>
+            mount({ type: 'consent', label: 'Yes', config: { html } })
+                .shadowRoot.querySelector('.consent-text')
+                .querySelector('lightning-formatted-rich-text').value;
+        const line = 'text-decoration: underline';
+        expect(shown('<p>Read <a href="/t">the terms</a>.</p>')).toBe(
+            `<p>Read <a href="/t" style="${line}">the terms</a>.</p>`
+        );
+        expect(shown('<a style="color: red;" href="/t">x</a>')).toBe(
+            `<a style="color: red;; ${line}" href="/t">x</a>`
+        );
+        // nothing but links
+        const plain = '<p><abbr>GDPR</abbr> &lt;a&gt;</p>';
+        expect(shown(plain)).toBe(plain);
+    });
+
     it("shows the author's label and names the box with the same words", () => {
         const el = mount(consent());
         expect(words(el).textContent.trim()).toBe(

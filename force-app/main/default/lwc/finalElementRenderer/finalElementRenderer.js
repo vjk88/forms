@@ -1198,8 +1198,17 @@ export default class FinalElementRenderer extends LightningElement {
         return Boolean(this.cfg.html);
     }
 
+    /** Links get an underline: colour alone would hide them from people who
+     *  can't tell the colours apart. In the text itself, because our styles
+     *  don't reach inside the platform's rich text. */
     get consentHtml() {
-        return this.cfg.html || '';
+        const line = 'text-decoration: underline';
+        return (this.cfg.html || '').replace(/<a\s[^>]*>/gi, (tag) => {
+            if (/\sstyle="/i.test(tag)) {
+                return tag.replace(/(\sstyle="[^"]*)"/i, `$1; ${line}"`);
+            }
+            return tag.replace(/>$/, ` style="${line}">`);
+        });
     }
 
     /** The author's words. Forms published before the label was shown may have

@@ -155,6 +155,15 @@ Added to the Studio by PRs 593 to 595, so checked here too, in the Studio page a
 | INSERT Studio page | 11 of 12 | 12 of 12 |
 | INSERT inside Lightning | 11 of 12 | 12 of 12 |
 
+## Links in consent terms, 2026-12-24
+
+The owner approved this one because it changes how published forms look. Links in the terms were marked by colour only; they are now underlined, on forms already published too. Only consent terms change.
+
+| | Before | After |
+| --- | --- | --- |
+| R3 consent, public site and Lightning | 6 of 7 | 7 of 7 |
+| SCAN with the consent page in it | left out | all seven layouts pass |
+
 ## Final run, 2026-12-24
 
 Everything merged and live, all cases:
@@ -168,8 +177,6 @@ Everything merged and live, all cases:
 | `phone-check.cjs` | All pass |
 
 ## Found on the way, not part of this plan
-
-- **Links in consent terms** stand out by colour only, with no underline (axe `link-in-text-block`, on both hosts). It was like this before. Underlining them restyles published forms, so it waits for the owner's word. The SCAN pages leave the consent page out until then.
 
 - **Side rail in a very short window:** its height is the window minus everything above it. In Lightning at 1280 x 420 (about a laptop at 150% zoom) nothing is left and the questions disappear. It was like this before these repairs.
 
