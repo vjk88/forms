@@ -1,6 +1,7 @@
 import { LightningElement, api, track } from 'lwc';
 import {
     focusTarget,
+    showStart,
     targetTop,
     relayFormTarget
 } from 'c/finalViewDestination';
@@ -79,7 +80,7 @@ export default class FinalNavOneAtATime extends LightningElement {
 
     @api
     focusDestination() {
-        return focusTarget(this.template.querySelector('.screen-panel'));
+        return focusTarget(this.template.querySelector('.page-focus-name'));
     }
 
     @api
@@ -394,10 +395,9 @@ export default class FinalNavOneAtATime extends LightningElement {
                 this._screens[this.screenIndex]?.key !== screenKey
             )
                 return;
-            const panel = this.template.querySelector('.screen-panel');
-            if (panel) {
-                panel.focus();
-            }
+            const name = this.template.querySelector('.page-focus-name');
+            focusTarget(name);
+            showStart(name);
         });
     }
 

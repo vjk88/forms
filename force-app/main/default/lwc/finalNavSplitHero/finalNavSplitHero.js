@@ -68,9 +68,7 @@ export default class FinalNavSplitHero extends LightningElement {
 
     @api
     focusDestination() {
-        return focusTarget(
-            this.template.querySelector('.screen-panel, .page-panel')
-        );
+        return focusTarget(this.template.querySelector('.page-focus-name'));
     }
 
     @api
@@ -631,10 +629,9 @@ export default class FinalNavSplitHero extends LightningElement {
                 this._screens[this.screenIndex]?.key !== screenKey
             )
                 return;
-            const panel = this.template.querySelector('.screen-panel');
-            if (panel) {
-                panel.focus();
-            }
+            const name = this.template.querySelector('.page-focus-name');
+            focusTarget(name);
+            showStart(name);
         });
     }
 

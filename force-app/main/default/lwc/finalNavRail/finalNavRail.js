@@ -39,7 +39,7 @@ export default class FinalNavRail extends LightningElement {
 
     @api
     focusDestination() {
-        return focusTarget(this.template.querySelector('.page-panel'));
+        return focusTarget(this.template.querySelector('.page-focus-name'));
     }
 
     @api

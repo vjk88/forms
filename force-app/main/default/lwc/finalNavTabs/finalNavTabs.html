@@ -34,8 +34,10 @@
             aria-labelledby={activeTabId}
         >
             <template for:each={currentPageList} for:item="page">
-                <div class="page-panel" key={page.key} tabindex="-1">
+                <div class="page-panel" key={page.key}>
+                    <p class="page-focus-name" tabindex="-1">{panelLabel}</p>
                     <c-final-layout-zones
+                        class="page-body"
                         onformtargetready={handleTargetReady}
                         onvaluechange={handleValueChange}
                         sections={page.sections}
