@@ -487,30 +487,22 @@
         <value>Thank you! Your response has been recorded.</value>
     </labels>
     <labels>
+        <fullName>Final_Run_Redirecting</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription
+        >Toast line while the next page opens after submit</shortDescription>
+        <value>Taking you to the next page…</value>
+    </labels>
+    <labels>
         <fullName>Final_Run_RedirectIn</fullName>
         <categories>FinalRuntime</categories>
         <language>en_US</language>
         <protected>false</protected>
         <shortDescription
         >Countdown text before redirecting after submit</shortDescription>
-        <value>Redirecting to {0} in {1} seconds…</value>
-    </labels>
-    <labels>
-        <fullName>Final_Run_DestRecord</fullName>
-        <categories>FinalRuntime</categories>
-        <language>en_US</language>
-        <protected>false</protected>
-        <shortDescription
-        >Redirect destination: the saved record</shortDescription>
-        <value>the new / updated record</value>
-    </labels>
-    <labels>
-        <fullName>Final_Run_DestUrl</fullName>
-        <categories>FinalRuntime</categories>
-        <language>en_US</language>
-        <protected>false</protected>
-        <shortDescription>Redirect destination: a custom URL</shortDescription>
-        <value>the custom URL</value>
+        <value>Taking you to the next page in {0} seconds…</value>
     </labels>
     <labels>
         <fullName>Final_Run_RecordNoun</fullName>

@@ -244,7 +244,8 @@ function textKeySegments() {
         ...TEXT_KEYS.section.map((r) => r[1]),
         ...TEXT_KEYS.element.map((r) => r[1]),
         ...TEXT_KEYS.elementLists.flatMap((r) => [r.list, r.text])
-    ];
+        // built-in words, keyed by label name (labelsSync.test.js covers them)
+    ].filter((p) => !p.includes('questionLabels'));
     return {
         all: new Set(paths.flatMap((p) => p.split('.'))),
         last: new Set(paths.map((p) => p.split('.').pop()))

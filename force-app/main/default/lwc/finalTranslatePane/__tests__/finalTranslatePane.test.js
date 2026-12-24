@@ -422,9 +422,23 @@ describe('c-final-translate-pane', () => {
             await flush();
             expect(disclosure(el).getAttribute('aria-expanded')).toBe('false');
         });
-        it('omits the Advanced section when there are no system labels', async () => {
+        it('keeps the toast and redirect lines there until the form uses them', async () => {
             const el = await mount(twoLangs());
-            expect(disclosure(el)).toBeNull();
+            expect(disclosure(el).textContent).toContain('System labels (3)');
+            expect(rowKeys(el)).not.toContain('done.success');
+
+            const spec = twoLangs();
+            spec.settings = {
+                ...spec.settings,
+                completion: { ...spec.settings?.completion, mode: 'toast' }
+            };
+            const toast = await mount(spec);
+            expect(disclosure(toast).textContent).toContain(
+                'System labels (1)'
+            );
+            expect(rowKeys(toast)).toEqual(
+                expect.arrayContaining(['done.success', 'done.redirecting'])
+            );
         });
     });
 

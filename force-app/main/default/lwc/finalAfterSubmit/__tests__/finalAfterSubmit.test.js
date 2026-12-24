@@ -60,14 +60,14 @@ describe('c-final-after-submit', () => {
         ).toBeNull();
     });
 
-    it('auto-redirect renders the countdown pill with destination + delay', () => {
+    it('auto-redirect renders the countdown pill with the delay', () => {
         const el = mount({
             autoRedirect: true,
             redirectTo: 'url',
             redirectDelay: 8
         });
         expect(el.shadowRoot.querySelector('.pill').textContent).toBe(
-            'Redirecting to the custom URL in 8 seconds…'
+            'Taking you to the next page in 8 seconds…'
         );
     });
 
@@ -100,9 +100,9 @@ describe('c-final-after-submit', () => {
         expect(on.shadowRoot.querySelector('.toast').textContent).toContain(
             'Success!'
         );
-        expect(
-            on.shadowRoot.querySelector('.redirect-line').textContent
-        ).toContain('Redirecting respondent to the new / updated record');
+        expect(on.shadowRoot.querySelector('.redirect-line').textContent).toBe(
+            '→ Taking you to the next page…'
+        );
         expect(on.shadowRoot.querySelector('.screen')).toBeNull();
 
         // pre-fix: the line rendered even with auto-redirect disabled —
@@ -110,6 +110,24 @@ describe('c-final-after-submit', () => {
         const off = mount({ mode: 'toast', redirectTo: 'record' });
         expect(off.shadowRoot.querySelector('.toast')).not.toBeNull();
         expect(off.shadowRoot.querySelector('.redirect-line')).toBeNull();
+    });
+
+    it("this form's own translations win over the built-in lines", () => {
+        const labels = {
+            Final_Run_Success: 'Merci !',
+            Final_Run_Redirecting: 'Un instant…',
+            Final_Run_RedirectIn: 'Suite dans {0} s…'
+        };
+        const toast = mount({ mode: 'toast', autoRedirect: true }, { labels });
+        const text = (el, s) =>
+            el.shadowRoot.querySelector(s).textContent.trim();
+        expect(text(toast, '.toast')).toBe('Merci !');
+        expect(text(toast, '.redirect-line')).toBe('→ Un instant…');
+        const screen = mount(
+            { autoRedirect: true, redirectDelay: 3 },
+            { labels }
+        );
+        expect(text(screen, '.pill')).toBe('Suite dans 3 s…');
     });
 
     it('bleed paints its own card surface (the panel is gone there)', () => {

@@ -314,7 +314,7 @@ describe('setTranslation / translationStatus / translationProgress', () => {
         const p = translationProgress(s, 'fr');
         expect(p.done).toBe(1);
         expect(p.changed).toBe(2);
-        expect(p.total).toBe(listTexts(s).length);
+        expect(p.total).toBe(listTexts(s).filter((r) => !r.advanced).length);
         expect(p.missing).toBe(p.total - 3);
     });
 
@@ -465,6 +465,48 @@ describe('rule ids', () => {
             expect(r.message).toBe(el.validation[i].message);
         });
     });
+});
+
+it('built-in ending lines: one set per form, listed where the form shows them', () => {
+    const lines = (completion) =>
+        listTexts({ settings: { completion } })
+            .filter((r) => /^done\.(success|redirect)/.test(r.key))
+            .map((r) => [r.key, r.advanced, Boolean(r.buttonLabel)]);
+    // a form that never redirects isn't asked to translate them
+    expect(lines(undefined)).toEqual([
+        ['done.success', true, false],
+        ['done.redirecting', true, false],
+        ['done.redirectIn', true, false]
+    ]);
+    expect(lines({ autoRedirect: true }).map((r) => r[1])).toEqual([
+        true,
+        true,
+        false
+    ]);
+    // one outcome that toasts is enough
+    const form = {
+        settings: { completion: { outcomes: [{ id: 'o', mode: 'toast' }] } },
+        translations: {
+            fr: {
+                'done.redirecting': 'Un instant…',
+                'done.redirectIn': 'Sans le nombre'
+            }
+        }
+    };
+    expect(lines(form.settings.completion).map((r) => r[1])).toEqual([
+        false,
+        false,
+        true
+    ]);
+    const { completion } = localizeSpec(form, 'fr').settings;
+    // a countdown that lost its {0} is not used
+    expect(completion.questionLabels).toEqual({
+        Final_Run_Redirecting: 'Un instant…'
+    });
+    expect(form.settings.completion.questionLabels).toBeUndefined();
+    expect(Object.keys(pruneTranslations(form).translations.fr)).toHaveLength(
+        2
+    );
 });
 
 it('each after-submit outcome has its own texts, kept by its id (DEFERRED 79)', () => {

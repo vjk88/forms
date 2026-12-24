@@ -6172,6 +6172,12 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         );
     }
 
+    /** This form's translations of the built-in ending lines (localizeSpec
+     *  writes them). One set for the form, whichever outcome shows. */
+    get completionLabels() {
+        return this.model?.afterSubmit?.questionLabels;
+    }
+
     _shownOutcomeId(completion) {
         if (!this.completionPreview) return this._outcomeId;
         if (this._previewOutcome) return this._previewOutcome;

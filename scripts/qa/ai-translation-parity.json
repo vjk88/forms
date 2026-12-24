@@ -1340,6 +1340,27 @@
       "fingerprint": "ab43d664"
     },
     {
+      "key": "done.success",
+      "source": "Success! Your submission was recorded.",
+      "kind": "Toast message",
+      "rich": false,
+      "fingerprint": "63870d5d"
+    },
+    {
+      "key": "done.redirecting",
+      "source": "Taking you to the next page…",
+      "kind": "Toast redirect line",
+      "rich": false,
+      "fingerprint": "a6ee1ada"
+    },
+    {
+      "key": "done.redirectIn",
+      "source": "Taking you to the next page in {0} seconds…",
+      "kind": "Redirect countdown",
+      "rich": false,
+      "fingerprint": "4d8ab722"
+    },
+    {
       "key": "outcome:out_low.title",
       "source": "We are sorry",
       "kind": "Thank-you title",
@@ -2161,6 +2182,21 @@
       },
       {
         "key": "done.buttonLabel",
+        "translation": "",
+        "status": "missing"
+      },
+      {
+        "key": "done.success",
+        "translation": "",
+        "status": "missing"
+      },
+      {
+        "key": "done.redirecting",
+        "translation": "",
+        "status": "missing"
+      },
+      {
+        "key": "done.redirectIn",
         "translation": "",
         "status": "missing"
       },
