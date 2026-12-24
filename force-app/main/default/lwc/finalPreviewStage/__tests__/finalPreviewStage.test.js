@@ -302,6 +302,61 @@ describe('c-final-preview-stage', () => {
         });
     });
 
+    describe('after-submit outcomes (DEFERRED 79)', () => {
+        const spec = {
+            ...SPEC,
+            settings: {
+                completion: {
+                    outcomes: [
+                        {
+                            id: 'a',
+                            name: 'Happy',
+                            mode: 'toast',
+                            redirectTo: 'url',
+                            redirectUrl: 'https://example.com/review'
+                        }
+                    ]
+                }
+            }
+        };
+        const line = (el) =>
+            el.shadowRoot.querySelector('.ps-outcome-text')?.textContent;
+        const shown = async (el, detail) => {
+            el.shadowRoot
+                .querySelector('c-final-form-viewer')
+                .dispatchEvent(new CustomEvent('outcomeshown', { detail }));
+            await flush();
+        };
+
+        it('says which ending is showing, why, and where it leads', async () => {
+            const el = await mount({ spec, authoring: true });
+            expect(line(el)).toBe('');
+            await shown(el, { id: 'a', byAnswers: false });
+            expect(line(el)).toBe(
+                'Showing “Happy”. On the live form it then opens https://example.com/review'
+            );
+            await shown(el, { id: 'a', byAnswers: true });
+            expect(line(el)).toContain('These answers match “Happy”.');
+            await shown(el, { id: 'else', byAnswers: true });
+            expect(line(el)).toBe(
+                'These answers match no outcome, so “Everyone else” is used.'
+            );
+            await shown(el, null);
+            expect(line(el)).toBe('');
+        });
+
+        it('Back to the form and Restart both ask the host to drop the outcome', async () => {
+            const el = await mount({ spec, authoring: true });
+            const close = jest.fn();
+            el.addEventListener('outcomeclose', close);
+            await shown(el, { id: 'a', byAnswers: true });
+            el.shadowRoot.querySelector('.ps-outcome-back').click();
+            expect(close).toHaveBeenCalledTimes(1);
+            // the button is about to go: focus stays with the preview
+            expect(el.shadowRoot.activeElement.className).toBe('ps-viewport');
+        });
+    });
+
     it('device toggle re-lays-out the canvas at the device width', async () => {
         const el = await mount();
         groupButton(el, 'devices', 'mobile').click();

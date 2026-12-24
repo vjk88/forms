@@ -466,3 +466,35 @@ describe('rule ids', () => {
         });
     });
 });
+
+it('each after-submit outcome has its own texts, kept by its id (DEFERRED 79)', () => {
+    const form = {
+        settings: {
+            completion: {
+                title: 'Thanks',
+                outcomes: [
+                    { id: 'out_a', name: 'Unhappy', title: 'Sorry' },
+                    { id: 'out_b', title: 'Great' }
+                ]
+            }
+        },
+        translations: {
+            fr: { 'outcome:out_b.title': 'Super', 'outcome:gone.title': 'X' }
+        }
+    };
+    const rows = listTexts(form).filter((r) => r.key.startsWith('outcome:'));
+    expect(rows.map((r) => [r.key, r.group.title])).toEqual([
+        ['outcome:out_a.title', 'After submit · Unhappy'],
+        ['outcome:out_a.buttonLabel', 'After submit · Unhappy'],
+        ['outcome:out_b.title', 'After submit · Outcome 2'],
+        ['outcome:out_b.buttonLabel', 'After submit · Outcome 2']
+    ]);
+    // reordering the list keeps each translation with its outcome
+    form.settings.completion.outcomes.reverse();
+    const { completion } = localizeSpec(form, 'fr').settings;
+    expect(completion.outcomes.map((o) => o.title)).toEqual(['Super', 'Sorry']);
+    expect(completion.title).toBe('Thanks');
+    expect(Object.keys(pruneTranslations(form).translations.fr)).toEqual([
+        'outcome:out_b.title'
+    ]);
+});

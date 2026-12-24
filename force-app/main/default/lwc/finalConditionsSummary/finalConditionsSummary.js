@@ -116,6 +116,18 @@ export function describeCondition(
     return `${subject} ${op} ${shown}`;
 }
 
+/** Every condition of a block as one line, joined the way they combine. */
+export function describeConditions(when, labels, types) {
+    const custom = when.logic === 'custom';
+    const parts = when.rules.map((rule, i) => {
+        const words = describeCondition(rule, labels, types);
+        return custom ? i + 1 + '. ' + words : words;
+    });
+    return custom
+        ? parts.join(' · ') + ' (' + when.customLogic + ')'
+        : parts.join(when.logic === 'any' ? ' or ' : ' and ');
+}
+
 /** Shared by the authoring surfaces. Keep the respondent viewer free
  * of editor dependencies by passing only the finished sentences. */
 export function visibilityDescriptions(spec) {
@@ -137,19 +149,14 @@ export function visibilityDescriptions(spec) {
     for (const owner of owners) {
         const v = owner.visibility;
         if (!v?.rules?.length) continue;
-        const parts = v.rules.map((r, i) => {
+        v.rules.forEach((r) => {
             const source = r.source || '';
             if (source.startsWith('record:'))
                 labels.set(source, source.slice(7));
             if (source.startsWith('user:'))
                 labels.set(source, 'Current user · ' + source.slice(5));
-            const words = describeCondition(r, labels, types);
-            return v.logic === 'custom' ? i + 1 + '. ' + words : words;
         });
-        const when =
-            v.logic === 'custom'
-                ? parts.join(' · ') + ' (' + v.customLogic + ')'
-                : parts.join(v.logic === 'any' ? ' or ' : ' and ');
+        const when = describeConditions(v, labels, types);
         sentences[owner.id] =
             (v.action === 'hide' ? 'Hide when ' : 'Show when ') + when;
     }
@@ -173,6 +180,8 @@ export default class FinalConditionsSummary extends LightningElement {
     @api isPublic = false;
     /** Lookup filters: may compare with the signed-in person (D55). */
     @api allowCurrentUser = false;
+    /** After-submit outcomes: answers only, no Show/Hide. */
+    @api answersOnly = false;
     /** A related list: rows may compare with this record's fields. */
     @api compareRecordObject;
 
@@ -238,6 +247,9 @@ export default class FinalConditionsSummary extends LightningElement {
         if (this.isMapping) {
             return 'No conditions yet. Add at least one that compares with an answer, like Email equals the answer to “Your email”.';
         }
+        if (this.answersOnly) {
+            return 'No conditions yet';
+        }
         return this.isVisibility ? 'Always shown' : 'No conditions';
     }
 
@@ -258,11 +270,12 @@ export default class FinalConditionsSummary extends LightningElement {
             }
             return how === 'custom' ? 'Matching this logic:' : 'All of these:';
         }
-        const lead = this.isVisibility
-            ? this.value && this.value.action === 'hide'
+        const visibilityLead =
+            this.value && this.value.action === 'hide'
                 ? 'Hide when'
-                : 'Show when'
-            : 'Only records where';
+                : 'Show when';
+        const answersLead = this.answersOnly ? 'Use when' : visibilityLead;
+        const lead = this.isVisibility ? answersLead : 'Only records where';
         if (this.rules.length === 1) {
             return `${lead}:`;
         }
@@ -483,6 +496,7 @@ export default class FinalConditionsSummary extends LightningElement {
                 fieldObject: this.fieldObject,
                 isPublic: this.isPublic,
                 allowCurrentUser: this.allowCurrentUser,
+                answersOnly: this.answersOnly,
                 compareRecordObject: this.compareRecordObject,
                 logicHeading: this.logicHeading,
                 answerChoices: this.answerChoices,

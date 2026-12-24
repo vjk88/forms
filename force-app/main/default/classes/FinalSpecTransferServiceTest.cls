@@ -471,6 +471,56 @@ private class FinalSpecTransferServiceTest {
         }
     }
 
+    // DEFERRED 79: an after-submit outcome's conditions follow the fresh ids.
+    @IsTest
+    static void shouldRemapOutcomeConditions_WhenCloned() {
+        Map<String, Object> spec = baseSpec('survey', null);
+        Map<String, Object> outcome = new Map<String, Object>{
+            'id' => 'out_1',
+            'title' => 'Sorry',
+            'when' => visibility('el_source')
+        };
+        spec.put(
+            'settings',
+            new Map<String, Object>{
+                'completion' => new Map<String, Object>{
+                    'outcomes' => new List<Object>{ outcome }
+                }
+            }
+        );
+
+        Test.startTest();
+        FinalSpecTransferService.PreparedSpec prepared = FinalSpecTransferService.prepareClone(
+            JSON.serialize(spec),
+            'survey'
+        );
+        outcome.put('when', visibility('el_missing'));
+        String refused;
+        try {
+            FinalSpecTransferService.prepareClone(
+                JSON.serialize(spec),
+                'survey'
+            );
+        } catch (FinalSpecTransferService.TransferException e) {
+            refused = e.getMessage();
+        }
+        Test.stopTest();
+
+        Map<String, Object> copy = FinalOutcomes.listOf(prepared.spec)[0];
+        Map<String, Object> row = (Map<String, Object>) listAt(
+            (Map<String, Object>) copy.get('when'),
+            'rules'
+        )[0];
+        Map<String, Object> element = (Map<String, Object>) listAt(
+            firstSection(prepared.spec),
+            'elements'
+        )[0];
+        Assert.areNotEqual('el_source', element.get('id'), 'fresh ids');
+        Assert.areEqual(element.get('id'), row.get('source'));
+        Assert.areEqual('Sorry', copy.get('title'));
+        Assert.isTrue(refused.contains('el_missing'), refused);
+    }
+
     // Review 7-3: clone used to refuse anything over 131,072 characters,
     // while save and publish allow FinalSpecStore.MAX.
     @IsTest

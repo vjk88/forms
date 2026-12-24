@@ -563,7 +563,10 @@
                             narrow={isNarrowEditing}
                             spec={spec}
                             form-id={formId}
+                            outcome-sources={outcomeSources}
+                            outcome-source-index={ruleIndexMap}
                             onspecchange={handleSpecChange}
+                            onoutcomepreview={handleOutcomePreview}
                             onthemeedit={handleThemeEdit}
                             onbrandcreate={handleBrandCreate}
                         ></c-final-design-panel>
@@ -572,6 +575,8 @@
                         <div class="st-scroll">
                             <c-final-preview-stage
                                 spec={spec}
+                                preview-outcome={previewOutcome}
+                                onoutcomeclose={handleOutcomeClose}
                                 session={previewSession}
                                 preserve-session
                                 expandable={previewExpandable}

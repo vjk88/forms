@@ -2,7 +2,7 @@
     <div class="re">
         <template lwc:if={hasRules}>
             <div class="re-top">
-                <template lwc:if={isVisibility}>
+                <template lwc:if={showAction}>
                     <lightning-combobox
                         class="re-action"
                         label="Action"
@@ -48,7 +48,7 @@
                     <div key={r.key} class="re-row" role="listitem">
                         <span class="re-num">{r.number}</span>
 
-                        <template lwc:if={isVisibility}>
+                        <template lwc:if={showKind}>
                             <div class="re-cell">
                                 <span class="re-cell-label" aria-hidden="true"
                                     >Source</span

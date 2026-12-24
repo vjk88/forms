@@ -14,7 +14,19 @@
     },
     "settings": {
       "completion": {
-        "message": "<p>Thanks</p>"
+        "message": "<p>Thanks</p>",
+        "outcomes": [
+          {
+            "id": "out_low",
+            "name": "Unhappy",
+            "title": "We are sorry"
+          },
+          {
+            "id": "out_high",
+            "message": "<p>Great</p>",
+            "buttonLabel": "Go"
+          }
+        ]
       },
       "fieldDefaults": {
         "number": "Slider"
@@ -1326,6 +1338,34 @@
       "kind": "Thank-you button",
       "rich": false,
       "fingerprint": "ab43d664"
+    },
+    {
+      "key": "outcome:out_low.title",
+      "source": "We are sorry",
+      "kind": "Thank-you title",
+      "rich": false,
+      "fingerprint": "0a8dc71e"
+    },
+    {
+      "key": "outcome:out_low.buttonLabel",
+      "source": "Continue",
+      "kind": "Thank-you button",
+      "rich": false,
+      "fingerprint": "ab43d664"
+    },
+    {
+      "key": "outcome:out_high.message",
+      "source": "<p>Great</p>",
+      "kind": "Thank-you message",
+      "rich": true,
+      "fingerprint": "5f9fd955"
+    },
+    {
+      "key": "outcome:out_high.buttonLabel",
+      "source": "Go",
+      "kind": "Thank-you button",
+      "rich": false,
+      "fingerprint": "41d0c56b"
     }
   ],
   "changes": [
@@ -1344,6 +1384,7 @@
         "sec:sec_fixture.entryLabel": "Personne {index}",
         "submit.nextLabel": "Suivant",
         "submit.label": "Envoyer",
+        "outcome:out_low.title": "Nous sommes désolés",
         "el:yn.yesLabel": "Oui",
         "el:service.point:2": "Sans avis",
         "el:location.ui:AddressCity": "Ville",
@@ -1378,10 +1419,7 @@
   "expectedEdit": {
     "languages": {
       "default": "en_US",
-      "available": [
-        "en_US",
-        "fr_CA"
-      ]
+      "available": ["en_US", "fr_CA"]
     },
     "translations": {
       "fr": {
@@ -1395,6 +1433,7 @@
         "sec:sec_fixture.entryLabel": "Personne {index}",
         "submit.nextLabel": "Suivant",
         "submit.label": "Envoyer",
+        "outcome:out_low.title": "Nous sommes désolés",
         "el:yn.yesLabel": "Oui",
         "el:service.point:2": "Sans avis",
         "el:location.ui:AddressCity": "Ville",
@@ -1415,6 +1454,7 @@
         "sec:sec_fixture.entryLabel": "4f367675",
         "submit.nextLabel": "dce2da08",
         "submit.label": "4078e545",
+        "outcome:out_low.title": "0a8dc71e",
         "el:yn.yesLabel": "b3a43630",
         "el:service.point:2": "e9330778",
         "el:location.ui:AddressCity": "906b3662",
@@ -2121,6 +2161,26 @@
       },
       {
         "key": "done.buttonLabel",
+        "translation": "",
+        "status": "missing"
+      },
+      {
+        "key": "outcome:out_low.title",
+        "translation": "Nous sommes désolés",
+        "status": "done"
+      },
+      {
+        "key": "outcome:out_low.buttonLabel",
+        "translation": "",
+        "status": "missing"
+      },
+      {
+        "key": "outcome:out_high.message",
+        "translation": "",
+        "status": "missing"
+      },
+      {
+        "key": "outcome:out_high.buttonLabel",
         "translation": "",
         "status": "missing"
       }

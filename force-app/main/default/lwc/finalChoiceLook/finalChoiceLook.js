@@ -169,6 +169,9 @@ export function ruleChoicesFor(el, liveOptions, formDefault) {
     if (el.type === 'imageChoice') {
         return result(clean(cfg.options), true, Boolean(cfg.multiple));
     }
+    if (el.type === 'likert' && Array.isArray(cfg.points)) {
+        return result(clean(cfg.points), true, false);
+    }
     if (el.type !== 'field' || cfg.inputType !== 'picklist') {
         return null;
     }

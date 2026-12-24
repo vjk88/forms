@@ -558,6 +558,19 @@ export const TEXT_KEYS = {
             'Closed message'
         ]
     ],
+    // Each after-submit outcome (DEFERRED 79) carries the same texts as the
+    // setup everyone else gets, under its own id: `outcome:<id>.title`.
+    outcome: [
+        ['title', 'title', 'Thank-you title'],
+        ['message', 'message', 'Thank-you message', true],
+        [
+            'buttonLabel',
+            'buttonLabel',
+            'Thank-you button',
+            false,
+            'Final_Run_Continue'
+        ]
+    ],
     // key = `page:<id>.<name>`; a page with no id is keyed by its index
     page: [['name', 'name', 'Page name']],
     // key = `sec:<id>.<name>`; {index} stays as written in repeat.entryLabel
@@ -980,6 +993,29 @@ export function listTexts(spec) {
         family.forEach((options, key) => add(key, options.paths[0], options))
     );
     addRoot((title) => title !== GROUP_HEADER);
+    asArray(spec.settings?.completion?.outcomes).forEach((outcome, oi) => {
+        if (!isObject(outcome) || !outcome.id) {
+            return;
+        }
+        const name = hasText(outcome.name)
+            ? outcome.name.trim()
+            : `Outcome ${oi + 1}`;
+        TEXT_KEYS.outcome.forEach(([part, dotted, kind, rich, buttonLabel]) =>
+            add(
+                `outcome:${outcome.id}.${part}`,
+                ['settings', 'completion', 'outcomes', oi, dotted],
+                {
+                    kind,
+                    rich,
+                    buttonLabel,
+                    group: {
+                        id: `outcome:${outcome.id}`,
+                        title: `${GROUP_DONE} · ${name}`
+                    }
+                }
+            )
+        );
+    });
     return out;
 }
 

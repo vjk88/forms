@@ -191,6 +191,14 @@ public with sharing class FinalSpecController {
             throw FinalMappingRules.refusal(badLinks[0].text);
         }
 
+        // After-submit outcomes (DEFERRED 79): conditions and web addresses.
+        List<FinalPublishWarnings.ChoiceProblem> badOutcomes = FinalOutcomes.problems(
+            spec
+        );
+        if (!badOutcomes.isEmpty()) {
+            throw FinalMappingRules.refusal(badOutcomes[0].text);
+        }
+
         // A record lookup must say what it searches (IMPL_PLAN_F2_AUTOFILL
         // 6.0); the publish dialog shows the same, but this is the gate.
         List<Map<String, Object>> unnamed = FinalPublishWarnings.lookupsWithoutObject(

@@ -218,6 +218,9 @@ public with sharing class FinalSpecTransferService {
                 }
             }
         }
+        for (Map<String, Object> outcome : FinalOutcomes.listOf(spec)) {
+            rewriteRule(outcome.get('when'), validation.freshIdByOld);
+        }
         rewriteAutofill(spec, validation);
         rewriteTranslationKeys(spec, validation.freshIdByOld);
     }

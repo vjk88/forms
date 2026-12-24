@@ -1,0 +1,128 @@
+@import 'c/finalStudioStyles';
+
+:host {
+    display: block;
+    margin-bottom: var(--c-studio-space-5);
+}
+
+/* A titled section that doesn't collapse (DESIGN_SYSTEM 5.29). */
+.ol-head {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-3);
+    margin: 0 0 var(--c-studio-space-3);
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+}
+.ol-head--editing {
+    margin-top: var(--c-studio-space-5);
+}
+.ol-editing {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.ol-line {
+    flex: 1;
+    min-width: var(--c-studio-space-4);
+    border-top: 1px solid var(--c-studio-border);
+}
+
+.ol-help {
+    margin: 0 0 var(--c-studio-space-3);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}
+
+/* Selectable rows (5.10): the chosen one gets the leading bar. */
+.ol-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.ol-row {
+    display: flex;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--c-studio-border-subtle);
+}
+.ol-row:hover {
+    background: var(--c-studio-hover);
+}
+.ol-row--on,
+.ol-row--on:hover {
+    background: var(--c-studio-accent-surface);
+    box-shadow: var(--c-studio-selected-bar);
+}
+.ol-pick {
+    display: flex;
+    flex: 1;
+    gap: var(--c-studio-space-3);
+    min-width: 0;
+    padding: var(--c-studio-space-3);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.ol-pick:focus-visible,
+.ol-add:focus-visible {
+    outline: 2px solid var(--c-studio-focus);
+    outline-offset: -2px;
+}
+.ol-num {
+    flex: none;
+    width: var(--c-studio-space-4);
+    color: var(--c-studio-text-weak);
+}
+.ol-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.ol-name {
+    font-weight: var(--c-studio-fw-strong);
+}
+.ol-detail {
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}
+.ol-problem {
+    color: var(--c-studio-error-text);
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+}
+.ol-moves {
+    display: flex;
+    flex: none;
+    gap: var(--c-studio-space-3);
+    padding: var(--c-studio-space-3) var(--c-studio-space-2);
+}
+
+/* Add place (5.12). */
+.ol-add {
+    display: block;
+    width: 100%;
+    min-height: var(--c-studio-control-h);
+    margin: var(--c-studio-space-3) 0;
+    border: 1px dashed var(--c-studio-border-strong);
+    border-radius: var(--c-studio-radius-md);
+    background: none;
+    color: var(--c-studio-accent-text);
+    font: inherit;
+    font-weight: var(--c-studio-fw-strong);
+    cursor: pointer;
+}
+.ol-add:hover {
+    background: var(--c-studio-accent-surface);
+}
+
+.ol-input {
+    display: block;
+}
+.ol-when {
+    margin-top: var(--c-studio-space-4);
+}

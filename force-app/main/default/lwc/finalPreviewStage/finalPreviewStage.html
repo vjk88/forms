@@ -80,6 +80,19 @@
             <span role="status">{fillStatus}</span>
         </div>
     </div>
+    <!-- always on the page: a status line added together with its text is
+         often not read aloud -->
+    <div class={outcomeClass}>
+        <p class="ps-outcome-text" role="status">{outcomeText}</p>
+        <template lwc:if={outcomeText}>
+            <lightning-button
+                class="ps-outcome-back"
+                variant="base"
+                label="Back to the form"
+                onclick={handleOutcomeClose}
+            ></lightning-button>
+        </template>
+    </div>
     <div
         class="ps-viewport"
         tabindex="0"
@@ -102,6 +115,8 @@
                         explain-rules={explain}
                         preview-reasons={explanations}
                         preview-language={previewLanguage}
+                        preview-outcome={previewOutcome}
+                        onoutcomeshown={handleOutcomeShown}
                         embedded
                         onelementselect={handleElementSelect}
                         onpreviewvalues={handlePreviewValues}

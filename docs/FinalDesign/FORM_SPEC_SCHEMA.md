@@ -87,7 +87,23 @@ Version records are never edited in place. "Fix the live form" = edit records �
       "buttonGoesTo": "record", // "record" | "url"
       "buttonUrl": null,
       "showSummary": false, // v2 (deferred — response summary on the screen)
-      "allowAnother": false // v2 (deferred — "submit another response")
+      "allowAnother": false, // v2 (deferred — "submit another response")
+      "outcomes": [
+        // optional: other endings chosen by the answers (rules below)
+        {
+          "id": "out_k3x9a2mq", // "out_" + 8 random characters; survives rename and reorder
+          "name": "Unhappy", // the author's own label, never shown to respondents
+          "when": {
+            // a §7 rule without `action`; answers only
+            "logic": "all",
+            "customLogic": null,
+            "rules": [{ "source": "el_nps", "operator": "lessThan", "value": "7" }]
+          },
+          "mode": "screen",
+          "title": "Sorry, we'll be in touch"
+          // …any other `completion` field above; nothing is inherited from it
+        }
+      ]
     }
   },
 
@@ -352,6 +368,28 @@ a first-class **Repeating Group** item, catalog §5).
   fit, or a `from` field of another kind (`FinalRepeatFill`).
 - **Refused related records** come back as `FieldError` with `sectionId` and a zero-based
   `entryIndex` counted in the list **as sent**, blanks included. Guests still get one flat refusal.
+
+### After-submit outcomes (DEFERRED 79)
+
+`settings.completion.outcomes` lists the endings that depend on the answers. No list, or no match, means
+`settings.completion` itself, so a form without outcomes behaves as it always did.
+
+- **First match wins**, top to bottom. Each outcome is a whole ending in the same shape as `completion`
+  (screen or toast, texts, button, redirect); a field it leaves out takes that field's default, not the
+  fallback ending's value.
+- **Picked once, in the browser**, from the answers being sent (`pickOutcome` in `c/finalOutcomes`, run through
+  `finalExpressionEngine`). A question a rule hides counts as unanswered, as it is saved. A calculated answer
+  can be a source; one set to treat blanks as zero reads 0 when its questions are unanswered.
+- **Sources** are ids of questions with one answer per form: fields, Yes/No, image choice, calculated answers
+  and the score questions (NPS, rating, opinion scale, emoji scale, Likert). Not ranking, matrix, files, a
+  question in a repeating section, `record:` or `user:`.
+- An outcome with no conditions, or one that reads a missing question, **never matches**.
+- **Publish refuses** those, and a redirect or button address in use that is neither `http(s)://…` nor a
+  `/path` (`FinalOutcomes.problems`; the Studio shows the same reasons on the row).
+- **Everything reaches the browser**, guests included, before anything is submitted: no codes or secrets in an
+  outcome's text or links. The Studio says so under the list.
+- Clone and import rewrite the ids in `when`. AI actions keep outcomes and refuse to remove a question one
+  reads, but can't create or edit outcomes yet.
 
 ## 5 · The `resolved` block (resolve-at-publish)
 
@@ -620,6 +658,7 @@ point and row keys use the stored `value`, never the label.
 | `el:<id>.msg:<ruleId>`                                                               | `validation[].message` of the rule with that `id` (`msg:<index>` for a rule with no id) |
 | `submit.label` / `.nextLabel` / `.backLabel`, `layout.advanceLabel`                  | `submit.*`, `layout.options.advanceLabel`                                              |
 | `done.title` / `.message` / `.buttonLabel`                                           | `settings.completion.title` / `message` / `buttonLabel`                                |
+| `outcome:<id>.title` / `.message` / `.buttonLabel`                                   | The same texts of the after-submit outcome with that `id`                              |
 | `closed.message`                                                                     | `settings.availability.closedMessage`                                                  |
 
 Never translated: choice/point/row values, ids, URLs, icons, emoji, `config.accept`, `schemaOptions`

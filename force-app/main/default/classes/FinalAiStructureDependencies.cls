@@ -172,6 +172,15 @@ public with sharing class FinalAiStructureDependencies {
             settings?.get('prefill')
         );
         inspectAutofill(result, items(prefill?.get('autofillRules')));
+        for (Map<String, Object> outcome : FinalOutcomes.listOf(spec)) {
+            inspectRule(
+                result,
+                outcome.get('when'),
+                str(outcome.get('id')),
+                null,
+                'After-submit outcome'
+            );
+        }
         return result;
     }
 

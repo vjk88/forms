@@ -387,6 +387,7 @@ public with sharing class FinalAiChangeEngine {
         warnings.addAll(FinalPublishWarnings.bindingProblems(spec));
         warnings.addAll(FinalPublishWarnings.namelessPictures(spec));
         warnings.addAll(FinalPublishWarnings.linkProblems(spec));
+        warnings.addAll(FinalOutcomes.problems(spec));
         for (FinalPublishWarnings.ChoiceProblem warning : warnings) {
             String reason = warning.label == null
                 ? warning.text

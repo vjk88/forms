@@ -2,6 +2,12 @@ import { LightningElement, api } from 'lwc';
 import { visibilityDescriptions } from 'c/finalConditionsSummary';
 import { tabFlag } from 'c/finalSampleAnswers';
 import {
+    EVERYONE_ELSE,
+    outcomeName,
+    outcomesOf,
+    redirectAddress
+} from 'c/finalOutcomes';
+import {
     DEVICES,
     PHONES,
     HOSTS,
@@ -99,6 +105,48 @@ export default class FinalPreviewStage extends LightningElement {
     @api recordContext;
     /** Studio only: preview the form in this language (Translate screen). */
     @api previewLanguage;
+    /** Design › Finish: show this after-submit outcome's ending (an outcome
+     *  id, or 'else'). The host clears it on `outcomeclose`. */
+    @api previewOutcome;
+    /** What the viewer says is on screen: { id, byAnswers }, or null. */
+    _shownOutcome = null;
+
+    handleOutcomeShown(event) {
+        this._shownOutcome = event.detail || null;
+    }
+
+    /** Which ending the preview is showing and why, in one or two sentences. */
+    get outcomeText() {
+        if (!this._shownOutcome) return '';
+        const { id, byAnswers } = this._shownOutcome;
+        const completion = this.spec?.settings?.completion;
+        const outcomes = outcomesOf(completion);
+        const at = outcomes.findIndex((o) => o.id === id);
+        if (id !== EVERYONE_ELSE && at < 0) return '';
+        const setup = at < 0 ? completion : outcomes[at];
+        const name = at < 0 ? 'Everyone else' : outcomeName(setup, at);
+        const lead = !byAnswers
+            ? `Showing “${name}”.`
+            : at < 0
+              ? 'These answers match no outcome, so “Everyone else” is used.'
+              : `These answers match “${name}”.`;
+        const address = redirectAddress(setup);
+        return address
+            ? `${lead} On the live form it then opens ${address}`
+            : lead;
+    }
+
+    get outcomeClass() {
+        return this.outcomeText ? 'ps-outcome ps-outcome--on' : 'ps-outcome';
+    }
+
+    handleOutcomeClose() {
+        this.template.querySelector('c-final-form-viewer')?.returnToForm();
+        // the pressed button goes away with the strip; the preview stays
+        this.template.querySelector('.ps-viewport').focus();
+        this.dispatchEvent(new CustomEvent('outcomeclose'));
+    }
+
     /** Opt-in: the host that can give the stage more room shows the toggle.
      *  The stage only asks (`previewexpand`); the host owns the layout and
      *  feeds the result back through `expanded`. */
@@ -278,6 +326,9 @@ export default class FinalPreviewStage extends LightningElement {
         this.previewState = undefined;
         this._seq += 1;
         this.frames = [{ key: `f${this._seq}` }];
+        this._shownOutcome = null;
+        // a restart is a fresh form, never an ending
+        this.dispatchEvent(new CustomEvent('outcomeclose'));
     }
 
     /** elementselect is a plain non-bubbling event — relay it across this

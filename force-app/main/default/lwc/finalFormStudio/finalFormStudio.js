@@ -56,6 +56,7 @@ import {
 } from 'c/finalFormulaAuthoring';
 import { toSchemaOptions, ruleChoicesFor } from 'c/finalChoiceLook';
 import { goneValues, goneValueEffect } from 'c/finalExpressionEngine';
+import { outcomeName, outcomesOf, outcomesReading } from 'c/finalOutcomes';
 import { ensureRuleIds, mintRuleId, pruneTranslations } from 'c/finalTranslate';
 import { tabFlag } from 'c/finalSampleAnswers';
 import { exampleFor, suggested } from 'c/finalNosyGuides';
@@ -109,6 +110,27 @@ function starterOptions() {
         { value: 'Second choice', label: 'Second choice' },
         { value: 'Third choice', label: 'Third choice' }
     ];
+}
+
+/** Questions whose answer is a number a rule can compare (DEFERRED 79). */
+const SCORE_TYPES = new Set(['nps', 'rating', 'scale', 'emojiScale', 'likert']);
+
+/** The question types a condition can read: one plain value each. Ranking and
+ *  Matrix answers hold several, so no comparison fits them. */
+const RULE_SOURCE_TYPES = new Set([
+    'field',
+    'yesNo',
+    'imageChoice',
+    FORMULA_TYPE,
+    ...SCORE_TYPES
+]);
+
+/** Which operators and value box a rule on this question gets. */
+function ruleInputType(el, input) {
+    if (el.type === 'yesNo') return 'yesNo';
+    if (SCORE_TYPES.has(el.type)) return 'number';
+    if (el.type === 'imageChoice') return 'picklist';
+    return input || null;
 }
 
 function mintId(prefix) {
@@ -1607,6 +1629,18 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         }
     }
 
+    /** Design › Finish: the after-submit outcome the preview is showing
+     *  (an id, or 'else'), or null while it shows the form. */
+    previewOutcome = null;
+
+    handleOutcomePreview(event) {
+        this.previewOutcome = event.detail.id;
+    }
+
+    handleOutcomeClose() {
+        this.previewOutcome = null;
+    }
+
     handlePreviewSessionConsumed() {
         this.previewSession = undefined;
     }
@@ -1617,6 +1651,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 .querySelector('c-final-preview-stage')
                 ?.getSession();
         }
+        this.previewOutcome = null;
     }
 
     handleModeBuild() {
@@ -2664,8 +2699,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     /**
-     * Rule sources for the selected node (§7 scoping): fields, Yes/No and
-     * calculated answers, excluding elements in OTHER repeat sections —
+     * Rule sources for the selected node (§7 scoping): every question with
+     * one plain answer, excluding elements in OTHER repeat sections —
      * a repeater's elements may only drive rules inside their own section.
      */
     get selectionRuleSources() {
@@ -2673,6 +2708,16 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         const hostRepeat =
             t && t.section && t.section.repeat ? t.section.id : null;
         const selfId = t && t.kind === 'element' && t.node ? t.node.id : null;
+        return this._ruleSources(hostRepeat, selfId);
+    }
+
+    /** What an after-submit outcome may read: every question that has one
+     *  answer per form, so none inside a repeating section. */
+    get outcomeSources() {
+        return this._ruleSources(null, null);
+    }
+
+    _ruleSources(hostRepeat, selfId) {
         const out = [];
         for (const page of (this.spec && this.spec.pages) || []) {
             for (const section of page.sections || []) {
@@ -2683,12 +2728,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 for (const el of section.elements || []) {
                     // a rule never reads the question it sits on
                     // calculated answers are readable too (shown or not)
-                    if (
-                        (el.type === 'field' ||
-                            el.type === 'yesNo' ||
-                            el.type === FORMULA_TYPE) &&
-                        el.id !== selfId
-                    ) {
+                    if (RULE_SOURCE_TYPES.has(el.type) && el.id !== selfId) {
                         out.push({ id: el.id, label: el.label || el.id });
                     }
                 }
@@ -2773,8 +2813,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                             input === 'date' || input === 'datetime'
                                 ? input
                                 : el.type,
-                        inputType:
-                            el.type === 'yesNo' ? 'yesNo' : input || null,
+                        inputType: ruleInputType(el, input),
                         repeatSectionId: section.repeat ? section.id : null,
                         ...(choices
                             ? {
@@ -2894,11 +2933,19 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 }
             }
         }
+        outcomesOf(this.spec?.settings?.completion).forEach((outcome, i) =>
+            scan(outcome.when, {
+                kind: 'outcome',
+                name: outcomeName(outcome, i)
+            })
+        );
         return found.map(({ owner, sentence }) => {
-            const where =
-                owner.kind === 'element'
-                    ? 'Its visibility rule:'
+            const place =
+                owner.kind === 'outcome'
+                    ? `Design › Advanced design › Finish, outcome “${owner.name}”:`
                     : `The visibility rule on the ${owner.kind} “${owner.name}”:`;
+            const where =
+                owner.kind === 'element' ? 'Its visibility rule:' : place;
             const text = `${where} ${sentence}`;
             return {
                 text:
@@ -2907,7 +2954,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                         : text,
                 item: {
                     severity: 'warning',
-                    area: 'build',
+                    // an outcome's text names its own place
+                    area: owner.kind === 'outcome' ? '' : 'build',
                     elementId: owner.kind === 'element' ? owner.id : null,
                     elementLabel: owner.kind === 'element' ? owner.name : null,
                     text
@@ -4432,7 +4480,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             return false;
         });
         if (this.spec !== before && found) {
-            this._noteBrokenFormulas(
+            this._noteBrokenReaders(
                 [id],
                 `“${found.element.label || 'that question'}”`
             );
@@ -4466,7 +4514,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             return false;
         });
         if (this.spec !== before) {
-            this._noteBrokenFormulas(ids, 'a question in that section');
+            this._noteBrokenReaders(ids, 'a question in that section');
         }
     }
 
@@ -4495,17 +4543,17 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             return undefined;
         });
         if (this.spec !== before) {
-            this._noteBrokenFormulas(ids, 'a question on that page');
+            this._noteBrokenReaders(ids, 'a question on that page');
         }
     }
 
     /**
      * Remove stays one click with Undo (DESIGN_SYSTEM §5.0). When the
-     * deleted questions fed calculated answers that are still on the form,
-     * a warning notice (5.19) names them, with Undo (spec §6). They also
-     * fail Check syntax and hold Publish until fixed.
+     * deleted questions fed calculated answers that are still on the form, or
+     * an after-submit outcome's conditions, a warning notice (5.19) names
+     * them, with Undo (spec §6). Both hold Publish until fixed.
      */
-    _noteBrokenFormulas(removedIds, what) {
+    _noteBrokenReaders(removedIds, what) {
         const removed = new Set(removedIds);
         const names = [];
         for (const page of (this.spec && this.spec.pages) || []) {
@@ -4526,23 +4574,39 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 }
             }
         }
-        if (!names.length) {
-            this.removedNotice = null;
-            return;
-        }
-        const list =
-            names.length === 1
-                ? names[0]
-                : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-        const one = names.length === 1;
-        this.removedNotice = {
-            focusId: removedIds[0],
-            text: `${list} ${one ? 'reads' : 'read'} ${what}. ${
-                one ? 'It shows' : 'They show'
-            } #Error! and Publish waits until you fix ${
-                one ? 'it' : 'them'
-            } or undo.`
+        const outcomes = outcomesReading(
+            this.spec?.settings?.completion,
+            removedIds
+        ).map((name) => `“${name}”`);
+        const listOf = (all) => {
+            const last = all[all.length - 1];
+            if (all.length === 1) return last;
+            return `${all.slice(0, -1).join(', ')} and ${last}`;
         };
+        const sentences = [];
+        if (names.length) {
+            const one = names.length === 1;
+            sentences.push(
+                `${listOf(names)} ${one ? 'reads' : 'read'} ${what}. ${
+                    one ? 'It shows' : 'They show'
+                } #Error! and Publish waits until you fix ${
+                    one ? 'it' : 'them'
+                } or undo.`
+            );
+        }
+        if (outcomes.length) {
+            const one = outcomes.length === 1;
+            sentences.push(
+                `The after-submit ${one ? 'outcome' : 'outcomes'} ${listOf(
+                    outcomes
+                )} ${one ? 'uses' : 'use'} ${what}. Publish waits until you fix ${
+                    one ? 'it' : 'them'
+                } in Design › Advanced design › Finish or undo.`
+            );
+        }
+        this.removedNotice = sentences.length
+            ? { focusId: removedIds[0], text: sentences.join(' ') }
+            : null;
     }
 
     handleRemovedUndo() {
