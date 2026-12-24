@@ -375,6 +375,86 @@ private class FinalSurveySubmitTest {
         );
     }
 
+    // ----- 2b: NPS points -----
+
+    @isTest
+    static void npsPointsFollowTheThreeGroups() {
+        for (Integer answer = 0; answer <= 10; answer++) {
+            Decimal expected = answer >= 9 ? 100 : answer >= 7 ? 0 : -100;
+            Assert.areEqual(
+                expected,
+                FinalSubmitService.npsPoints(answer),
+                answer + ' out of 10'
+            );
+        }
+        Assert.isNull(FinalSubmitService.npsPoints(null), 'no answer');
+        Assert.isNull(FinalSubmitService.npsPoints(-1), 'below the scale');
+        Assert.isNull(FinalSubmitService.npsPoints(11), 'above the scale');
+    }
+
+    @isTest
+    static void npsPointsSavedForNpsQuestionsOnly() {
+        Map<String, Object> score = new Map<String, Object>{
+            'role' => 'score',
+            'scaleMin' => 0,
+            'scaleMax' => 10
+        };
+        Form_Version__c version = makeSurvey(
+            surveySpec(
+                new List<Object>{
+                    element('el_fan', 'nps', 'Recommend us?', null, score),
+                    element('el_ok', 'nps', 'Recommend the app?', null, score),
+                    // No score settings at all: still an NPS question.
+                    element(
+                        'el_bare',
+                        'nps',
+                        'Recommend a job here?',
+                        null,
+                        null
+                    ),
+                    element(
+                        'el_scale',
+                        'scale',
+                        'How easy was it?',
+                        null,
+                        score
+                    )
+                },
+                null,
+                null
+            )
+        );
+        Test.startTest();
+        FinalSubmitController.SubmitResult res = FinalSubmitController.submitForm(
+            null,
+            version.Id,
+            payload(
+                new Map<String, Object>{
+                    'el_fan' => 9,
+                    'el_ok' => 7,
+                    'el_bare' => 6,
+                    'el_scale' => 10
+                },
+                null
+            )
+        );
+        Test.stopTest();
+
+        Map<String, Decimal> points = new Map<String, Decimal>();
+        for (Form_Response_Answer__c a : [
+            SELECT Element_Key__c, NPS_Points__c
+            FROM Form_Response_Answer__c
+            WHERE Form_Response__c = :res.recordId
+        ]) {
+            points.put(a.Element_Key__c, a.NPS_Points__c);
+        }
+        Assert.areEqual(4, points.size(), 'one row per answer');
+        Assert.areEqual(100, points.get('el_fan'), '9 is a promoter');
+        Assert.areEqual(0, points.get('el_ok'), '7 is passive, not blank');
+        Assert.areEqual(-100, points.get('el_bare'), '6 is a detractor');
+        Assert.isNull(points.get('el_scale'), 'a 0-10 scale is not NPS');
+    }
+
     // ----- 3: repeat answers carry Entry # -----
 
     @isTest

@@ -451,6 +451,11 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
+        <field>Form_Response_Answer__c.NPS_Points__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
         <field>Form_Response_Answer__c.Normalized_Score__c</field>
         <readable>true</readable>
     </fieldPermissions>

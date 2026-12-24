@@ -77,6 +77,11 @@
         </columns>
         <columns>
             <checkedByDefault>false</checkedByDefault>
+            <field>NPS_Points__c</field>
+            <table>Form_Response__c.Answers__r</table>
+        </columns>
+        <columns>
+            <checkedByDefault>false</checkedByDefault>
             <field>Text_Value__c</field>
             <table>Form_Response__c.Answers__r</table>
         </columns>

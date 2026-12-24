@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>NPS_Points__c</fullName>
+    <description
+    >Filled in at submit for 0 to 10 (NPS) questions only: 100 for 9-10, 0 for 7-8, -100 for 0-6. The average of this field is the Net Promoter Score. Blank for every other question, so filter blanks out before averaging.</description>
+    <externalId>false</externalId>
+    <inlineHelpText
+    >100 for a 9 or 10, 0 for a 7 or 8, -100 for 0 to 6. The average is the NPS.</inlineHelpText>
+    <label>NPS points</label>
+    <precision>3</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <trackTrending>false</trackTrending>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

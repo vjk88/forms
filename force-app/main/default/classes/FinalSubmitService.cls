@@ -2604,6 +2604,20 @@ public inherited sharing class FinalSubmitService {
         return 'text';
     }
 
+    /** 100 for 9–10, 0 for 7–8, -100 for 0–6, so a plain average is the NPS.
+     *  Off the 0–10 scale (only a hand-made request can send that) is blank:
+     *  it must not move the score. */
+    @TestVisible
+    private static Decimal npsPoints(Decimal answer) {
+        if (answer == null || answer < 0 || answer > 10) {
+            return null;
+        }
+        if (answer >= 9) {
+            return 100;
+        }
+        return answer >= 7 ? 0 : -100;
+    }
+
     /** Normalized score (0–100 linear map) + topic names (as text, joined with
      *  "; ") from the element's analytics block. There are no topic link
      *  rows any more: unknown/retired topics keep their display name — never
@@ -2620,6 +2634,11 @@ public inherited sharing class FinalSubmitService {
         }
         Map<String, Object> analytics = asMap(el.get('analytics'));
         Decimal numeric = (Decimal) row.get('Numeric_Value__c');
+        // The question's type decides, not its score settings: a 0 to 10
+        // question with no analytics block still has an NPS.
+        if ((String) el.get('type') == 'nps') {
+            row.put('NPS_Points__c', npsPoints(numeric));
+        }
         if (analytics != null) {
             Object role = analytics.get('role');
             if (
