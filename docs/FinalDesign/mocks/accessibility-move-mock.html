@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Move without dragging: sketch</title>
+        <style>
+            :root {
+                --surface: #fff;
+                --subtle: #f7f9fa;
+                --work: #eef2f3;
+                --hover: #e9eff1;
+                --text: #172733;
+                --weak: #516372;
+                --line: #d9e2e6;
+                --strong: #74838d;
+                --accent: #087568;
+                --atext: #095e56;
+                --asurf: #e3f5ef;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                width: 1440px;
+                padding: 28px 32px 32px;
+                font:
+                    13px/1.45 'Segoe UI',
+                    system-ui,
+                    sans-serif;
+                color: var(--text);
+                background: #fff;
+            }
+            h1 {
+                font-size: 20px;
+                margin: 0 0 20px;
+            }
+            h2 {
+                font-size: 16px;
+                margin: 0 0 4px;
+            }
+            .cap {
+                color: var(--weak);
+                margin: 0 0 14px;
+                min-height: 38px;
+            }
+            .row {
+                display: grid;
+                grid-template-columns: 330px 410px 1fr;
+                gap: 36px;
+            }
+            .panel {
+                background: var(--work);
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                padding: 16px;
+            }
+            .chips {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 22px;
+            }
+            .chip {
+                height: 28px;
+                padding: 0 12px;
+                border: 1px solid var(--strong);
+                border-radius: 8px;
+                background: var(--surface);
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--weak);
+                display: inline-flex;
+                align-items: center;
+            }
+            .chip.on {
+                border-color: var(--accent);
+                background: var(--asurf);
+                color: var(--atext);
+            }
+            .sec {
+                position: relative;
+                border: 1px solid var(--strong);
+                border-radius: 12px;
+                background: var(--subtle);
+                padding: 18px 8px 8px;
+                margin-bottom: 26px;
+            }
+            .tag {
+                position: absolute;
+                top: -11px;
+                left: 20px;
+                background: var(--surface);
+                border: 1px solid var(--strong);
+                border-radius: 4px;
+                padding: 0 8px;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .sx {
+                position: absolute;
+                top: -11px;
+                right: 12px;
+                background: var(--subtle);
+                padding: 0 4px;
+            }
+            .q {
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: var(--surface);
+                padding: 8px 10px;
+                margin-bottom: 8px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+            }
+            .q b {
+                font-weight: 400;
+                flex: 1;
+                min-width: 0;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .q.on {
+                border: 2px solid var(--accent);
+                background: var(--asurf);
+            }
+            .type {
+                font-size: 12px;
+                color: var(--weak);
+            }
+            .move {
+                height: 26px;
+                padding: 0 9px;
+                border: 1px solid var(--strong);
+                border-radius: 8px;
+                background: var(--surface);
+                color: var(--atext);
+                font:
+                    600 12px 'Segoe UI',
+                    sans-serif;
+            }
+            .x {
+                color: var(--weak);
+                font-size: 15px;
+                width: 18px;
+                text-align: center;
+            }
+            .focus {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+            .dlg {
+                background: var(--surface);
+                border-radius: 12px;
+                box-shadow: 0 20px 48px rgb(0 0 0 / 28%);
+            }
+            .dlg header {
+                padding: 16px 20px;
+                border-bottom: 1px solid var(--line);
+                font-size: 16px;
+                font-weight: 600;
+                display: flex;
+                justify-content: space-between;
+            }
+            .dlg .b {
+                padding: 18px 20px 6px;
+            }
+            .dlg footer {
+                padding: 14px 20px;
+                border-top: 1px solid var(--line);
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+            }
+            label {
+                display: block;
+                margin-bottom: 14px;
+            }
+            .sel {
+                height: 34px;
+                margin-top: 4px;
+                border: 1px solid var(--strong);
+                border-radius: 8px;
+                padding: 0 12px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                background: var(--surface);
+            }
+            .sel i,
+            .move i {
+                font-style: normal;
+                font-size: 9px;
+                color: var(--weak);
+            }
+            .btn {
+                height: 32px;
+                padding: 0 14px;
+                border: 1px solid var(--strong);
+                border-radius: 8px;
+                background: var(--surface);
+                color: var(--atext);
+                font:
+                    600 13px 'Segoe UI',
+                    sans-serif;
+            }
+            .pri {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+            }
+            .two {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 24px;
+            }
+            .pp {
+                background: var(--surface);
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                padding: 14px 12px 150px;
+                position: relative;
+            }
+            .pp h3 {
+                font-size: 13px;
+                margin: 0 0 8px;
+            }
+            .opt {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                margin-bottom: 8px;
+            }
+            .grip {
+                width: 16px;
+                color: var(--weak);
+                letter-spacing: -2px;
+            }
+            .in {
+                flex: 1;
+                min-width: 0;
+                height: 32px;
+                border: 1px solid var(--strong);
+                border-radius: 8px;
+                padding: 0 8px;
+                display: flex;
+                align-items: center;
+                white-space: nowrap;
+                overflow: hidden;
+            }
+            .ib {
+                width: 26px;
+                height: 28px;
+                border-radius: 6px;
+                display: grid;
+                place-items: center;
+                color: var(--weak);
+                flex: none;
+            }
+            .ib svg {
+                width: 16px;
+                height: 16px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.8;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+            }
+            .menu {
+                position: absolute;
+                right: 12px;
+                top: 116px;
+                width: 168px;
+                background: var(--surface);
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                box-shadow: 0 10px 24px rgb(15 23 42 / 12%);
+                padding: 4px;
+            }
+            .menu div {
+                padding: 7px 10px;
+                border-radius: 6px;
+            }
+            .menu .h {
+                background: var(--hover);
+            }
+            .menu hr {
+                border: 0;
+                border-top: 1px solid var(--line);
+                margin: 4px 0;
+            }
+            .pick {
+                font-weight: 600;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Moving things without dragging</h1>
+        <div class="row">
+            <div>
+                <h2>1. Move… in Structure</h2>
+                <p class="cap">
+                    Shows on whatever is selected: a page, section, block or
+                    question. Dragging and × stay as they are.
+                </p>
+                <div class="panel">
+                    <div class="chips">
+                        <span class="chip on">Page 1 · Contact</span
+                        ><span class="chip">Page 2 · Follow-up</span>
+                    </div>
+                    <div class="sec">
+                        <span class="tag">Your details</span
+                        ><span class="sx">×</span>
+                        <div class="q">
+                            <b>Full name</b><span class="type">Text</span
+                            ><span class="x">×</span>
+                        </div>
+                        <div class="q on">
+                            <b>Email</b><span class="type">Email</span
+                            ><button class="move focus">Move…</button
+                            ><span class="x">×</span>
+                        </div>
+                        <div class="q">
+                            <b>How did you first hear about our programs?</b
+                            ><span class="type">Text</span
+                            ><span class="x">×</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h2>It asks where</h2>
+                <p class="cap">
+                    Starts at the current spot. Only places it can really go are
+                    listed. One Undo puts it back.
+                </p>
+                <div class="dlg">
+                    <header>
+                        <span>Move “Email”</span><span class="x">×</span>
+                    </header>
+                    <div class="b">
+                        <label
+                            >Page<span class="sel"
+                                >Page 2 · Follow-up <i>▼</i></span
+                            ></label
+                        >
+                        <label
+                            >Section<span class="sel"
+                                >Notifications <i>▼</i></span
+                            ></label
+                        >
+                        <label
+                            >Position<span class="sel focus"
+                                >Before “Phone” <i>▼</i></span
+                            ></label
+                        >
+                    </div>
+                    <footer>
+                        <button class="btn">Cancel</button
+                        ><button class="btn pri">Move</button>
+                    </footer>
+                </div>
+            </div>
+            <div>
+                <h2>2. Answer options: pick A or B</h2>
+                <p class="cap">
+                    Dragging by the dots stays in both. The menu grays out a
+                    move that isn’t possible.
+                </p>
+                <div class="two">
+                    <div>
+                        <p class="pick">A. Move button, × stays</p>
+                        <div class="pp">
+                            <h3>Options</h3>
+                            <div class="opt">
+                                <span class="grip">⋮⋮</span
+                                ><span class="in">North</span
+                                ><span class="in">north</span
+                                ><span class="ib"
+                                    ><svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"
+                                        /></svg></span
+                                ><span class="x">×</span>
+                            </div>
+                            <div class="opt">
+                                <span class="grip">⋮⋮</span
+                                ><span class="in">South, near the river</span
+                                ><span class="in">south</span
+                                ><span class="ib focus"
+                                    ><svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"
+                                        /></svg></span
+                                ><span class="x">×</span>
+                            </div>
+                            <div class="menu">
+                                <div class="h">Move up</div>
+                                <div>Move down</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="pick">B. One ⋯ menu, × moves inside</p>
+                        <div class="pp">
+                            <h3>Options</h3>
+                            <div class="opt">
+                                <span class="grip">⋮⋮</span
+                                ><span class="in">North</span
+                                ><span class="in">north</span
+                                ><span class="ib"><b>⋯</b></span>
+                            </div>
+                            <div class="opt">
+                                <span class="grip">⋮⋮</span
+                                ><span class="in">South, near the river</span
+                                ><span class="in">south</span
+                                ><span class="ib focus"><b>⋯</b></span>
+                            </div>
+                            <div class="menu">
+                                <div class="h">Move up</div>
+                                <div>Move down</div>
+                                <hr />
+                                <div>Remove option</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

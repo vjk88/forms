@@ -49,9 +49,11 @@ describe('c-final-theme-card', () => {
         expect(style).toContain('--c-accent: #e11d48');
         expect(style).toContain('FormsBundledPlayfairDisplay');
         expect(
+            // eslint-disable-next-line @lwc/lwc/no-document-query
             document.getElementById('final-fontb-bundled-playfairdisplay')
         ).not.toBeNull();
         expect(
+            // eslint-disable-next-line @lwc/lwc/no-document-query
             document.getElementById('final-fontb-bundled-lora')
         ).not.toBeNull();
     });
@@ -313,5 +315,68 @@ describe('c-final-theme-card: Pane side, Pane width, stacking (PR 413 review)', 
         await flush();
         expect(split(el).classList.contains('tc-split-stacked')).toBe(true);
         expect(split(el).classList.contains('tc-side-right')).toBe(false);
+    });
+});
+
+describe('c-final-theme-card: the preview is only a picture', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+    });
+
+    const SHAPES = [
+        ['scroll', 'page'],
+        ['stepper', 'page'],
+        ['tabs', 'page'],
+        ['accordion', 'page'],
+        ['rail', 'page'],
+        ['oneAtATime', 'page'],
+        ['splitHero', 'page'],
+        ['splitHero', 'oneAtATime']
+    ];
+
+    it.each(SHAPES)(
+        '%s %s: draws its button without a real one, hidden from screen readers',
+        async (layout, paneFlow) => {
+            for (const picture of [false, true]) {
+                const el = mount({
+                    themeKey: 'nordic',
+                    label: 'Nordic',
+                    layout,
+                    paneFlow,
+                    picture
+                });
+                // eslint-disable-next-line no-await-in-loop
+                await flush();
+                const preview = el.shadowRoot.querySelector('.tc-preview');
+                expect(preview.querySelectorAll('.tc-btn')).toHaveLength(1);
+                expect(
+                    preview.querySelectorAll('button, [tabindex], a, input')
+                ).toHaveLength(0);
+                expect(preview.getAttribute('aria-hidden')).toBe('true');
+            }
+        }
+    );
+
+    it('the card itself is still the one control: named, pressed, one pick per key', async () => {
+        const el = mount({
+            themeKey: 'nordic',
+            label: 'Nordic',
+            selected: true
+        });
+        const picked = jest.fn();
+        el.addEventListener('select', picked);
+        await flush();
+        const card = el.shadowRoot.querySelector('[role="button"]');
+        expect(card.getAttribute('aria-label')).toBe('Nordic');
+        expect(card.getAttribute('aria-pressed')).toBe('true');
+        for (const key of ['Enter', ' ']) {
+            card.dispatchEvent(new KeyboardEvent('keydown', { key }));
+        }
+        expect(picked).toHaveBeenCalledTimes(2);
+        // a click on the drawn button still picks the card, once
+        el.shadowRoot.querySelector('.tc-btn').click();
+        expect(picked).toHaveBeenCalledTimes(3);
     });
 });
