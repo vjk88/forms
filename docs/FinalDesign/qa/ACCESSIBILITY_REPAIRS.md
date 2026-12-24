@@ -25,6 +25,21 @@ Main at `71bc0390`, the same build on `revclouddev` and on the published site. W
 
 The phone-width check still passes all 18 pages and its ten self-tests after sharing its test form.
 
+## Slice 6, part 1: theme cards (R9), 2026-12-23
+
+The button drawn in each theme preview was a real button inside the clickable card. It's now only drawn, and screen readers skip the preview and read the card's name.
+
+| | Before | After |
+| --- | --- | --- |
+| Buttons inside gallery cards | 15 | 0 |
+| Buttons in the small theme picture (Design) | 1 | 0 |
+| axe `nested-interactive` | 15 cards | 0 |
+| Look, 1280 x 900 | [before](accessibility-repairs/6-theme-cards/before.png) | [after](accessibility-repairs/6-theme-cards/after.png): 12 pixels differ, by at most 2 of 255 |
+
+Checked on the Studio page, in the Studio's Lightning tab and at 690px wide. Jest covers all eight preview shapes, both card modes, and one pick each for Enter, Space and a click. Respondents never load this component, so no site publish.
+
+Still open in slice 6: the two picture uploads (R6), which live in `finalPropertyPanel`.
+
 ## Checks that need a person
 
 Not done. Nobody has been named yet.

@@ -19,7 +19,7 @@ node scripts/qa/accessibility.cjs --host studio --case all
 
 Each host takes about half a minute. Run Lightning and Studio **one after the other**: a second sign-in ends the first. The guest site can run beside either.
 
-Options: `--case R1,R8`, `--width 320` (default 1280), `--out <folder>` (screenshots and one JSON per host; default a temp folder), `--site`, `--form-id`, `--org`.
+Options: `--case R1,R8`, `--width 320` (default 1280), `--studio-in tab` (the Studio inside Lightning instead of on its own page), `--out <folder>` (screenshots and one JSON per host; default a temp folder), `--site`, `--form-id`, `--org`.
 
 | Exit code | Meaning |
 | --- | --- |

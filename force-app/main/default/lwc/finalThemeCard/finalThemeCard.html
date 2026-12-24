@@ -8,8 +8,10 @@
         onclick={handleClick}
         onkeydown={handleKey}
     >
-        <!-- Themed preview — the token string sets every --c-* the mock reads. -->
-        <div class="tc-preview" style={tokenStyle}>
+        <!-- Themed preview — the token string sets every --c-* the mock reads.
+             Only a picture: the card around it is the control, so nothing in
+             here is one, and screen readers skip it. -->
+        <div class="tc-preview" style={tokenStyle} aria-hidden="true">
             <div class={stageClass}>
                 <!-- SPLIT (splitHero) -->
                 <template lwc:if={isSplit}>
@@ -38,13 +40,7 @@
                                         >
                                     </div>
                                 </template>
-                                <button
-                                    class="tc-btn"
-                                    type="button"
-                                    tabindex="-1"
-                                >
-                                    Submit
-                                </button>
+                                <span class="tc-btn">Submit</span>
                             </div>
                         </div>
                     </div>
@@ -68,13 +64,7 @@
                                     <span class="tc-flabel">Full name</span>
                                     <div class="tc-input"></div>
                                 </div>
-                                <button
-                                    class="tc-btn"
-                                    type="button"
-                                    tabindex="-1"
-                                >
-                                    Continue
-                                </button>
+                                <span class="tc-btn">Continue</span>
                             </div>
                         </div>
                     </div>
@@ -115,9 +105,7 @@
                                 <span class="tc-flabel">Email</span>
                                 <div class="tc-input"></div>
                             </div>
-                            <button class="tc-btn" type="button" tabindex="-1">
-                                Continue
-                            </button>
+                            <span class="tc-btn">Continue</span>
                         </div>
                     </div>
                 </template>
@@ -147,9 +135,7 @@
                                 <span class="tc-flabel">Full name</span>
                                 <div class="tc-input"></div>
                             </div>
-                            <button class="tc-btn" type="button" tabindex="-1">
-                                Next
-                            </button>
+                            <span class="tc-btn">Next</span>
                         </div>
                     </div>
                 </template>
@@ -188,9 +174,7 @@
                             <div class="tc-acc">
                                 <span class="tc-acc-title">Address</span>
                             </div>
-                            <button class="tc-btn" type="button" tabindex="-1">
-                                Submit
-                            </button>
+                            <span class="tc-btn">Submit</span>
                         </div>
                     </div>
                 </template>
@@ -221,13 +205,7 @@
                                     <span class="tc-flabel">Email</span>
                                     <div class="tc-input"></div>
                                 </div>
-                                <button
-                                    class="tc-btn"
-                                    type="button"
-                                    tabindex="-1"
-                                >
-                                    Next
-                                </button>
+                                <span class="tc-btn">Next</span>
                             </div>
                         </div>
                     </div>
@@ -251,9 +229,7 @@
                                 <span class="tc-flabel">Full name</span>
                                 <div class="tc-input"></div>
                             </div>
-                            <button class="tc-btn" type="button" tabindex="-1">
-                                Continue
-                            </button>
+                            <span class="tc-btn">Continue</span>
                         </div>
                     </div>
                 </template>
@@ -290,9 +266,7 @@
                                     >
                                 </div>
                             </template>
-                            <button class="tc-btn" type="button" tabindex="-1">
-                                Submit
-                            </button>
+                            <span class="tc-btn">Submit</span>
                         </div>
                     </div>
                 </template>
