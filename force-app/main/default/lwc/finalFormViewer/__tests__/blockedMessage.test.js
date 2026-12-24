@@ -203,6 +203,37 @@ describe('the count by the Next / Submit button', () => {
         expect(marks[0].focusRequest).toBeGreaterThan(first);
     });
 
+    it('every red question knows which click was blocked, so only the landed one speaks', async () => {
+        const el = await mount(TWO_ON_ONE('stepper'));
+        await click(el, 'next');
+        const [first, second] = elementsOf(el);
+        expect(first.blockedClick).toBe(first.focusRequest);
+        expect(second.errors).toEqual(['Phone is required.']);
+        expect(second.focusRequest).toBeUndefined();
+        expect(second.blockedClick).toBe(first.focusRequest);
+        await answer(el, 'el_a', 'a@b.co');
+        await click(el, 'next');
+        const [, again] = elementsOf(el);
+        expect(again.blockedClick).toBeGreaterThan(first.blockedClick);
+        expect(again.blockedClick).toBe(again.focusRequest);
+    });
+
+    it('a repeated section gets the number of the blocked click too', async () => {
+        const el = await mount(
+            SPEC('scroll', [
+                page('pg_1', [req('el_a', 'Email')]),
+                page('pg_2', [req('el_c', 'Notes')], {
+                    repeat: { min: 2, max: 3, relationshipField: 'X' }
+                })
+            ])
+        );
+        await click(el, 'submit');
+        const landed = stamped(el)[0];
+        expect(landed.id).toBe('el_a');
+        const group = nav(el).pages[1].sections[0];
+        expect(group.blockedClick).toBe(landed.focusRequest);
+    });
+
     it('Split with Pane flow = Pages gets the count and the jump like any paged layout', async () => {
         const el = await mount(TWO_ON_ONE('splitHero', { paneFlow: 'pages' }));
         await click(el, 'next');

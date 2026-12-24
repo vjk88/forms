@@ -308,6 +308,59 @@ const single = [
     ['Campus cards', 'cards'],
     ['Campus pictures', 'pictures']
 ];
+/** Every message on screen, and those a screen reader reads out at once. */
+const messages = (page) =>
+    page.evaluate(() => {
+        const shown = [];
+        const spoken = [];
+        const walk = (root) => {
+            for (const el of root.querySelectorAll('*')) {
+                if (el.shadowRoot) walk(el.shadowRoot);
+                const text = el.textContent.trim();
+                if (!text || !el.getClientRects().length) continue;
+                if (el.classList.contains('field-error')) shown.push(text);
+                if (el.getAttribute('role') === 'alert') spoken.push(text);
+            }
+        };
+        walk(document);
+        return { shown, spoken };
+    });
+
+const errorsRun = (layout) => ({
+    name: `several mistakes at once, ${layout}`,
+    spec: { layout, pages: ['choices', 'last'] },
+    async check(page, t) {
+        const first = 'Studied here before is required.';
+        await button(page, layout === 'scroll' ? 'Send' : 'Next').focus();
+        await press(page, 'Enter');
+        let { shown, spoken } = await messages(page);
+        t(
+            'every empty question shows its message',
+            shown.length >= 6,
+            `${shown.length} messages`
+        );
+        t(
+            'only the question you land on is read out',
+            spoken.join() === first,
+            `read out: ${spoken.join(' ') || 'nothing'}`
+        );
+        // on and off again: the person's own change brings its message back
+        const chip = page
+            .getByRole('group', { name: /^Visit chips/ })
+            .getByRole('button')
+            .first();
+        await chip.focus();
+        await press(page, 'Space');
+        await press(page, 'Space');
+        ({ shown, spoken } = await messages(page));
+        t(
+            'an answer you change yourself still speaks',
+            spoken.join() === `${first},Visit chips is required.`,
+            `read out: ${spoken.join(' ') || 'nothing'}`
+        );
+    }
+});
+
 const choicesRun = {
     name: 'required cues and radio behavior',
     spec: { pages: ['choices'] },
@@ -1325,6 +1378,11 @@ const CASES = {
         title: 'Required choices and uploads are announced',
         hosts: FORMS,
         runs: [choicesRun, fileRun(false), fileRun(true)]
+    },
+    ERRORS: {
+        title: 'Several mistakes at once: one is read out',
+        hosts: [...FORMS, ...STUDIO], // Studio: the preview in Design
+        runs: [errorsRun('stepper'), errorsRun('scroll')]
     },
     R5: {
         title: 'Move without dragging',

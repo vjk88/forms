@@ -79,6 +79,8 @@ Paged layouts otherwise keep today's behavior.
 
 The line is already `aria-live="polite"`, so the count and the server sentence are read out when they change. The jump moves focus to the question, and that question's own message (already `role="alert"`) is read with it. The top banner was `role="alert"`; the sentence now gets the polite line plus the focus move. Read out twice in a row would be noise.
 
+**Changed 2026-12-24 (DEFERRED 47):** only the question the click landed on, and one changed since, keep `role="alert"`. Every red question used to have it, and NVDA read them all in a row.
+
 ## 7. Files
 
 - `finalFormViewer.js`: `blockedMessage` getter (count + wording + server sentence), `focusRequest` stamping in `visiblePages`, one bad-page check for validation and stale lookups in `handleSubmit`, whole-form reveal for `paginates: false` layouts, `_autofillError` split out of `_submitError`
