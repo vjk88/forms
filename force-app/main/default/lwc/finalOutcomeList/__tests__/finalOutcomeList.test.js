@@ -58,6 +58,7 @@ it('lists outcomes in order with their conditions, then Everyone else', () => {
     ]);
     expect(texts(el, '.ol-detail')).toEqual([
         'How likely? is less than “7”',
+        'Shows a thank-you page',
         'Opens https://example.com',
         'Used when nothing above matches',
         'Shows “Thanks”'
@@ -94,14 +95,31 @@ it('a condition with no question yet asks to be finished, nothing else', () => {
             ]
         }
     });
+    // the first was only just added: said quietly, not as an error
     expect(texts(el, '.ol-detail')).toEqual([
+        'Shows a thank-you page',
+        'Finish the condition.',
         'How likely? is less than “7”',
-        'Used when nothing above matches'
+        'Shows a thank-you page',
+        'Used when nothing above matches',
+        'Shows a thank-you page'
     ]);
     expect(texts(el, '.ol-problem')).toEqual([
-        'Finish or remove the empty condition.',
-        'Finish or remove the empty condition.'
+        'Finish condition 2, or remove it.'
     ]);
+});
+
+it.each([
+    [{ mode: 'toast' }, 'Opens the new / updated record'],
+    [
+        { mode: 'screen', title: 'Hi', autoRedirect: true },
+        'Opens the new / updated record'
+    ],
+    [{ mode: 'screen', title: 'Hi' }, 'Shows “Hi”'],
+    [{ mode: 'screen' }, 'Shows a thank-you page']
+])('says where %o leads', (completion, words) => {
+    const el = mount({ completion, activeId: 'else' });
+    expect(texts(el, '.ol-detail')).toEqual([words]);
 });
 
 it('picks a row', () => {

@@ -346,6 +346,12 @@ export default class FinalRuleEditor extends LightningElement {
         return this.answersOnly ? 'Select a question' : 'Select field';
     }
 
+    /** What a condition reads, in the middle of a sentence. */
+    get fieldNoun() {
+        if (this.answersOnly) return 'question';
+        return this.isVisibility ? 'question or field' : 'field';
+    }
+
     get showHead() {
         return !this.compact;
     }
@@ -1129,9 +1135,7 @@ export default class FinalRuleEditor extends LightningElement {
                 out.push({
                     rowIndex: i,
                     control: 'field',
-                    message: this.isVisibility
-                        ? 'Choose a question or field.'
-                        : 'Choose a field.'
+                    message: `Choose a ${this.fieldNoun}.`
                 });
             }
             if (!rule.operator) {
@@ -1470,9 +1474,7 @@ export default class FinalRuleEditor extends LightningElement {
                 // Every row's controls say which condition they belong to;
                 // "Field" four times over tells a screen reader nothing.
                 kindLabel: `Condition ${i + 1}: source`,
-                fieldLabel: `Condition ${i + 1}: ${
-                    this.isVisibility ? 'question or field' : 'field'
-                }`,
+                fieldLabel: `Condition ${i + 1}: ${this.fieldNoun}`,
                 operatorLabel: `Condition ${i + 1}: operator`,
                 valueLabel:
                     valueKind === 'choiceList'

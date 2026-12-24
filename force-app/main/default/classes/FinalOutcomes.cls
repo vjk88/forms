@@ -95,9 +95,11 @@ public with sharing class FinalOutcomes {
         if (String.isBlank(text(outcome.get('id'))) || rules.isEmpty()) {
             return 'Add a condition, or this outcome is never used.';
         }
-        for (Object raw : rules) {
-            if (isUnfinished(FinalMappingRules.asMap(raw))) {
-                return 'Finish or remove the empty condition.';
+        for (Integer i = 0; i < rules.size(); i++) {
+            if (isUnfinished(FinalMappingRules.asMap(rules[i]))) {
+                return rules.size() == 1
+                    ? 'Finish the condition.'
+                    : 'Finish condition ' + (i + 1) + ', or remove it.';
             }
         }
         if (

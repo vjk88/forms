@@ -86,7 +86,9 @@ describe('outcomeProblem', () => {
         [rule('score', 'equals', ' ')],
         [rule('score', 'equals', null)]
     ])('a half-done condition is not finished: %o', (r) => {
-        expect(problem({}, [good[0], r])).toContain('Finish or remove');
+        expect(problem({}, [good[0], r])).toBe(
+            'Finish condition 2, or remove it.'
+        );
     });
 
     it('custom logic has to make sense', () => {

@@ -563,6 +563,22 @@ describe('c-final-design-panel', () => {
             expect(previews).toEqual(['else']);
         });
 
+        it('search opens the setup it found the setting in: everyone else', async () => {
+            const { el, list, previews } = await openFinish([
+                { id: 'a', when: { rules }, mode: 'toast' }
+            ]);
+            rail(el).dispatchEvent(
+                new CustomEvent('select', { detail: { key: 'theme' } })
+            );
+            await flush();
+            previews.length = 0;
+            expect(el.revealControl('asTitle')).toBe(true);
+            await flush();
+            expect(list().activeId).toBe('else');
+            expect(previews).toEqual(['else']);
+            expect(titleOf(el).value).toBe('Thanks');
+        });
+
         it('leaving Finish puts the preview back on the form', async () => {
             const { el, previews } = await openFinish([
                 { id: 'a', when: { rules } }

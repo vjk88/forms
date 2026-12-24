@@ -23,7 +23,18 @@ export default class FinalOutcomeEditor extends LightningElement {
     /** `settings.completion`. */
     @api completion;
     /** The picked outcome's id, or 'else'. */
-    @api activeId = EVERYONE_ELSE;
+    @api
+    get activeId() {
+        return this._activeId;
+    }
+    set activeId(value) {
+        if (value !== this._activeId) {
+            // a setting the last one didn't have must not grab the cursor here
+            this._pendingControl = null;
+        }
+        this._activeId = value;
+    }
+    _activeId = EVERYONE_ELSE;
     /** The questions a condition may read: [{ id, label }]. */
     @api sources = [];
     /** Map(id → { type, inputType, options… }), as the rule editor takes it. */
@@ -32,12 +43,25 @@ export default class FinalOutcomeEditor extends LightningElement {
     @api controls = [];
 
     _pendingFocus = null;
+    _pendingControl = null;
+    /** Where an outcome landed after a move, for screen readers. */
+    moved = '';
+
+    /** After a pick: back to the top of the pane, or up into view where it
+     *  follows the list; and what is still missing is marked in place. */
+    @api
+    showPicked() {
+        this.template
+            .querySelector('.oe-head')
+            .scrollIntoView?.({ block: 'nearest' });
+        this.template.querySelector('c-final-rule-editor')?.reportProblems();
+    }
 
     /** Puts the cursor on a setting by its key, or on 'name'. Also waits for
      *  the next render, when the setting is only about to appear. */
     @api
     focusControl(key) {
-        this._pendingFocus = `[data-control="${key}"] [data-key]`;
+        this._pendingControl = `[data-control="${key}"] [data-key]`;
         this._focusPending();
     }
 
@@ -46,11 +70,12 @@ export default class FinalOutcomeEditor extends LightningElement {
     }
 
     _focusPending() {
-        const target =
-            this._pendingFocus &&
-            this.template.querySelector(this._pendingFocus);
-        if (!target) return;
+        const selector = this._pendingFocus || this._pendingControl;
+        const target = selector && this.template.querySelector(selector);
+        // a move button may still be off until the new order arrives
+        if (!target || target.disabled) return;
         this._pendingFocus = null;
+        this._pendingControl = null;
         target.scrollIntoView?.({ block: 'nearest' });
         target.focus();
     }
@@ -149,6 +174,7 @@ export default class FinalOutcomeEditor extends LightningElement {
         // at either end the pressed button switches off: use the other one
         if (to === 0) this._pendingFocus = '[data-move="down"]';
         if (to === next.length - 1) this._pendingFocus = '[data-move="up"]';
+        this.moved = `${outcomeName(next[to], to)} is now ${to + 1} of ${next.length}.`;
         this._change(next);
     }
 
@@ -174,6 +200,7 @@ export default class FinalOutcomeEditor extends LightningElement {
             return {
                 ...t,
                 toast: t.value === 'toast',
+                on,
                 pressed: String(on),
                 tileClass: on ? 'oe-tile oe-tile--on' : 'oe-tile'
             };

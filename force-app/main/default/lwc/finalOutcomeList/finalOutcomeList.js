@@ -51,9 +51,20 @@ export default class FinalOutcomeList extends LightningElement {
             types.set(id, meta?.type === 'yesNo' ? meta : meta?.inputType)
         );
         const offered = new Set(labels.keys());
-        const shown = (setup) => {
-            const title = setup?.mode !== 'toast' && setup?.title;
-            return title ? `Shows “${title}”` : '';
+        // custom logic lists every condition by number, unfinished ones too
+        labels.set('', '(no question chosen)');
+        const leadsTo = (setup = {}) => {
+            const address = redirectAddress(setup);
+            if (address) return `Opens ${address}`;
+            const toast = setup.mode === 'toast';
+            if (toast || setup.autoRedirect === true) {
+                return setup.redirectTo === 'url'
+                    ? '' // the address is still missing; the problem line asks
+                    : 'Opens the new / updated record';
+            }
+            return setup.title
+                ? `Shows “${setup.title}”`
+                : 'Shows a thank-you page';
         };
         // a condition with no question yet has nothing to say; the problem
         // line asks for it
@@ -68,7 +79,6 @@ export default class FinalOutcomeList extends LightningElement {
         };
         const row = (id, setup) => {
             const on = id === this.activeId;
-            const address = redirectAddress(setup);
             return {
                 key: id,
                 id,
@@ -76,23 +86,30 @@ export default class FinalOutcomeList extends LightningElement {
                 numClass:
                     id === EVERYONE_ELSE ? 'ol-num ol-num--else' : 'ol-num',
                 current: on ? 'true' : undefined,
-                goes: address ? `Opens ${address}` : shown(setup)
+                goes: leadsTo(setup)
             };
         };
         return [
             ...outcomes.map((o, i) => {
                 const name = outcomeName(o, i);
+                const rules = rulesOf(o);
+                // just added and still empty: what to do next, not an error
+                const fresh = rules.length === 1 && !rules[0].source;
                 return {
                     ...row(o.id, o),
                     number: i + 1,
                     name,
                     when: said(o),
-                    problem: outcomeProblem(o, offered)
+                    problem: outcomeProblem(o, offered),
+                    problemClass: fresh ? 'ol-detail' : 'ol-problem'
                 };
             }),
             {
                 ...row(EVERYONE_ELSE, this.completion),
                 number: outcomes.length ? '–' : '',
+                numClass: outcomes.length
+                    ? 'ol-num ol-num--else'
+                    : 'ol-num ol-num--none',
                 name: outcomes.length ? 'Everyone else' : 'Everyone',
                 when: outcomes.length ? 'Used when nothing above matches' : '',
                 problem: ''

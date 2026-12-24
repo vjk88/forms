@@ -102,6 +102,9 @@ it('moves the picked outcome, and never strands the cursor', async () => {
     await flush();
     expect(one(el, '[data-move="up"]').disabled).toBe(true);
     expect(focus).toHaveBeenCalled();
+    expect(one(el, '[role="status"]').textContent).toBe(
+        'Outcome 1 is now 1 of 3.'
+    );
 });
 
 it('removing one goes to its neighbour, the last one to Everyone else', async () => {
@@ -173,6 +176,37 @@ it('Toast & go shows only where it goes', () => {
     expect(key(el, 'asToastUrl')).not.toBeNull();
     expect(key(el, 'asTitle')).toBeNull();
     expect(one(el, '.oe-card')).toBeNull();
+});
+
+it('a setting this outcome lacks does not grab the cursor in the next one', async () => {
+    const el = mount({ controls: [SCREEN[0]] });
+    el.focusControl('asTitle');
+    el.activeId = 'b';
+    el.controls = SCREEN;
+    const focus = jest.spyOn(HTMLElement.prototype, 'focus');
+    await flush();
+    expect(focus).not.toHaveBeenCalled();
+    el.focusControl('asTitle');
+    expect(focus.mock.contexts).toEqual([key(el, 'asTitle')]);
+    focus.mockRestore();
+});
+
+it('a picked outcome marks its unfinished conditions in place', async () => {
+    const blank = { source: '', operator: 'equals', value: '' };
+    const el = mount({
+        completion: {
+            outcomes: [{ id: 'a', when: { logic: 'all', rules: [blank] } }]
+        }
+    });
+    const rules = one(el, 'c-final-rule-editor');
+    const marked = () =>
+        [...rules.shadowRoot.querySelectorAll('[data-problem]')]
+            .map((n) => n.dataset.problem)
+            .filter(Boolean);
+    expect(marked()).toEqual([]);
+    el.showPicked();
+    await flush();
+    expect(marked()).toContain('Choose a question.');
 });
 
 it('each outcome gets its own message box and conditions editor', async () => {

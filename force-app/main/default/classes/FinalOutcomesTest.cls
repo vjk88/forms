@@ -122,12 +122,12 @@ private class FinalOutcomesTest {
         ))[0];
         for (Object value : new List<Object>{ '', ' ', null }) {
             rule.put('value', value);
-            Assert.isTrue(problemOf(outcome).contains('Finish or remove'));
+            Assert.isTrue(problemOf(outcome).contains('Finish the condition.'));
         }
         rule.put('operator', 'isBlank');
         Assert.isNull(problemOf(outcome), 'Is blank needs no value');
         rule.put('operator', null);
-        Assert.isTrue(problemOf(outcome).contains('Finish or remove'));
+        Assert.isTrue(problemOf(outcome).contains('Finish the condition.'));
         rule.put('operator', 'isBlank');
 
         whenBlock.put('logic', 'custom');
@@ -142,7 +142,18 @@ private class FinalOutcomesTest {
         Assert.isNull(problemOf(outcome));
 
         rule.put('source', '');
-        Assert.isTrue(problemOf(outcome).contains('Finish or remove'));
+        Assert.isTrue(problemOf(outcome).contains('Finish the condition.'));
+        ((List<Object>) whenBlock.get('rules'))
+            .add(
+                0,
+                new Map<String, Object>{
+                    'source' => 'el_nps',
+                    'operator' => 'isBlank'
+                }
+            );
+        Assert.isTrue(
+            problemOf(outcome).contains('Finish condition 2, or remove it.')
+        );
     }
 
     @IsTest

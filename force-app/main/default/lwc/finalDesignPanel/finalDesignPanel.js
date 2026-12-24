@@ -127,6 +127,9 @@ export default class FinalDesignPanel extends LightningElement {
     handleOutcomeSelect(event) {
         this.outcomeId = event.detail.id;
         this._previewOutcome(this.outcomeId);
+        this._showPicked = true;
+        // also covers a second click on the same row, where nothing redraws
+        Promise.resolve().then(() => this._focusFinish());
     }
 
     /** Added at the end and picked: start with its name. */
@@ -175,15 +178,18 @@ export default class FinalDesignPanel extends LightningElement {
     }
 
     /** Opens Finish on the first outcome, with its result in the preview. */
-    _openFinish() {
+    _openFinish(id = outcomesOf(this.completion)[0]?.id || EVERYONE_ELSE) {
         this.advanced = true;
         this.activeAreaKey = 'completion';
-        this.outcomeId = outcomesOf(this.completion)[0]?.id || EVERYONE_ELSE;
-        this._previewOutcome(this.outcomeId);
+        this.outcomeId = id;
+        this._previewOutcome(id);
+        this._showPicked = true;
     }
 
     /** The Finish setting to put the cursor on after the next render. */
     _finishFocus = null;
+    /** An outcome was just picked: show its pane from the top. */
+    _showPicked = false;
 
     get outcomesLine() {
         const n = outcomesOf(this.completion).length;
@@ -242,12 +248,15 @@ export default class FinalDesignPanel extends LightningElement {
     }
 
     _focusFinish() {
-        const editor =
-            this._finishFocus &&
-            this.template.querySelector('c-final-outcome-editor');
+        if (!this._finishFocus && !this._showPicked) return;
+        const editor = this.template.querySelector('c-final-outcome-editor');
         if (!editor) return;
-        editor.focusControl(this._finishFocus);
+        const key = this._finishFocus;
+        const show = this._showPicked;
         this._finishFocus = null;
+        this._showPicked = false;
+        if (show) editor.showPicked();
+        if (key) editor.focusControl(key);
     }
 
     /** Every control for "Find a design setting", with the same
@@ -345,7 +354,8 @@ export default class FinalDesignPanel extends LightningElement {
             s.groups.some((g) => g.controls.includes(key))
         );
         if (section.key === 'completion') {
-            if (!this.isFinish) this._openFinish();
+            // search found it in the setup everyone else gets, so open that
+            if (!this.isFinish) this._openFinish(EVERYONE_ELSE);
             this._finishFocus = key;
             // also covers Finish already open, where nothing redraws
             Promise.resolve().then(() => this._focusFinish());

@@ -33,6 +33,7 @@
                 </span>
             </template>
         </header>
+        <p class="oe-sr" role="status">{moved}</p>
 
         <div class="oe-body">
             <template for:each={picked} for:item="o">
@@ -143,6 +144,16 @@
                                     <span class="oe-tile-label">{t.label}</span>
                                     <span class="oe-help">{t.hint}</span>
                                 </span>
+                                <template lwc:if={t.on}>
+                                    <svg
+                                        class="oe-check"
+                                        viewBox="0 0 16 16"
+                                        aria-hidden="true"
+                                        focusable="false"
+                                    >
+                                        <path d="M4.5 8.2l2.4 2.4 4.6-5"></path>
+                                    </svg>
+                                </template>
                             </button>
                         </template>
                     </div>

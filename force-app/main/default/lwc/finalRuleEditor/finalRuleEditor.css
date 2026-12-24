@@ -209,6 +209,15 @@
     grid-column: auto;
     grid-row: auto;
 }
+@media (pointer: coarse) {
+    .re-grid--compact .re-del {
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+    }
+}
 .re-grid.re-grid--numbered .re-row {
     grid-template-columns:
         1rem minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr)

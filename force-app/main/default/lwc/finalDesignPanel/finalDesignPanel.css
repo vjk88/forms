@@ -49,6 +49,7 @@
    them (the query asks that box, not the window). Below that the editor
    follows the list in one column. */
 .fin-editor {
+    --fin-pad: var(--c-studio-space-5);
     display: block;
     margin: var(--c-studio-space-5) calc(-1 * var(--c-studio-space-5)) 0;
     border-top: 1px solid var(--c-studio-border);
@@ -600,6 +601,7 @@
             var(--c-studio-space-6);
     }
     .panel-root--finish .fin-editor {
+        --fin-pad: var(--c-studio-space-6);
         grid-row: 1 / -1;
         grid-column: 2;
         margin: 0;

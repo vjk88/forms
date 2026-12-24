@@ -68,6 +68,9 @@
     font-size: var(--c-studio-fs-small);
     font-weight: var(--c-studio-fw-strong);
 }
+.ol-num--none {
+    display: none;
+}
 .ol-num--else {
     border-style: dashed;
     color: var(--c-studio-text-weak);

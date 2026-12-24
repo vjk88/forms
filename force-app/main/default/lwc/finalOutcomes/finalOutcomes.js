@@ -111,8 +111,11 @@ export function outcomeProblem(outcome, offered) {
     if (!rules.length) {
         return 'Add a condition, or this outcome is never used.';
     }
-    if (rules.some(unfinished)) {
-        return 'Finish or remove the empty condition.';
+    const open = rules.findIndex(unfinished);
+    if (open >= 0) {
+        return rules.length === 1
+            ? 'Finish the condition.'
+            : `Finish condition ${open + 1}, or remove it.`;
     }
     if (
         outcome.when.logic === 'custom' &&
