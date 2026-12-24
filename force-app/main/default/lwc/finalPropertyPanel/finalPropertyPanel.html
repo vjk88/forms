@@ -196,6 +196,7 @@
                                         type="file"
                                         accept="image/*"
                                         class="pp-file-hidden"
+                                        aria-label={o.uploadName}
                                         data-index={o.index}
                                         onchange={handleOptionImageUpload}
                                     />
@@ -1156,7 +1157,8 @@
                             <input
                                 type="file"
                                 accept="image/png,image/jpeg,image/gif,image/webp"
-                                disabled={uploading}
+                                aria-disabled={uploadBusy}
+                                onclick={handleUploadClick}
                                 onchange={handleImageUpload}
                             />
                             {uploadLabel}

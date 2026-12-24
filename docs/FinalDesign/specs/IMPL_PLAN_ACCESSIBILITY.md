@@ -16,7 +16,7 @@ Measured with the slice 0 checker on the guest site, the Lightning tab and the S
 | R3 Instructions, consent | **Fixed** (slice 3), Publish check included. | Done. |
 | R4 Choices, uploads | **Fixed** (slices 2 and 4). | Done. |
 | R5 Move | Broken. Only sibling moves by keyboard. | None. Mock first. |
-| R6 Pictures | Broken in both places. The new section icon picker (PR 589) has no file control and is keyboard-ready. | None. |
+| R6 Pictures | **Fixed** (slice 6, part 2). | Done. |
 | R7a Language | **Half done.** PR 587 replaced the English toast with "Taking you to the next page…", translatable per form. | Drop the toast task and `Final_Run_RedirectingTo`. Only `lang` on the form is left. |
 | R8 Progress bar | **Fixed** (slice 2). | Done. |
 | R9 Theme cards | **Fixed** (slice 6, part 1). Was 15 in the gallery and 1 in the small picture. | Done. |
