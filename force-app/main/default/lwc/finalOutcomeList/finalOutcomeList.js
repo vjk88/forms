@@ -8,6 +8,7 @@ import {
     redirectAddress,
     rulesOf
 } from 'c/finalOutcomes';
+import { toDisplay } from 'c/finalTextAnswers';
 
 /**
  * Design › Finish: the after-submit outcomes (DEFERRED 79), checked top to
@@ -26,6 +27,8 @@ export default class FinalOutcomeList extends LightningElement {
     @api sources = [];
     /** Map(id → { type, inputType, options… }), as the rule editor takes it. */
     @api sourceIndex;
+    /** Names for the answers a title shows (c/finalTextAnswers). */
+    @api answerQuestions = [];
 
     get outcomes() {
         return outcomesOf(this.completion);
@@ -63,7 +66,7 @@ export default class FinalOutcomeList extends LightningElement {
                     : 'Opens the new / updated record';
             }
             return setup.title
-                ? `Shows “${setup.title}”`
+                ? `Shows “${toDisplay(setup.title, this.answerQuestions)}”`
                 : 'Shows a thank-you page';
         };
         // a condition with no question yet has nothing to say; the problem

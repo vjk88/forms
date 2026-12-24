@@ -21,7 +21,7 @@ import { usesAnswerStore } from 'c/finalFormTypes';
 import LOCALE from '@salesforce/i18n/locale';
 import CURRENCY from '@salesforce/i18n/currency';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
-import { answerWords, fillHtml, readsOf } from 'c/finalAnswerWords';
+import { answerWords, fillHtml, fillText, readsOf } from 'c/finalAnswerWords';
 import { formatResult } from 'c/finalFormulaEngine';
 import {
     calculate,
@@ -3659,6 +3659,12 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 }
             }
         }
+        const completion = spec.settings?.completion;
+        for (const setup of [completion, ...outcomesOf(completion)]) {
+            [setup?.title, setup?.message]
+                .flatMap(readsOf)
+                .forEach((id) => read.add(id));
+        }
         this._questionById = byId;
         this._namedLookups = [...read].filter((id) => {
             const el = byId.get(id);
@@ -6287,6 +6293,22 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         return (
             outcomes.find((o) => o.id === this._shownOutcomeId(base)) || base
         );
+    }
+
+    /** The same setup with the respondent's answers in its title and message
+     *  (DEFERRED 80). The answers stay in this page after a submit. */
+    get completionShown() {
+        const setup = this.completionSetup;
+        const { title, message } = setup;
+        if (!readsOf(title).length && !readsOf(message).length) return setup;
+        const ctx = this._ruleCtx();
+        const wordsOf = (id) => this._answerInWords(id, ctx);
+        return {
+            ...setup,
+            title: title && fillText(title, wordsOf).trim(),
+            message: message && fillHtml(message, wordsOf),
+            hasAnswers: true
+        };
     }
 
     /** This form's translations of the built-in ending lines (localizeSpec

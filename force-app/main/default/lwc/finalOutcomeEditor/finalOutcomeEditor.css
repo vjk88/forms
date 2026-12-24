@@ -97,13 +97,6 @@
 .oe-help--under {
     margin-top: var(--c-studio-space-2);
 }
-.oe-label {
-    display: block;
-    margin-bottom: var(--c-studio-space-2);
-    color: var(--c-studio-text-weak);
-    font-size: var(--c-studio-fs-small);
-}
-
 /* Two across while they fit, one under the other when they don't. */
 .oe-tiles,
 .oe-cards {

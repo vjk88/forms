@@ -87,6 +87,8 @@ export default class FinalDesignPanel extends LightningElement {
     /** After-submit outcomes: the questions their conditions may read. */
     @api outcomeSources = [];
     @api outcomeSourceIndex;
+    /** What Insert answer offers: [{ id, name }] (c/finalTextAnswers). */
+    @api answerQuestions = [];
 
     // ----- after-submit outcomes (DEFERRED 79) -----
 
@@ -1541,6 +1543,14 @@ export default class FinalDesignPanel extends LightningElement {
     handleRichText(event) {
         // empty editor → drop the key so the runtime default carries
         this._apply(event.target.dataset.key, event.target.value || undefined);
+    }
+
+    /** The thank-you title and message, which can show answers. */
+    handleAnswerText(event) {
+        this._apply(
+            event.currentTarget.dataset.key,
+            event.detail.value || undefined
+        );
     }
 
     handleNumber(event) {

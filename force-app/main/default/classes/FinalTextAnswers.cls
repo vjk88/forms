@@ -18,8 +18,11 @@ public with sharing class FinalTextAnswers {
 
     /** One text on the form that can show answers. */
     private class FormText {
-        /** The Display text or Callout it's in. */
+        /** The Display text or Callout it's in; null for a thank-you text. */
         String elementId;
+        /** A block's label; null for a thank-you text. */
+        String label;
+        /** How a warning about this text starts. */
         String name;
         String text;
     }
@@ -69,6 +72,39 @@ public with sharing class FinalTextAnswers {
     }
 
     /**
+     * @param spec An authoring specification, or null.
+     * @return What people get after a submit: everyone's setup, then each
+     *         outcome's (DEFERRED 79). Each may hold `title` and `message`.
+     */
+    public static List<Map<String, Object>> endingsOf(
+        Map<String, Object> spec
+    ) {
+        List<Map<String, Object>> out = new List<Map<String, Object>>();
+        Map<String, Object> settings = FinalMappingRules.asMap(
+            spec?.get('settings')
+        );
+        Map<String, Object> everyone = FinalMappingRules.asMap(
+            settings?.get('completion')
+        );
+        if (everyone != null) {
+            out.add(everyone);
+            out.addAll(FinalOutcomes.listOf(spec));
+        }
+        return out;
+    }
+
+    /** Reads of one ending's title and message. Toast & go keeps both texts
+     *  but shows neither. */
+    public static Set<String> endingReads(Map<String, Object> ending) {
+        Set<String> out = new Set<String>();
+        if (ending.get('mode') != 'toast') {
+            out.addAll(readsOf(str(ending.get('title'))));
+            out.addAll(readsOf(str(ending.get('message'))));
+        }
+        return out;
+    }
+
+    /**
      * Text that shows an answer it can't have: the question is gone, or it
      * now sits in a repeating section and has several answers. The backup
      * words show instead, so this is a warning and never stops a publish.
@@ -109,6 +145,13 @@ public with sharing class FinalTextAnswers {
                 }
             }
         }
+        List<Map<String, Object>> endings = endingsOf(spec);
+        for (Integer i = 0; i < endings.size(); i++) {
+            if (endings[i].get('mode') != 'toast') {
+                texts.add(endingText(endings[i], i, 'title'));
+                texts.add(endingText(endings[i], i, 'message'));
+            }
+        }
         for (FormText t : texts) {
             Boolean gone = false;
             for (String id : readsOf(t.text)) {
@@ -143,11 +186,33 @@ public with sharing class FinalTextAnswers {
     private static FormText textOf(Map<String, Object> el, String id) {
         FormText t = new FormText();
         t.elementId = id;
-        t.name = str(el.get('label'));
-        if (String.isBlank(t.name)) {
-            t.name = el.get('type') == 'callout' ? 'Callout' : 'Display text';
+        t.label = str(el.get('label'));
+        if (String.isBlank(t.label)) {
+            t.label = el.get('type') == 'callout' ? 'Callout' : 'Display text';
         }
+        t.name = '“' + t.label + '” ';
         t.text = str(FinalMappingRules.asMap(el.get('config'))?.get('html'));
+        return t;
+    }
+
+    /** `index` 0 is everyone's setup; the outcomes follow it. */
+    private static FormText endingText(
+        Map<String, Object> ending,
+        Integer index,
+        String key
+    ) {
+        FormText t = new FormText();
+        t.name =
+            'Design › Advanced design › Finish' +
+            (index == 0
+                ? ''
+                : ', outcome “' +
+                  FinalOutcomes.nameOf(ending, index - 1) +
+                  '”') +
+            ': the thank-you ' +
+            key +
+            ' ';
+        t.text = str(ending.get(key));
         return t;
     }
 
@@ -157,11 +222,9 @@ public with sharing class FinalTextAnswers {
     ) {
         FinalPublishWarnings.ChoiceProblem p = new FinalPublishWarnings.ChoiceProblem();
         p.elementId = t.elementId;
-        p.label = t.name;
+        p.label = t.label;
         p.text =
-            '“' +
             t.name +
-            '” ' +
             what +
             ' Until then, people see the backup words, or nothing.';
         return p;

@@ -79,7 +79,7 @@ public with sharing class FinalOutcomes {
     }
 
     /** "Unhappy", or "Outcome 2" while the author hasn't named it. */
-    private static String nameOf(Map<String, Object> outcome, Integer index) {
+    public static String nameOf(Map<String, Object> outcome, Integer index) {
         String name = text(outcome.get('name'));
         return String.isBlank(name) ? 'Outcome ' + (index + 1) : name.trim();
     }

@@ -125,6 +125,19 @@ it('textsReading names the texts that use a question', () => {
         el('t3', 'Other', 'richText', { html: '{!el_b}' }),
         el('t4', 'Agree', 'consent', { html: '{!el_a}' })
     ]);
-    expect(textsReading(spec, ['el_a'])).toEqual(['Summary', 'Callout']);
+    expect(textsReading(spec, ['el_a'])).toEqual(['“Summary”', '“Callout”']);
     expect(textsReading(spec, ['el_z'])).toEqual([]);
+    spec.settings = {
+        completion: {
+            title: 'Hi {!el_z}',
+            outcomes: [
+                { id: 'o1', name: 'Unhappy', message: '<p>{!el_z|x}</p>' },
+                { id: 'o2', mode: 'toast', title: '{!el_z}' }
+            ]
+        }
+    };
+    expect(textsReading(spec, ['el_z'])).toEqual([
+        'the thank-you title',
+        'the thank-you message of the outcome “Unhappy”'
+    ]);
 });

@@ -35,6 +35,36 @@ afterEach(() => {
 });
 
 describe('c-final-answer-text-editor', () => {
+    it('one plain line: inserts at the end, then at the cursor', () => {
+        jest.useFakeTimers();
+        const el = createElement('c-final-answer-text-editor', {
+            is: FinalAnswerTextEditor
+        });
+        Object.assign(el, {
+            label: 'Title',
+            value: 'A & {!el_b}',
+            questions: QUESTIONS,
+            plain: true
+        });
+        const sent = [];
+        el.addEventListener('textchange', (e) => sent.push(e.detail.value));
+        document.body.appendChild(el);
+        const box = el.shadowRoot.querySelector('lightning-input');
+        expect(box.value).toBe('A & {Order total}');
+        expect(el.shadowRoot.querySelector('.at-help')).toBeNull();
+        pick(el, 'First name');
+        expect(sent).toEqual(['A & {!el_b}{!el_a}']);
+
+        type(box, 'Thanks, !');
+        box.dispatchEvent(new CustomEvent('focusin', { bubbles: true }));
+        box.selectionStart = 8;
+        box.selectionEnd = 8;
+        pick(el, 'First name');
+        expect(sent.at(-1)).toBe('Thanks, {!el_a}!');
+        jest.runAllTimers();
+        expect(box.selectionStart).toBe(20);
+    });
+
     it('shows names and sends ids', () => {
         const { box, sent } = mount({
             value: '<p>{!el_a|there}</p>',

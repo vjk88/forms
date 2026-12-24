@@ -30,6 +30,7 @@
                 <lightning-formatted-rich-text
                     class="message"
                     value={message}
+                    disable-linkify={cfg.hasAnswers}
                 ></lightning-formatted-rich-text>
                 <template lwc:if={showButton}>
                     <button
