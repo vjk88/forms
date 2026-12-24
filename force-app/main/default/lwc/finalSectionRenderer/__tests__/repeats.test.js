@@ -316,6 +316,7 @@ describe('c-final-section-renderer repeats', () => {
                         focus: { n: 7, elementId: 'el_mail' }
                     }
                 ],
+                blockedClick: 7,
                 nextEntrySeq: 2
             })
         );
@@ -326,6 +327,8 @@ describe('c-final-section-renderer repeats', () => {
             'el_mail::en_1'
         ]);
         expect(list[2].errors).toEqual(['Need it.']);
+        // the blocked click's number, so a question it didn't land on is quiet
+        expect(list[2].blockedClick).toBe(7);
         expect(list[2].focusRequest).toBe(7);
         expect(list[1].focusRequest).toBeUndefined();
         expect(list[1].errors).toBeUndefined();

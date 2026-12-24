@@ -218,6 +218,7 @@
                     filter-key={lookupFilterKey}
                     saved-filter-key={lookupSavedFilterKey}
                     validation-error={lookupError}
+                    quiet-error={quietLookupError}
                     placeholder={el.placeholder}
                     required={el.required}
                     disabled={el.disabled}
@@ -395,7 +396,7 @@
             </template>
 
             <template lwc:if={showFieldErrors}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={fieldErrors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -520,7 +521,7 @@
                 </div>
             </div>
             <template lwc:if={hasErrors}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -588,7 +589,7 @@
                 ></c-final-file-upload>
             </div>
             <template lwc:if={hasErrors}
-                ><div id={errorsId} class="field-errors" role="alert">
+                ><div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={errors} for:item="msg"
                         ><p key={msg} class="field-error">{msg}</p></template
                     >
@@ -681,7 +682,7 @@
                 </div>
             </template>
             <template lwc:if={hasErrors}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -740,7 +741,7 @@
                 </template>
             </div>
             <template lwc:if={hasErrors}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -822,7 +823,7 @@
             </ol>
             <p class="rank-sr" aria-live="polite">{rankAnnouncement}</p>
             <template lwc:if={hasErrors}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -915,7 +916,7 @@
                 </div>
             </template>
             <template lwc:if={hasErrors}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -971,7 +972,7 @@
                 </template>
             </div>
             <template lwc:if={hasErrors}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -1044,7 +1045,7 @@
                 </div>
             </template>
             <template lwc:if={hasErrors}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
@@ -1112,7 +1113,7 @@
                 </template>
             </div>
             <template lwc:if={hasErrors}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={errorsId} class="field-errors" role={errorsRole}>
                     <template for:each={errors} for:item="msg">
                         <p key={msg} class="field-error">{msg}</p>
                     </template>

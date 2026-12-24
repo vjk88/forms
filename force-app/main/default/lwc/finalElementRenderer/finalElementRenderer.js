@@ -395,6 +395,24 @@ export default class FinalElementRenderer extends LightningElement {
         return this.errors;
     }
 
+    /** The blocked click this question was last changed after. */
+    _changedAfter;
+
+    /** A blocked click can turn many questions red at once, and a screen
+     *  reader reads every alert the moment it appears. So only two speak: the
+     *  one the click landed on, and one the person has changed since. The
+     *  rest say their error when reached. */
+    get errorIsQuiet() {
+        const { blockedClick, focusRequest } = this.el;
+        return Boolean(
+            blockedClick && !focusRequest && this._changedAfter !== blockedClick
+        );
+    }
+
+    get errorsRole() {
+        return this.errorIsQuiet ? null : 'alert';
+    }
+
     get showFieldErrors() {
         return this.hasErrors && this.fieldErrors.length > 0;
     }
@@ -624,6 +642,12 @@ export default class FinalElementRenderer extends LightningElement {
     get lookupError() {
         const fromServer = (this.el && this.el.errors) || [];
         return this.lookupCtx.error || (fromServer.length ? fromServer[0] : '');
+    }
+
+    /** A record that no longer fits is news from another question: it always
+     *  speaks. */
+    get quietLookupError() {
+        return this.errorIsQuiet && !this.lookupCtx.error;
     }
 
     get lookupTargetObject() {
@@ -2499,6 +2523,7 @@ export default class FinalElementRenderer extends LightningElement {
 
     /** `label`: the name of a picked record, for text that shows it. */
     dispatchValue(value, label) {
+        this._changedAfter = this.el.blockedClick;
         this.dispatchEvent(
             new CustomEvent('valuechange', {
                 detail: {

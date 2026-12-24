@@ -321,7 +321,11 @@ export default class FinalSectionRenderer extends LightningElement {
                         };
                     }
                     if (errors[el.id] && errors[el.id].length) {
-                        e = { ...e, errors: errors[el.id] };
+                        e = {
+                            ...e,
+                            errors: errors[el.id],
+                            blockedClick: this.sec.blockedClick
+                        };
                     }
                     if (
                         info.focus &&

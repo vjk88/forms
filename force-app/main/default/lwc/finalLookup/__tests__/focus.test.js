@@ -61,6 +61,20 @@ describe('c-final-lookup focus()', () => {
         }
     );
 
+    it('keeps its message but stays quiet when told to', async () => {
+        const el = mount({
+            validationError: 'Contact is required.',
+            quietError: true
+        });
+        await flush();
+        const error = el.shadowRoot.querySelector('.fl-error');
+        expect(error.textContent.trim()).toBe('Contact is required.');
+        expect(error.getAttribute('role')).toBeNull();
+        el.quietError = false;
+        await flush();
+        expect(error.getAttribute('role')).toBe('alert');
+    });
+
     it.each([false, true])(
         'forwards preventScroll to the current control (selected %s)',
         async (selected) => {

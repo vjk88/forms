@@ -234,7 +234,19 @@ After Next or Back, focus goes to a hidden page name at the top of the new page 
 - **Live (R1, 8 of 8 in all eight layouts):** public site at 1280 and 320 wide, Lightning tab, Studio preview. The check now reads the focused element: its text must be the page's name and nothing else.
 - **Rest of the checker on the public site:** all pass.
 - **Look:** compared with the slice 1 photos, no difference.
-- **Not done:** NVDA has not been run again since this change.
+- **NVDA, run again the same day** (2026.3.3, voice off, log read, public site, real keys): Next says "Choices" and stops, the next Tab says "Studied here before, grouping, required, Yes, radio button, 1 of 2", and Back says "About you" and stops. Same in Stepper, Tabs, Side rail, Split Hero, One at a time and Split Hero one at a time. One at a time says the section title instead ("One answer").
+
+**Also heard: several mistakes at once** (an open item from the original audit). Next with the whole page empty lands on the first question and reads its error, then reads four more: "alert, Visit chips is required", "alert, Visit cards is required", "alert, Visit boxes is required", "alert, Visit pictures is required". Each of those errors is read again when Tab reaches its question. Only Stepper was heard. Fixed below.
+
+## One error read aloud per blocked click, 2026-12-24 (DEFERRED 47)
+
+After a blocked Next or Submit, a screen reader is given one error to read out: the question you land on. An answer you change yourself afterwards can still speak up. Every other question keeps its red message and says it when reached. Nothing looks different.
+
+- **Before:** 10 new tests failed because the messages were alerts or the click number was missing. **After:** all pass, and so does the full run.
+- **Live (new case ERRORS, 3 of 3 in Stepper and in Scroll):** public site at 1280 and 320 wide, Lightning tab, Studio preview. At least six messages show, one is marked to be read out, and a chip switched on and off again brings its own back.
+- **Rest of the checker on the public site:** all pass. R3 also passes in Lightning.
+- **Left as is:** the parts of an address question use Salesforce's own messages, which decide for themselves when to speak.
+- **Not done:** NVDA has not been run on this change.
 
 ## Checks that need a person
 
