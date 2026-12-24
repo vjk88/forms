@@ -186,3 +186,54 @@
     color: var(--c-studio-text);
     padding: 0.375rem 0.5rem;
 }
+
+/* Compact (Design › Finish): one line per condition, no headings; the
+   question goes above its operator and value when even that is tight. */
+.re-top:empty {
+    display: none;
+}
+.re-grid.re-grid--compact .re-row {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding: 0;
+    border: 0;
+}
+.re-grid--compact .re-cell {
+    grid-column: auto;
+}
+.re-grid--compact .re-cell-label,
+.re-grid--compact .re-num {
+    display: none;
+}
+.re-grid--compact .re-del {
+    grid-column: auto;
+    grid-row: auto;
+}
+.re-grid.re-grid--numbered .re-row {
+    grid-template-columns:
+        1rem minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr)
+        auto;
+}
+.re-grid--numbered .re-num {
+    display: block;
+    grid-column: auto;
+    padding-top: 0.5rem;
+}
+@container (max-width: 26rem) {
+    .re-grid.re-grid--compact .re-row {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+        padding-bottom: 0.5rem;
+    }
+    .re-grid.re-grid--numbered .re-row {
+        grid-template-columns: 1rem minmax(0, 1.2fr) minmax(0, 1fr) auto;
+    }
+    .re-grid--compact .re-num + .re-cell {
+        grid-column: 1 / -1;
+    }
+    .re-grid--numbered .re-num + .re-cell {
+        grid-column: 2 / -1;
+    }
+    .re-grid--numbered .re-num + .re-cell + .re-cell {
+        grid-column: 2;
+    }
+}

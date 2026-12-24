@@ -80,6 +80,24 @@ describe('outcomeProblem', () => {
     });
 
     it.each([
+        [rule('', 'equals', 'x')],
+        [rule('score', '', '7')],
+        [rule('score', 'equals', '')],
+        [rule('score', 'equals', ' ')],
+        [rule('score', 'equals', null)]
+    ])('a half-done condition is not finished: %o', (r) => {
+        expect(problem({}, [good[0], r])).toContain('Finish or remove');
+    });
+
+    it('custom logic has to make sense', () => {
+        const custom = (customLogic) =>
+            problem({ when: { logic: 'custom', customLogic, rules: good } });
+        expect(custom(null)).toContain('custom logic');
+        expect(custom('1 AND 2')).toContain('custom logic');
+        expect(custom('NOT 1')).toBe('');
+    });
+
+    it.each([
         ['https://example.com/review?x=1', true],
         ['HTTP://example.com', true],
         ['/thanks', true],

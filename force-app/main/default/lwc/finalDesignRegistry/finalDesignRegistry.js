@@ -1284,7 +1284,7 @@ const AREAS = [
                             {
                                 value: 'toast',
                                 label: 'Toast & go',
-                                hint: 'Pop a toast, jump to record / URL'
+                                hint: 'Quick note, then a page'
                             }
                         ]
                     },

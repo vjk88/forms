@@ -94,8 +94,7 @@ private class FinalOutcomesTest {
                 'el_rep',
                 'el_rank',
                 'record:Name',
-                'user:Email',
-                null
+                'user:Email'
             }
         ) {
             String text = problemOf(outcome(source));
@@ -109,6 +108,41 @@ private class FinalOutcomesTest {
             'Design › Advanced design › Finish, outcome “Outcome 1”: Add a condition, or this outcome is never used.',
             problemOf(noRules)
         );
+    }
+
+    /** Conditions are saved as they are typed; publishing needs whole ones. */
+    @IsTest
+    static void halfDoneConditionsAreRefused() {
+        Map<String, Object> outcome = outcome('el_nps');
+        Map<String, Object> whenBlock = (Map<String, Object>) outcome.get(
+            'when'
+        );
+        Map<String, Object> rule = (Map<String, Object>) ((List<Object>) whenBlock.get(
+            'rules'
+        ))[0];
+        for (Object value : new List<Object>{ '', ' ', null }) {
+            rule.put('value', value);
+            Assert.isTrue(problemOf(outcome).contains('Finish or remove'));
+        }
+        rule.put('operator', 'isBlank');
+        Assert.isNull(problemOf(outcome), 'Is blank needs no value');
+        rule.put('operator', null);
+        Assert.isTrue(problemOf(outcome).contains('Finish or remove'));
+        rule.put('operator', 'isBlank');
+
+        whenBlock.put('logic', 'custom');
+        for (String logic : new List<String>{ null, '1 AND', '1 AND 2' }) {
+            whenBlock.put('customLogic', logic);
+            Assert.isTrue(
+                problemOf(outcome).contains('custom logic'),
+                'logic: ' + logic
+            );
+        }
+        whenBlock.put('customLogic', 'NOT 1');
+        Assert.isNull(problemOf(outcome));
+
+        rule.put('source', '');
+        Assert.isTrue(problemOf(outcome).contains('Finish or remove'));
     }
 
     @IsTest

@@ -2,29 +2,12 @@
 
 :host {
     display: block;
-    margin-bottom: var(--c-studio-space-5);
 }
 
-/* A titled section that doesn't collapse (DESIGN_SYSTEM 5.29). */
 .ol-head {
-    display: flex;
-    align-items: center;
-    gap: var(--c-studio-space-3);
-    margin: 0 0 var(--c-studio-space-3);
-    font-size: var(--c-studio-fs-body);
+    margin: 0 0 var(--c-studio-space-1);
+    font-size: var(--c-studio-fs-subhead);
     font-weight: var(--c-studio-fw-strong);
-}
-.ol-head--editing {
-    margin-top: var(--c-studio-space-5);
-}
-.ol-editing {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-.ol-line {
-    flex: 1;
-    min-width: var(--c-studio-space-4);
-    border-top: 1px solid var(--c-studio-border);
 }
 
 .ol-help {
@@ -72,9 +55,27 @@
     outline-offset: -2px;
 }
 .ol-num {
+    display: flex;
     flex: none;
-    width: var(--c-studio-space-4);
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--c-studio-border-strong);
+    border-radius: var(--c-studio-radius-pill);
+    background: var(--c-studio-surface);
+    font-size: var(--c-studio-fs-small);
+    font-weight: var(--c-studio-fw-strong);
+}
+.ol-num--else {
+    border-style: dashed;
     color: var(--c-studio-text-weak);
+}
+.ol-row--on .ol-num:not(.ol-num--else) {
+    border-color: var(--c-studio-accent);
+    background: var(--c-studio-accent);
+    color: var(--c-studio-on-accent);
 }
 .ol-text {
     display: flex;
@@ -95,13 +96,6 @@
     font-size: var(--c-studio-fs-small);
     line-height: var(--c-studio-lh-body);
 }
-.ol-moves {
-    display: flex;
-    flex: none;
-    gap: var(--c-studio-space-3);
-    padding: var(--c-studio-space-3) var(--c-studio-space-2);
-}
-
 /* Add place (5.12). */
 .ol-add {
     display: block;
@@ -118,11 +112,4 @@
 }
 .ol-add:hover {
     background: var(--c-studio-accent-surface);
-}
-
-.ol-input {
-    display: block;
-}
-.ol-when {
-    margin-top: var(--c-studio-space-4);
 }

@@ -129,6 +129,12 @@ export default class FinalDesignPanel extends LightningElement {
         this._previewOutcome(this.outcomeId);
     }
 
+    /** Added at the end and picked: start with its name. */
+    handleOutcomeAdd(event) {
+        this.handleOutcomesChange(event);
+        this._finishFocus = 'name';
+    }
+
     handleOutcomesChange(event) {
         const { outcomes, activeId } = event.detail;
         const path = `${COMPLETION}.outcomes`;
@@ -142,7 +148,7 @@ export default class FinalDesignPanel extends LightningElement {
         this._spec = { ...this._spec };
         this._emit();
         if (moved) {
-            this._previewOutcome(activeId === EVERYONE_ELSE ? null : activeId);
+            this._previewOutcome(activeId);
         }
     }
 
@@ -153,6 +159,32 @@ export default class FinalDesignPanel extends LightningElement {
         );
     }
 
+    get isFinish() {
+        return this.advanced && this.activeAreaKey === 'completion';
+    }
+
+    /** The After submit controls that apply right now, for the editor. */
+    get finishControls() {
+        return this._sectionsVM()
+            .find((s) => s.key === 'completion')
+            .groups.flatMap((g) => g.controls);
+    }
+
+    handleFinishControl(event) {
+        this._apply(event.detail.key, event.detail.value);
+    }
+
+    /** Opens Finish on the first outcome, with its result in the preview. */
+    _openFinish() {
+        this.advanced = true;
+        this.activeAreaKey = 'completion';
+        this.outcomeId = outcomesOf(this.completion)[0]?.id || EVERYONE_ELSE;
+        this._previewOutcome(this.outcomeId);
+    }
+
+    /** The Finish setting to put the cursor on after the next render. */
+    _finishFocus = null;
+
     get outcomesLine() {
         const n = outcomesOf(this.completion).length;
         return n
@@ -161,7 +193,13 @@ export default class FinalDesignPanel extends LightningElement {
     }
 
     get rootClass() {
-        return this.narrow ? 'panel-root panel-root--narrow' : 'panel-root';
+        return [
+            'panel-root',
+            this.narrow ? 'panel-root--narrow' : '',
+            this.isFinish ? 'panel-root--finish' : ''
+        ]
+            .filter(Boolean)
+            .join(' ');
     }
 
     get railOrientation() {
@@ -195,11 +233,21 @@ export default class FinalDesignPanel extends LightningElement {
 
     renderedCallback() {
         this._focusPendingControl();
+        this._focusFinish();
         if (this._focusNext) {
             const target = this.template.querySelector(this._focusNext);
             this._focusNext = null;
             target?.focus();
         }
+    }
+
+    _focusFinish() {
+        const editor =
+            this._finishFocus &&
+            this.template.querySelector('c-final-outcome-editor');
+        if (!editor) return;
+        editor.focusControl(this._finishFocus);
+        this._finishFocus = null;
     }
 
     /** Every control for "Find a design setting", with the same
@@ -296,6 +344,13 @@ export default class FinalDesignPanel extends LightningElement {
         const section = DESIGN_SECTIONS.find((s) =>
             s.groups.some((g) => g.controls.includes(key))
         );
+        if (section.key === 'completion') {
+            if (!this.isFinish) this._openFinish();
+            this._finishFocus = key;
+            // also covers Finish already open, where nothing redraws
+            Promise.resolve().then(() => this._focusFinish());
+            return true;
+        }
         const group = section.groups.find((g) => g.controls.includes(key));
         this.advanced = true;
         this.activeAreaKey = section.key;
@@ -814,7 +869,8 @@ export default class FinalDesignPanel extends LightningElement {
      *  one the author closes stays closed (expandedGroups). */
     get activeSections() {
         if (!this.advanced) return [];
-        return this._sectionsVM().filter((s) => s.open);
+        // Finish has its own two panes (c-final-outcome-list and -editor)
+        return this.isFinish ? [] : this._sectionsVM().filter((s) => s.open);
     }
 
     _sectionsVM() {
@@ -842,7 +898,6 @@ export default class FinalDesignPanel extends LightningElement {
             return {
                 ...section,
                 open: section.key === this.activeAreaKey,
-                hasOutcomes: section.key === 'completion',
                 bodyId: `design-${section.key}`,
                 summary: this._sectionSummary(section.key),
                 edited: groups.some((group) => group.edited),
@@ -1139,8 +1194,14 @@ export default class FinalDesignPanel extends LightningElement {
     }
 
     handleRailSelect(event) {
-        if (event.detail.key !== this.activeAreaKey) this._previewOutcome(null);
-        this.activeAreaKey = event.detail.key;
+        const { key } = event.detail;
+        if (key === this.activeAreaKey) return;
+        if (key === 'completion') {
+            this._openFinish();
+            return;
+        }
+        this._previewOutcome(null);
+        this.activeAreaKey = key;
     }
 
     handleSettingSelect(event) {
@@ -1528,8 +1589,7 @@ export default class FinalDesignPanel extends LightningElement {
     }
 
     handleCompletionSettings() {
-        this.activeAreaKey = 'completion';
-        this.advanced = true;
+        this._openFinish();
     }
 
     // ----- gallery popups (theme + layout share ONE shell) -----

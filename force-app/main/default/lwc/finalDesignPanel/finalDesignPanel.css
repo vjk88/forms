@@ -34,12 +34,24 @@
 
 .panel-root {
     display: flex;
+    width: 430px;
     height: 100%;
     min-height: 0;
 }
 
 .panel-root--narrow {
     flex-direction: column;
+    width: 100%;
+}
+
+/* ----- Finish (5.38): outcomes, the picked one, then the live preview -----
+   Three panes side by side once the Studio's workspace has room for all of
+   them (the query asks that box, not the window). Below that the editor
+   follows the list in one column. */
+.fin-editor {
+    display: block;
+    margin: var(--c-studio-space-5) calc(-1 * var(--c-studio-space-5)) 0;
+    border-top: 1px solid var(--c-studio-border);
 }
 
 /* ----- settings column ----- */
@@ -558,4 +570,41 @@
 }
 .tl-name {
     overflow-wrap: anywhere;
+}
+
+@container (min-width: 1180px) {
+    .panel-root--finish {
+        --fin-list: clamp(250px, 20cqi, 284px);
+        width: calc(72px + var(--fin-list) + clamp(430px, 37.5cqi, 640px));
+    }
+    .panel-root--finish .settings {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-columns: var(--fin-list) minmax(0, 1fr);
+    }
+    .panel-root--finish .head {
+        padding: var(--c-studio-space-4);
+    }
+    .panel-root--finish .scroll {
+        display: contents;
+    }
+    .panel-root--finish .confirm {
+        grid-row: 2;
+        margin: var(--c-studio-space-4);
+    }
+    .panel-root--finish .fin-list {
+        grid-row: 3;
+        grid-column: 1;
+        overflow-y: auto;
+        padding: var(--c-studio-space-4) var(--c-studio-space-4)
+            var(--c-studio-space-6);
+    }
+    .panel-root--finish .fin-editor {
+        grid-row: 1 / -1;
+        grid-column: 2;
+        margin: 0;
+        overflow-y: auto;
+        border-top: 0;
+        border-left: 1px solid var(--c-studio-border);
+    }
 }

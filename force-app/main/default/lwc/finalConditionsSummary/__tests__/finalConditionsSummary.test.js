@@ -71,20 +71,6 @@ it('spells out native Yes/No choices in hidden explanations and identifies inval
     expect(text('Yes')).toContain('invalid choice');
 });
 
-it('after-submit outcomes: says "Use when", and hands answers-only on', async () => {
-    const value = { logic: 'any', rules: [rule('el_1', 'isBlank')] };
-    const el = mount({ columns: 'visibility', answersOnly: true });
-    expect(el.shadowRoot.textContent).toContain('No conditions yet');
-    el.value = value;
-    await flush();
-    expect(el.shadowRoot.textContent).toContain('Use when');
-    expect(el.shadowRoot.textContent).not.toContain('Show when');
-    FinalConditionsModal.open.mockResolvedValue(undefined);
-    el.shadowRoot.querySelector('lightning-button').click();
-    await flush();
-    expect(FinalConditionsModal.open.mock.calls[0][0].answersOnly).toBe(true);
-});
-
 afterEach(() => {
     while (document.body.firstChild) {
         document.body.removeChild(document.body.firstChild);

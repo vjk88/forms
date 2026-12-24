@@ -11,13 +11,16 @@
                         onchange={handleAction}
                     ></lightning-combobox>
                 </template>
-                <lightning-combobox
-                    class="re-logic"
-                    label={logicLabel}
-                    options={logicOptions}
-                    value={logic}
-                    onchange={handleLogic}
-                ></lightning-combobox>
+                <template lwc:if={showLogic}>
+                    <lightning-combobox
+                        class="re-logic"
+                        variant={logicVariant}
+                        label={logicLabel}
+                        options={logicOptions}
+                        value={logic}
+                        onchange={handleLogic}
+                    ></lightning-combobox>
+                </template>
             </div>
 
             <template lwc:if={isCustomLogic}>
@@ -36,13 +39,15 @@
             </template>
 
             <div class={gridClass} role="list">
-                <div class="re-row re-head" aria-hidden="true">
-                    <span class="re-num"></span>
-                    <template for:each={headers} for:item="h">
-                        <span key={h.key} class="re-col">{h.label}</span>
-                    </template>
-                    <span></span>
-                </div>
+                <template lwc:if={showHead}>
+                    <div class="re-row re-head" aria-hidden="true">
+                        <span class="re-num"></span>
+                        <template for:each={headers} for:item="h">
+                            <span key={h.key} class="re-col">{h.label}</span>
+                        </template>
+                        <span></span>
+                    </div>
+                </template>
 
                 <template for:each={rows} for:item="r">
                     <div key={r.key} class="re-row" role="listitem">
@@ -87,7 +92,7 @@
                                 <lightning-combobox
                                     label={r.fieldLabel}
                                     variant="label-hidden"
-                                    placeholder="Select field"
+                                    placeholder={fieldPlaceholder}
                                     options={r.fieldOptions}
                                     value={r.source}
                                     data-index={r.index}

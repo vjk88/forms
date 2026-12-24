@@ -315,6 +315,19 @@ public with sharing class FinalAiRules {
         }
     }
 
+    /** Whether logic like "1 AND (2 OR 3)" works with this many conditions. */
+    public static Boolean isCustomLogic(String expression, Integer count) {
+        if (String.isBlank(expression)) {
+            return false;
+        }
+        try {
+            validateCustomLogic(expression, count);
+            return true;
+        } catch (FinalAiChangeCatalog.RefusalException e) {
+            return false;
+        }
+    }
+
     private static void validateCustomLogic(String expression, Integer count) {
         String source = expression.toUpperCase();
         Matcher tokens = CONDITION_TOKEN.matcher(source);

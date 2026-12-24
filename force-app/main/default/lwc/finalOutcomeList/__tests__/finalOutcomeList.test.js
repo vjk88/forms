@@ -1,13 +1,6 @@
 import { createElement } from 'lwc';
 import FinalOutcomeList from 'c/finalOutcomeList';
 
-jest.mock('c/finalConditionsModal', () => ({
-    __esModule: true,
-    default: { open: jest.fn() }
-}));
-
-const flush = () => new Promise((r) => setTimeout(r, 0));
-
 const when = (value) => ({
     logic: 'all',
     customLogic: null,
@@ -42,7 +35,7 @@ function mount(props = {}) {
         props
     );
     el.changes = [];
-    el.addEventListener('outcomeschange', (e) => el.changes.push(e.detail));
+    el.addEventListener('outcomeadd', (e) => el.changes.push(e.detail));
     document.body.appendChild(el);
     return el;
 }
@@ -66,57 +59,55 @@ it('lists outcomes in order with their conditions, then Everyone else', () => {
     expect(texts(el, '.ol-detail')).toEqual([
         'How likely? is less than “7”',
         'Opens https://example.com',
-        'Used when nothing above matches'
+        'Used when nothing above matches',
+        'Shows “Thanks”'
     ]);
     expect(texts(el, '.ol-problem')).toHaveLength(1);
-    // Everyone else can't be moved or removed
-    expect(all(el, '.ol-moves')).toHaveLength(2);
+    expect(texts(el, '.ol-num')).toEqual(['1', '2', '–']);
     expect(all(el, '[aria-current="true"]')).toHaveLength(1);
 });
 
-it('a form with none shows only the way to add one', () => {
+it('a form with none shows what everyone gets, and the way to add one', () => {
     const el = mount({ completion: { mode: 'screen' }, activeId: 'else' });
-    expect(all(el, '.ol-row')).toHaveLength(0);
-    expect(all(el, '.ol-input')).toHaveLength(0);
+    expect(texts(el, '.ol-name')).toEqual(['Everyone']);
     el.shadowRoot.querySelector('.ol-add').click();
     const { outcomes, activeId } = el.changes[0];
     expect(outcomes).toHaveLength(1);
     expect(outcomes[0].id).toMatch(/^out_[0-9a-z]{8}$/);
+    // starts with one condition to fill in
+    expect(outcomes[0].when.rules).toEqual([
+        { source: '', operator: 'equals', value: '' }
+    ]);
     expect(activeId).toBe(outcomes[0].id);
 });
 
-it('moves and removes without touching the rest', () => {
-    const el = mount();
-    const button = (id, s) =>
-        all(el, `lightning-button-icon${s}`).find((b) => b.dataset.id === id);
-    expect(button('a', '[data-move="up"]').disabled).toBe(true);
-    expect(button('b', '[data-move="down"]').disabled).toBe(true);
-    button('a', '[data-move="down"]').click();
-    expect(el.changes[0].outcomes.map((o) => o.id)).toEqual(['b', 'a']);
-    expect(el.changes[0].activeId).toBe('a');
-    button('b', '[data-remove]').click();
-    expect(el.changes[1]).toEqual({
-        outcomes: [COMPLETION.outcomes[0]],
-        activeId: 'a'
+it('a condition with no question yet asks to be finished, nothing else', () => {
+    const blank = { source: '', operator: 'equals', value: '' };
+    const el = mount({
+        completion: {
+            outcomes: [
+                { id: 'a', when: { logic: 'all', rules: [blank] } },
+                {
+                    id: 'b',
+                    when: { logic: 'all', rules: [...when('7').rules, blank] }
+                }
+            ]
+        }
     });
-    button('a', '[data-remove]').click();
-    expect(el.changes[2].activeId).toBe('else');
+    expect(texts(el, '.ol-detail')).toEqual([
+        'How likely? is less than “7”',
+        'Used when nothing above matches'
+    ]);
+    expect(texts(el, '.ol-problem')).toEqual([
+        'Finish or remove the empty condition.',
+        'Finish or remove the empty condition.'
+    ]);
 });
 
-it('names the picked outcome and stores its conditions without Show/Hide', async () => {
+it('picks a row', () => {
     const el = mount();
-    const input = el.shadowRoot.querySelector('.ol-input');
-    input.value = '  Detractors ';
-    input.dispatchEvent(new CustomEvent('commit'));
-    expect(el.changes[0].outcomes[0].name).toBe('Detractors');
-
-    const summary = el.shadowRoot.querySelector('c-final-conditions-summary');
-    expect(summary.answersOnly).toBe(true);
-    summary.dispatchEvent(
-        new CustomEvent('conditionschange', {
-            detail: { value: { action: 'show', ...when('5') } }
-        })
-    );
-    expect(el.changes[1].outcomes[0].when).toEqual(when('5'));
-    await flush();
+    const picks = [];
+    el.addEventListener('outcomeselect', (e) => picks.push(e.detail.id));
+    all(el, '.ol-pick').forEach((b) => b.click());
+    expect(picks).toEqual(['a', 'b', 'else']);
 });
