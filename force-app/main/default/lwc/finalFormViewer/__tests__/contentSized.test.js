@@ -175,13 +175,13 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
             const { nav, bar, requests, move } = await navigate(type);
             move(bar, 'next');
             await tick();
-            const panel = nav.shadowRoot.querySelector('.page-panel');
+            const name = nav.shadowRoot.querySelector('.page-focus-name');
             expect(requests).toEqual(contentSized ? [96] : []);
-            expect(panel.tabIndex).toBe(-1);
+            expect(name.tabIndex).toBe(-1);
             // every form moves focus to the new page; only a website frame
             // asks its parent to scroll
             // (compared as true/false: printing a live element crashes Jest)
-            expect(nav.shadowRoot.activeElement === panel).toBe(true);
+            expect(nav.shadowRoot.activeElement === name).toBe(true);
             expect(focus.mock.calls.some(([opts]) => opts?.preventScroll)).toBe(
                 true
             );
@@ -190,7 +190,7 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
             expect(requests).toEqual(contentSized ? [96, 96] : []);
             expect(
                 nav.shadowRoot.activeElement ===
-                    nav.shadowRoot.querySelector('.page-panel')
+                    nav.shadowRoot.querySelector('.page-focus-name')
             ).toBe(true);
         }
     );
@@ -267,7 +267,7 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
                 await tick();
                 expect(requests).toHaveLength(contentSized ? i : 0);
                 expect(nav.shadowRoot.activeElement).toBe(
-                    nav.shadowRoot.querySelector('.screen-panel')
+                    nav.shadowRoot.querySelector('.page-focus-name')
                 );
             }
             nav.shadowRoot.querySelector('.primary-btn,.advance-btn').click();
@@ -280,7 +280,7 @@ describe.each([false, true])('content sizing %s', (contentSized) => {
         move(bar, 'next');
         await Promise.resolve();
         const pending = jest.fn();
-        nav.shadowRoot.querySelector('.page-panel').focus = pending;
+        nav.shadowRoot.querySelector('.page-focus-name').focus = pending;
         move(bar, 'next');
         await tick();
         expect(pending).not.toHaveBeenCalled();

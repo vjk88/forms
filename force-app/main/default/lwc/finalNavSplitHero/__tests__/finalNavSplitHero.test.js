@@ -50,8 +50,8 @@ describe('c-final-nav-split-hero', () => {
             pages[0].sections[1].screenFocusRequest = 6109;
             cmp.pages = pages;
             await Promise.resolve();
-            const panel = cmp.shadowRoot.querySelector('.screen-panel');
-            const focus = jest.spyOn(panel, 'focus');
+            const name = cmp.shadowRoot.querySelector('.page-focus-name');
+            const focus = jest.spyOn(name, 'focus');
             expect(frames.length).toBeGreaterThan(0);
             frames.forEach((cb) => cb());
             expect(focus).not.toHaveBeenCalled();

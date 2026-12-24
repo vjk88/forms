@@ -44,7 +44,7 @@ export default class FinalNavTabs extends LightningElement {
     @api
     focusDestination(kind) {
         if (kind !== 'tab')
-            return focusTarget(this.template.querySelector('.page-panel'));
+            return focusTarget(this.template.querySelector('.page-focus-name'));
         const tab = this.template.querySelector('[aria-selected="true"]');
         const strip = this.template.querySelector('.tab-list');
         if (!strip || !focusTarget(tab)) return false;
@@ -154,6 +154,14 @@ export default class FinalNavTabs extends LightningElement {
     }
 
     /** One-item list so the keyed template remounts (and animates) per tab. */
+    /** Focus lands on the page after Next, so it says which page it is. */
+    get panelLabel() {
+        const index = this.currentPageIndex || 0;
+        return (
+            (this.pages || [])[index]?.name || t('Final_Run_StepN', index + 1)
+        );
+    }
+
     get currentPageList() {
         const page = (this.pages || [])[this.currentPageIndex || 0];
         return page

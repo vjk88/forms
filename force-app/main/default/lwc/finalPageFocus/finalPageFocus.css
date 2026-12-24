@@ -1,19 +1,47 @@
 /*
- * The ring on the page (or screen) that takes focus after Next or Back.
+ * The page's (or screen's) name, first inside it, for screen readers only.
+ * It takes focus after Next or Back, so they say the name and stop; focus on
+ * the box itself made them read every question out loud.
+ */
+.page-panel,
+.screen-panel {
+    position: relative;
+}
+
+.page-focus-name {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    scroll-margin-top: 8px;
+}
+
+.page-focus-name:focus-visible {
+    outline: 2px solid transparent;
+}
+
+/*
+ * The name can't be seen, so the ring goes around the questions under it.
  * :focus-visible, so it follows the keyboard and stays away after a mouse
  * click or a tap (owner 2026-12-14).
  *
  * Drawn on a layer of its own: a section card fills the page edge to edge
  * and would cover a ring painted on the page itself.
  */
-.page-panel:focus-visible,
-.screen-panel:focus-visible {
+.page-body {
+    display: block;
+}
+
+.page-focus-name:focus-visible + .page-body {
     position: relative;
     outline: 2px solid transparent;
 }
 
-.page-panel:focus-visible::after,
-.screen-panel:focus-visible::after {
+.page-focus-name:focus-visible + .page-body::after {
     content: '';
     position: absolute;
     inset: -6px;

@@ -222,9 +222,19 @@ NVDA 2026.3.3 (a portable copy, nothing installed) on Windows 11 with Playwright
 **Found and fixed.** Chips, cards and pictures that allow several answers, and uploads that send right away, never said "required", their instructions or their error on Tab. They were in the group's description, and NVDA skips that when Tab lands on a button. They are now in the group's name: "Visit chips. required. Visit chips is required."
 
 **Found, not changed:**
-- After **Next**, NVDA reads the new page's name and then keeps reading the whole page until a key is pressed. That's how it treats focus on a container. Moving focus to a short page title instead would stop it.
+- After **Next**, NVDA reads the new page's name and then keeps reading the whole page until a key is pressed. That's how it treats focus on a container. *Changed the same day, see "Next says only the page's name".*
 - With the down arrow, the instructions of a text question come just before its name. On Tab the order is right.
 - A required consent says "invalid entry" before it is touched. Chrome reports every empty required tick box that way, and Salesforce's box has no setting for it.
+
+## Next says only the page's name, 2026-12-24
+
+After Next or Back, focus goes to a hidden page name at the top of the new page instead of the box around its questions. A screen reader reads out all of whatever takes focus, so it should now say "Finish" and stop. The next Tab still reaches the first question, and the ring still goes around the questions.
+
+- **Before:** 9 new or changed tests failed. **After:** all pass, and so does the full run (3566 and 3015).
+- **Live (R1, 8 of 8 in all eight layouts):** public site at 1280 and 320 wide, Lightning tab, Studio preview. The check now reads the focused element: its text must be the page's name and nothing else.
+- **Rest of the checker on the public site:** all pass.
+- **Look:** compared with the slice 1 photos, no difference.
+- **Not done:** NVDA has not been run again since this change.
 
 ## Checks that need a person
 

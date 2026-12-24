@@ -101,12 +101,16 @@ const focusPath = (page) =>
             el = el.shadowRoot.activeElement;
         }
         const out = [];
-        const style = el ? getComputedStyle(el) : null;
-        const box = el ? el.getBoundingClientRect() : null;
+        // The hidden page name draws its ring around the questions after it.
+        const ringed = el?.classList.contains('page-focus-name')
+            ? el.nextElementSibling
+            : el;
+        const style = el ? getComputedStyle(ringed) : null;
+        const box = el ? ringed.getBoundingClientRect() : null;
         // Sides where a scroll box around it hides its ring (or its first line).
         const cut = new Set();
         const reach = el
-            ? -parseFloat(getComputedStyle(el, '::after').left) *
+            ? -parseFloat(getComputedStyle(ringed, '::after').left) *
                   (el.currentCSSZoom || 1) || 0
             : 0;
         const pageRoots = [el, document.body, document.documentElement];
@@ -131,9 +135,11 @@ const focusPath = (page) =>
         }
         return {
             path: out,
+            text: el ? el.textContent.trim() : '',
+            holds: el ? el.childElementCount : 0,
             ring:
                 Boolean(el) &&
-                [style, getComputedStyle(el, '::after')].some(
+                [style, getComputedStyle(ringed, '::after')].some(
                     (look) =>
                         (look.outlineStyle !== 'none' &&
                             parseFloat(look.outlineWidth) > 0 &&
@@ -226,7 +232,7 @@ const navigationRun = ([
         await next.focus();
         await press(page, 'Enter');
         at = await focusPath(page);
-        const landed = has(at, panel);
+        const landed = has(at, 'page-focus-name');
         const never = 'the new page never got focus';
         t('Next puts focus on the new page', landed, `focus is on ${say(at)}`);
         t(
@@ -235,14 +241,12 @@ const navigationRun = ([
             !landed ? never : at.ring ? `cut off: ${at.cut}` : 'no outline'
         );
         await t.photo('keyboard');
-        const heard = await tree(page);
         const title = long ? 'Choices' : stays ? 'Your ratings' : 'Scales';
+        // A screen reader reads out all of whatever takes focus.
         t(
-            'the new page says its name',
-            [...heard.all('group'), ...heard.all('tabpanel')].some(
-                (n) => n.name === title
-            ),
-            `nothing is called "${title}"`
+            'the new page says its name and nothing else',
+            landed && at.text === title && at.holds === 0,
+            `it says "${at.text.slice(0, 80)}"`
         );
         t(
             'the new page starts on screen',
@@ -261,7 +265,7 @@ const navigationRun = ([
         at = await focusPath(page);
         t(
             'Back puts focus on the page it returns to',
-            has(at, panel),
+            has(at, 'page-focus-name'),
             `focus is on ${say(at)}`
         );
         await next.click();
@@ -269,7 +273,7 @@ const navigationRun = ([
         at = await focusPath(page);
         t(
             'a mouse click on Next draws no box around the page',
-            !(has(at, panel) && at.ring),
+            !(has(at, 'page-focus-name') && at.ring),
             'the page shows an outline after a click'
         );
     }
