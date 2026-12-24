@@ -67,6 +67,8 @@ export default class FinalLookup extends LightningElement {
 
     /** Parent-supplied message when the held record no longer qualifies. */
     @api validationError;
+    /** Shows that message without a screen reader reading it out at once. */
+    @api quietError = false;
     /** The question's visible instructions, read with the search box. */
     @api instructions;
 
@@ -237,6 +239,10 @@ export default class FinalLookup extends LightningElement {
 
     get clearDescription() {
         return this.errorMessage ? 'lookup-error' : null;
+    }
+
+    get errorRole() {
+        return this.quietError && this.validationError ? null : 'alert';
     }
 
     get errorMessage() {

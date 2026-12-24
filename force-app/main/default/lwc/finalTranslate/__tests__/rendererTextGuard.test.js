@@ -103,6 +103,7 @@ const NOT_TEXT = [
     'autoRedirect',
     'bgImage', // image address
     'binding',
+    'blockedClick', // viewer-stamped number, not words
     'buttonGoesTo',
     'buttonUrl',
     'calculated', // computed answer, not a question label

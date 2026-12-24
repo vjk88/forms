@@ -391,6 +391,7 @@ Adding an exception = one row here + a comment on the selector naming this secti
 - Reduced motion honored everywhere.
 - State never rides on color alone: selection has a bar or check, errors have text and an icon.
 - **A group of buttons says everything in its name** (several-answer chips, cards and pictures, instant uploads): label, required, instructions, error. NVDA skips a group's description when Tab lands on a button (heard 2026-12-24).
+- **After a blocked click, one error speaks:** the question you land on, or one you change afterwards. Every other message shows without `role="alert"` (`errorsRole` in `finalElementRenderer`).
 - **Focus on a new page goes to its name, never to the box around its questions.** A screen reader reads out all of whatever takes focus. `finalPageFocus` has the pair: `.page-focus-name` (hidden, takes focus) followed by `.page-body` (shows the ring).
 
 ## 10. Enforcement and done
@@ -438,6 +439,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-24 v2.39.** §9: after a blocked click, one error speaks.
 - **2026-12-24 v2.38.** §9: focus on a new page goes to its name, never to the box around its questions.
 - **2026-12-24 v2.37.** §9: a group of buttons carries "required", its instructions and its error in its name.
 - **2026-12-24 v2.36.** New pattern 5.40 (Move without dragging): Move… on the selected item in Structure, and a Move menu on each answer option. Dragging is no longer the only way to another section or page.

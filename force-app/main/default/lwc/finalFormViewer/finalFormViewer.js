@@ -4219,6 +4219,12 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                                                     focus.inlineIfVisible
                                             };
                                         }
+                                        if (focus) {
+                                            base = {
+                                                ...base,
+                                                blockedClick: focus.n
+                                            };
+                                        }
                                         const fromServer =
                                             this._serverFieldErrors[el.id] ||
                                             [];
@@ -4470,6 +4476,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         const decorated = {
             ...section,
             repeatLimits: { min: g.limits.min, max: g.limits.max },
+            ...(focus ? { blockedClick: focus.n } : {}),
             nextEntrySeq: g.seq,
             minMessage:
                 reveal && g.minUnmet ? minimumMessage(g.limits.min) : '',
