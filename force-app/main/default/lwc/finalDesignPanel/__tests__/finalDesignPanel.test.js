@@ -378,8 +378,7 @@ describe('c-final-design-panel', () => {
                 mode: 'screen',
                 title: 'All done',
                 message: '<p>Saved</p>',
-                redirectUrl: 'https://example.com/done',
-                autoRedirect: false
+                redirectUrl: 'https://example.com/done'
             }
         };
         const el = mount(spec);

@@ -228,17 +228,6 @@
                                             onchange={handleValue}
                                         ></lightning-combobox>
                                     </template>
-                                    <template lwc:elseif={f.isNumber}>
-                                        <lightning-input
-                                            type="number"
-                                            label={f.label}
-                                            min={f.min}
-                                            max={f.max}
-                                            value={f.value}
-                                            data-key={f.key}
-                                            oncommit={handleNumber}
-                                        ></lightning-input>
-                                    </template>
                                     <template lwc:else>
                                         <lightning-input
                                             label={f.label}

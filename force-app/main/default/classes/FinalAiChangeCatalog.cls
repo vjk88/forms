@@ -429,7 +429,7 @@ public with sharing class FinalAiChangeCatalog {
             'setAfterSubmit',
             'Edit the completion experience',
             '',
-            'mode title message autoRedirect redirectTo redirectUrl redirectDelay actionButton buttonLabel buttonGoesTo buttonUrl',
+            'mode title message redirectTo redirectUrl actionButton buttonLabel buttonGoesTo buttonUrl',
             new Map<String, Object>{
                 'mode' => 'screen',
                 'message' => 'Thank you.'

@@ -100,7 +100,6 @@ const NOT_TEXT = [
     'allowMultiple',
     'allowOther',
     'address', // viewer-stamped context { formId, searchable }, not words
-    'autoRedirect',
     'bgImage', // image address
     'binding',
     'blockedClick', // viewer-stamped number, not words
@@ -157,7 +156,6 @@ const NOT_TEXT = [
     'readOnly',
     'recordId',
     'resultType', // calculated answer data type
-    'redirectDelay',
     'redirectTo', // address
     'referenceTo',
     'relationshipName',

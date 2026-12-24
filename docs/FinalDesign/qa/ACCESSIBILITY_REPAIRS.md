@@ -248,6 +248,16 @@ After a blocked Next or Submit, a screen reader is given one error to read out: 
 - **Left as is:** the parts of an address question use Salesforce's own messages, which decide for themselves when to speak.
 - **Not done:** NVDA has not been run on this change.
 
+## No countdown on the thank-you page, 2026-12-24
+
+The owner chose to remove the countdown instead of adding a way to stop it. A thank-you page stays until **Continue** is pressed. **Toast & go** opens the next page at once instead of after 1.5 seconds.
+
+- **Before:** 7 tests failed. **After:** they pass, and so does the full run.
+- **Live (new case ENDING):** public site at 1280 and 320 wide, and the Studio preview. The page is still there after 7 seconds and never says it will leave; Continue works from the keyboard; the axe scanner finds nothing.
+- **Real sends:** a public form stayed on its thank-you page for 8 seconds, then Continue opened its address. Toast & go asked for the next page 14 ms after the save on the public site, and was on the new contact's page within 30 ms in Lightning.
+- **Forms converted in the dev org:** the five that had a countdown now use Continue: Autofill Test: Support Request (Personalized Link), testtest, QA Guest Confirmation button and redirect, QA Outcomes Freeform. Anywhere else, an old countdown setting is ignored.
+- **Rest of the checker on the public site:** all pass.
+
 ## Checks that need a person
 
 Not done. Nobody has been named yet. The NVDA run above makes the Windows part short: listen, and judge.

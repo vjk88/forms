@@ -58,10 +58,7 @@ export function webAddress(url) {
 
 /** Sends people to a web address by itself, no button pressed. */
 function redirects(s) {
-    return (
-        (s.mode === 'toast' || s.autoRedirect === true) &&
-        s.redirectTo === 'url'
-    );
+    return s.mode === 'toast' && s.redirectTo === 'url';
 }
 
 /** That web address as the author typed it, or '' when there is none. */

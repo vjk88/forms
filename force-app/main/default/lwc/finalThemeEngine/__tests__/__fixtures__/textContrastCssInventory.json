@@ -9,7 +9,6 @@
     "finalAfterSubmit | .wrap--card | background-color: var(--c-card-backing, var(--c-content-bg))",
     "finalAfterSubmit | .check | background: color-mix(in srgb, var(--c-accent) 14%, transparent)",
     "finalAfterSubmit | .check svg | fill: var(--c-accent-mark, var(--c-accent))",
-    "finalAfterSubmit | .pill | color: var(--c-text-weak)",
     "finalAfterSubmit | .toast | background: var(--c-text)",
     "finalAfterSubmit | .toast | color: var(--c-toast-ink, var(--c-content-bg))",
     "finalAfterSubmit | .redirect-line | color: var(--c-text-weak)",

@@ -26,9 +26,7 @@ const SCREEN = [
     { key: 'asTitle', label: 'Confirmation title', value: 'Sorry' },
     { key: 'asMessage', label: 'Thank-you message', value: '<p>Hi</p>' },
     { key: 'asActionButton', label: 'Action button', checked: true },
-    { key: 'asButtonLabel', label: 'Button label', value: '' },
-    { key: 'asAutoRedirect', label: 'Auto-redirect', checked: true },
-    { key: 'asRedirectDelay', label: 'Delay', isNumber: true, value: 5 }
+    { key: 'asButtonLabel', label: 'Button label', value: '' }
 ];
 
 function mount(props = {}) {
@@ -146,18 +144,11 @@ it('sends each setting as the design panel stores it', () => {
     const button = key(el, 'asActionButton');
     button.checked = false;
     button.dispatchEvent(new CustomEvent('change'));
-    const delay = key(el, 'asRedirectDelay');
-    delay.value = '3';
-    delay.dispatchEvent(new CustomEvent('commit'));
-    delay.value = '';
-    delay.dispatchEvent(new CustomEvent('commit'));
     expect(el.sent).toEqual([
         ['asMode', 'toast'],
         ['asTitle', 'So sorry'],
         ['asMessage', undefined],
-        ['asActionButton', false],
-        ['asRedirectDelay', 3],
-        ['asRedirectDelay', undefined]
+        ['asActionButton', false]
     ]);
 });
 

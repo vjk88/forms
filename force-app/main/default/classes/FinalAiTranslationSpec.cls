@@ -32,7 +32,6 @@ public with sharing class FinalAiTranslationSpec {
         new List<String>{ 'done.buttonLabel', 'settings.completion.buttonLabel', 'Thank-you button', 'false', 'Continue' },
         new List<String>{ 'done.success', 'settings.completion.questionLabels.Final_Run_Success', 'Toast message', 'false', 'Success! Your submission was recorded.' },
         new List<String>{ 'done.redirecting', 'settings.completion.questionLabels.Final_Run_Redirecting', 'Toast redirect line', 'false', 'Taking you to the next page…' },
-        new List<String>{ 'done.redirectIn', 'settings.completion.questionLabels.Final_Run_RedirectIn', 'Redirect countdown', 'false', 'Taking you to the next page in {0} seconds…' },
         new List<String>{ 'closed.message', 'settings.availability.closedMessage', 'Closed message', 'false' }
     };
     // prettier-ignore

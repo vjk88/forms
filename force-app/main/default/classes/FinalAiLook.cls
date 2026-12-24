@@ -600,10 +600,8 @@ public with sharing class FinalAiLook {
                 'mode',
                 'title',
                 'message',
-                'autoRedirect',
                 'redirectTo',
                 'redirectUrl',
-                'redirectDelay',
                 'actionButton',
                 'buttonLabel',
                 'buttonGoesTo',
@@ -622,22 +620,11 @@ public with sharing class FinalAiLook {
         patchText(completion, change, 'title', false);
         patchText(completion, change, 'message', true);
         patchText(completion, change, 'buttonLabel', false);
-        patchBoolean(completion, change, 'autoRedirect');
         patchBoolean(completion, change, 'actionButton');
         patchChoice(completion, change, 'redirectTo', DESTINATIONS);
         patchChoice(completion, change, 'buttonGoesTo', DESTINATIONS);
         patchUrl(completion, change, 'redirectUrl');
         patchUrl(completion, change, 'buttonUrl');
-        if (change.containsKey('redirectDelay')) {
-            Object proposed = change.get('redirectDelay');
-            Decimal seconds = proposed == null
-                ? null
-                : requireNumber(proposed, 'Redirect delay');
-            if (seconds != null && (seconds < 0 || seconds > 60)) {
-                throw refuse('Enter a redirect delay from 0 to 60 seconds.');
-            }
-            putOrClear(completion, 'redirectDelay', seconds);
-        }
     }
 
     private static void patchUrl(

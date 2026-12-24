@@ -513,15 +513,6 @@
         <value>Taking you to the next page…</value>
     </labels>
     <labels>
-        <fullName>Final_Run_RedirectIn</fullName>
-        <categories>FinalRuntime</categories>
-        <language>en_US</language>
-        <protected>false</protected>
-        <shortDescription
-        >Countdown text before redirecting after submit</shortDescription>
-        <value>Taking you to the next page in {0} seconds…</value>
-    </labels>
-    <labels>
         <fullName>Final_Run_RecordNoun</fullName>
         <categories>FinalRuntime</categories>
         <language>en_US</language>

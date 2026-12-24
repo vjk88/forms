@@ -1092,7 +1092,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
     }
     _startedAt = null;
-    _redirectTimer = null;
 
     /** Live answers keyed by element id (schema §8) — fed by the valuechange
      *  re-emit chain; drives rule evaluation now, submission in the P3
@@ -1236,7 +1235,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 this._recordCtx = null;
                 this._ruleFacts = null;
                 this._injectedCtx = null;
-                clearTimeout(this._redirectTimer);
                 this._apply(this._editSpec);
             }
         } else {
@@ -1420,10 +1418,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._load();
     }
 
-    /** A scheduled post-submit redirect must die with the component — firing
-     *  _navigate() after unmount steers the host page from a dead instance.
-     *  (An LWR reconnect re-arms nothing: completion state survives, and the
-     *  respondent can still use the completion screen's own controls.) */
+    /** Timers and reads must die with the component. Completion state
+     *  survives an LWR reconnect, with the completion screen's own controls. */
     disconnectedCallback() {
         this._cancelViewMove();
         clearTimeout(this._calcTimer);
@@ -1435,7 +1431,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._editReaders = [];
         this._submitGeneration += 1;
         this._submitting = false;
-        clearTimeout(this._redirectTimer);
         clearTimeout(this._linkPlanTimer);
         this._cancelLinkLookups();
         this._heldOpening = [];
@@ -2248,8 +2243,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             // width unless the user chose explicitly (--frame-max).
             maxWidth: spec.layout && spec.layout.maxWidth,
             // After Submit config (owner FormBuilder port; SCHEMA §3
-            // settings.completion) — rendered by c/finalAfterSubmit on
-            // submit; redirect EXECUTION lands with P3.
+            // settings.completion) — rendered by c/finalAfterSubmit on submit.
             afterSubmit: (spec.settings && spec.settings.completion) || {},
             // Form-level "Display as" default per field type (SCHEMA §3
             // settings.fieldDefaults). An element's own choice still wins.
@@ -2812,7 +2806,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             if (wasEditing && !force) {
                 this.model = null;
                 this._answers = {};
-                clearTimeout(this._redirectTimer);
                 this._apply(spec);
             }
             return;
@@ -2836,7 +2829,6 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._editState = rid ? 'loading' : 'missingRecord';
         this._editRecordId = rid;
         this._editObject = form.targetObject;
-        clearTimeout(this._redirectTimer);
         for (const timer of this._autofillTimers.values()) clearTimeout(timer);
         this._autofillTimers.clear();
         this.activeAutofillRequests = [];
@@ -5955,7 +5947,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this.submittedRecordId = res.recordId;
             this.completed = true;
             this._queueViewMove('confirmation');
-            this._scheduleCompletion();
+            this._finish();
         } catch (e) {
             // A failure that belongs to a record the respondent has already
             // navigated away from cannot be shown on the form now on screen —
@@ -5991,7 +5983,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this.submittedRecordId = null;
         this.completed = true;
         this._queueViewMove('confirmation');
-        this._scheduleCompletion();
+        this._finish();
     }
 
     /** Host's delegated submit failed: surface the message and allow retry
@@ -6424,31 +6416,15 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             : null;
     }
 
-    _scheduleCompletion() {
+    /** Toast & go opens the next page at once. A thank-you page never leaves
+     *  by itself: people read it in their own time and press Continue. */
+    _finish() {
         const c = this.completionSetup;
-        if (
-            this.completionPreview ||
-            !this.completionRedirectAvailable ||
-            (c.mode !== 'toast' && !c.autoRedirect)
-        ) {
-            return;
-        }
-        const delay = Number(c.redirectDelay);
-        const delayMs =
-            c.mode === 'toast'
-                ? 1500
-                : (Number.isFinite(delay) && delay >= 0 ? delay : 5) * 1000;
-        clearTimeout(this._redirectTimer);
-        // eslint-disable-next-line @lwc/lwc/no-async-operation
-        this._redirectTimer = setTimeout(
-            () => this._navigate(c.redirectTo, c.redirectUrl),
-            delayMs
-        );
+        if (c.mode === 'toast') this._navigate(c.redirectTo, c.redirectUrl);
     }
 
     handleAfterContinue(event) {
         this._cancelViewMove();
-        clearTimeout(this._redirectTimer);
         const { goesTo, url } = event.detail || {};
         this._navigate(goesTo, url);
     }

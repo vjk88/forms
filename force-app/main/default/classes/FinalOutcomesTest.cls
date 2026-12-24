@@ -175,6 +175,13 @@ private class FinalOutcomesTest {
             toast.put('redirectUrl', url);
             Assert.areEqual(addresses.get(url), problemOf(toast) == null, url);
         }
+        Map<String, Object> oldCountdown = outcome('el_nps');
+        oldCountdown.put('autoRedirect', true);
+        oldCountdown.put('redirectTo', 'url');
+        Assert.isNull(
+            problemOf(oldCountdown),
+            'only Toast & go leaves by itself'
+        );
         Map<String, Object> button = outcome('el_nps');
         button.put('buttonGoesTo', 'url');
         Assert.isTrue(problemOf(button).contains('the button opens'));

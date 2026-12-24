@@ -391,6 +391,7 @@ Adding an exception = one row here + a comment on the selector naming this secti
 - Reduced motion honored everywhere.
 - State never rides on color alone: selection has a bar or check, errors have text and an icon.
 - **A group of buttons says everything in its name** (several-answer chips, cards and pictures, instant uploads): label, required, instructions, error. NVDA skips a group's description when Tab lands on a button (heard 2026-12-24).
+- **No page leaves on a timer.** A thank-you page stays until its button is pressed; Toast & go opens the next page at once. Neither gives people a time limit (WCAG 2.2.1).
 - **After a blocked click, one error speaks:** the question you land on, or one you change afterwards. Every other message shows without `role="alert"` (`errorsRole` in `finalElementRenderer`).
 - **Focus on a new page goes to its name, never to the box around its questions.** A screen reader reads out all of whatever takes focus. `finalPageFocus` has the pair: `.page-focus-name` (hidden, takes focus) followed by `.page-body` (shows the ring).
 
@@ -439,6 +440,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-24 v2.40.** §9: no page leaves on a timer.
 - **2026-12-24 v2.39.** §9: after a blocked click, one error speaks.
 - **2026-12-24 v2.38.** §9: focus on a new page goes to its name, never to the box around its questions.
 - **2026-12-24 v2.37.** §9: a group of buttons carries "required", its instructions and its error in its name.
