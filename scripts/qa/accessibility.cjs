@@ -574,6 +574,16 @@ const consentRun = {
                     .some((n) => ['LabelText', 'checkbox'].includes(n.role)),
             'the link sits inside the label'
         );
+        const line = await page
+            .getByRole('link', { name: 'full terms' })
+            .first()
+            .evaluate((el) => getComputedStyle(el).textDecorationLine);
+        t(
+            'the link is underlined, not only coloured',
+            line === 'underline',
+            line
+        );
+        await t.photo('terms');
         t(
             'an older form with no label says "Consent"',
             ax.all('checkbox', 'Consent').length === 1,
@@ -1100,6 +1110,7 @@ const scanRun = (layout) => ({
             'matrices',
             'calculated',
             'described',
+            'consent',
             'files'
         ]
     },
