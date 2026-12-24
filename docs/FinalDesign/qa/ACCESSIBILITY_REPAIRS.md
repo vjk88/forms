@@ -164,6 +164,25 @@ The owner approved this one because it changes how published forms look. Links i
 | R3 consent, public site and Lightning | 6 of 7 | 7 of 7 |
 | SCAN with the consent page in it | left out | all seven layouts pass |
 
+## Slice 5: move without dragging (R5), 2026-12-24
+
+The owner picked variant A: a Move button on each answer option, and the × stays.
+
+- **Structure:** the selected page, section, block or question has a **Move…** button. It asks for the page, section and position, and offers only places the item may go.
+- **Answer options:** each has a small ⇅ menu with **Move up** and **Move down**.
+- Focus follows the thing that moved, and a screen reader hears where it went. One Undo puts it back.
+- Dragging, Alt + arrows and the × work as before.
+- Salesforce's own dropdown was cut off at the dialog's edge, so the dialog uses the browser's.
+- In a section of several columns, the selected card now puts Move… under the question's name. The other cards still squeeze long names into a narrow strip. That was there before and isn't part of this.
+
+| | Before | After |
+| --- | --- | --- |
+| R5 question to another page, keyboard only | 0 of 1 | 9 of 9 |
+| R5 section, clicks only, then Undo | new check | 2 of 2 |
+| R5 answer option | new check | 6 of 6 |
+
+The same on the Studio page and inside Lightning. Photos: `accessibility-repairs/5-move`.
+
 ## Final run, 2026-12-24
 
 Everything merged and live, all cases:
@@ -173,7 +192,7 @@ Everything merged and live, all cases:
 | Public site, 1280 px | All pass |
 | Public site, 320 px | All pass |
 | Lightning tab, 1280 px | All pass |
-| Studio | All pass except R5 (moving a question without dragging), which is not built |
+| Studio | All pass. R5 was built after this run and passes too (slice 5 above) |
 | `phone-check.cjs` | All pass |
 
 ## Found on the way, not part of this plan

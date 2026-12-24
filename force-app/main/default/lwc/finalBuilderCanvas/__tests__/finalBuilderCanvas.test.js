@@ -250,6 +250,191 @@ describe('c-final-builder-canvas', () => {
             'position 2 of 2'
         );
     });
+    describe('Move… without dragging', () => {
+        const MOVES = {
+            pages: [
+                SPEC.pages[0],
+                {
+                    id: 'pg_2',
+                    name: 'Follow-up',
+                    sections: [
+                        {
+                            id: 'sec_2',
+                            title: 'Notifications',
+                            elements: [
+                                { id: 'el_9', type: 'field', label: 'Mobile' }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        };
+        const settle = async () => {
+            for (let i = 0; i < 4; i += 1) {
+                // eslint-disable-next-line no-await-in-loop
+                await Promise.resolve();
+            }
+        };
+        const moveButtons = (el) => [
+            ...el.shadowRoot.querySelectorAll('.bc-move')
+        ];
+        const dialog = (el) =>
+            el.shadowRoot.querySelector('c-final-studio-dialog');
+        const pick = async (el, name, value) => {
+            const box = el.shadowRoot.querySelector(`[data-move="${name}"]`);
+            box.value = value;
+            box.dispatchEvent(new CustomEvent('change'));
+            await settle();
+        };
+        const open = async (selection, props = {}) => {
+            const el = mount({ spec: MOVES, selection, ...props });
+            const sent = [];
+            ['moveelement', 'movesection', 'movepage', 'select'].forEach(
+                (name) =>
+                    el.addEventListener(name, (e) =>
+                        sent.push([name, e.detail])
+                    )
+            );
+            moveButtons(el)[0].click();
+            await settle();
+            return { el, sent };
+        };
+        const EMAIL = { kind: 'element', id: 'el_1' };
+
+        it('shows on the selected item only, named after it', () => {
+            expect(moveButtons(mount({ spec: MOVES }))).toHaveLength(0);
+            const names = [
+                [EMAIL, 'Move… Email'],
+                [{ kind: 'section', id: 'sec_1' }, 'Move… Contact'],
+                [{ kind: 'page', id: 'pg_1' }, 'Move… Details']
+            ];
+            names.forEach(([selection, name]) => {
+                const buttons = moveButtons(mount({ spec: MOVES, selection }));
+                expect(buttons).toHaveLength(1);
+                expect(buttons[0].getAttribute('aria-label')).toBe(name);
+            });
+            // the only page has nowhere to go, like its ×
+            expect(
+                moveButtons(
+                    mount({
+                        spec: { pages: [SPEC.pages[0]] },
+                        selection: { kind: 'page', id: 'pg_1' }
+                    })
+                )
+            ).toHaveLength(0);
+        });
+
+        it('a block picked in the preview still gets one', () => {
+            const spec = JSON.parse(JSON.stringify(MOVES));
+            spec.pages[0].sections.push({
+                id: 'sec_b',
+                block: true,
+                elements: [{ id: 'el_b', type: 'image' }]
+            });
+            const buttons = moveButtons(
+                mount({ spec, selection: { kind: 'element', id: 'el_b' } })
+            );
+            expect(buttons).toHaveLength(1);
+            expect(buttons[0].getAttribute('aria-label')).toBe('Move… Image');
+        });
+
+        it('asks where, starting at the current spot, and sends one move', async () => {
+            const { el, sent } = await open(EMAIL);
+            expect(dialog(el).label).toBe('Move “Email”');
+            const box = (name) =>
+                el.shadowRoot.querySelector(`[data-move="${name}"]`);
+            const names = (name) =>
+                [...box(name).querySelectorAll('option')].map((o) =>
+                    o.textContent.trim()
+                );
+            expect(box('page').value).toBe('pg_1');
+            expect(box('section').value).toBe('sec_1');
+            expect(box('position').value).toBe('el_2');
+            expect(names('page')).toEqual([
+                'Page 1 · Details',
+                'Page 2 · Follow-up'
+            ]);
+            await pick(el, 'page', 'pg_2');
+            expect(box('section').value).toBe('sec_2');
+            expect(names('position')).toEqual(['Before “Mobile”', 'At end']);
+            await pick(el, 'position', 'el_9');
+            dialog(el).dispatchEvent(new CustomEvent('confirm'));
+            await settle();
+            expect(sent).toEqual([
+                [
+                    'moveelement',
+                    { id: 'el_1', sectionId: 'sec_2', beforeId: 'el_9' }
+                ]
+            ]);
+            expect(dialog(el)).toBeNull();
+        });
+
+        it('lands on the moved row and says where it went, once', async () => {
+            const { el } = await open(EMAIL);
+            await pick(el, 'page', 'pg_2');
+            el.addEventListener('moveelement', () => {
+                const next = JSON.parse(JSON.stringify(MOVES));
+                const [email] = next.pages[0].sections[0].elements.splice(0, 1);
+                next.pages[1].sections[0].elements.push(email);
+                el.spec = next;
+                el.currentPageIndex = 1;
+            });
+            dialog(el).dispatchEvent(new CustomEvent('confirm'));
+            await settle();
+            const at = el.shadowRoot.activeElement;
+            expect(at.dataset.id).toBe('el_1');
+            expect(at.classList.contains('bc-select')).toBe(true);
+            expect(
+                el.shadowRoot.querySelector('[role="status"]').textContent
+            ).toBe('Email moved to Follow-up, Notifications, at the end.');
+        });
+
+        it('leaving, or keeping the same spot, changes nothing and returns to the button', async () => {
+            for (const how of ['dismiss', 'confirm']) {
+                // eslint-disable-next-line no-await-in-loop
+                const { el, sent } = await open(EMAIL);
+                dialog(el).dispatchEvent(new CustomEvent(how));
+                // eslint-disable-next-line no-await-in-loop
+                await settle();
+                expect(dialog(el)).toBeNull();
+                expect(sent).toEqual([]);
+                expect(el.shadowRoot.activeElement).toBe(moveButtons(el)[0]);
+            }
+        });
+
+        it('a spot that disappeared meanwhile: says so, stays open, moves nothing', async () => {
+            const { el, sent } = await open(EMAIL);
+            await pick(el, 'page', 'pg_2');
+            await pick(el, 'position', 'el_9');
+            const next = JSON.parse(JSON.stringify(MOVES));
+            next.pages[1].sections[0].elements = [];
+            el.spec = next;
+            await settle();
+            // never quietly shows another place as the chosen one
+            expect(
+                el.shadowRoot.querySelector('[data-move="position"]').value
+            ).toBe('');
+            dialog(el).dispatchEvent(new CustomEvent('confirm'));
+            await settle();
+            expect(sent).toEqual([]);
+            expect(dialog(el)).not.toBeNull();
+            expect(
+                el.shadowRoot.querySelector('.bc-move-problem').textContent
+            ).toContain('isn’t there any more');
+        });
+
+        it('nowhere else to go: explains instead of asking', async () => {
+            const { el } = await open(
+                { kind: 'section', id: 'sec_1' },
+                { spec: { pages: [SPEC.pages[0]] } }
+            );
+            expect(el.shadowRoot.querySelector('[data-move]')).toBeNull();
+            expect(
+                el.shadowRoot.querySelector('.bc-move-none').textContent
+            ).toContain('nowhere else');
+        });
+    });
+
     it('focuses the next question after delete, and never announces a rejected mutation as success', async () => {
         const el = mount();
         const root = el.shadowRoot;

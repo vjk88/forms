@@ -902,8 +902,18 @@ const blankConsentRun = {
     }
 };
 
+/** Section headings and questions of the page on show in Structure. */
+const structure = (page) =>
+    page
+        .locator('c-final-builder-canvas .bc-scroll [data-nav]')
+        .evaluateAll((all) => all.map((el) => el.dataset.id).join());
+const moveButton = (page) =>
+    page.locator('c-final-builder-canvas .bc-move').first();
+const spokenMove = (page) =>
+    page.locator('c-final-builder-canvas [role="status"]').innerText();
+
 const moveRun = {
-    name: 'move a question to another section',
+    name: 'move a question to another page by keyboard',
     spec: { pages: ['about', 'descriptions', 'last'] },
     async check(page, t) {
         await select(page, 'e_mail');
@@ -911,22 +921,188 @@ const moveRun = {
         const found = (await move.count()) > 0;
         t('a selected question has a Move button', found, 'dragging only');
         if (!found) return;
+        await t.photo('selected');
         await move.focus();
         await press(page, 'Enter');
         const dialog = page.getByRole('dialog').last();
+        const list = (name) => dialog.getByRole('combobox', { name });
         t(
-            'it opens a dialog with a page and a section to pick',
-            (await dialog.getByLabel('Page').count()) > 0,
-            'no Page choice'
+            'it opens a dialog that asks for a page, a section and a position',
+            (await list('Page').count()) === 1 &&
+                (await list('Section').count()) === 1 &&
+                (await list('Position').count()) === 1,
+            (await tree(page))
+                .all('combobox')
+                .map((c) => `"${c.name}"`)
+                .join(', ')
+        );
+        const problems = await scan(page);
+        t(
+            'the axe scanner finds nothing in the Studio with it open',
+            problems.length === 0,
+            [...new Set(problems)].slice(0, 6).join(' | ')
         );
         await press(page, 'Escape');
         const at = await focusPath(page);
         t(
             'Escape returns to the Move button',
-            /^Move/.test(at.path[0]?.label || '') ||
-                at.path.some((n) => /move/.test(n.cls)),
+            /bc-move/.test(at.path[0]?.cls || ''),
             `focus is on ${say(at)}`
         );
+        t('and nothing moved', (await structure(page)) === 's_about,e_mail');
+
+        // Contact's Email → Finish › Anything else, before Note
+        await press(page, 'Enter');
+        const chosen = (name) =>
+            list(name).evaluate((el) => el.selectedOptions[0]?.innerText || '');
+        const pickNext = async (name, wanted) => {
+            await list(name).focus();
+            for (let n = 0; n < 6; n++) {
+                if ((await chosen(name)).includes(wanted)) break;
+                await press(
+                    page,
+                    name === 'Position' && n === 0 ? 'Home' : 'ArrowDown'
+                );
+            }
+            return chosen(name);
+        };
+        const said = [
+            await pickNext('Page', 'Finish'),
+            await chosen('Section'),
+            await pickNext('Position', 'Note')
+        ];
+        t(
+            'arrows pick the page and the position',
+            /Finish/.test(said[0]) &&
+                /Anything else/.test(said[1]) &&
+                /Before .Note/.test(said[2]),
+            said.join(' | ')
+        );
+        await t.photo('dialog');
+        await dialog.getByRole('button', { name: 'Move', exact: true }).focus();
+        await press(page, 'Enter');
+        t(
+            'it lands before Note, on the page it went to',
+            (await structure(page)) === 's_last,e_mail,e_note',
+            await structure(page)
+        );
+        const landed = await focusPath(page);
+        t(
+            'focus is on the moved question',
+            /bc-select/.test(landed.path[0]?.cls || ''),
+            `focus is on ${say(landed)}`
+        );
+        t(
+            'a screen reader hears where it went',
+            /Email moved to Finish, Anything else, before Note/.test(
+                await spokenMove(page)
+            ),
+            await spokenMove(page)
+        );
+    }
+};
+
+const moveClicksRun = {
+    name: 'move a section with clicks only',
+    spec: { pages: ['about', 'last'] },
+    async check(page, t) {
+        await select(page, 's_about');
+        await moveButton(page).click();
+        await settle(page);
+        const dialog = page.getByRole('dialog').last();
+        // native lists: the browser draws them, on top of everything
+        const list = (name) => dialog.getByRole('combobox', { name });
+        await list('Page').selectOption({ label: 'Page 2 · Finish' });
+        await settle(page);
+        await list('Position').selectOption({ index: 0 });
+        await dialog.getByRole('button', { name: 'Move', exact: true }).click();
+        await settle(page);
+        const after = await structure(page);
+        t(
+            'the whole section moved, to the start of that page',
+            after === 's_about,e_mail,s_last,e_note',
+            after
+        );
+        await page.getByRole('button', { name: /^Undo/ }).first().click();
+        await settle(page);
+        await openMode(page, 'Build');
+        await page.locator('[data-nav][data-id="pg_about"]').first().click();
+        await settle(page);
+        const back = await structure(page);
+        t('one Undo puts it back', back === 's_about,e_mail', back);
+    }
+};
+
+const moveOptionRun = {
+    name: 'move an answer option without dragging',
+    spec: { pages: ['choices'] },
+    async check(page, t) {
+        await select(page, 'e_chips');
+        const labels = () =>
+            page
+                .locator('c-final-property-panel .pp-optrow [data-field=label]')
+                .evaluateAll((all) => all.map((el) => el.value).join());
+        const before = (await labels()).split(',');
+        const menu = (name) =>
+            page.getByRole('button', { name: `Move ${name}`, exact: true });
+        const first = before[0];
+        t(
+            'every option has a Move menu named after it',
+            (await menu(first).count()) === 1 &&
+                (await menu(before[1]).count()) === 1,
+            before.join()
+        );
+        await menu(first).scrollIntoViewIfNeeded();
+        await t.photo('rows');
+        await menu(first).focus();
+        await press(page, 'Enter');
+        await t.photo('menu');
+        const up = page.getByRole('menuitem', { name: 'Move up' }).first();
+        t(
+            'Move up is off for the first option',
+            (await up.getAttribute('aria-disabled')) === 'true',
+            await up.evaluate((el) => el.outerHTML)
+        );
+        const choose = async (name) => {
+            for (let n = 0; n < 4; n++) {
+                const on = (await focusPath(page)).path[0];
+                const text = await page.evaluate(() => {
+                    let el = document.activeElement;
+                    while (el?.shadowRoot?.activeElement)
+                        el = el.shadowRoot.activeElement;
+                    return el?.innerText || '';
+                });
+                if (on && text.includes(name)) break;
+                await page.keyboard.press('ArrowDown');
+                await page.waitForTimeout(120);
+            }
+            await press(page, 'Enter');
+        };
+        const onMenuOf = (name) =>
+            menu(name).evaluate((el) => el.getRootNode().activeElement === el);
+        await choose('Move down');
+        t(
+            'Move down swaps it with the next',
+            (await labels()) === [before[1], first, ...before.slice(2)].join(),
+            await labels()
+        );
+        t(
+            'focus stays on the menu of the option that moved',
+            await onMenuOf(first),
+            say(await focusPath(page))
+        );
+        await press(page, 'Enter');
+        await choose('Move up');
+        t(
+            'the same menu moves it straight back',
+            (await labels()) === before.join() && (await onMenuOf(first)),
+            await labels()
+        );
+        const x = page.getByRole('button', {
+            name: `Remove ${first}`,
+            exact: true
+        });
+        t('the × is still there', (await x.count()) === 1, 'gone');
     }
 };
 
@@ -1147,7 +1323,11 @@ const CASES = {
         hosts: FORMS,
         runs: [choicesRun, fileRun(false), fileRun(true)]
     },
-    R5: { title: 'Move without dragging', hosts: STUDIO, runs: [moveRun] },
+    R5: {
+        title: 'Move without dragging',
+        hosts: STUDIO,
+        runs: [moveRun, moveClicksRun, moveOptionRun]
+    },
     R6: {
         title: 'Choose pictures with the keyboard',
         hosts: STUDIO,

@@ -10,7 +10,7 @@
         </div>
         <p id="keyboard-help" class="bc-status">
             Use Tab to reach items and Enter to select. Alt + ↑ / ↓ moves an
-            item up or down.
+            item up or down. Move…, on the selected item, takes it anywhere.
         </p>
         <span
             class="bc-status"
@@ -42,6 +42,15 @@
                         ondrop={handleChipDrop}
                     >
                         {p.label}
+                    </button>
+                    <button
+                        lwc:if={p.moveLabel}
+                        type="button"
+                        class="bc-move"
+                        aria-label={p.moveLabel}
+                        onclick={handleMoveOpen}
+                    >
+                        Move…
                     </button>
                     <template lwc:if={p.removable}>
                         <button
@@ -131,6 +140,15 @@
                                 {s.rule}
                             </button>
                             <button
+                                lwc:if={s.moveLabel}
+                                type="button"
+                                class="bc-move"
+                                aria-label={s.moveLabel}
+                                onclick={handleMoveOpen}
+                            >
+                                Move…
+                            </button>
+                            <button
                                 type="button"
                                 class="bc-x"
                                 title="Remove block"
@@ -178,6 +196,15 @@
                                     >
                                 </template>
                                 <span class="bc-flex"></span>
+                                <button
+                                    lwc:if={s.moveLabel}
+                                    type="button"
+                                    class="bc-move"
+                                    aria-label={s.moveLabel}
+                                    onclick={handleMoveOpen}
+                                >
+                                    Move…
+                                </button>
                                 <button
                                     type="button"
                                     class="bc-x"
@@ -276,6 +303,15 @@
                                                 class="bc-type"
                                                 >{el.inputLabel}</span
                                             >
+                                            <button
+                                                lwc:if={el.moveLabel}
+                                                type="button"
+                                                class="bc-move"
+                                                aria-label={el.moveLabel}
+                                                onclick={handleMoveOpen}
+                                            >
+                                                Move…
+                                            </button>
                                             <button
                                                 type="button"
                                                 class="bc-x"
@@ -379,4 +415,60 @@
             </template>
         </div>
     </div>
+    <template lwc:if={moving}>
+        <c-final-studio-dialog
+            size="small"
+            label={moveTitle}
+            confirm-label={moveButtonLabel}
+            onconfirm={handleMoveConfirm}
+            ondismiss={handleMoveDismiss}
+        >
+            <div slot="body" class="bc-move-form">
+                <template lwc:if={canGoElsewhere}>
+                    <template for:each={moveLists} for:item="list">
+                        <label key={list.name} class="bc-move-field">
+                            {list.label}
+                            <select
+                                class="bc-move-select"
+                                data-move={list.name}
+                                onchange={handleMoveChoice}
+                            >
+                                <option
+                                    lwc:if={list.stale}
+                                    value=""
+                                    selected
+                                    disabled
+                                >
+                                    Choose again
+                                </option>
+                                <template
+                                    for:each={list.options}
+                                    for:item="option"
+                                >
+                                    <option
+                                        key={option.value}
+                                        value={option.value}
+                                        selected={option.selected}
+                                    >
+                                        {option.label}
+                                    </option>
+                                </template>
+                            </select>
+                        </label>
+                    </template>
+                    <p
+                        lwc:if={moving.problem}
+                        class="bc-move-problem"
+                        role="alert"
+                    >
+                        {moving.problem}
+                    </p>
+                </template>
+                <p lwc:else class="bc-move-none">
+                    There’s nowhere else to put it yet. Add another page or
+                    section first.
+                </p>
+            </div>
+        </c-final-studio-dialog>
+    </template>
 </template>

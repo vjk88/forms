@@ -230,7 +230,8 @@
     min-width: 0;
 }
 
-.pp-x {
+.pp-x,
+.pp-optmove {
     flex: none;
 }
 
@@ -526,7 +527,9 @@
     align-items: center;
 }
 
+/* the option rows' header has one more: the Move menu */
 .pp-opthead {
+    grid-template-columns: 18px 44px minmax(0, 1fr) minmax(0, 1fr) 44px 24px;
     font-size: var(--c-studio-fs-small);
     font-weight: var(--c-studio-fw-strong);
     color: var(--c-studio-text-weak);

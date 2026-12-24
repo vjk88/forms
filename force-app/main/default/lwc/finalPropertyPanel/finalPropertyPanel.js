@@ -1141,6 +1141,22 @@ export default class FinalPropertyPanel extends LightningElement {
         this._moveOption(from, from + step);
     }
 
+    /** The option's Move menu: Move up or Move down. */
+    handleOptionMove(event) {
+        const from = Number(event.currentTarget.dataset.index);
+        const to = from + (event.detail.value === 'up' ? -1 : 1);
+        this._moveOption(from, to);
+        // the menu goes along with its option, not the drag handle
+        this._focusGrip = null;
+        // after the platform hands focus back to the button it closed from
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            this.template
+                .querySelector(`.pp-optmove[data-index="${to}"]`)
+                ?.focus();
+        }, 0);
+    }
+
     handleGripDragStart(event) {
         this._dragFrom = Number(event.currentTarget.dataset.index);
         if (event.dataTransfer) {
@@ -1889,6 +1905,9 @@ export default class FinalPropertyPanel extends LightningElement {
                 emojiLabel: `Emoji for option ${i + 1} (optional)`,
                 labelName: `Option ${i + 1} label`,
                 valueName: `Option ${i + 1} value`,
+                moveName: `Move ${label || `option ${i + 1}`}`,
+                isFirst: i === 0,
+                isLast: i === options.length - 1,
                 removeName: `Remove ${label || `option ${i + 1}`}`,
                 // Card Deck parity (owner 2026-08-01): per-option emoji + sublabel
                 emoji: o.emoji || '',

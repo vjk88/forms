@@ -723,6 +723,7 @@
                                 <span class="pp-opthead-emoji">Emoji</span>
                                 <span>Label</span>
                                 <span>Value</span>
+                                <span class="pp-opthead-move"></span>
                                 <span class="pp-opthead-x"></span>
                             </div>
                             <template for:each={optionRows} for:item="o">
@@ -821,6 +822,27 @@
                                             data-field="value"
                                             onchange={handleOptionChange}
                                         />
+                                        <lightning-button-menu
+                                            class="pp-optmove"
+                                            variant="bare"
+                                            icon-name="utility:sort"
+                                            icon-size="small"
+                                            menu-alignment="auto"
+                                            alternative-text={o.moveName}
+                                            data-index={o.index}
+                                            onselect={handleOptionMove}
+                                        >
+                                            <lightning-menu-item
+                                                value="up"
+                                                label="Move up"
+                                                disabled={o.isFirst}
+                                            ></lightning-menu-item>
+                                            <lightning-menu-item
+                                                value="down"
+                                                label="Move down"
+                                                disabled={o.isLast}
+                                            ></lightning-menu-item>
+                                        </lightning-button-menu>
                                         <lightning-button-icon
                                             class="pp-x"
                                             variant="bare"

@@ -362,6 +362,69 @@ describe('reordering options (the ⋮⋮ handle)', () => {
         expect($(el, '.pp-sr').textContent).toBe('Power, position 2 of 3');
     });
 
+    describe('without dragging or arrow keys: the Move menu', () => {
+        const menus = (el) => $$(el, '.pp-optmove');
+        const items = (menu) => [
+            ...menu.querySelectorAll('lightning-menu-item')
+        ];
+        const choose = async (menu, value) => {
+            menu.dispatchEvent(
+                new CustomEvent('select', { detail: { value } })
+            );
+            await flush();
+        };
+
+        it('one per option, named after it; a move that can’t be made is off', async () => {
+            const el = mount(textField({ renderAs: 'Radio_Buttons' }));
+            await flush();
+            expect(menus(el).map((m) => m.alternativeText)).toEqual([
+                'Move Power',
+                'Move Devices',
+                'Move Walls'
+            ]);
+            expect(
+                menus(el).map((m) => items(m).map((i) => Boolean(i.disabled)))
+            ).toEqual([
+                [true, false],
+                [false, false],
+                [false, true]
+            ]);
+            expect(items(menus(el)[0]).map((i) => i.label)).toEqual([
+                'Move up',
+                'Move down'
+            ]);
+            // the × stays, one click away
+            expect($$(el, '.pp-x')).toHaveLength(3);
+        });
+
+        it('an only option can go nowhere', async () => {
+            const el = mount(
+                textField({ renderAs: 'Radio_Buttons', options: [OWN[0]] })
+            );
+            await flush();
+            expect(items(menus(el)[0]).map((i) => i.disabled)).toEqual([
+                true,
+                true
+            ]);
+        });
+
+        it('moves the whole option, says where, and stays on its menu', async () => {
+            jest.useFakeTimers();
+            const el = mount(textField({ renderAs: 'Radio_Buttons' }));
+            const events = listen(el, 'configchange');
+            await flush();
+            await choose(menus(el)[2], 'up');
+            expect(events[0].options).toEqual([OWN[0], OWN[2], OWN[1]]);
+            expect($(el, '.pp-sr').textContent).toBe('Walls, position 2 of 3');
+            const back = jest.fn();
+            menus(el)[1].focus = back;
+            // the platform puts focus back on the old button as it closes
+            jest.runAllTimers();
+            expect(back).toHaveBeenCalledTimes(1);
+            jest.useRealTimers();
+        });
+    });
+
     it('the first row cannot go up and the last cannot go down', async () => {
         const el = mount(textField({ renderAs: 'Radio_Buttons' }));
         await flush();

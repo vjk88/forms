@@ -45,7 +45,7 @@ A new item points to where its spec lives (write the spec first, park it second)
 
 Customer-ready criteria (from the 2026-09 review; state as of 2026-11-14):
 1. Every main authoring action works without a mouse: select, reorder and delete are done; moving
-   an item to another section or page is drag-only by owner choice ([BUILDER_KEYBOARD_SPEC](./specs/BUILDER_KEYBOARD_SPEC.md)).
+   an item to another section or page goes by dragging or by its **Move…** button (2026-12-24, [BUILDER_KEYBOARD_SPEC](./specs/BUILDER_KEYBOARD_SPEC.md)).
 2. No failure message names the wrong operation or hides at narrow widths: done (2026-09-06).
 3. Testing a rule doesn't need its inputs re-entered: done (2026-09-06).
 4. Nothing advertises unbuilt features: met for creation (#64 removed the form template tab,
