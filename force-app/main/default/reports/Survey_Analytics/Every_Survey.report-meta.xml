@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <aggregates>
+        <calculatedFormula
+        >IF(CDF2:SUM = 0, NULL, CDF1:SUM / CDF2:SUM)</calculatedFormula>
+        <datatype>number</datatype>
+        <developerName>FORMULA1</developerName>
+        <isActive>true</isActive>
+        <isCrossBlock>false</isCrossBlock>
+        <masterLabel>Avg. minutes</masterLabel>
+        <scale>1</scale>
+    </aggregates>
+    <columns>
+        <field>CUST_NAME</field>
+    </columns>
+    <columns>
+        <field>CDF1</field>
+    </columns>
+    <columns>
+        <field>CDF2</field>
+    </columns>
+    <customDetailFormulas>
+        <calculatedFormula
+        >IF(OR(ISBLANK(Form_Response__c.Completion_Time_Seconds__c), Form_Response__c.Completion_Time_Seconds__c &gt; 3600), 0, Form_Response__c.Completion_Time_Seconds__c / 60)</calculatedFormula>
+        <dataType>Double</dataType>
+        <developerName>CDF1</developerName>
+        <label>Minutes counted</label>
+        <scale>4</scale>
+    </customDetailFormulas>
+    <customDetailFormulas>
+        <calculatedFormula
+        >IF(OR(ISBLANK(Form_Response__c.Completion_Time_Seconds__c), Form_Response__c.Completion_Time_Seconds__c &gt; 3600), 0, 1)</calculatedFormula>
+        <dataType>Double</dataType>
+        <developerName>CDF2</developerName>
+        <label>Has a usable time</label>
+        <scale>0</scale>
+    </customDetailFormulas>
+    <description
+    >Completed responses and average minutes to finish, for each survey. Times over an hour (a tab left open) and missing times are left out of the average.</description>
+    <filter>
+        <criteriaItems>
+            <column>Form_Response__c.Status__c</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>false</isUnlocked>
+            <operator>equals</operator>
+            <value>Completed</value>
+        </criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown>
+        <aggregateType>RowCount</aggregateType>
+        <dateGranularity>Day</dateGranularity>
+        <field>FK_$Form_Version__c.Form__c</field>
+        <sortByName>RowCount</sortByName>
+        <sortOrder>Desc</sortOrder>
+        <sortType>Aggregate</sortType>
+    </groupingsDown>
+    <name>Every survey</name>
+    <params>
+        <name>co</name>
+        <value>1</value>
+    </params>
+    <reportType
+    >CustomEntity$Form_Response__c@Form_Response__c.Form_Version__c</reportType>
+    <scope>organization</scope>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+    <timeFrameFilter>
+        <dateColumn>Form_Response__c.Submitted_Date__c</dateColumn>
+        <interval>INTERVAL_CUSTOM</interval>
+    </timeFrameFilter>
+</Report>

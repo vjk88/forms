@@ -46,6 +46,12 @@
             <field>Form_Version__c</field>
             <table>Form_Response__c</table>
         </columns>
+        <columns>
+            <checkedByDefault>true</checkedByDefault>
+            <displayNameOverride>Survey</displayNameOverride>
+            <field>Form_Version__c.Form__c</field>
+            <table>Form_Response__c</table>
+        </columns>
         <masterLabel>Responses</masterLabel>
     </sections>
     <sections>
