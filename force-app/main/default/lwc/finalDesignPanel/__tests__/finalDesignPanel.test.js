@@ -403,10 +403,11 @@ describe('c-final-design-panel', () => {
         expect(handler).not.toHaveBeenCalled();
         expect(el.spec).toEqual(spec);
         const title = el.shadowRoot.querySelector(
-            'lightning-input[data-key="asTitle"]'
+            'c-final-answer-text-editor[data-key="asTitle"]'
         );
-        title.value = 'Finished';
-        title.dispatchEvent(new CustomEvent('commit'));
+        title.dispatchEvent(
+            new CustomEvent('textchange', { detail: { value: 'Finished' } })
+        );
         await flush();
         const expected = JSON.parse(JSON.stringify(spec));
         expected.settings.completion.title = 'Finished';
@@ -419,16 +420,19 @@ describe('c-final-design-panel', () => {
         el.addEventListener('specchange', handler);
         await openArea(el, 'navigation');
         const editor = el.shadowRoot.querySelector(
-            'lightning-input-rich-text[data-key="asMessage"]'
+            'c-final-answer-text-editor[data-key="asMessage"]'
         );
-        editor.value = '<p>Your response is saved.</p>';
-        editor.dispatchEvent(new CustomEvent('change'));
+        editor.dispatchEvent(
+            new CustomEvent('textchange', {
+                detail: { value: '<p>Your response is saved.</p>' }
+            })
+        );
         await flush();
         await goAdvanced(el);
         await openArea(el, 'completion');
         expect(
             settingsOf(el).querySelector(
-                'lightning-input-rich-text[data-key="asMessage"]'
+                'c-final-answer-text-editor[data-key="asMessage"]'
             ).value
         ).toBe('<p>Your response is saved.</p>');
         expect(lastSpec(handler).settings.completion.message).toBe(
@@ -491,7 +495,7 @@ describe('c-final-design-panel', () => {
             settingsOf(el).querySelector('[data-key="asTitle"]');
         const setTitle = async (el, value) => {
             titleOf(el).dispatchEvent(
-                new CustomEvent('change', { detail: { value } })
+                new CustomEvent('textchange', { detail: { value } })
             );
             await flush();
         };

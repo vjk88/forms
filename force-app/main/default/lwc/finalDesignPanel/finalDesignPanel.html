@@ -300,6 +300,7 @@
                             active-id={shownOutcomeId}
                             sources={outcomeSources}
                             source-index={outcomeSourceIndex}
+                            answer-questions={answerQuestions}
                             onoutcomeselect={handleOutcomeSelect}
                             onoutcomeadd={handleOutcomeAdd}
                         ></c-final-outcome-list>
@@ -310,6 +311,7 @@
                             sources={outcomeSources}
                             source-index={outcomeSourceIndex}
                             controls={finishControls}
+                            answer-questions={answerQuestions}
                             onoutcomeschange={handleOutcomesChange}
                             oncontrolchange={handleFinishControl}
                         ></c-final-outcome-editor>
@@ -834,26 +836,28 @@
                                     ></lightning-input
                                 ></template>
                                 <template lwc:if={simpleVM.asTitle}
-                                    ><lightning-input
+                                    ><c-final-answer-text-editor
                                         class="simple-text"
+                                        plain
                                         label="Confirmation title"
                                         data-key="asTitle"
                                         value={simpleVM.asTitle.value}
                                         placeholder={simpleVM.asTitle.placeholder}
-                                        oncommit={handleText}
-                                    ></lightning-input
+                                        questions={answerQuestions}
+                                        ontextchange={handleAnswerText}
+                                    ></c-final-answer-text-editor
                                 ></template>
                                 <template lwc:if={simpleVM.asMessage}
                                     ><div class="richtext">
-                                        <lightning-input-rich-text
+                                        <c-final-answer-text-editor
                                             data-key="asMessage"
                                             label="Confirmation message"
-                                            label-visible
                                             value={simpleVM.asMessage.value}
                                             placeholder={simpleVM.asMessage.placeholder}
                                             variant="bottom-toolbar"
-                                            onchange={handleRichText}
-                                        ></lightning-input-rich-text></div
+                                            questions={answerQuestions}
+                                            ontextchange={handleAnswerText}
+                                        ></c-final-answer-text-editor></div
                                 ></template>
                                 <template lwc:if={isToastCompletion}
                                     ><p class="lens-note">

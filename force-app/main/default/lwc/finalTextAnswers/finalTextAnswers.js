@@ -6,6 +6,7 @@
  * text. Pure functions only; the live form uses c/finalAnswerWords.
  */
 import { answerPattern, escapeHtml, readsOf } from 'c/finalAnswerWords';
+import { outcomeName, outcomesOf } from 'c/finalOutcomes';
 
 const BLOCKS = new Set(['richText', 'image', 'callout', 'divider', 'spacer']);
 /** Tags that format words. Any other tag ends a line, and a placeholder. */
@@ -151,19 +152,35 @@ export function toStored(shown, questions, { rich = false } = {}) {
     return pieces.map((p) => p.html).join('');
 }
 
-/** Every text that can hold answers: [{ name, text }]. */
+/** Every text that can show answers: [{ name, text }], the name as it reads
+ *  inside a sentence. */
 function answerTexts(spec) {
     const out = [];
     eachElement(spec, (el) => {
         if (el.type === 'richText' || el.type === 'callout') {
             out.push({
-                name:
+                name: `“${
                     el.label ||
-                    (el.type === 'callout' ? 'Callout' : 'Display text'),
+                    (el.type === 'callout' ? 'Callout' : 'Display text')
+                }”`,
                 text: el.config && el.config.html
             });
         }
     });
+    const completion =
+        (spec && spec.settings && spec.settings.completion) || {};
+    const ending = (setup, of) => {
+        // Toast & go keeps these texts but shows neither
+        if (setup.mode === 'toast') return;
+        out.push(
+            { name: `the thank-you title${of}`, text: setup.title },
+            { name: `the thank-you message${of}`, text: setup.message }
+        );
+    };
+    ending(completion, '');
+    outcomesOf(completion).forEach((outcome, i) =>
+        ending(outcome, ` of the outcome “${outcomeName(outcome, i)}”`)
+    );
     return out;
 }
 

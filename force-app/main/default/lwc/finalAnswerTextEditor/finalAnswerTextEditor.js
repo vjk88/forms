@@ -2,10 +2,11 @@ import { LightningElement, api } from 'lwc';
 import { toDisplay, toStored } from 'c/finalTextAnswers';
 
 /**
- * finalAnswerTextEditor: a rich text box with an Insert answer menu under it
- * (DEFERRED 80, mocks/answers-in-text-mock.html). The author sees
- * `{First name|there}`; `value` and the `textchange` event carry the stored
- * text, `{!el_x|there}`. at- classes (LEX leak rule).
+ * finalAnswerTextEditor: a text box with an Insert answer menu under it
+ * (DEFERRED 80, mocks/answers-in-text-mock.html): rich text, or one plain
+ * line with `plain`. The author sees `{First name|there}`; `value` and the
+ * `textchange` event carry the stored text, `{!el_x|there}`. at- classes
+ * (LEX leak rule).
  */
 
 /**
@@ -25,6 +26,12 @@ function endOf(html) {
 
 export default class FinalAnswerTextEditor extends LightningElement {
     @api label;
+    @api placeholder;
+    /** One line of plain text, such as a title. It has no help line: the rich
+     *  text box beside it explains the backup words for both. */
+    @api plain = false;
+    /** `bottom-toolbar` puts the formatting buttons under the text. */
+    @api variant;
 
     /** The text as the author sees it. */
     shown = '';
@@ -43,7 +50,7 @@ export default class FinalAnswerTextEditor extends LightningElement {
         return this._stored;
     }
     set value(stored) {
-        if (stored === this._stored) return;
+        if ((stored || '') === (this._stored || '')) return;
         this._stored = stored;
         this._hasCursor = false; // another text, or an Undo
         this._show();
@@ -67,8 +74,30 @@ export default class FinalAnswerTextEditor extends LightningElement {
         if (!same) this._show();
     }
 
+    @api
+    focus() {
+        this.refs.box.focus();
+    }
+
+    get _format() {
+        return { rich: !this.plain };
+    }
+
+    // `plain` may be set after `value`; the box shows the text once both are
+    connectedCallback() {
+        this._show();
+    }
+
     _show() {
-        this.shown = toDisplay(this._stored, this._questions, { rich: true });
+        this.shown = toDisplay(this._stored, this._questions, this._format);
+    }
+
+    get insertClass() {
+        return this.plain ? 'at-insert at-insert--line' : 'at-insert';
+    }
+
+    get hasHelp() {
+        return !this.plain;
     }
 
     get sample() {
@@ -84,8 +113,12 @@ export default class FinalAnswerTextEditor extends LightningElement {
     }
 
     handleChange(event) {
-        this.shown = event.target.value;
-        this._stored = toStored(this.shown, this._questions, { rich: true });
+        this._changed(event.target.value);
+    }
+
+    _changed(shown) {
+        this.shown = shown;
+        this._stored = toStored(shown, this._questions, this._format);
         this.dispatchEvent(
             new CustomEvent('textchange', { detail: { value: this._stored } })
         );
@@ -95,7 +128,9 @@ export default class FinalAnswerTextEditor extends LightningElement {
     handleInsert(event) {
         const box = this.refs.box;
         const words = `{${event.detail.value}}`;
-        if (this._hasCursor) {
+        if (this.plain) {
+            this._insertInLine(box, words);
+        } else if (this._hasCursor) {
             box.setRangeText(words, undefined, undefined, 'end');
         } else {
             const end = endOf(this.shown);
@@ -104,6 +139,25 @@ export default class FinalAnswerTextEditor extends LightningElement {
         // the menu takes focus back to its button as it closes; typing goes on
         // in the text
         // eslint-disable-next-line @lwc/lwc/no-async-operation
-        setTimeout(() => box.focus(), 0);
+        setTimeout(() => {
+            box.focus();
+            if (this._cursorAt !== undefined) {
+                box.selectionStart = this._cursorAt;
+                box.selectionEnd = this._cursorAt;
+                this._cursorAt = undefined;
+            }
+        }, 0);
+    }
+
+    _cursorAt;
+
+    _insertInLine(box, words) {
+        const text = this.shown || '';
+        const from = this._hasCursor
+            ? (box.selectionStart ?? text.length)
+            : text.length;
+        const to = this._hasCursor ? (box.selectionEnd ?? from) : from;
+        this._cursorAt = from + words.length;
+        this._changed(text.slice(0, from) + words + text.slice(to));
     }
 }

@@ -99,13 +99,14 @@ function deepQueryAll(root, selector, acc = []) {
     return acc;
 }
 
-async function mount(spec) {
+async function mount(spec, props = {}) {
     getSpecEnvelope.mockResolvedValue({
         versionId: 'a0Vserved',
         spec: JSON.stringify(spec)
     });
     const el = createElement('c-final-form-viewer', { is: FinalFormViewer });
     el.versionId = 'a0Vx';
+    Object.assign(el, props);
     document.body.appendChild(el);
     await flush();
     await flush();
@@ -181,6 +182,34 @@ describe('answers inside text (#80)', () => {
         await answer(el, 'el_who', '003000000000003AAA');
         await flush();
         expect(shown(el).value).toBe('<p>someone</p>');
+    });
+
+    it('the thank-you title and message use the answers just sent', async () => {
+        const spec = SPEC('<p>Hi</p>', {
+            settings: {
+                completion: {
+                    mode: 'screen',
+                    title: 'Thanks, {!el_name|there}!',
+                    message: '<p>We saved {!el_total}.</p>'
+                }
+            }
+        });
+        const el = await mount(spec, { delegateSubmit: true });
+        await answer(el, 'el_name', 'Sarah <i>');
+        await answer(el, 'el_qty', 2);
+        deepQueryAll(el.shadowRoot, 'c-final-submit-bar')[0].dispatchEvent(
+            new CustomEvent('submit')
+        );
+        await flush();
+        el.completeSubmit({ submissionId: 'a0S' });
+        await flush();
+        const done = deepQueryAll(el.shadowRoot, 'c-final-after-submit')[0];
+        expect(done.config.title).toBe('Thanks, Sarah <i>!');
+        expect(done.config.message).toBe('<p>We saved $250.00.</p>');
+        expect(
+            done.shadowRoot.querySelector('lightning-formatted-rich-text')
+                .disableLinkify
+        ).toBe(true);
     });
 
     it('a deleted question shows the backup words', async () => {

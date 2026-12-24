@@ -181,6 +181,17 @@ public with sharing class FinalAiStructureDependencies {
                 'After-submit outcome'
             );
         }
+        for (Map<String, Object> ending : FinalTextAnswers.endingsOf(spec)) {
+            for (String read : FinalTextAnswers.endingReads(ending)) {
+                result.add(
+                    str(ending.get('id')) ?? 'everyone',
+                    read,
+                    null,
+                    'Thank-you text',
+                    false
+                );
+            }
+        }
         return result;
     }
 

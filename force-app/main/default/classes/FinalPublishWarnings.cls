@@ -224,7 +224,11 @@ public with sharing class FinalPublishWarnings {
         // 7. Text that shows an answer it can't have (DEFERRED 80).
         for (ChoiceProblem p : FinalTextAnswers.problems(draft)) {
             warnings.add(p.text);
-            check.items.add(buildItem(p.text, p.elementId, p.label));
+            Item i = buildItem(p.text, p.elementId, p.label);
+            if (p.elementId == null) {
+                i.area = ''; // the text names Design › Finish
+            }
+            check.items.add(i);
         }
 
         // Every choice option needs a label and a value, and no two values

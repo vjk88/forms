@@ -49,6 +49,16 @@ afterEach(() => {
     }
 });
 
+it('names the answers a title shows (#80)', () => {
+    const el = mount({
+        completion: { title: 'Thanks, {!q9|you}' },
+        answerQuestions: [{ id: 'q9', name: 'First name' }]
+    });
+    expect(el.shadowRoot.textContent).toContain(
+        'Shows “Thanks, {First name|you}”'
+    );
+});
+
 it('lists outcomes in order with their conditions, then Everyone else', () => {
     const el = mount();
     expect(texts(el, '.ol-name')).toEqual([

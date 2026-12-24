@@ -41,6 +41,8 @@ export default class FinalOutcomeEditor extends LightningElement {
     @api sourceIndex;
     /** The After submit controls that apply right now. */
     @api controls = [];
+    /** What Insert answer offers: [{ id, name }] (c/finalTextAnswers). */
+    @api answerQuestions = [];
 
     _pendingFocus = null;
     _pendingControl = null;
@@ -261,6 +263,6 @@ export default class FinalOutcomeEditor extends LightningElement {
         const { key, id } = event.currentTarget.dataset;
         if (id !== this.activeId) return;
         // empty editor → drop the key so the form's own default shows
-        this._send(key, event.target.value || undefined);
+        this._send(key, event.detail.value || undefined);
     }
 }

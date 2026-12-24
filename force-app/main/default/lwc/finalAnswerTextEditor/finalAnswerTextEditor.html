@@ -2,26 +2,41 @@
     <div class="at">
         <!-- its own focus area: a click here is what puts a cursor in the box -->
         <div class="at-box" onfocusin={handleBoxFocus}>
-            <lightning-input-rich-text
-                lwc:ref="box"
-                label={label}
-                label-visible
-                value={shown}
-                onchange={handleChange}
-            ></lightning-input-rich-text>
-        </div>
-        <p class="at-help">
-            <template lwc:if={noQuestions}>
-                Add a question outside a repeating section to show its answer
-                here.
+            <template lwc:if={plain}>
+                <lightning-input
+                    lwc:ref="box"
+                    label={label}
+                    placeholder={placeholder}
+                    value={shown}
+                    onchange={handleChange}
+                ></lightning-input>
             </template>
             <template lwc:else>
-                The words after the bar show when the answer is blank:
-                <code class="at-code">{sample}</code>
+                <lightning-input-rich-text
+                    lwc:ref="box"
+                    label={label}
+                    label-visible
+                    placeholder={placeholder}
+                    variant={variant}
+                    value={shown}
+                    onchange={handleChange}
+                ></lightning-input-rich-text>
             </template>
-        </p>
+        </div>
+        <template lwc:if={hasHelp}>
+            <p class="at-help">
+                <template lwc:if={noQuestions}>
+                    Add a question outside a repeating section to show its
+                    answer here.
+                </template>
+                <template lwc:else>
+                    The words after the bar show when the answer is blank:
+                    <code class="at-code">{sample}</code>
+                </template>
+            </p>
+        </template>
         <lightning-button-menu
-            class="at-insert"
+            class={insertClass}
             label="Insert answer"
             alternative-text="Insert answer"
             menu-alignment="auto"

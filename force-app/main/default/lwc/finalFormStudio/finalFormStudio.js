@@ -4611,12 +4611,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 } in Design › Advanced design › Finish or undo.`
             );
         }
-        const texts = textsReading(this.spec, removedIds).map(
-            (name) => `“${name}”`
-        );
+        const texts = textsReading(this.spec, removedIds);
         if (texts.length) {
+            const named = listOf(texts);
             sentences.push(
-                `${listOf(texts)} used the answer to ${what}. People will now see the backup words, or nothing.`
+                `${named[0].toUpperCase()}${named.slice(1)} used the answer to ${what}. People will now see the backup words, or nothing.`
             );
         }
         this.removedNotice = sentences.length

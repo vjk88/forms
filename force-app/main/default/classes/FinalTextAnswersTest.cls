@@ -129,6 +129,91 @@ private class FinalTextAnswersTest {
         );
     }
 
+    private static Map<String, Object> endings(String id) {
+        return new Map<String, Object>{
+            'completion' => new Map<String, Object>{
+                'title' => 'Thanks, {!' +
+                id +
+                '|there}',
+                'message' => '<p>{!' +
+                id +
+                '}</p>',
+                'outcomes' => new List<Object>{
+                    new Map<String, Object>{
+                        'id' => 'out_1',
+                        'name' => 'Unhappy',
+                        'title' => 'Fine',
+                        'message' => '<p>{!' +
+                        id +
+                        '}</p>'
+                    },
+                    new Map<String, Object>{
+                        'id' => 'out_2',
+                        'mode' => 'toast',
+                        'title' => '{!' +
+                        id +
+                        '}'
+                    }
+                }
+            }
+        };
+    }
+
+    @IsTest
+    static void warnsAboutThankYouTexts() {
+        Map<String, Object> spec = specOf(
+            new List<Object>{ section('sec_1', new List<Object>()) }
+        );
+        spec.put('settings', endings('el_gone'));
+        List<FinalPublishWarnings.ChoiceProblem> found = FinalTextAnswers.problems(
+            spec
+        );
+        Assert.areEqual(3, found.size(), 'Toast & go shows neither text');
+        Assert.isTrue(
+            found[0]
+                .text.startsWith(
+                    'Design › Advanced design › Finish: the thank-you title shows'
+                ),
+            found[0].text
+        );
+        Assert.isTrue(
+            found[2]
+                .text.startsWith(
+                    'Design › Advanced design › Finish, outcome “Unhappy”: the thank-you message shows'
+                ),
+            found[2].text
+        );
+        Assert.isNull(found[2].elementId);
+        Assert.areEqual(
+            2,
+            FinalAiStructureDependencies.inspect(spec).problems().size(),
+            'the AI sees one per ending'
+        );
+    }
+
+    @IsTest
+    static void aCopysThankYouReadsItsOwnQuestions() {
+        Map<String, Object> spec = specOf(
+            new List<Object>{
+                section(
+                    'sec_1',
+                    new List<Object>{ el('el_a', 'field', 'Name', null) }
+                )
+            }
+        );
+        Map<String, Object> settings = endings('el_a');
+        ((Map<String, Object>) settings.get('completion')).remove('outcomes');
+        spec.put('settings', settings);
+        Map<String, Object> copy = FinalSpecTransferService.prepareClone(
+                JSON.serialize(spec),
+                'freeform'
+            )
+            .spec;
+        String asText = JSON.serialize(copy.get('settings'));
+        Assert.isFalse(asText.contains('el_a'), asText);
+        Assert.isTrue(asText.contains('|there}'), asText);
+    }
+
     @IsTest
     static void aCopyReadsItsOwnQuestions() {
         Map<String, Object> spec = specOf(
