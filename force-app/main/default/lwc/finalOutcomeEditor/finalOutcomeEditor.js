@@ -182,7 +182,7 @@ export default class FinalOutcomeEditor extends LightningElement {
         const at = this._index;
         const next = this.outcomes.filter((o) => o.id !== this.activeId);
         const neighbour = next[Math.min(at, next.length - 1)];
-        // never left on ×: a second press would remove the neighbour too
+        // never left on the trash can: a second press would remove the neighbour too
         this._pendingFocus = '.oe-title';
         this._change(next, neighbour ? neighbour.id : EVERYONE_ELSE);
     }
