@@ -537,6 +537,7 @@
                                 spec={spec}
                                 languages={orgLanguages}
                                 selected-language={translateLanguageCode}
+                                record-field-names={recordFieldNames}
                                 onspecchange={handleSpecChange}
                                 onlanguagechange={handleTranslateLanguage}
                             ></c-final-translate-pane>
@@ -566,6 +567,7 @@
                             outcome-sources={outcomeSources}
                             outcome-source-index={ruleIndexMap}
                             answer-questions={answerQuestions}
+                            record-source={recordSource}
                             onspecchange={handleSpecChange}
                             onoutcomepreview={handleOutcomePreview}
                             onthemeedit={handleThemeEdit}
@@ -652,6 +654,7 @@
                                         onvalidationchange={handleValidationChange}
                                         formula-context={formulaContext}
                                         answer-questions={answerQuestions}
+                                        record-source={recordSource}
                                         oneditformula={handleEditFormula}
                                     ></c-final-property-panel>
                                 </div>
@@ -986,6 +989,23 @@
                         >{autofillStatus}</span
                     >
                 </template>
+            </c-final-studio-dialog>
+        </template>
+
+        <template lwc:if={recordFieldFor}>
+            <c-final-studio-dialog
+                size="small"
+                label="Insert a field"
+                description={recordFieldAbout}
+                confirm-label="Insert"
+                onconfirm={handleRecordFieldInsert}
+                ondismiss={handleRecordFieldDismiss}
+            >
+                <c-final-record-field-editor
+                    slot="body"
+                    source={recordSource}
+                    guest-fields={recordGuestFields}
+                ></c-final-record-field-editor>
             </c-final-studio-dialog>
         </template>
 

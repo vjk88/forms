@@ -113,7 +113,8 @@ public with sharing class FinalAiStructureDependencies {
             if (
                 String.isNotBlank(element) &&
                 !element.startsWith('record:') &&
-                !element.startsWith('user:')
+                !element.startsWith('user:') &&
+                !element.startsWith('$link.')
             ) {
                 references.add(new Reference(owner, element, scope, use, rule));
             }

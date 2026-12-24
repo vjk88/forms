@@ -52,14 +52,14 @@ describe('c-final-answer-text-editor', () => {
         const box = el.shadowRoot.querySelector('lightning-input');
         expect(box.value).toBe('A & {Order total}');
         expect(el.shadowRoot.querySelector('.at-help')).toBeNull();
-        pick(el, 'First name');
+        pick(el, 'el_a');
         expect(sent).toEqual(['A & {!el_b}{!el_a}']);
 
         type(box, 'Thanks, !');
         box.dispatchEvent(new CustomEvent('focusin', { bubbles: true }));
         box.selectionStart = 8;
         box.selectionEnd = 8;
-        pick(el, 'First name');
+        pick(el, 'el_a');
         expect(sent.at(-1)).toBe('Thanks, {!el_a}!');
         jest.runAllTimers();
         expect(box.selectionStart).toBe(20);
@@ -99,7 +99,7 @@ describe('c-final-answer-text-editor', () => {
             value: '<p>A &amp; <b>B</b></p><ul><li>x<img src="i.png"></li></ul>',
             questions: QUESTIONS
         });
-        pick(el, 'First name');
+        pick(el, 'el_a');
         expect(box.setRangeText).toHaveBeenLastCalledWith(
             '{First name}',
             8, // "A & B", a line end, "x" and the picture
@@ -107,7 +107,7 @@ describe('c-final-answer-text-editor', () => {
             'end'
         );
         box.dispatchEvent(new CustomEvent('focusin', { bubbles: true }));
-        pick(el, 'Order total');
+        pick(el, 'el_b');
         expect(box.setRangeText).toHaveBeenLastCalledWith(
             '{Order total}',
             undefined,
@@ -123,5 +123,109 @@ describe('c-final-answer-text-editor', () => {
         expect(
             el.shadowRoot.querySelector('lightning-button-menu').disabled
         ).toBe(true);
+    });
+
+    describe('the record in the link', () => {
+        const SOURCE = {
+            label: 'The record in the link',
+            objectApi: 'Contact',
+            locked: ''
+        };
+        const FIELD = {
+            id: '$link.FirstName',
+            name: 'Contact First Name',
+            record: true,
+            guests: false
+        };
+        const items = (el) =>
+            [...el.shadowRoot.querySelectorAll('lightning-menu-item')].map(
+                (i) => i.label
+            );
+        const heads = (el) =>
+            [...el.shadowRoot.querySelectorAll('lightning-menu-subheader')].map(
+                (i) => i.label
+            );
+
+        it('is a second group, with the fields already in use', () => {
+            const { el } = mount({
+                questions: [...QUESTIONS, FIELD],
+                recordSource: SOURCE
+            });
+            expect(heads(el)).toEqual(['Answers', 'The record in the link']);
+            expect(items(el)).toEqual([
+                'First name',
+                'Order total',
+                'Contact First Name',
+                'Choose a field…'
+            ]);
+        });
+
+        it('asks the Studio for a field, then inserts what comes back', () => {
+            jest.useFakeTimers();
+            const { el, box, sent } = mount({
+                value: '<p>Hi</p>',
+                questions: [],
+                recordSource: SOURCE
+            });
+            let insert;
+            document.body.addEventListener(
+                'pickrecordfield',
+                (e) => {
+                    insert = e.detail.insert;
+                },
+                { once: true }
+            );
+            pick(el, 'pick');
+            expect(box.setRangeText).not.toHaveBeenCalled();
+            insert(FIELD, 'there');
+            expect(box.setRangeText).toHaveBeenCalledWith(
+                '{Contact First Name|there}',
+                2,
+                2,
+                'end'
+            );
+            type(box, '<p>Hi {Contact First Name|there}</p>');
+            expect(sent).toEqual(['<p>Hi {!$link.FirstName|there}</p>']);
+        });
+
+        it('ticks a field for guests under the text that shows it', () => {
+            const { el } = mount({
+                value: '<p>{!$link.FirstName}</p>',
+                questions: [
+                    FIELD,
+                    { ...FIELD, id: '$link.Email', name: 'Contact Email' }
+                ],
+                recordSource: SOURCE
+            });
+            const ticks = el.shadowRoot.querySelectorAll(
+                '.at-guests lightning-input'
+            );
+            expect(ticks).toHaveLength(1);
+            expect(ticks[0].label).toBe('Contact First Name');
+            const told = jest.fn();
+            document.body.addEventListener(
+                'recordguests',
+                (e) => told(e.detail),
+                { once: true }
+            );
+            ticks[0].checked = true;
+            ticks[0].dispatchEvent(new CustomEvent('change'));
+            expect(told).toHaveBeenCalledWith({
+                field: 'FirstName',
+                allowed: true
+            });
+        });
+
+        it('a survey about no object says what to do first', () => {
+            const { el } = mount({
+                questions: QUESTIONS,
+                recordSource: { ...SOURCE, objectApi: '', locked: 'survey' }
+            });
+            const last = [
+                ...el.shadowRoot.querySelectorAll('lightning-menu-item')
+            ].at(-1);
+            expect(last.label).toBe('Connect this survey to an object first');
+            expect(last.disabled).toBe(true);
+        });
     });
 });

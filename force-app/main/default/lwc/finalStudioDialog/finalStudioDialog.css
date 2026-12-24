@@ -41,6 +41,11 @@
     max-height: calc(100vh - 3rem);
 }
 
+.sd--small .sd-container {
+    width: min(90vw, 35rem);
+    max-height: calc(100vh - 3rem);
+}
+
 .sd-header {
     display: flex;
     align-items: flex-start;

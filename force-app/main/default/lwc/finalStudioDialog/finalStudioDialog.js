@@ -17,7 +17,7 @@ import { LightningElement, api } from 'lwc';
  * host decides what either means and removes the dialog. sd- classes.
  */
 export default class FinalStudioDialog extends LightningElement {
-    /** 'full' (fills the window) or 'large'. */
+    /** 'full' (fills the window), 'large', or 'small' (a few fields). */
     @api size = 'large';
     @api label;
     /** One line under the title saying what the dialog is for (DESIGN_SYSTEM 3). */
@@ -55,7 +55,10 @@ export default class FinalStudioDialog extends LightningElement {
     }
 
     get sectionClass() {
-        return `sd ${this.size === 'full' ? 'sd--full' : 'sd--large'}`;
+        const size = ['full', 'small'].includes(this.size)
+            ? this.size
+            : 'large';
+        return `sd sd--${size}`;
     }
 
     renderedCallback() {

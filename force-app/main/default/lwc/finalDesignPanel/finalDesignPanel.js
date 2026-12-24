@@ -89,6 +89,8 @@ export default class FinalDesignPanel extends LightningElement {
     @api outcomeSourceIndex;
     /** What Insert answer offers: [{ id, name }] (c/finalTextAnswers). */
     @api answerQuestions = [];
+    /** Where its record fields come from (recordSource). */
+    @api recordSource;
 
     // ----- after-submit outcomes (DEFERRED 79) -----
 

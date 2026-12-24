@@ -19,3 +19,15 @@
     display: inline-block;
     margin-top: var(--c-studio-space-2);
 }
+
+.at-guests {
+    margin: var(--c-studio-space-3) 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.at-legend {
+    margin-bottom: var(--c-studio-space-1);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+}

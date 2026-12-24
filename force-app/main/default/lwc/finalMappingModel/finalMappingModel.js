@@ -17,7 +17,8 @@ export const LINK_VALUE = '$link.Id';
 /**
  * The object "the record in the link" is. A survey: its connected object,
  * the record it is about, from a link or a record page (owner 2026-12-04).
- * A freeform: its enabled link Autofill rule's source object.
+ * Anything else: its enabled link Autofill rule's source object, or the one
+ * chosen for fields inside text (DEFERRED 80).
  */
 export function linkObjectOf(spec) {
     if (isSurveySpec(spec)) {
@@ -37,7 +38,9 @@ export function linkObjectOf(spec) {
             r.source.type === 'link' &&
             r.source.objectApiName
     );
-    return rule ? rule.source.objectApiName : null;
+    return rule
+        ? rule.source.objectApiName
+        : spec?.settings?.linkRecord?.objectApiName || null;
 }
 
 /** A survey spec: its link record is the record it is about. */

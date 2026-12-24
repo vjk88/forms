@@ -312,6 +312,7 @@
                             source-index={outcomeSourceIndex}
                             controls={finishControls}
                             answer-questions={answerQuestions}
+                            record-source={recordSource}
                             onoutcomeschange={handleOutcomesChange}
                             oncontrolchange={handleFinishControl}
                         ></c-final-outcome-editor>
@@ -844,6 +845,7 @@
                                         value={simpleVM.asTitle.value}
                                         placeholder={simpleVM.asTitle.placeholder}
                                         questions={answerQuestions}
+                                        record-source={recordSource}
                                         ontextchange={handleAnswerText}
                                     ></c-final-answer-text-editor
                                 ></template>
@@ -856,6 +858,7 @@
                                             placeholder={simpleVM.asMessage.placeholder}
                                             variant="bottom-toolbar"
                                             questions={answerQuestions}
+                                            record-source={recordSource}
                                             ontextchange={handleAnswerText}
                                         ></c-final-answer-text-editor></div
                                 ></template>

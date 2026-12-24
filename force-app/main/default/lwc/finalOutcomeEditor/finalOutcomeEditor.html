@@ -167,6 +167,7 @@
                             placeholder={titleControl.placeholder}
                             value={titleControl.value}
                             questions={answerQuestions}
+                            record-source={recordSource}
                             data-key="asTitle"
                             ontextchange={handleValue}
                         ></c-final-answer-text-editor>
@@ -180,6 +181,7 @@
                             value={m.value}
                             variant="bottom-toolbar"
                             questions={answerQuestions}
+                            record-source={recordSource}
                             data-key="asMessage"
                             data-id={m.id}
                             ontextchange={handleMessage}

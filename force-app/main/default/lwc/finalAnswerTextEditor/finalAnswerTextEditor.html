@@ -25,31 +25,75 @@
         </div>
         <template lwc:if={hasHelp}>
             <p class="at-help">
-                <template lwc:if={noQuestions}>
+                <template lwc:if={nothingToInsert}>
                     Add a question outside a repeating section to show its
                     answer here.
                 </template>
                 <template lwc:else>
-                    The words after the bar show when the answer is blank:
+                    The words after the bar show when there’s nothing to show:
                     <code class="at-code">{sample}</code>
                 </template>
             </p>
         </template>
         <lightning-button-menu
+            lwc:ref="menu"
             class={insertClass}
             label="Insert answer"
             alternative-text="Insert answer"
             menu-alignment="auto"
-            disabled={noQuestions}
+            disabled={nothingToInsert}
             onselect={handleInsert}
         >
-            <template for:each={questions} for:item="q">
+            <template lwc:if={hasBothGroups}>
+                <lightning-menu-subheader
+                    label="Answers"
+                ></lightning-menu-subheader>
+            </template>
+            <template for:each={answers} for:item="q">
                 <lightning-menu-item
                     key={q.id}
-                    value={q.name}
+                    value={q.id}
                     label={q.name}
                 ></lightning-menu-item>
             </template>
+            <template lwc:if={recordSource}>
+                <lightning-menu-subheader
+                    label={recordSource.label}
+                ></lightning-menu-subheader>
+                <template for:each={fields} for:item="f">
+                    <lightning-menu-item
+                        key={f.id}
+                        value={f.id}
+                        label={f.name}
+                    ></lightning-menu-item>
+                </template>
+                <lightning-menu-item
+                    value="pick"
+                    label={pickLabel}
+                    disabled={noRecord}
+                ></lightning-menu-item>
+            </template>
         </lightning-button-menu>
+        <template lwc:if={hasShownFields}>
+            <fieldset class="at-guests">
+                <legend class="at-legend">
+                    Show to people who aren’t signed in
+                </legend>
+                <template for:each={shownFields} for:item="f">
+                    <lightning-input
+                        key={f.id}
+                        type="checkbox"
+                        label={f.name}
+                        checked={f.guests}
+                        data-id={f.id}
+                        onchange={handleGuests}
+                    ></lightning-input>
+                </template>
+                <p class="at-help">
+                    A tick counts everywhere on this form. If you change one,
+                    links you made earlier stop filling in when you publish.
+                </p>
+            </fieldset>
+        </template>
     </div>
 </template>

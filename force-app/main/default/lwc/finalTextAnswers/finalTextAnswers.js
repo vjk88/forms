@@ -5,7 +5,12 @@
  * question's id, `{!el_x|there}`, so renaming a question renames it in every
  * text. Pure functions only; the live form uses c/finalAnswerWords.
  */
-import { answerPattern, escapeHtml, readsOf } from 'c/finalAnswerWords';
+import { answerPattern, escapeHtml, readsOf, RECORD } from 'c/finalAnswerWords';
+import {
+    isSurveySpec,
+    linkObjectOf,
+    linkRecordLabel
+} from 'c/finalMappingModel';
 import { outcomeName, outcomesOf } from 'c/finalOutcomes';
 
 const BLOCKS = new Set(['richText', 'image', 'callout', 'divider', 'spacer']);
@@ -47,8 +52,12 @@ const sameName = (name) => nameFrom(name).toLowerCase();
  * The questions text can use, in form order: [{ id, name }]. Two questions
  * with one label are told apart by a number: "First name", "First name (2)".
  * Questions in repeating sections have several answers, so they aren't here.
+ *
+ * After them, the fields of the record in the link that the form's text
+ * shows: [{ id, name, record: true, guests }]. `fieldNames` says what each
+ * one reads as, { FirstName: 'Contact First Name' }.
  */
-export function answerQuestions(spec) {
+export function answerQuestions(spec, fieldNames = {}) {
     const found = [];
     eachElement(spec, (el, section) => {
         if (section.repeat || BLOCKS.has(el.type)) return;
@@ -57,9 +66,20 @@ export function answerQuestions(spec) {
             label: nameFrom(el.label) || nameFrom(el.formulaName) || 'Question'
         });
     });
+    const ticked = guestFields(spec);
+    for (const field of recordFieldsIn(spec)) {
+        if (fieldNames[field]) {
+            found.push({
+                id: RECORD + field,
+                label: nameFrom(fieldNames[field]),
+                record: true,
+                guests: ticked.includes(field)
+            });
+        }
+    }
     const labels = new Set(found.map((q) => q.label.toLowerCase()));
     const taken = new Set();
-    return found.map(({ id, label }) => {
+    return found.map(({ id, label, ...more }) => {
         let name = label;
         for (let n = 2; taken.has(name.toLowerCase()); n += 1) {
             const next = `${label} (${n})`;
@@ -67,8 +87,101 @@ export function answerQuestions(spec) {
             if (!labels.has(next.toLowerCase())) name = next;
         }
         taken.add(name.toLowerCase());
-        return { id, name };
+        return { id, name, ...more };
     });
+}
+
+// ------------------------------------------- the record in the link
+
+/** The fields the form's text shows, each once: ['FirstName', ...]. */
+export function recordFieldsIn(spec) {
+    const reads = answerTexts(spec).flatMap(({ text }) => readsOf(text));
+    return [
+        ...new Set(
+            reads
+                .filter((read) => read.startsWith(RECORD))
+                .map((read) => read.slice(RECORD.length))
+        )
+    ];
+}
+
+/** The fields the author ticked for people who aren't signed in. */
+function guestFields(spec) {
+    return spec?.settings?.linkRecord?.guestFields || [];
+}
+
+/**
+ * Where Insert answer's second group reads from: { label, objectApi, locked }.
+ * `locked` says why the object can't be chosen here: 'survey' (it is the one
+ * the survey is connected to), 'rule' (the link Autofill rule's) or 'text'
+ * (text already shows its fields). A survey with no object has no record.
+ */
+export function recordSource(spec) {
+    const chosen = linkObjectOf(spec);
+    const survey = isSurveySpec(spec);
+    const rule =
+        !survey &&
+        (spec?.settings?.prefill?.autofillRules || []).some(
+            (r) =>
+                r &&
+                r.enabled === true &&
+                r.source?.type === 'link' &&
+                r.source.objectApiName
+        );
+    let locked = '';
+    if (survey) locked = 'survey';
+    else if (rule) locked = 'rule';
+    else if (chosen && recordFieldsIn(spec).length) locked = 'text';
+    return {
+        label: linkRecordLabel(spec),
+        // a Form usually shows the record it edits
+        objectApi: chosen || spec?.form?.targetObject || '',
+        locked
+    };
+}
+
+/** The spec with one field allowed, or no longer allowed, for guests; and,
+ *  with `objectApi`, the object its links carry. Never mutates. */
+export function withRecordField(spec, field, guests, objectApi) {
+    const settings = spec.settings || {};
+    const before = settings.linkRecord || {};
+    const others = guestFields(spec).filter((f) => f !== field);
+    return {
+        ...spec,
+        settings: {
+            ...settings,
+            linkRecord: {
+                ...before,
+                ...(objectApi ? { objectApiName: objectApi } : {}),
+                guestFields: guests ? [...others, field] : others
+            }
+        }
+    };
+}
+
+/**
+ * What a field reads as in text: "Contact First Name". A related one keeps
+ * its path, "Contact Account Name". "Case Number" on a Case stays as it is.
+ */
+export function recordFieldName(objectLabel, fieldLabel) {
+    // "Account › Account Name" reads better as "Account Name"
+    const field = nameFrom(fieldLabel).split(' › ').reduce(joinNames);
+    return joinNames(nameFrom(objectLabel), field);
+}
+
+/** "Contact" + "First Name", but "Case" + "Case Number" is "Case Number". */
+function joinNames(first, next) {
+    const repeats = `${next} `
+        .toLowerCase()
+        .startsWith(`${first} `.toLowerCase());
+    return repeats ? next : `${first} ${next}`;
+}
+
+/** Names of the texts that show a field of the record. */
+export function textsReadingRecord(spec) {
+    return answerTexts(spec)
+        .filter(({ text }) => readsOf(text).some((r) => r.startsWith(RECORD)))
+        .map(({ name }) => name);
 }
 
 /** Stored text -> what the author sees. A placeholder whose question is gone

@@ -54,7 +54,16 @@ import {
     readableQuestions,
     takenNames
 } from 'c/finalFormulaAuthoring';
-import { answerQuestions, textsReading } from 'c/finalTextAnswers';
+import {
+    answerQuestions,
+    recordFieldsIn,
+    recordSource,
+    textsReading,
+    textsReadingRecord,
+    withRecordField
+} from 'c/finalTextAnswers';
+import { RECORD } from 'c/finalAnswerWords';
+import { recordFieldNames } from 'c/finalRecordFieldEditor';
 import { toSchemaOptions, ruleChoicesFor } from 'c/finalChoiceLook';
 import { goneValues, goneValueEffect } from 'c/finalExpressionEngine';
 import { outcomeName, outcomesOf, outcomesReading } from 'c/finalOutcomes';
@@ -487,6 +496,13 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     connectedCallback() {
         window.addEventListener('pageshow', this._onPageShow);
+        // from any Insert answer menu or guest tick, however deep it sits
+        this.template.addEventListener('pickrecordfield', (e) =>
+            this.handlePickRecordField(e)
+        );
+        this.template.addEventListener('recordguests', (e) =>
+            this.handleRecordGuests(e)
+        );
         window.addEventListener('focus', this._refreshPublicPage);
         if (this.formId) this._watchLinks();
         if (this.hostFormId && !this.formId) {
@@ -731,6 +747,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  user touches the select, the live value must be forced back in sync
      *  (e.g. "Back to draft" from the notice). */
     renderedCallback() {
+        this._loadRecordFieldNames();
         if (this._editorRequest) {
             const { category, id } = this._editorRequest;
             const panel = this.template.querySelector('c-final-property-panel');
@@ -1826,7 +1843,101 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     /** What Insert answer offers under a text box (DEFERRED 80). */
     get answerQuestions() {
-        return answerQuestions(this.spec);
+        return answerQuestions(this.spec, this.recordFieldNames);
+    }
+
+    // ----- fields of the record in the link, inside text (DEFERRED 80) -----
+
+    /** What each one reads as: { FirstName: 'Contact First Name' }. */
+    recordFieldNames = {};
+    _namesFor = '';
+    /** The text box the field dialog is open for: { insert, cancel }. */
+    recordFieldFor = null;
+
+    get recordSource() {
+        return recordSource(this.spec);
+    }
+
+    get recordGuestFields() {
+        return this.spec?.settings?.linkRecord?.guestFields || [];
+    }
+
+    get recordFieldAbout() {
+        if (this.isSurvey) {
+            return 'Show a field of the record this survey is about, from a personal link or a record page.';
+        }
+        const record =
+            this.formType === FORM
+                ? 'the record this form is editing, or the one a personal link is made for'
+                : 'the record a personal link is made for';
+        return `Show a field of ${record}. You make the links in Build › Autofill.`;
+    }
+
+    async _loadRecordFieldNames() {
+        const fields = recordFieldsIn(this.spec);
+        const { objectApi } = this.recordSource;
+        const key = `${objectApi}|${fields}`;
+        if (!fields.length || !objectApi || key === this._namesFor) return;
+        this._namesFor = key;
+        const names = await recordFieldNames(objectApi, fields);
+        if (key === this._namesFor) this.recordFieldNames = names;
+    }
+
+    handlePickRecordField(event) {
+        event.stopPropagation();
+        if (this.isReadOnly || this.editorLocked) return;
+        this.recordFieldFor = event.detail;
+    }
+
+    handleRecordFieldDismiss() {
+        const { cancel } = this.recordFieldFor;
+        this.recordFieldFor = null;
+        // back to Insert answer, once the dialog is gone
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => cancel?.(), 0);
+    }
+
+    handleRecordFieldInsert() {
+        const editor = this.template.querySelector(
+            'c-final-record-field-editor'
+        );
+        if (!editor.reportValidity()) return;
+        const { objectApi, field, name, backup, guests } = editor.choice;
+        const { insert } = this.recordFieldFor;
+        this.recordFieldFor = null;
+        this.recordFieldNames = { ...this.recordFieldNames, [field]: name };
+        this._allowGuests(field, guests, objectApi);
+        // once the panels hold the form with the tick in it: the text change
+        // they send next is built on their copy
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(
+            () =>
+                insert(
+                    { id: RECORD + field, name, record: true, guests },
+                    backup
+                ),
+            0
+        );
+    }
+
+    handleRecordGuests(event) {
+        event.stopPropagation();
+        const { field, allowed } = event.detail;
+        this._allowGuests(field, allowed);
+    }
+
+    /** A survey's object is its own setting; other links carry this one. */
+    _allowGuests(field, allowed, objectApi) {
+        this.handleSpecChange({
+            detail: {
+                spec: withRecordField(
+                    this.spec,
+                    field,
+                    allowed,
+                    this.isSurvey ? '' : objectApi
+                )
+            }
+        });
     }
 
     /** A Form's object fields, for formula names (#78 §6): [{apiName, label}]. */
@@ -3564,6 +3675,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             .filter(({ a }) => searchUsesLink(a.match));
         return [
             ...rules.map((r) => `Autofill rule “${r.name || 'Untitled rule'}”`),
+            ...textsReadingRecord(spec).map((name) => `Text ${name}`),
             ...steps.map(
                 ({ a, i }) =>
                     `Mapping step ${i + 1} (${a.object || 'no object'})`
@@ -3579,7 +3691,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         }
         return uses.length === 1
             ? `Used by ${uses[0]}.`
-            : `Used by ${uses.length} Autofill rules and mapping steps.`;
+            : `Used in ${uses.length} places: Autofill rules, mapping steps or text.`;
     }
 
     /** Rule casualties WITHOUT touching the live spec: prune runs on a

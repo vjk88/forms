@@ -266,7 +266,7 @@ public without sharing class FinalGuestController {
     public static String getGuestSpec(Id formId) {
         Form__c f = gate(formId);
         Form_Version__c version = activeVersion(f.Id);
-        Map<String, Object> spec = parseSpec(FinalSpecStore.read(version));
+        Map<String, Object> spec = guestForm(version);
         // Availability (A3, helpers now shared via FinalSubmitService — one
         // truth for both controllers; S1 ruling 7-1 adds the response cap):
         // a closed / not-yet-open / past-window / capped form returns ONLY
@@ -312,7 +312,7 @@ public without sharing class FinalGuestController {
     ) {
         Form__c f = gate(formId);
         Form_Version__c version = activeVersion(f.Id);
-        Map<String, Object> spec = parseSpec(FinalSpecStore.read(version));
+        Map<String, Object> spec = guestForm(version);
         if (
             FinalSubmitService.isClosed(spec) ||
             FinalSubmitService.responseCapReached(spec, version.Id)
@@ -901,6 +901,14 @@ public without sharing class FinalGuestController {
 
     // ----- projection: strip everything a guest must not see -----
 
+    /** The published form before projectForGuest, with the Salesforce fields
+     *  its text shows already behind codes (FinalRecordText). */
+    private static Map<String, Object> guestForm(Form_Version__c version) {
+        return parseSpec(
+            FinalRecordText.forGuest(FinalSpecStore.read(version))
+        );
+    }
+
     /**
      * Mutates the spec in place, removing the binding-layer vocabulary before
      * it reaches the client: field API names (`element.binding`), the target
@@ -1006,6 +1014,8 @@ public without sharing class FinalGuestController {
                 }
             }
             settings.remove('prefill');
+            // the record's object, and which fields a guest may see (#80)
+            settings.remove('linkRecord');
             // availability is SERVER-enforced (getGuestSpec/submitGuest); the
             // client never needs the window/cap. spamProtection STAYS — the
             // host reads it to render the honeypot.

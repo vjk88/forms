@@ -43,6 +43,8 @@ export default class FinalOutcomeEditor extends LightningElement {
     @api controls = [];
     /** What Insert answer offers: [{ id, name }] (c/finalTextAnswers). */
     @api answerQuestions = [];
+    /** Where its record fields come from (recordSource). */
+    @api recordSource;
 
     _pendingFocus = null;
     _pendingControl = null;

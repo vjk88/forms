@@ -7118,6 +7118,81 @@ describe('Calculated answers in the Studio (#78)', () => {
         );
     });
 
+    it('inserts a field of the record, with its guest tick (#80)', async () => {
+        const spec = calcSpec();
+        spec.pages[0].sections[0].elements.push({
+            id: 'el_t1',
+            type: 'richText',
+            label: 'Summary',
+            config: { html: '<p>Hi</p>' }
+        });
+        const el = await openBuild(spec);
+        el.shadowRoot.querySelector('c-final-builder-canvas').dispatchEvent(
+            new CustomEvent('select', {
+                detail: { kind: 'element', id: 'el_t1' }
+            })
+        );
+        await Promise.resolve();
+        const panel = el.shadowRoot.querySelector('c-final-property-panel');
+        const insert = jest.fn();
+        const cancel = jest.fn();
+        const open = async () => {
+            panel.dispatchEvent(
+                new CustomEvent('pickrecordfield', {
+                    detail: { insert, cancel },
+                    bubbles: true,
+                    composed: true
+                })
+            );
+            await Promise.resolve();
+        };
+        const dialog = () =>
+            [...el.shadowRoot.querySelectorAll('c-final-studio-dialog')].find(
+                (d) => d.label === 'Insert a field'
+            );
+        await open();
+        dialog().dispatchEvent(new CustomEvent('dismiss'));
+        jest.advanceTimersByTime(0);
+        await Promise.resolve();
+        expect(dialog()).toBeUndefined();
+        expect(cancel).toHaveBeenCalledTimes(1);
+
+        await open();
+        const editor = el.shadowRoot.querySelector(
+            'c-final-record-field-editor'
+        );
+        Object.defineProperty(editor, 'choice', {
+            value: {
+                objectApi: 'Contact',
+                field: 'FirstName',
+                name: 'Contact First Name',
+                backup: 'there',
+                guests: true
+            }
+        });
+        editor.reportValidity = () => true;
+        dialog().dispatchEvent(new CustomEvent('confirm'));
+        jest.advanceTimersByTime(0);
+        await Promise.resolve();
+        expect(insert).toHaveBeenCalledWith(
+            {
+                id: '$link.FirstName',
+                name: 'Contact First Name',
+                record: true,
+                guests: true
+            },
+            'there'
+        );
+        expect(
+            el.shadowRoot.querySelector('c-final-record-field-editor')
+        ).toBeNull();
+        expect(panel.recordSource.label).toBe(
+            calcSpec().form.type === 'survey'
+                ? 'The record this survey is about'
+                : 'The record in the link'
+        );
+    });
+
     it("a Calculated answer's own rule never offers itself", async () => {
         const spec = calcSpec();
         spec.pages[0].sections[0].elements.push({

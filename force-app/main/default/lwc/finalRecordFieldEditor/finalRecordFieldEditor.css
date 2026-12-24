@@ -1,0 +1,38 @@
+@import 'c/finalStudioStyles';
+
+.rf {
+    display: flex;
+    flex-direction: column;
+    gap: var(--c-studio-space-5);
+}
+
+.rf-object {
+    display: flex;
+    align-items: center;
+    gap: var(--c-studio-space-4);
+}
+
+.rf-grow {
+    flex: 1;
+    min-width: 0;
+}
+
+.rf-name {
+    margin: 0;
+    font-size: var(--c-studio-fs-body);
+    font-weight: var(--c-studio-fw-strong);
+    color: var(--c-studio-text);
+}
+
+.rf-error {
+    margin: 0;
+    font-size: var(--c-studio-fs-small);
+    color: var(--c-studio-error);
+}
+
+.rf-help {
+    margin: var(--c-studio-space-1) 0 0;
+    font-size: var(--c-studio-fs-small);
+    line-height: var(--c-studio-lh-body);
+    color: var(--c-studio-text-weak);
+}

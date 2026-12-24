@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { readsOf, RECORD } from 'c/finalAnswerWords';
 import { toDisplay, toStored } from 'c/finalTextAnswers';
 
 /**
@@ -7,6 +8,11 @@ import { toDisplay, toStored } from 'c/finalTextAnswers';
  * line with `plain`. The author sees `{First name|there}`; `value` and the
  * `textchange` event carry the stored text, `{!el_x|there}`. at- classes
  * (LEX leak rule).
+ *
+ * With `record-source` the menu has a second group: fields of the record in
+ * the link. The Studio owns that dialog and the guest ticks, so two events
+ * bubble up to it: `pickrecordfield` { insert(item, backup) } and
+ * `recordguests` { field, allowed }.
  */
 
 /**
@@ -56,7 +62,11 @@ export default class FinalAnswerTextEditor extends LightningElement {
         this._show();
     }
 
-    /** What the menu offers, [{ id, name }] (c/finalTextAnswers). */
+    /** The record in the link (c/finalTextAnswers recordSource). */
+    @api recordSource;
+
+    /** What the menu offers, [{ id, name, record, guests }]
+     *  (c/finalTextAnswers answerQuestions). */
     @api
     get questions() {
         return this._questions;
@@ -70,7 +80,7 @@ export default class FinalAnswerTextEditor extends LightningElement {
                     q.id === this._questions[i].id &&
                     q.name === this._questions[i].name
             );
-        this._questions = next;
+        this._questions = next; // always: a tick may have changed
         if (!same) this._show();
     }
 
@@ -104,8 +114,43 @@ export default class FinalAnswerTextEditor extends LightningElement {
         return '{First name|there}';
     }
 
-    get noQuestions() {
-        return this._questions.length === 0;
+    get answers() {
+        return this._questions.filter((q) => !q.record);
+    }
+
+    /** Record fields the form's text already shows. */
+    get fields() {
+        return this._questions.filter((q) => q.record);
+    }
+
+    get hasBothGroups() {
+        return Boolean(this.recordSource) && this.answers.length > 0;
+    }
+
+    /** A survey that isn't about any object has no record. */
+    get noRecord() {
+        const { locked, objectApi } = this.recordSource || {};
+        return locked === 'survey' && !objectApi;
+    }
+
+    get pickLabel() {
+        return this.noRecord
+            ? 'Connect this survey to an object first'
+            : 'Choose a field…';
+    }
+
+    get nothingToInsert() {
+        return !this.answers.length && (!this.recordSource || this.noRecord);
+    }
+
+    /** This text's own record fields: one tick each. */
+    get shownFields() {
+        const reads = readsOf(this._stored);
+        return this.fields.filter((f) => reads.includes(f.id));
+    }
+
+    get hasShownFields() {
+        return this.shownFields.length > 0;
     }
 
     handleBoxFocus() {
@@ -124,10 +169,43 @@ export default class FinalAnswerTextEditor extends LightningElement {
         );
     }
 
-    /** At the cursor, or at the end of a text nobody has clicked into yet. */
+    handleGuests(event) {
+        this._tell('recordguests', {
+            field: event.target.dataset.id.slice(RECORD.length),
+            allowed: event.target.checked
+        });
+    }
+
+    _tell(name, detail) {
+        this.dispatchEvent(
+            new CustomEvent(name, { detail, bubbles: true, composed: true })
+        );
+    }
+
     handleInsert(event) {
+        const id = event.detail.value;
+        if (id === 'pick') {
+            this._tell('pickrecordfield', {
+                insert: (item, backup) => this._insertNew(item, backup),
+                cancel: () => this.refs.menu?.focus()
+            });
+            return;
+        }
+        this._insert(`{${this._questions.find((q) => q.id === id).name}}`);
+    }
+
+    /** A field nothing on the form shows yet. The list from the Studio has it
+     *  only once this text does. */
+    _insertNew(item, backup) {
+        const known = this._questions.find((q) => q.id === item.id);
+        if (!known) this._questions = [...this._questions, item];
+        const { name } = known || item;
+        this._insert(backup ? `{${name}|${backup}}` : `{${name}}`);
+    }
+
+    /** At the cursor, or at the end of a text nobody has clicked into yet. */
+    _insert(words) {
         const box = this.refs.box;
-        const words = `{${event.detail.value}}`;
         if (this.plain) {
             this._insertInLine(box, words);
         } else if (this._hasCursor) {

@@ -1,8 +1,13 @@
 import {
     answerQuestions,
+    recordFieldName,
+    recordFieldsIn,
+    recordSource,
     textsReading,
+    textsReadingRecord,
     toDisplay,
-    toStored
+    toStored,
+    withRecordField
 } from 'c/finalTextAnswers';
 
 const el = (id, label, type = 'field', config = {}) => ({
@@ -140,4 +145,109 @@ it('textsReading names the texts that use a question', () => {
         'the thank-you title',
         'the thank-you message of the outcome “Unhappy”'
     ]);
+});
+
+describe('fields of the record in the link', () => {
+    const spec = {
+        ...specOf([
+            el('el_a', 'Contact Email'),
+            el('t1', 'Summary', 'richText', {
+                html: '{!$link.FirstName|you} {!$link.Email} {!el_a}'
+            })
+        ]),
+        form: { type: 'freeform' },
+        settings: {
+            linkRecord: { objectApiName: 'Contact', guestFields: ['Email'] },
+            completion: { title: '{!$link.Email} {!$link.Account.Name}' }
+        }
+    };
+    const NAMES = {
+        FirstName: 'Contact First Name',
+        Email: 'Contact Email'
+    };
+
+    it('lists each once, after the questions, told apart from them', () => {
+        expect(recordFieldsIn(spec)).toEqual([
+            'FirstName',
+            'Email',
+            'Account.Name'
+        ]);
+        // a name still being read isn't listed, so its text stays as stored
+        expect(answerQuestions(spec, NAMES)).toEqual([
+            { id: 'el_a', name: 'Contact Email' },
+            {
+                id: '$link.FirstName',
+                name: 'Contact First Name',
+                record: true,
+                guests: false
+            },
+            {
+                id: '$link.Email',
+                name: 'Contact Email (2)',
+                record: true,
+                guests: true
+            }
+        ]);
+        expect(textsReadingRecord(spec)).toEqual([
+            '“Summary”',
+            'the thank-you title'
+        ]);
+    });
+
+    it('shows and stores them like answers', () => {
+        const items = answerQuestions(spec, NAMES);
+        const shown = '<p>{Contact First Name|you}</p>';
+        const stored = '<p>{!$link.FirstName|you}</p>';
+        expect(toDisplay(stored, items, RICH)).toBe(shown);
+        expect(toStored(shown, items, RICH)).toBe(stored);
+    });
+
+    it('knows which record, and when the object is already settled', () => {
+        expect(recordSource(spec)).toEqual({
+            label: 'The record in the link',
+            objectApi: 'Contact',
+            locked: 'text'
+        });
+        const rule = {
+            enabled: true,
+            source: { type: 'link', objectApiName: 'Case' }
+        };
+        expect(
+            recordSource({ settings: { prefill: { autofillRules: [rule] } } })
+        ).toMatchObject({ objectApi: 'Case', locked: 'rule' });
+        expect(
+            recordSource({ form: { type: 'form', targetObject: 'Lead' } })
+        ).toMatchObject({ objectApi: 'Lead', locked: '' });
+        expect(recordSource({ form: { type: 'survey' } })).toEqual({
+            label: 'The record this survey is about',
+            objectApi: '',
+            locked: 'survey'
+        });
+    });
+
+    it('ticks and unticks a field without touching the rest', () => {
+        const on = withRecordField(spec, 'FirstName', true, 'Contact');
+        expect(on.settings.linkRecord).toEqual({
+            objectApiName: 'Contact',
+            guestFields: ['Email', 'FirstName']
+        });
+        expect(on.settings.completion).toBe(spec.settings.completion);
+        expect(withRecordField(on, 'Email', false).settings.linkRecord).toEqual(
+            { objectApiName: 'Contact', guestFields: ['FirstName'] }
+        );
+        expect(spec.settings.linkRecord.guestFields).toEqual(['Email']);
+    });
+
+    it('names a field once, not twice', () => {
+        expect(recordFieldName('Contact', 'First Name')).toBe(
+            'Contact First Name'
+        );
+        expect(recordFieldName('Case', 'Case Number')).toBe('Case Number');
+        expect(recordFieldName('Contact', 'Owner › Email')).toBe(
+            'Contact Owner Email'
+        );
+        expect(recordFieldName('Contact', 'Account › Account Name')).toBe(
+            'Contact Account Name'
+        );
+    });
 });
