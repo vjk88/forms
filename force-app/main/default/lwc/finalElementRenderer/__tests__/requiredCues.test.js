@@ -61,24 +61,30 @@ describe.each([
     ],
     ['an upload right away', file(STAGED), '[role="group"]']
 ])('%s', (name, question, selector) => {
-    it('says Required after the instructions and before the error', async () => {
+    // NVDA reads a group's description only when Tab lands on something you
+    // type or pick in, never on a button (heard 2026-12-24). So: the name.
+    it('says it all in the name: required, instructions, error', async () => {
         const el = mount({
             ...question,
             required: true,
             description: 'Pick all that apply',
             errors: ['Answer this.']
         });
-        expect(heard(el, selector)).toEqual([
-            'Pick all that apply',
-            'required',
-            'Answer this.'
-        ]);
-        expect(
-            el.shadowRoot.querySelector(selector).hasAttribute('aria-required')
-        ).toBe(false);
+        const group = el.shadowRoot.querySelector(selector);
+        expect(group.getAttribute('aria-label')).toBe(
+            'Transcript. required. Pick all that apply. Answer this.'
+        );
+        // once, not twice
+        expect(heard(el, selector)).toEqual([]);
+        expect(group.hasAttribute('aria-required')).toBe(false);
         el.element = { ...el.element, required: false, errors: [] };
         await Promise.resolve();
-        expect(heard(el, selector)).toEqual(['Pick all that apply']);
+        expect(group.getAttribute('aria-label')).toBe(
+            'Transcript. Pick all that apply'
+        );
+        el.element = { ...el.element, description: '' };
+        await Promise.resolve();
+        expect(group.getAttribute('aria-label')).toBe('Transcript');
     });
 });
 

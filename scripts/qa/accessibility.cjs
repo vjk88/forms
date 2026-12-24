@@ -327,11 +327,12 @@ const choicesRun = {
             );
         }
         for (const name of ['Visit chips', 'Visit cards', 'Visit pictures']) {
-            const group = ax.all('group', name)[0];
+            // in the name: NVDA skips a description here (heard 2026-12-24)
+            const group = ax.all('group', new RegExp(`^${name}`))[0];
             t(
-                `several-answer ${name.slice(6)}: a group described as required`,
-                Boolean(group && /required/i.test(group.description)),
-                group ? `description "${group.description}"` : 'no named group'
+                `several-answer ${name.slice(6)}: a group whose name says required`,
+                /required/i.test(group?.name),
+                `name "${group?.name}"`
             );
             const toggles = group
                 ? ax.all('button').filter((b) => ax.inside(b, group))
@@ -623,11 +624,9 @@ const fileRun = (staged) => ({
                 t(`${name}: a group with that name`, Boolean(group), 'missing');
                 if (name === 'Transcript') {
                     t(
-                        `${name}: described as required`,
-                        /required/i.test(
-                            `${group?.name} ${group?.description}`
-                        ),
-                        `"${group?.name}", description "${group?.description}"`
+                        `${name}: its name says required`,
+                        /required/i.test(group?.name),
+                        `name "${group?.name}"`
                     );
                 }
             } else {

@@ -199,9 +199,36 @@ Everything merged and live, all cases:
 
 - **Side rail in a very short window:** its height is the window minus everything above it. In Lightning at 1280 x 420 (about a laptop at 150% zoom) nothing is left and the questions disappear. It was like this before these repairs.
 
+## NVDA run by Claude, 2026-12-24
+
+NVDA 2026.3.3 (a portable copy, nothing installed) on Windows 11 with Playwright's Chrome for Testing. Claude pressed real keys and read NVDA's own log of every word it would speak. Speech was off, so **nobody listened**. This covers what is said and in what order, not how pleasant it is. Nothing was saved to the org.
+
+| Step below | What NVDA said | Result |
+| --- | --- | --- |
+| 1 First question | "Text field, edit, required", then the instructions | Pass |
+| 2 Next with a required question empty | Lands on the question: "Text field is required." | Pass |
+| 3 Next | "Choices, grouping", then the whole page (see below); next Tab: "Studied here before, required, Yes, radio button, 1 of 2" | Pass, wordy |
+| 4 Progress | "Form progress, progress bar, Step 1 of 6" | Pass |
+| 5 Chips and cards, one answer | "South, radio button, checked, 2 of 4" | Pass |
+| 6 Matrix | The question once, then each row's name | Pass |
+| 7 Consent | "I agree to the privacy policy, check box, required", then the terms | Pass, one remark below |
+| 8 Upload | "Add a file — Transcript, button", its file types and "required" | Pass |
+| 9 Other language | The words are marked as French Canadian. No French voice was set up, so the accent wasn't checked | Pass |
+| 10 Send | "Thank you! Your response has been recorded." | Pass |
+| Every kind of question (one page) | All speak their name and instructions on Tab | Pass |
+| Studio: Move… | "Move… Email, button", "Move “Email”, dialog", then "Email moved to Finish, Anything else, at the end." | Pass |
+| Studio: answer option | "Move up, unavailable", "Move down", then "North, position 2 of 3" | Pass |
+
+**Found and fixed.** Chips, cards and pictures that allow several answers, and uploads that send right away, never said "required", their instructions or their error on Tab. They were in the group's description, and NVDA skips that when Tab lands on a button. They are now in the group's name: "Visit chips. required. Visit chips is required."
+
+**Found, not changed:**
+- After **Next**, NVDA reads the new page's name and then keeps reading the whole page until a key is pressed. That's how it treats focus on a container. Moving focus to a short page title instead would stop it.
+- With the down arrow, the instructions of a text question come just before its name. On Tab the order is right.
+- A required consent says "invalid entry" before it is touched. Chrome reports every empty required tick box that way, and Salesforce's box has no setting for it.
+
 ## Checks that need a person
 
-Not done. Nobody has been named yet.
+Not done. Nobody has been named yet. The NVDA run above makes the Windows part short: listen, and judge.
 
 | Environment | Tester | Date | Result |
 | --- | --- | --- | --- |
