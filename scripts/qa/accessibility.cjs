@@ -640,6 +640,131 @@ const fileRun = (staged) => ({
     }
 });
 
+const insertRun = {
+    name: 'put an answer or a record field in a text',
+    spec: { pages: ['words'] },
+    async check(page, t) {
+        await select(page, 'b_words');
+        const editor = page.locator('c-final-answer-text-editor').first();
+        const opener = editor.getByRole('button', { name: 'Insert answer' });
+        const items = () => page.getByRole('menuitem').allInnerTexts();
+        const text = () => editor.locator('.ql-editor').first().innerText();
+        const pickItem = async (name) => {
+            await opener.focus();
+            await press(page, 'Enter');
+            for (let i = 0; i < 12; i++) {
+                const at = await page.evaluate(() => {
+                    let el = document.activeElement;
+                    while (el?.shadowRoot?.activeElement)
+                        el = el.shadowRoot.activeElement;
+                    return el?.innerText || '';
+                });
+                if (at.includes(name)) return true;
+                await page.keyboard.press('ArrowDown');
+                await page.waitForTimeout(120);
+            }
+            return false;
+        };
+
+        let ax = await tree(page);
+        const button = ax.all('button', 'Insert answer in Text')[0];
+        t(
+            'the menu button says which text it is for, and opens a menu',
+            button?._hasPopup === 'menu' || button?._hasPopup === 'true',
+            ax
+                .all('button')
+                .map((b) => b.name)
+                .filter((name) => /insert/i.test(name))
+                .join(', ')
+        );
+        const found = await pickItem('First name');
+        t(
+            'Enter opens the menu, arrows reach the question',
+            found,
+            (await items()).join(', ')
+        );
+        await press(page, 'Enter');
+        await settle(page);
+        t(
+            'Enter puts it in the text',
+            /\{First name\}/.test(await text()),
+            await text()
+        );
+        const typed = (await focusPath(page)).path[0];
+        t(
+            'and typing goes on in the text',
+            /ql-editor/.test(typed?.cls || ''),
+            say(await focusPath(page))
+        );
+
+        t(
+            'arrows reach "Choose a field…"',
+            await pickItem('Choose a field'),
+            (await items()).join(', ')
+        );
+        await press(page, 'Enter');
+        const dialog = page.getByRole('dialog').last();
+        await dialog
+            .getByLabel('Backup words (optional)')
+            .waitFor({ timeout: 10000 })
+            .catch(() => {});
+        await page.waitForTimeout(1500);
+        ax = await tree(page);
+        const box = ax.all('dialog')[0];
+        t('it opens a dialog with a name', Boolean(box?.name), 'no name');
+        const inside = await dialog
+            .evaluate((el) => {
+                let at = document.activeElement;
+                while (at?.shadowRoot?.activeElement)
+                    at = at.shadowRoot.activeElement;
+                for (
+                    let n = at;
+                    n;
+                    n = n.assignedSlot || n.parentNode || n.host
+                )
+                    if (n === el) return true;
+                return false;
+            })
+            .catch(() => false);
+        t('the keyboard is inside it', inside, say(await focusPath(page)));
+        for (const [role, name, about] of [
+            ['combobox', /^\*?\s*Field/, null],
+            ['textbox', /^Backup words/, /when the field is blank/],
+            ['checkbox', /^Show to people/, /Anyone who opens the link/]
+        ]) {
+            const control = ax.all(role, name)[0];
+            t(
+                `"${String(name)
+                    .replace(/[^A-Za-z ]/g, '')
+                    .trim()}" is named${about ? ', with its explanation' : ''}`,
+                control && (!about || about.test(control.description)),
+                control
+                    ? `description "${control.description}"`
+                    : ax
+                          .all(role)
+                          .map((n) => `"${n.name}"`)
+                          .join(', ') || `no ${role}`
+            );
+        }
+        await t.photo('dialog');
+        const problems = await scan(page);
+        t(
+            'the axe scanner finds nothing in the Studio with it open',
+            problems.length === 0,
+            [...new Set(problems)].slice(0, 6).join(' | ')
+        );
+        await press(page, 'Escape');
+        await settle(page);
+        t(
+            'Escape closes it, back on the menu button',
+            (await page.getByRole('dialog').count()) === 0 &&
+                (await opener.evaluate(
+                    (el) => el.getRootNode().activeElement === el
+                )),
+            say(await focusPath(page))
+        );
+    }
+};
 const languageRun = {
     name: 'French form',
     spec: {
@@ -1021,6 +1146,11 @@ const CASES = {
         title: 'The form tells its language',
         hosts: FORMS,
         runs: [languageRun]
+    },
+    INSERT: {
+        title: 'Insert answer and its field dialog work by keyboard',
+        hosts: STUDIO,
+        runs: [insertRun]
     },
     R7b: {
         title: 'Untranslated passages tell their language',

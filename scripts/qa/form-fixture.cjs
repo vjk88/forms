@@ -332,6 +332,18 @@ const A11Y_PAGES = {
             )
         ]
     }),
+    words: () => ({
+        id: 'pg_words',
+        name: 'Words',
+        sections: [
+            section('s_words', 'Words', [
+                fld('e_first', 'First name', { inputType: 'text' }),
+                block('b_words', 'richText', 'Welcome', {
+                    html: '<p>Hello </p>'
+                })
+            ])
+        ]
+    }),
     consent: () => ({
         id: 'pg_consent',
         name: 'Consent',

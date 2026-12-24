@@ -35,6 +35,15 @@ afterEach(() => {
 });
 
 describe('c-final-answer-text-editor', () => {
+    it('the menu button says which text it is for, and its words once', () => {
+        const { el } = mount({ label: 'Confirmation message' });
+        const menu = el.shadowRoot.querySelector('lightning-button-menu');
+        // the platform reads out the label, then the alternative text
+        expect(`${menu.label} ${menu.alternativeText}`).toBe(
+            'Insert answer in Confirmation message'
+        );
+    });
+
     it('one plain line: inserts at the end, then at the cursor', () => {
         jest.useFakeTimers();
         const el = createElement('c-final-answer-text-editor', {
