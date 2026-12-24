@@ -2,7 +2,26 @@
 
 > For agentic workers, use the superpowers:executing-plans or superpowers:subagent-driven-development skill when implementation is authorized. Track each step with its checkbox.
 
-**Status** — Plan revised December 14, 2026. Implementation has not started. All tasks, mocks, commands and tests below are for future execution after authorization.
+**Status** — Started December 23, 2026 (owner go-ahead). Slice 0 is built. The next section says what is true on today's main; where it disagrees with the text below, it wins. Evidence: [ACCESSIBILITY_REPAIRS.md](../qa/ACCESSIBILITY_REPAIRS.md).
+
+## Where each finding stands on main `71bc0390` (December 23, 2026)
+
+Measured with the slice 0 checker on the guest site, the Lightning tab and the Studio, not read off the code.
+
+| Finding | Today | What changes in the plan |
+| --- | --- | --- |
+| R1 Next and Back | **Half built, switched off for normal forms.** PR 563 added `focusDestination()` to every layout and `_queueViewMove()` to the viewer, but the viewer skips it unless the form is an auto-sized website embed (`contentSized`). Elsewhere focus still stays on Next. **Split Hero fails too**; the audit missed it. | Slice 1 opens that existing path to every host. Drop the proposed `focusCurrentPage` API and destination key: `_viewSequence` already cancels stale moves. The visible-ring work stands, for all layouts. |
+| R1 blocked Next | Works on Stepper, Tabs, Rail and Split Hero (PRs 566 to 568). One at a time deliberately leaves focus on the button when the red question is already in view, and announces it. | Keep. The checker guards both. |
+| R2 Matrix | Broken. Rows are fine; the question isn't a group. | None. |
+| R3 Instructions, consent | Broken on both hosts. | None. |
+| R4 Choices, uploads | Broken. The upload-right-away path already has a named group; only its required cue is missing. | Slightly smaller. |
+| R5 Move | Broken. Only sibling moves by keyboard. | None. Mock first. |
+| R6 Pictures | Broken in both places. The new section icon picker (PR 589) has no file control and is keyboard-ready. | None. |
+| R7a Language | **Half done.** PR 587 replaced the English toast with "Taking you to the next page…", translatable per form. | Drop the toast task and `Final_Run_RedirectingTo`. Only `lang` on the form is left. |
+| R8 Progress bar | Broken. | None. |
+| R9 Theme cards | Broken: 15 in the gallery, 1 in the small picture. | None. |
+
+**Order.** Slice 6 and the slice 5 mock go first. Slices 1 to 5 and 7a wait for the three "Answers inside text" PRs (DEFERRED #80), which edit the same files.
 
 **Goal** — Address the nine repair groups from the December 13 Terra audit in two stages. Deliver slices 0–7a first. Keep the mixed-language portion of R7 open for a separately scheduled slice 7b. A respondent can follow the next page, understand and correct each answer and finish the form. An author can reorganize and illustrate a form with keyboard or clicks alone.
 
@@ -67,10 +86,10 @@ Test-FormsBundles -Bundles finalFormViewer,finalNavStepper,finalNavTabs,finalNav
 
 **Files** — `scripts/qa/phone-check.cjs`, new `scripts/qa/form-fixture.cjs`, `scripts/qa/accessibility.cjs` and `scripts/qa/accessibility.md`, plus `package.json` and `package-lock.json`. No application changes in this slice.
 
-- [ ] Extract the shared synthetic form data from the phone check. Preserve the existing phone CLI, its ten negative self-tests and all 18 viewport runs. Include explicit validation rules, repeat entries, single and multiple choices, Other, a translated page and a calculated answer in the accessibility fixtures.
-- [ ] Pin `axe-core` as a development dependency and reuse Playwright. Support `--host guest|lightning|studio`. Replace the public QA spec only in memory. Use the existing sign-in process for signed-in Lightning, the library and Studio. Never store login URLs, cookies or real respondent data.
-- [ ] Use `PHONE_CHECK_SITE` and `PHONE_CHECK_FORM_ID` for guest tests, plus a designated QA org alias and existing QA form for signed-in tests. Implement `--case` for R1–R9 or `all`, with R7a and R7b individually selectable. For `all`, list 7b as deferred outside the 0–7a scope until scheduled. If 7b is explicitly requested while unavailable, return exit 2. Compare identity and affected nodes as well as counts. Exit 0 only when all requested cases ran and passed, 1 for failed assertions, 2 for missing setup or incomplete execution. Keep no-write probes separate from disposable end-to-end tests.
-- [ ] Prove the harness on unchanged code. Reproduce successful Next skipping the page, the unnamed progress bar and the nested theme control or document why the pinned build differs. Confirm invalid Next still focuses the first field. A known defect should produce exit 1 and an unavailable host exit 2. Preserve the original results as the baseline. Rerun the affected cases with each repair.
+- [x] Extract the shared synthetic form data from the phone check. Preserve the existing phone CLI, its ten negative self-tests and all 18 viewport runs. Include explicit validation rules, repeat entries, single and multiple choices, Other, a translated page and a calculated answer in the accessibility fixtures.
+- [x] Pin `axe-core` as a development dependency and reuse Playwright. Support `--host guest|lightning|studio`. Replace the public QA spec only in memory. Use the existing sign-in process for signed-in Lightning, the library and Studio. Never store login URLs, cookies or real respondent data.
+- [x] Use `PHONE_CHECK_SITE` and `PHONE_CHECK_FORM_ID` for guest tests, plus a designated QA org alias and existing QA form for signed-in tests. Implement `--case` for R1–R9 or `all`, with R7a and R7b individually selectable. For `all`, list 7b as deferred outside the 0–7a scope until scheduled. If 7b is explicitly requested while unavailable, return exit 2. Compare identity and affected nodes as well as counts. Exit 0 only when all requested cases ran and passed, 1 for failed assertions, 2 for missing setup or incomplete execution. Keep no-write probes separate from disposable end-to-end tests.
+- [x] Prove the harness on unchanged code. Reproduce successful Next skipping the page, the unnamed progress bar and the nested theme control or document why the pinned build differs. Confirm invalid Next still focuses the first field. A known defect should produce exit 1 and an unavailable host exit 2. Preserve the original results as the baseline. Rerun the affected cases with each repair.
 
 ### 1. Land on the new page after successful navigation · R1 · 2.4.3
 
