@@ -98,7 +98,7 @@
 .ol-moves {
     display: flex;
     flex: none;
-    gap: var(--c-studio-space-2);
+    gap: var(--c-studio-space-3);
     padding: var(--c-studio-space-3) var(--c-studio-space-2);
 }
 

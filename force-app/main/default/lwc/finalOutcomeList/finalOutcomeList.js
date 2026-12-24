@@ -96,7 +96,7 @@ export default class FinalOutcomeList extends LightningElement {
                     name,
                     when: rulesOf(o).length
                         ? describeConditions(o.when, labels, types)
-                        : 'No conditions yet',
+                        : '', // the problem line says so
                     problem: outcomeProblem(o, offered),
                     movable: true,
                     first: i === 0,

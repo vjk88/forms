@@ -2942,7 +2942,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return found.map(({ owner, sentence }) => {
             const place =
                 owner.kind === 'outcome'
-                    ? `Design › Finish, outcome “${owner.name}”:`
+                    ? `Design › Advanced design › Finish, outcome “${owner.name}”:`
                     : `The visibility rule on the ${owner.kind} “${owner.name}”:`;
             const where =
                 owner.kind === 'element' ? 'Its visibility rule:' : place;
@@ -4599,9 +4599,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             sentences.push(
                 `The after-submit ${one ? 'outcome' : 'outcomes'} ${listOf(
                     outcomes
-                )} ${one ? 'reads' : 'read'} ${what}. Publish waits until you fix ${
+                )} ${one ? 'uses' : 'use'} ${what}. Publish waits until you fix ${
                     one ? 'it' : 'them'
-                } in Design › Finish or undo.`
+                } in Design › Advanced design › Finish or undo.`
             );
         }
         this.removedNotice = sentences.length

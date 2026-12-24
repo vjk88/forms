@@ -65,7 +65,6 @@ it('lists outcomes in order with their conditions, then Everyone else', () => {
     ]);
     expect(texts(el, '.ol-detail')).toEqual([
         'How likely? is less than “7”',
-        'No conditions yet',
         'Opens https://example.com',
         'Used when nothing above matches'
     ]);

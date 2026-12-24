@@ -106,7 +106,7 @@ private class FinalOutcomesTest {
         noRules.remove('when');
         noRules.remove('name');
         Assert.areEqual(
-            'Design › Finish, outcome “Outcome 1”: Add a condition, or this outcome is never used.',
+            'Design › Advanced design › Finish, outcome “Outcome 1”: Add a condition, or this outcome is never used.',
             problemOf(noRules)
         );
     }

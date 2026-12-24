@@ -136,8 +136,14 @@ export default class FinalPreviewStage extends LightningElement {
             : lead;
     }
 
+    get outcomeClass() {
+        return this.outcomeText ? 'ps-outcome ps-outcome--on' : 'ps-outcome';
+    }
+
     handleOutcomeClose() {
         this.template.querySelector('c-final-form-viewer')?.returnToForm();
+        // the pressed button goes away with the strip; the preview stays
+        this.template.querySelector('.ps-viewport').focus();
         this.dispatchEvent(new CustomEvent('outcomeclose'));
     }
 

@@ -7073,7 +7073,7 @@ describe('Calculated answers in the Studio (#78)', () => {
                     .querySelector('.st-removed-text')
                     .textContent.trim()
             ).toBe(
-                'The after-submit outcome “Unhappy” reads “How likely?”. Publish waits until you fix it in Design › Finish or undo.'
+                'The after-submit outcome “Unhappy” uses “How likely?”. Publish waits until you fix it in Design › Advanced design › Finish or undo.'
             );
         });
     });

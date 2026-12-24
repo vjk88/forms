@@ -330,7 +330,7 @@ describe('c-final-preview-stage', () => {
 
         it('says which ending is showing, why, and where it leads', async () => {
             const el = await mount({ spec, authoring: true });
-            expect(line(el)).toBeUndefined();
+            expect(line(el)).toBe('');
             await shown(el, { id: 'a', byAnswers: false });
             expect(line(el)).toBe(
                 'Showing “Happy”. On the live form it then opens https://example.com/review'
@@ -342,7 +342,7 @@ describe('c-final-preview-stage', () => {
                 'These answers match no outcome, so “Everyone else” is used.'
             );
             await shown(el, null);
-            expect(line(el)).toBeUndefined();
+            expect(line(el)).toBe('');
         });
 
         it('Back to the form and Restart both ask the host to drop the outcome', async () => {
@@ -352,6 +352,8 @@ describe('c-final-preview-stage', () => {
             await shown(el, { id: 'a', byAnswers: true });
             el.shadowRoot.querySelector('.ps-outcome-back').click();
             expect(close).toHaveBeenCalledTimes(1);
+            // the button is about to go: focus stays with the preview
+            expect(el.shadowRoot.activeElement.className).toBe('ps-viewport');
         });
     });
 

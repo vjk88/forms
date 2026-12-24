@@ -46,8 +46,11 @@
 }
 /* Which after-submit outcome is on screen: a notice (5.19) under the toolbar. */
 .ps-outcome {
-    display: flex;
     flex: none;
+}
+/* empty, the strip takes no space */
+.ps-outcome--on {
+    display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;

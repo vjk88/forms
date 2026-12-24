@@ -21,7 +21,9 @@
                             >
                             <span class="ol-text">
                                 <span class="ol-name">{r.name}</span>
-                                <span class="ol-detail">{r.when}</span>
+                                <template lwc:if={r.when}>
+                                    <span class="ol-detail">{r.when}</span>
+                                </template>
                                 <template lwc:if={r.goes}>
                                     <span class="ol-detail">{r.goes}</span>
                                 </template>

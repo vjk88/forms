@@ -69,7 +69,7 @@ public with sharing class FinalOutcomes {
             }
             FinalPublishWarnings.ChoiceProblem p = new FinalPublishWarnings.ChoiceProblem();
             p.text =
-                'Design › Finish, outcome “' +
+                'Design › Advanced design › Finish, outcome “' +
                 nameOf(outcomes[i], i) +
                 '”: ' +
                 reason;
