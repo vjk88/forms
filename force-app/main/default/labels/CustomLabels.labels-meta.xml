@@ -171,6 +171,15 @@
         <value>Form progress</value>
     </labels>
     <labels>
+        <fullName>Final_Run_Consent</fullName>
+        <categories>FinalRuntime</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription
+        >Label of a consent checkbox when the author left it empty</shortDescription>
+        <value>Consent</value>
+    </labels>
+    <labels>
         <fullName>Final_Run_PressCtrlEnter</fullName>
         <categories>FinalRuntime</categories>
         <language>en_US</language>

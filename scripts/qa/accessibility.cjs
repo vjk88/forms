@@ -482,6 +482,57 @@ const descriptionRun = {
     }
 };
 
+/** Every other kind of question, by the control that has to say it. */
+const everyKindRun = {
+    name: 'instructions on every kind of question',
+    spec: { pages: ['described'] },
+    async check(page, t) {
+        const ax = await tree(page);
+        const kinds = [
+            ['Text field', 'textbox'],
+            ['Email field', 'textbox'],
+            ['Date field', 'textbox', 'combobox', 'Date'], // a phone gets its own picker
+            ['Text area', 'textbox'],
+            ['Dropdown field', 'combobox'],
+            ['Radio group', 'radiogroup', 'group'],
+            ['Chip choice', 'radiogroup'],
+            ['Card choice', 'radiogroup'],
+            ['Single checkbox', 'checkbox'],
+            ['Toggle field', 'checkbox', 'switch'],
+            ['Slider field', 'slider'],
+            ['Rating 5', 'radiogroup', 'group'],
+            ['Opinion 5', 'radiogroup', 'group'],
+            ['Emoji 5', 'radiogroup', 'group'],
+            ['Zero to ten', 'radiogroup', 'group'],
+            ['Likert question', 'radiogroup'],
+            ['Yes or no', 'radiogroup'],
+            ['Ranking question', 'list'],
+            ['Matrix question', 'group'],
+            ['Several boxes', 'group'],
+            ['Home address', 'group'],
+            ['Picture choice', 'radiogroup']
+        ];
+        for (const [label, ...roles] of kinds) {
+            const heard = roles.flatMap((role) =>
+                ax.all(role).filter((n) => n.name.includes(label))
+            );
+            t(
+                `${label}: its instructions are read with it`,
+                // Salesforce's own radio and checkbox groups can only say it
+                // in their name
+                heard.some((n) =>
+                    `${n.name} ${n.description}`.includes(`About ${label}`)
+                ),
+                heard.length
+                    ? heard
+                          .map((n) => `${n.role} "${n.description || ''}"`)
+                          .join(', ')
+                    : 'the control was not found'
+            );
+        }
+    }
+};
+
 const consentRun = {
     name: 'consent label and terms',
     spec: { pages: ['consent'] },
@@ -522,6 +573,23 @@ const consentRun = {
                 .all('checkbox')
                 .map((c) => `"${c.name}"`)
                 .join(', ')
+        );
+        const ticked = async () =>
+            String(
+                (await tree(page))
+                    .all('checkbox')
+                    .find((c) => c.name.includes(label))?._checked
+            );
+        const seen = [];
+        for (let i = 0; i < 2; i++) {
+            await words.last().click();
+            await settle(page);
+            seen.push(await ticked());
+        }
+        t(
+            'clicking the label ticks the box, and again unticks it',
+            seen.join() === 'true,false',
+            seen.join()
         );
     }
 };
@@ -619,6 +687,45 @@ const select = async (page, id) => {
     await openMode(page, 'Build');
     await page.locator(`[data-nav][data-id="${id}"]`).first().click();
     await page.waitForTimeout(900);
+};
+
+const blankConsentRun = {
+    name: 'a consent without a label stops Publish',
+    hosts: ['studio'],
+    spec: { pages: ['consent'] },
+    async check(page, t) {
+        await page
+            .getByRole('button', { name: /^Publish/ })
+            .first()
+            .click();
+        const dialog = page.getByRole('dialog').last();
+        const why = dialog.getByText(
+            'Enter a checkbox label for this consent question.'
+        );
+        await why.waitFor({ timeout: 20000 }).catch(() => {});
+        const count = await why.count();
+        t('the dialog says so, once', count === 1, `${count} times`);
+        t(
+            'its Publish button is off',
+            await dialog
+                .getByRole('button', { name: /^Publish/ })
+                .isDisabled()
+                .catch(() => false),
+            'it can still be pressed'
+        );
+        await t.photo('dialog');
+        await dialog
+            .getByRole('button', { name: /^Go to/ })
+            .first()
+            .press('Enter')
+            .catch(() => {});
+        await page.waitForTimeout(900);
+        t(
+            'Go there opens that question’s settings',
+            (await page.getByText('Consent text', { exact: true }).count()) > 0,
+            'its settings did not open'
+        );
+    }
 };
 
 const moveRun = {
@@ -778,7 +885,14 @@ const scanRun = (layout) => ({
     spec: {
         layout,
         layoutOptions: layout === 'stepper' ? { mode: 'progressBar' } : {},
-        pages: ['about', 'scales', 'choices', 'matrices', 'calculated']
+        pages: [
+            'about',
+            'scales',
+            'choices',
+            'matrices',
+            'calculated',
+            'described'
+        ]
     },
     async check(page, t) {
         const found = await scan(page);
@@ -805,8 +919,8 @@ const CASES = {
     },
     R3: {
         title: 'Instructions and consent are read with the answer',
-        hosts: FORMS,
-        runs: [descriptionRun, consentRun]
+        hosts: [...FORMS, ...STUDIO], // Studio: its preview, and Publish
+        runs: [descriptionRun, everyKindRun, consentRun, blankConsentRun]
     },
     R4: {
         title: 'Required choices and uploads are announced',
@@ -1133,7 +1247,11 @@ async function main() {
     }
 
     const { run, skipped, missing } = plan(WANTED, HOST);
-    const jobs = run.flatMap((id) => CASES[id].runs.map((r) => ({ id, r })));
+    const jobs = run.flatMap((id) =>
+        CASES[id].runs
+            .filter((r) => !r.hosts || r.hosts.includes(HOST))
+            .map((r) => ({ id, r }))
+    );
     const browser = await chromium.launch({ headless: true });
     let results = [];
     try {

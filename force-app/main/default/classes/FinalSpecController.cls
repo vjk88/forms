@@ -182,6 +182,14 @@ public with sharing class FinalSpecController {
             throw FinalMappingRules.refusal(badChoices[0].text);
         }
 
+        // A consent checkbox needs its label (accessibility R3).
+        List<FinalPublishWarnings.ChoiceProblem> badConsents = FinalPublishWarnings.consentLabelProblems(
+            spec
+        );
+        if (!badConsents.isEmpty()) {
+            throw FinalMappingRules.refusal(badConsents[0].text);
+        }
+
         // Fill from a link (DEFERRED 56): tags, link-fillable questions,
         // choice defaults and tracking fields. Imported specs included.
         List<FinalPublishWarnings.ChoiceProblem> badLinks = FinalPublishWarnings.linkProblems(

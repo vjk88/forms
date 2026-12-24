@@ -13,7 +13,7 @@ Measured with the slice 0 checker on the guest site, the Lightning tab and the S
 | R1 Next and Back | **Fixed** (slice 1). Every layout, on every host: focus lands on the named page, visibly for keyboard users. | Done. |
 | R1 blocked Next | Works on Stepper, Tabs, Rail and Split Hero (PRs 566 to 568). One at a time deliberately leaves focus on the button when the red question is already in view, and announces it. | Keep. The checker guards both. |
 | R2 Matrix | **Fixed** (slice 2). | Done. |
-| R3 Instructions, consent | Broken on both hosts. | None. |
+| R3 Instructions, consent | **Fixed** (slice 3), Publish check included. | Done. |
 | R4 Choices, uploads | **Half fixed.** One-answer choices are radio buttons and say they are required (slice 2). Several-answer choices and uploads still lack the cue; upload buttons still lack the question. | Slice 4. |
 | R5 Move | Broken. Only sibling moves by keyboard. | None. Mock first. |
 | R6 Pictures | Broken in both places. The new section icon picker (PR 589) has no file control and is keyboard-ready. | None. |

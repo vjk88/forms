@@ -245,6 +245,20 @@ public with sharing class FinalPublishWarnings {
             check.items.add(i);
         }
 
+        // The checkbox of a consent question is named by its label, so a
+        // blank one can't be published (accessibility R3). Publish refuses it
+        // too (FinalSpecController.publishSpec); drafts still save.
+        for (ChoiceProblem p : consentLabelProblems(draft)) {
+            check.blockers.add(p.text);
+            Item i = new Item();
+            i.severity = FinalMappingValidator.BLOCKER;
+            i.area = 'build';
+            i.text = p.text;
+            i.elementId = p.elementId;
+            i.elementLabel = p.label;
+            check.items.add(i);
+        }
+
         // Fill from a link (DEFERRED 56): bad or repeated tags, tags where no
         // link may fill, stale choice defaults, unusable tracking fields.
         // Publish refuses these too (FinalSpecController.publishSpec).
@@ -869,6 +883,55 @@ public with sharing class FinalPublishWarnings {
                 p.text = text;
                 out.add(p);
             }
+        }
+    }
+
+    /** Consent questions whose checkbox has no label. */
+    public static List<ChoiceProblem> consentLabelProblems(
+        Map<String, Object> spec
+    ) {
+        List<ChoiceProblem> out = new List<ChoiceProblem>();
+        if (spec == null) {
+            return out;
+        }
+        for (Object pageObj : asList(spec.get('pages'))) {
+            Map<String, Object> page = asMap(pageObj);
+            for (
+                Object secObj : asList(
+                    page == null ? null : page.get('sections')
+                )
+            ) {
+                Map<String, Object> sec = asMap(secObj);
+                collectConsentProblems(
+                    asList(sec == null ? null : sec.get('elements')),
+                    out
+                );
+            }
+        }
+        return out;
+    }
+
+    private static void collectConsentProblems(
+        List<Object> elements,
+        List<ChoiceProblem> out
+    ) {
+        for (Object elObj : elements) {
+            Map<String, Object> el = asMap(elObj);
+            if (el == null) {
+                continue;
+            }
+            collectConsentProblems(asList(el.get('elements')), out);
+            if (
+                el.get('type') != 'consent' ||
+                String.isNotBlank(textOf(el.get('label')))
+            ) {
+                continue;
+            }
+            ChoiceProblem p = new ChoiceProblem();
+            p.elementId = textOf(el.get('id'));
+            p.label = 'Consent';
+            p.text = 'Enter a checkbox label for this consent question.';
+            out.add(p);
         }
     }
 

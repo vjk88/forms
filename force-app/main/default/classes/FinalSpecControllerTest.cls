@@ -348,6 +348,42 @@ private class FinalSpecControllerTest {
     }
 
     @IsTest
+    static void publishRefusesAConsentWithoutALabelButTheDraftSaves() {
+        Form__c form = [SELECT Id FROM Form__c LIMIT 1];
+        String spec =
+            '{"specVersion":1,"form":{"type":"form","targetObject":"Contact"},' +
+            '"pages":[{"id":"pg_1","sections":[{"id":"sec_1","elements":[' +
+            '{"id":"el_ok","type":"field","label":"Last name",' +
+            '"binding":{"object":"Contact","field":"LastName"},"config":{"inputType":"text"}},' +
+            '{"id":"el_terms","type":"consent","label":" ","config":{"html":"<p>Terms</p>"}}' +
+            ']}]}],' +
+            '"resolved":{"tokens":{"--c-accent":"#123456"},"engineVersion":1}}';
+
+        String message;
+        try {
+            FinalSpecController.publishSpec(form.Id, spec);
+        } catch (AuraHandledException e) {
+            message = e.getMessage();
+        }
+        Assert.areEqual(
+            'Enter a checkbox label for this consent question.',
+            message,
+            'publish is refused even without the dialog'
+        );
+        Assert.isNotNull(
+            FinalStudioController.saveDraft(form.Id, spec),
+            'the unfinished draft still saves'
+        );
+        Assert.isNotNull(
+            FinalSpecController.publishSpec(
+                form.Id,
+                spec.replace('"label":" "', '"label":"I agree"')
+            ),
+            'with a label it publishes'
+        );
+    }
+
+    @IsTest
     static void publishRefusesAnArchivedForm() {
         // review 7-5: Publish used to flip Archived back to Published
         Form__c form = [SELECT Id FROM Form__c LIMIT 1];

@@ -599,6 +599,87 @@ private class FinalPublishWarningsTest {
         );
     }
 
+    // ----- consent checkbox label (accessibility R3) -----
+
+    private static Map<String, Object> consentSpec(
+        Object label,
+        Boolean nested
+    ) {
+        Map<String, Object> consent = new Map<String, Object>{
+            'id' => 'el_terms',
+            'type' => 'consent',
+            'label' => label,
+            'config' => new Map<String, Object>{ 'html' => '<p>Terms</p>' }
+        };
+        Map<String, Object> holder = nested
+            ? new Map<String, Object>{
+                  'id' => 'el_group',
+                  'type' => 'group',
+                  'elements' => new List<Object>{ consent }
+              }
+            : consent;
+        return new Map<String, Object>{
+            'pages' => new List<Object>{
+                new Map<String, Object>{
+                    'sections' => new List<Object>{
+                        new Map<String, Object>{
+                            'elements' => new List<Object>{ holder }
+                        }
+                    }
+                }
+            }
+        };
+    }
+
+    @IsTest
+    static void aConsentCheckboxNeedsALabel() {
+        for (Object blank : new List<Object>{ null, '', '   ' }) {
+            for (Boolean nested : new List<Boolean>{ false, true }) {
+                List<FinalPublishWarnings.ChoiceProblem> found = FinalPublishWarnings.consentLabelProblems(
+                    consentSpec(blank, nested)
+                );
+                Assert.areEqual(1, found.size(), 'label "' + blank + '"');
+                Assert.areEqual('el_terms', found[0].elementId);
+                Assert.areEqual(
+                    'Enter a checkbox label for this consent question.',
+                    found[0].text
+                );
+            }
+        }
+        Assert.isTrue(
+            FinalPublishWarnings.consentLabelProblems(
+                    consentSpec('I agree', false)
+                )
+                .isEmpty()
+        );
+        Assert.isTrue(
+            FinalPublishWarnings.consentLabelProblems(null).isEmpty()
+        );
+    }
+
+    @IsTest
+    static void thePublishDialogLinksToTheBlankConsent() {
+        Form__c form = new Form__c(
+            Name = 'Consent label',
+            Form_Type__c = 'Freeform'
+        );
+        insert form;
+        FinalPublishWarnings.PublishCheck check = FinalPublishWarnings.forPublish(
+            form.Id,
+            JSON.serialize(consentSpec('', false))
+        );
+        FinalPublishWarnings.Item found;
+        for (FinalPublishWarnings.Item i : check.items) {
+            if (i.elementId == 'el_terms') {
+                found = i;
+            }
+        }
+        Assert.isNotNull(found, 'the dialog lists it');
+        Assert.areEqual('blocker', found.severity);
+        Assert.areEqual('build', found.area);
+        Assert.isTrue(check.blockers.contains(found.text));
+    }
+
     // ----- field links re-checked at publish (review 2026-12-01, 7-6) -----
 
     private static Map<String, Object> linked(

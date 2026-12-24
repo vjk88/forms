@@ -1196,6 +1196,23 @@ export default class FinalElementRenderer extends LightningElement {
         return this.cfg.html || '';
     }
 
+    /** The author's words. Forms published before the label was shown may have
+     *  none: those say "Consent" until edited. */
+    get consentLabel() {
+        return (this.el.label || '').trim() || this._t('Final_Run_Consent');
+    }
+
+    get consentDescribedBy() {
+        return this._describe(this.termsId);
+    }
+
+    /** Our label can't point at the platform's own box, so it does what a
+     *  label does: focus the box and flip it. */
+    handleConsentLabel() {
+        this.template.querySelector('.block-consent lightning-input')?.focus();
+        this.dispatchValue(!this.toggleChecked);
+    }
+
     /** The consent row is not a `.field`, so it carries `has-errors` itself
      *  while its message shows; the invalid line is drawn by the same CSS as
      *  every other control. */
@@ -1233,6 +1250,46 @@ export default class FinalElementRenderer extends LightningElement {
         return this.el.descriptionDisplay === 'help'
             ? undefined
             : this.el.description;
+    }
+
+    captionId = 'caption';
+    errorsId = 'errors';
+
+    termsId = 'terms';
+
+    get shownInstructions() {
+        return this.showCustomLabel ? this.captionText : undefined;
+    }
+
+    /** What a screen reader adds after a control's name: the instructions, a
+     *  hint of the control's own, then the error. Only ids that are on the
+     *  page right now. */
+    _describe(hintId) {
+        const errorShown = this.isField ? this.showFieldErrors : this.hasErrors;
+        return (
+            [
+                this.shownInstructions && this.captionId,
+                hintId,
+                errorShown && this.errorsId
+            ]
+                .filter(Boolean)
+                .join(' ') || null
+        );
+    }
+
+    get describedBy() {
+        return this._describe();
+    }
+
+    /** Salesforce's radio and checkbox groups drop a description (org-proven
+     *  2026-12-24; its text boxes keep one), so their hidden label says the
+     *  same words in the same order. */
+    get platformGroupLabel() {
+        return [this.el.label, this.shownInstructions, ...this.errors]
+            .filter(Boolean)
+            .map((words) => words.trim())
+            .join('. ')
+            .replace(/([.!?:…。！？])\. /g, '$1 ');
     }
 
     /** ⓘ content: authored help wins; else description-as-help. */
@@ -1510,7 +1567,7 @@ export default class FinalElementRenderer extends LightningElement {
     }
 
     get scaleDescribedBy() {
-        return this.hasEndLabels ? this.scaleEndsId : undefined;
+        return this._describe(this.hasEndLabels && this.scaleEndsId);
     }
 
     /** "0 = Not likely to 10 = Extremely" (either end may be absent). */
