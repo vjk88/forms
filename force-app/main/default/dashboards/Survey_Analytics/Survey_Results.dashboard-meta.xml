@@ -102,7 +102,7 @@
             <rowSpan>7</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
-            <colSpan>6</colSpan>
+            <colSpan>4</colSpan>
             <columnIndex>0</columnIndex>
             <dashboardComponent>
                 <chartAxisRange>Manual</chartAxisRange>
@@ -120,7 +120,7 @@
                 <drillToDetailEnabled>false</drillToDetailEnabled>
                 <enableHover>true</enableHover>
                 <expandOthers>false</expandOthers>
-                <footer>Rating questions only. 0 = worst, 100 = best.</footer>
+                <footer>Ratings only. 0 = worst, 100 = best.</footer>
                 <legendPosition>Bottom</legendPosition>
                 <maxValuesDisplayed>10</maxValuesDisplayed>
                 <report>Survey_Analytics/Average_Score_by_Survey</report>
@@ -134,8 +134,56 @@
             <rowSpan>8</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
-            <colSpan>6</colSpan>
-            <columnIndex>6</columnIndex>
+            <colSpan>4</colSpan>
+            <columnIndex>4</columnIndex>
+            <dashboardComponent>
+                <componentType>FlexTable</componentType>
+                <dashboardFilterColumns>
+                    <column>Form_Response__c$Form_Version__c.Form__c</column>
+                </dashboardFilterColumns>
+                <dashboardFilterColumns>
+                    <column>Form_Response__c$Submitted_Date__c</column>
+                </dashboardFilterColumns>
+                <drillEnabled>false</drillEnabled>
+                <drillToDetailEnabled>false</drillToDetailEnabled>
+                <flexComponentProperties>
+                    <decimalPrecision>-1</decimalPrecision>
+                    <flexTableColumn>
+                        <reportColumn
+                        >Form_Response__c.Form_Version__c.Form__c.Name</reportColumn>
+                        <showSubTotal>false</showSubTotal>
+                        <showTotal>false</showTotal>
+                        <type>grouping</type>
+                    </flexTableColumn>
+                    <flexTableColumn>
+                        <reportColumn>FORMULA1</reportColumn>
+                        <showSubTotal>false</showSubTotal>
+                        <showTotal>false</showTotal>
+                        <type>aggregate</type>
+                    </flexTableColumn>
+                    <flexTableColumn>
+                        <reportColumn>FORMULA2</reportColumn>
+                        <showSubTotal>false</showSubTotal>
+                        <showTotal>false</showTotal>
+                        <type>aggregate</type>
+                    </flexTableColumn>
+                    <flexTableSortInfo>
+                        <sortColumn>FORMULA1</sortColumn>
+                        <sortOrder>1</sortOrder>
+                    </flexTableSortInfo>
+                    <hideChatterPhotos>true</hideChatterPhotos>
+                </flexComponentProperties>
+                <footer>-100 = worst, 100 = best.</footer>
+                <groupingSortProperties />
+                <report>Survey_Analytics/NPS_by_Survey</report>
+                <title>NPS by survey</title>
+            </dashboardComponent>
+            <rowIndex>7</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>8</columnIndex>
             <dashboardComponent>
                 <chartAxisRange>Manual</chartAxisRange>
                 <chartAxisRangeMax>100.0</chartAxisRangeMax>
@@ -266,7 +314,7 @@
     </dashboardGridLayout>
     <dashboardType>LoggedInUser</dashboardType>
     <description
-    >How your surveys are doing: responses, scores by survey and topic, the lowest-scoring questions and time to finish. Each person sees only the responses they have access to.</description>
+    >How your surveys are doing: responses, scores by survey and topic, NPS, the lowest-scoring questions and time to finish. Each person sees only the responses they have access to.</description>
     <isGridLayout>true</isGridLayout>
     <numSubscriptions>0</numSubscriptions>
     <textColor>#000000</textColor>

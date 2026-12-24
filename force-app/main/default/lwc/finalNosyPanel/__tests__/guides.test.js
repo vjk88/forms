@@ -337,7 +337,7 @@ it('says whether the question was selected or picked as an example', async () =>
     expect(card(panel)).toContain('An example from this form');
 });
 it('explains survey results on surveys only', async () => {
-    for (const word of ['dashboard', 'report', 'topic', 'average'])
+    for (const word of ['dashboard', 'report', 'topic', 'average', 'nps'])
         expect(guides('survey', word)[0].id).toBe('results');
     for (const type of ['form', 'freeform'])
         expect(guides(type).map((g) => g.id)).not.toContain('results');

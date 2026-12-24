@@ -122,12 +122,14 @@ const topics = [
     {
         id: 'results',
         title: 'See how your survey is doing',
-        terms: 'dashboard report results score average topic chart tag responses analytics statistics numbers compare lowest',
+        terms: 'dashboard report results score average topic chart tag responses analytics statistics numbers compare lowest nps net promoter recommend',
         first: 'In Structure, click a rating question. In its properties, under Topics (chart tags), pick a topic.',
         second: 'Publish and collect responses. Then open the App Launcher, search for Dashboards and open Survey results.',
         action: 'Show a rating question',
         tips: [
             'Ratings, scales, emoji, agree or disagree, 0 to 10 and grids get a score from 0 (worst) to 100 (best). Text, choices, yes/no and rankings are saved but not scored.',
+            'NPS by survey is for NPS questions (0 to 10): the percent who picked 9 or 10, minus the percent who picked 0 to 6. It runs from -100 to 100, and 7s and 8s count only in the total.',
+            'A few answers can swing NPS a lot, so check the Answers column next to it. A survey with two NPS questions gets one combined NPS.',
             'A calculated answer counts too, if you turn on Count in score reports in its properties.',
             'A high answer always counts as good. Ask “How easy was this?”, not “How hard was this?”.',
             'One topic per question reads best. A question with two gets its own bar, like “Support; Onboarding”.',
