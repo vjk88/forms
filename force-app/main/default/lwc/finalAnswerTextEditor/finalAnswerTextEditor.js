@@ -89,6 +89,14 @@ export default class FinalAnswerTextEditor extends LightningElement {
         this.refs.box.focus();
     }
 
+    /** Nosy opens a text here: at the button its guide is about. */
+    @api
+    focusInsert() {
+        const { menu } = this.refs;
+        menu.scrollIntoView?.({ block: 'nearest' });
+        menu.focus();
+    }
+
     get _format() {
         return { rich: !this.plain };
     }

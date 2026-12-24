@@ -340,7 +340,7 @@ For Add, use a labelled question picker with Continue and Cancel. Jump to the co
 
 Place the folded page icon and Nosy beside Publish. In Build, a 300–360px panel docks to the right when the workspace is at least 1280px wide. Tools stays independent. Below that width, use the existing tab strip with Nosy after Editor and Preview. Keep the preview mounted. Only the open preference and Explain hidden questions are remembered for this tab.
 
-Guide me follows the selected question. All guides searches the same nine topics. Steps name controls exactly as Studio labels them, so renaming a control means updating its step in `finalNosyGuides`. Each guide has one teal action, named for what it opens, and no second link to the same place. The accent card says whether its question is the one selected or an example. Keep steps short and the close action separate. In that card, show the actual controlling answer and distinguish Hidden, Visible and unavailable context. Choice buttons change one preview input immediately. Text boxes are local until **Try in preview**. Move focus into Preview on narrow screens and announce the result. Briefly outline only the requested target, without movement for reduced motion.
+Guide me follows the selected question. All guides searches the same eleven topics. A selected Display text or Callout opens the guide for text. Steps name controls exactly as Studio labels them, so renaming a control means updating its step in `finalNosyGuides`. Each guide has one teal action, named for what it opens, and no second link to the same place. The accent card says whether its question is the one selected or an example. Keep steps short and the close action separate. What three steps can’t hold goes in a plain **Good to know** list under the card, one function per bullet. In that card, show the actual controlling answer and distinguish Hidden, Visible and unavailable context. Choice buttons change one preview input immediately. Text boxes are local until **Try in preview**. Move focus into Preview on narrow screens and announce the result. Briefly outline only the requested target, without movement for reduced motion.
 
 ## 6. States
 
@@ -435,6 +435,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-24 v2.35.** Nosy gains two guides, Show an answer in your text and Show record details in your text, and the **Good to know** list under a guide’s card.
 - **2026-12-24 v2.34.** 5.39 gains the record's fields and their guest ticks; `finalStudioDialog` gains size small (35rem) for a short form.
 - **2026-12-23 v2.33.** New pattern 5.39 (Insert answer) for answers inside text, in Display text, Callout and the thank-you title and message. The delete notice also names texts that show the deleted answer, and the Translation editor shows answers by name.
 - **2026-12-23 v2.32.** Section-header icons go from 46 to 300, all hand-drawn, grouped by topic in the picker. Names and search words moved to `finalSectionIconNames` so forms load only the drawings. Customer icon uploads are ruled out.

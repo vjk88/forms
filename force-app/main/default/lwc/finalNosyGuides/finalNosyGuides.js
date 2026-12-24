@@ -1,4 +1,4 @@
-import { usesMappingSteps, usesAutofill } from 'c/finalFormTypes';
+import { usesMappingSteps, usesAutofill, FORM, SURVEY } from 'c/finalFormTypes';
 import { actionsOf, answerIndex } from 'c/finalMappingModel';
 import { isAnswerable } from 'c/finalRepeatGroups';
 import { previewChoices } from 'c/finalSampleAnswers';
@@ -8,9 +8,12 @@ import {
     visibilityDescriptions,
     describeCondition
 } from 'c/finalConditionsSummary';
+import { textReads } from 'c/finalTextAnswers';
+import { readsOf, RECORD } from 'c/finalAnswerWords';
 
 // Steps name the controls as Studio labels them. Renaming a control in
-// Studio means changing its step here.
+// Studio means changing its step here. `tips` is for what a guide's three
+// steps can't hold: each is one more thing the feature does.
 const topics = [
     {
         id: 'visibility',
@@ -46,7 +49,42 @@ const topics = [
         first: 'In the tools, click Autofill, then Add rule.',
         second: 'Under Fill from, choose where the answers come from. Then match its fields to your questions.',
         action: 'Open Autofill',
-        related: ['mapping', 'visibility', 'testing']
+        related: ['mapping', 'textRecord', 'testing']
+    },
+    {
+        id: 'textAnswers',
+        title: 'Show an answer in your text',
+        terms: 'insert answer merge field personalize personalise placeholder variable token dynamic name greeting backup words display text callout thank you message title',
+        first: 'In Structure, click a Display text or Callout. To add one, click Blocks in the tools.',
+        second: 'Under the text, click Insert answer and pick a question. It goes in as {First name}.',
+        action: 'Open the text',
+        tips: [
+            'Backup words show when there’s no answer. Type them after a bar: {First name|there}.',
+            'The thank-you title and message have Insert answer too. Go to Design › Advanced design › Finish. Each outcome has its own.',
+            'You can type {First name} yourself. It works when it matches the question’s label.',
+            'Rename a question and your text keeps up. Delete one and Studio names the texts that used it.',
+            'A hidden question counts as no answer. Questions in repeating sections aren’t in the list, because they have several answers.',
+            'Choices, dates and amounts read the way people see them on the form. Answers always show as plain text, never as links.',
+            'In Translate, keep the part in braces and translate the words around it. You can translate backup words too.'
+        ],
+        related: ['textRecord', 'translate', 'formula']
+    },
+    {
+        id: 'textRecord',
+        title: 'Show record details in your text',
+        terms: 'insert answer choose a field merge field personalize personalise personal link record contact account name guest not signed in tick backup words display text callout thank you',
+        first: 'In Structure, click a Display text or Callout. Click Insert answer, then Choose a field… at the bottom of the list.',
+        second: 'Pick the field and add Backup words. For guests to see it, tick Show to people who aren’t signed in. Click Insert.',
+        action: 'Open the text',
+        tips: [
+            'To make a link, publish, then click Autofill in the tools. Under Create personalized link, paste a Record ID and click Create link. You need access to the ticked fields yourself.',
+            'Backup words show when someone opens the form without a link, when the field is blank, or when they can’t see it.',
+            'Inside Salesforce, people see the fields they have access to. On your public site only ticked fields show, even to signed-in people.',
+            'A tick counts everywhere on this form. If you change one, links you made earlier stop filling in when you publish. Make new ones.',
+            'To end links yourself, click Stop earlier links, next to Create link.',
+            'It works in the thank-you title and message too: Design › Advanced design › Finish.'
+        ],
+        related: ['textAnswers', 'autofill', 'publish']
     },
     {
         id: 'formula',
@@ -95,6 +133,15 @@ const topics = [
     }
 ];
 
+/** Which record the fields come from: the first thing to know. */
+function recordTip(type) {
+    if (type === SURVEY)
+        return 'The fields come from the record this survey is about: the one in its personal link, or the record page it sits on. Connect the survey to an object first, in Form settings › Connected object.';
+    if (type === FORM)
+        return 'The fields come from the record this form is editing, or the one a personal link is made for.';
+    return 'The fields come from the record a personal link is made for. You choose its object once, and all your text uses it.';
+}
+
 export function guides(type, query = '') {
     const direct = !usesMappingSteps(type);
     const q = query.trim().toLowerCase();
@@ -102,6 +149,8 @@ export function guides(type, query = '') {
     const found = topics
         .filter(({ id }) => id !== 'autofill' || usesAutofill(type))
         .map((topic) => {
+            if (topic.id === 'textRecord')
+                return { ...topic, tips: [recordTip(type), ...topic.tips] };
             if (!direct) return topic;
             if (topic.id === 'mapping')
                 return {
@@ -142,12 +191,54 @@ export function questions(spec) {
         )
     );
 }
+/** The two guides about text, and the blocks they are about. */
+export const isTextGuide = (id) => id === 'textAnswers' || id === 'textRecord';
+function textBlocks(spec) {
+    return (spec?.pages || []).flatMap((page) =>
+        (page.sections || []).flatMap((section) =>
+            (section.elements || [])
+                .filter((el) => el.type === 'richText' || el.type === 'callout')
+                .map((el) => ({ el, section, page }))
+        )
+    );
+}
+const showsRecord = (read) => read.startsWith(RECORD);
+
+/** Each text that shows answers (or record fields), and which ones. `names`
+ *  is what Insert answer offers (c/finalTextAnswers answerQuestions). */
+export function textUses(spec, id, names) {
+    const byId = new Map((names || []).map((q) => [q.id, q]));
+    const record = id === 'textRecord';
+    return textReads(spec)
+        .map(({ name, reads }) => ({
+            name: name.replace(/^t/, 'T'),
+            reads: reads.filter((read) => showsRecord(read) === record)
+        }))
+        .filter(({ reads }) => reads.length)
+        .map(({ name, reads }, i) => ({
+            key: String(i),
+            text: name,
+            status: reads
+                .map((read) => {
+                    const q = byId.get(read);
+                    if (!q)
+                        return record
+                            ? human(read.slice(RECORD.length))
+                            : 'a deleted question';
+                    return q.guests ? q.name + ' (guests too)' : q.name;
+                })
+                .join(', ')
+        }));
+}
+
 const checks = (el) => el?.validation?.some((v) => v.type !== 'required');
 export function suggested(spec, selected, tool) {
     const el = questions(spec).find((x) => x.el.id === selected)?.el;
     if (tool === 'translate') return 'translate';
     if (tool === 'mapping' || tool === 'autofill' || tool === 'testing')
         return tool;
+    if (selected && textBlocks(spec).some((x) => x.el.id === selected))
+        return 'textAnswers';
     if (el?.visibility?.rules?.length) return 'visibility';
     if (checks(el)) return 'checks';
     if (el?.type === 'formula') return 'formula';
@@ -155,6 +246,17 @@ export function suggested(spec, selected, tool) {
 }
 
 export function exampleFor(spec, selected, id) {
+    if (isTextGuide(id)) {
+        const blocks = textBlocks(spec);
+        const record = id === 'textRecord';
+        return (
+            blocks.find((x) => x.el.id === selected) ||
+            blocks.find(({ el }) =>
+                readsOf(el.config?.html).some((r) => showsRecord(r) === record)
+            ) ||
+            blocks[0]
+        );
+    }
     const all = questions(spec);
     const eligible = all.filter(({ el }) => {
         if (id === 'checks')

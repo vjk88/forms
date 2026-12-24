@@ -34,6 +34,7 @@ import {
 } from 'c/finalChoiceLook';
 import { limitProblems, MAX_ENTRIES_PER_GROUP } from 'c/finalRepeatGroups';
 import { findIcons, iconLabel } from 'c/finalSectionIconNames';
+import { isTextGuide } from 'c/finalNosyGuides';
 
 /**
  * finalPropertyPanel — the selected node's editor, a direct port of the
@@ -1240,6 +1241,12 @@ export default class FinalPropertyPanel extends LightningElement {
             return this.template
                 .querySelector('c-final-conditions-summary[data-rule]')
                 ?.openEditor();
+        }
+        if (isTextGuide(category)) {
+            this.template
+                .querySelector('c-final-answer-text-editor')
+                ?.focusInsert();
+            return undefined;
         }
         const checks =
             category === 'checks' &&

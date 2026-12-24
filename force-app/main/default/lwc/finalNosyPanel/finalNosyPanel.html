@@ -73,7 +73,7 @@
                         <section class="ny-card">
                             <div class="ny-kicker">{model.kicker}</div>
                             <h3>{model.title}</h3>
-                            <p>{model.summary}</p>
+                            <p lwc:if={model.summary}>{model.summary}</p>
                             <p lwc:if={model.reason}>{model.reason}</p>
                             <template
                                 for:each={model.conditions}
@@ -133,6 +133,14 @@
                         </section>
                     </div></template
                 >
+                <section lwc:if={hasTips} class="ny-tips">
+                    <h3>Good to know</h3>
+                    <ul>
+                        <template for:each={tips} for:item="tip">
+                            <li key={tip.text}>{tip.text}</li>
+                        </template>
+                    </ul>
+                </section>
                 <h3 class="ny-related">Related guides</h3>
                 <template for:each={related} for:item="item">
                     <button

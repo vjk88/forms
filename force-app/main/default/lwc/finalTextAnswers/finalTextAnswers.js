@@ -297,6 +297,14 @@ function answerTexts(spec) {
     return out;
 }
 
+/** What every text shows: [{ name, reads }], `reads` as readsOf gives it. */
+export function textReads(spec) {
+    return answerTexts(spec).map(({ name, text }) => ({
+        name,
+        reads: readsOf(text)
+    }));
+}
+
 /** Names of the texts that use the answer to any of these questions. */
 export function textsReading(spec, ids) {
     const wanted = new Set(ids);
