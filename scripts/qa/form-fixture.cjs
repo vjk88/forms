@@ -397,6 +397,12 @@ const A11Y_PAGES = {
                     { optionStyle: 'cards', renderAs: 'Checkbox_Group' },
                     need('Visit cards')
                 ),
+                choice(
+                    'e_boxesm',
+                    'Visit boxes',
+                    { renderAs: 'Checkbox_Group' },
+                    need('Visit boxes')
+                ),
                 block(
                     'q_picm',
                     'imageChoice',

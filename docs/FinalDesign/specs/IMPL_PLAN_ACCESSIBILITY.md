@@ -14,7 +14,7 @@ Measured with the slice 0 checker on the guest site, the Lightning tab and the S
 | R1 blocked Next | Works on Stepper, Tabs, Rail and Split Hero (PRs 566 to 568). One at a time deliberately leaves focus on the button when the red question is already in view, and announces it. | Keep. The checker guards both. |
 | R2 Matrix | **Fixed** (slice 2). | Done. |
 | R3 Instructions, consent | **Fixed** (slice 3), Publish check included. | Done. |
-| R4 Choices, uploads | **Half fixed.** One-answer choices are radio buttons and say they are required (slice 2). Several-answer choices and uploads still lack the cue; upload buttons still lack the question. | Slice 4. |
+| R4 Choices, uploads | **Fixed** (slices 2 and 4). | Done. |
 | R5 Move | Broken. Only sibling moves by keyboard. | None. Mock first. |
 | R6 Pictures | Broken in both places. The new section icon picker (PR 589) has no file control and is keyboard-ready. | None. |
 | R7a Language | **Half done.** PR 587 replaced the English toast with "Taking you to the next page…", translatable per form. | Drop the toast task and `Final_Run_RedirectingTo`. Only `lang` on the form is left. |

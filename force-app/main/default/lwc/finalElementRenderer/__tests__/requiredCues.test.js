@@ -1,0 +1,138 @@
+import { createElement } from 'lwc';
+import FinalElementRenderer from 'c/finalElementRenderer';
+
+/** Where a control can't carry aria-required (a group of on/off buttons, an
+ *  upload), "required" is part of what is read with it, exactly once. */
+
+const OPTIONS = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B' }
+];
+const several = (extra) => ({
+    type: 'field',
+    config: {
+        inputType: 'multipicklist',
+        renderAs: 'Checkbox_Group',
+        options: OPTIONS,
+        ...extra
+    }
+});
+const file = (extra) => ({
+    type: 'file',
+    config: { accept: '.pdf' },
+    ...extra
+});
+const STAGED = { upload: { staged: true, context: null } };
+
+const mount = (question) => {
+    const el = createElement('c-final-element-renderer', {
+        is: FinalElementRenderer
+    });
+    el.element = { id: 'e1', label: 'Transcript', ...question };
+    document.body.appendChild(el);
+    return el;
+};
+const heard = (el, selector) =>
+    (
+        el.shadowRoot
+            .querySelector(selector)
+            .getAttribute('aria-describedby') || ''
+    )
+        .split(' ')
+        .filter(Boolean)
+        .map((id) => {
+            const found = [...el.shadowRoot.querySelectorAll('[id]')].filter(
+                (n) => n.id === id
+            );
+            return found.length === 1
+                ? found[0].textContent.trim()
+                : `${found.length} elements called ${id}`;
+        });
+
+afterEach(() => document.body.replaceChildren());
+
+describe.each([
+    ['several chips', several({ optionStyle: 'chips' }), '.choice-row'],
+    ['several cards', several({ optionStyle: 'cards' }), '.choice-row'],
+    [
+        'several pictures',
+        { type: 'imageChoice', config: { multiple: true, options: OPTIONS } },
+        '.ic-grid'
+    ],
+    ['an upload right away', file(STAGED), '[role="group"]']
+])('%s', (name, question, selector) => {
+    it('says Required after the instructions and before the error', async () => {
+        const el = mount({
+            ...question,
+            required: true,
+            description: 'Pick all that apply',
+            errors: ['Answer this.']
+        });
+        expect(heard(el, selector)).toEqual([
+            'Pick all that apply',
+            'required',
+            'Answer this.'
+        ]);
+        expect(
+            el.shadowRoot.querySelector(selector).hasAttribute('aria-required')
+        ).toBe(false);
+        el.element = { ...el.element, required: false, errors: [] };
+        await Promise.resolve();
+        expect(heard(el, selector)).toEqual(['Pick all that apply']);
+    });
+});
+
+it.each([
+    [
+        'one-answer chips',
+        { ...several({ renderAs: 'Radio_Buttons', optionStyle: 'chips' }) },
+        '.choice-row'
+    ],
+    [
+        'one-answer pictures',
+        { type: 'imageChoice', config: { options: OPTIONS } },
+        '.ic-grid'
+    ]
+])('%s say it with aria-required, not twice', (name, question, selector) => {
+    const el = mount({ ...question, required: true });
+    expect(heard(el, selector)).toEqual([]);
+    expect(
+        el.shadowRoot.querySelector(selector).getAttribute('aria-required')
+    ).toBe('true');
+});
+
+describe('an upload sent with the form', () => {
+    const button = '.block-file-frame';
+
+    it('is called by what it does and its question', async () => {
+        const el = mount(
+            file({ required: true, description: 'Last year only' })
+        );
+        const drop = el.shadowRoot.querySelector(button);
+        expect(drop.getAttribute('aria-label')).toBe('Add a file — Transcript');
+        const words = heard(el, button);
+        expect(words[0]).toBe('Last year only');
+        expect(words[1]).toMatch(/\.pdf/);
+        expect(words[2]).toBe('required');
+        el.element = { ...el.element, label: '', config: { multiple: true } };
+        await Promise.resolve();
+        expect(drop.getAttribute('aria-label')).toBe('Add files');
+    });
+
+    it('a refused file and a missing answer are both read, each once', async () => {
+        const el = mount(file({ required: true, errors: ['Add a file.'] }));
+        const input = el.shadowRoot.querySelector('input[type="file"]');
+        const big = new File(['x'], 'big.pdf');
+        Object.defineProperty(big, 'size', { value: 9e9 });
+        Object.defineProperty(input, 'files', { value: [big] });
+        input.dispatchEvent(new CustomEvent('change'));
+        await new Promise((r) => {
+            setTimeout(r, 0);
+        });
+        const words = heard(el, button);
+        expect(words).toHaveLength(4);
+        expect(words.join()).not.toMatch(/elements called/);
+        expect(words[2]).toMatch(/big\.pdf/);
+        expect(words[3]).toBe('Add a file.');
+    });
+});

@@ -94,6 +94,24 @@ Checked on the public site and the Lightning tab at 1280 and 320, and Next and B
 
 Checked on the public site at 1280 and 320, the Lightning tab, and the Studio preview.
 
+## Slice 4: required cues and uploads (rest of R4), 2026-12-24
+
+- **Several-answer chips, cards and pictures** say "required" after their instructions. `aria-required` isn't allowed on a group of on/off buttons, so it is part of the description. Salesforce's own checkbox group already said it.
+- **Upload sent with the form:** the button is called "Add a file — Transcript". Its file types, "required" and any error are its description.
+- **Upload right away:** the question's group says instructions, "required" and the error. The plan had two new settings on `finalFileUpload` for this; the group around it already had the words, so none were needed. The uploader's own group is now named by what it accepts, so the question isn't said twice.
+- **One scanner exception:** axe wants the size and type hint in the upload button's name because it is drawn inside the button. WCAG 2.5.3 doesn't count format hints as the label, and the hint is read as the description. The checker lets this one button pass that one rule, only while its name starts with its own words.
+- **Corrects slice 3:** a refused file and a missing answer shown together shared one id.
+
+| | Before | After |
+| --- | --- | --- |
+| R4 Choices | 22 of 25 | 25 of 25 |
+| R4 Upload with the form | 0 of 4 | 4 of 4 |
+| R4 Upload right away | 2 of 3 | 3 of 3 |
+| SCAN | 7 of 7 | 7 of 7, now with uploads on the page |
+| Look | | Not one pixel differs (public site, three screens) |
+
+Checked on the public site at 1280 and 320 and on the Lightning tab.
+
 ## Found on the way, not part of this plan
 
 - **Links in consent terms** stand out by colour only, with no underline (axe `link-in-text-block`, on both hosts). It was like this before. Underlining them restyles published forms, so it waits for the owner's word. The SCAN pages leave the consent page out until then.

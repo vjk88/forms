@@ -344,6 +344,14 @@ const choicesRun = {
             );
         }
 
+        // Salesforce's own checkbox group
+        const boxes = ax.all('group', /Visit boxes/)[0];
+        t(
+            'several-answer checkboxes: a group that says required',
+            /required/i.test(`${boxes?.name} ${boxes?.description}`),
+            `"${boxes?.name}", description "${boxes?.description}"`
+        );
+
         const radio = (group, name) =>
             page
                 .getByRole('radiogroup', { name: group, exact: true })
@@ -864,6 +872,18 @@ async function scan(page, rules) {
                 }
                 return false;
             };
+            // The upload button is called "Add a file — Transcript"; the size
+            // and types under it are its description. axe wants every visible
+            // word in the name, WCAG 2.5.3 leaves format hints out of it. Only
+            // this button, and only while its name starts with its own words.
+            const hintIsNotLabel = (rule, el) =>
+                rule === 'label-content-name-mismatch' &&
+                el.matches('.block-file-frame[aria-describedby]') &&
+                el
+                    .getAttribute('aria-label')
+                    .startsWith(
+                        el.querySelector('.block-file-prompt').innerText
+                    );
             const result = await window.axe.run(document, {
                 resultTypes: ['violations'],
                 elementRef: true,
@@ -873,7 +893,10 @@ async function scan(page, rules) {
             });
             return result.violations.flatMap((v) =>
                 v.nodes
-                    .filter((n) => ours(n.element))
+                    .filter(
+                        (n) =>
+                            ours(n.element) && !hintIsNotLabel(v.id, n.element)
+                    )
                     .map((n) => `${v.id}: ${n.target.flat().pop()}`)
             );
         },
@@ -891,7 +914,8 @@ const scanRun = (layout) => ({
             'choices',
             'matrices',
             'calculated',
-            'described'
+            'described',
+            'files'
         ]
     },
     async check(page, t) {
