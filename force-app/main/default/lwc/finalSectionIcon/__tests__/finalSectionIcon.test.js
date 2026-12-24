@@ -1,9 +1,7 @@
 import { createElement } from 'lwc';
-import FinalSectionIcon, {
-    SECTION_ICONS,
-    sectionIcon
-} from 'c/finalSectionIcon';
+import FinalSectionIcon, { DRAWINGS, sectionIcon } from 'c/finalSectionIcon';
 import FinalSectionRenderer from 'c/finalSectionRenderer';
+import FIRST_46 from './first46.json';
 
 /**
  * Section-header icons (DESIGN_SYSTEM.md, "Icons"): our own drawings, each
@@ -16,19 +14,29 @@ describe('c-final-section-icon', () => {
         }
     });
 
-    it('gives every icon its own key, label, words and drawing', () => {
-        const keys = SECTION_ICONS.map((i) => i.key);
-        const labels = SECTION_ICONS.map((i) => i.label);
-        const drawings = SECTION_ICONS.map((i) => i.d);
-        expect(new Set(keys).size).toBe(keys.length);
-        expect(new Set(labels).size).toBe(labels.length);
-        expect(new Set(drawings).size).toBe(drawings.length);
-        for (const icon of SECTION_ICONS) {
-            expect(icon.key).toMatch(/^[a-z_]+$/);
-            expect(icon.words.trim()).not.toBe('');
-            expect(icon.d).toMatch(/^M/);
+    it('gives every icon its own key and its own drawing, on the grid', () => {
+        const entries = Object.entries(DRAWINGS);
+        expect(entries).toHaveLength(300);
+        expect(new Set(Object.values(DRAWINGS)).size).toBe(entries.length);
+        for (const [key, d] of entries) {
+            expect(key).toMatch(/^[a-z_]+$/);
+            // one path of plain drawing commands, starting with a move
+            expect(d).toMatch(/^M[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/);
         }
-        expect(SECTION_ICONS.length).toBeGreaterThanOrEqual(40);
+    });
+
+    it('never changes the first 46 drawings: published forms use them', () => {
+        const first = Object.keys(FIRST_46);
+        expect(first).toHaveLength(46);
+        for (const key of first) {
+            expect(DRAWINGS[key]).toBe(FIRST_46[key]);
+        }
+    });
+
+    it('a name from Object itself is not an icon', () => {
+        expect(sectionIcon('constructor')).toBeNull();
+        expect(sectionIcon('toString')).toBeNull();
+        expect(sectionIcon(null)).toBeNull();
     });
 
     it('draws a known icon and nothing for an old Salesforce name', async () => {

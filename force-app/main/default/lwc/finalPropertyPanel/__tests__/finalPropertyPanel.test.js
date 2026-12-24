@@ -392,10 +392,9 @@ describe('c-final-property-panel (the FormStudio port)', () => {
         search.dispatchEvent(new CustomEvent('change'));
         await flush();
         const icons = el.shadowRoot.querySelectorAll('.pp-ic');
-        expect(Array.from(icons, (b) => b.getAttribute('aria-label'))).toEqual([
-            'Payment',
-            'Money'
-        ]);
+        expect(
+            Array.from(icons, (b) => b.getAttribute('aria-label')).slice(0, 2)
+        ).toEqual(['Payment', 'Money']);
         icons[0].click();
         expect(events.at(-1)).toEqual({ patch: { icon: 'credit_card' } });
 
@@ -409,6 +408,97 @@ describe('c-final-property-panel (the FormStudio port)', () => {
 
         // NO delete button anywhere (owner delta)
         expect(el.shadowRoot.textContent).not.toContain('Delete');
+    });
+
+    describe('the icon picker', () => {
+        const open = async (icon) => {
+            const el = mount({
+                kind: 'section',
+                node: {
+                    id: 'sec_1',
+                    title: 'Contact',
+                    elements: [],
+                    showHeader: true,
+                    icon
+                }
+            });
+            await flush();
+            return el;
+        };
+        const icons = (el) => [...el.shadowRoot.querySelectorAll('.pp-ic')];
+        const stops = (el) =>
+            icons(el)
+                .filter((b) => b.tabIndex === 0)
+                .map((b) => b.dataset.icon);
+        const press = async (el, key) => {
+            const from = icons(el).find((b) => b.tabIndex === 0);
+            from.dispatchEvent(new KeyboardEvent('keydown', { key }));
+            await flush();
+        };
+
+        it('groups the icons under topics and names the chosen one', async () => {
+            const el = await open('tooth');
+            const topics = [...el.shadowRoot.querySelectorAll('.pp-ictopic')];
+            expect(topics.length).toBeGreaterThan(10);
+            expect(topics[0].getAttribute('aria-label')).toBe('People');
+            expect(
+                el.shadowRoot.querySelector('.pp-icnow').textContent.trim()
+            ).toBe('Dental');
+            expect(
+                icons(el).filter((b) => b.ariaPressed === 'true')
+            ).toHaveLength(1);
+        });
+
+        it('an old Salesforce pick shows no name', async () => {
+            const el = await open('utility:user');
+            expect(el.shadowRoot.querySelector('.pp-icnow')).toBeNull();
+        });
+
+        it('is one tab stop: the chosen icon, then wherever the arrows go', async () => {
+            const el = await open('people');
+            expect(stops(el)).toEqual(['people']);
+            await press(el, 'ArrowRight');
+            expect(stops(el)).toEqual(['id_card']);
+            await press(el, 'Home');
+            expect(stops(el)).toEqual(['person']);
+            await press(el, 'ArrowLeft'); // nothing before the first
+            expect(stops(el)).toEqual(['person']);
+            await press(el, 'End');
+            expect(stops(el)).toEqual([icons(el).at(-1).dataset.icon]);
+            icons(el).at(-1).dispatchEvent(new FocusEvent('blur'));
+            await flush();
+            expect(stops(el)).toEqual(['people']);
+        });
+
+        it('a search does not follow you to the next section', async () => {
+            const el = await open();
+            const search = el.shadowRoot.querySelector(
+                '.pp-icsearch lightning-input'
+            );
+            search.value = 'dentist';
+            search.dispatchEvent(new CustomEvent('change'));
+            await flush();
+            expect(icons(el)).toHaveLength(1);
+            // the same section, edited: the search stays
+            el.node = { ...el.node, icon: 'tooth' };
+            await flush();
+            expect(icons(el)).toHaveLength(1);
+            el.node = { ...el.node, id: 'sec_2' };
+            await flush();
+            expect(icons(el)).toHaveLength(300);
+        });
+
+        it('says so when nothing matches', async () => {
+            const el = await open();
+            const search = el.shadowRoot.querySelector(
+                '.pp-icsearch lightning-input'
+            );
+            search.value = 'zzz';
+            search.dispatchEvent(new CustomEvent('change'));
+            await flush();
+            expect(icons(el)).toHaveLength(0);
+            expect(el.shadowRoot.querySelector('.pp-icnone')).not.toBeNull();
+        });
     });
 
     describe('a heading the layout tucks away (the page name is already in the navigation)', () => {

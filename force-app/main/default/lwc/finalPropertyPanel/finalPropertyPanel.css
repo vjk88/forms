@@ -284,16 +284,53 @@
     align-items: center;
 }
 
+/* room for the chosen icon, so the first pick doesn't push the list down */
+.pp-ichead {
+    min-height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--c-studio-space-3);
+}
+
+.pp-icnow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--c-studio-space-2);
+    min-width: 0;
+    color: var(--c-studio-accent-text);
+    font-size: var(--c-studio-fs-small);
+}
+
 .pp-icgrid {
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: var(--c-studio-space-1);
-    max-height: 132px;
+    max-height: 280px;
     overflow: auto;
     padding: var(--c-studio-space-2);
     border: 1px solid var(--c-studio-border);
     border-radius: var(--c-studio-radius-md);
     background: var(--c-studio-surface-subtle);
+}
+
+.pp-ictopic {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: var(--c-studio-space-1);
+}
+
+.pp-ictopic + .pp-ictopic {
+    margin-top: var(--c-studio-space-3);
+}
+
+/* stays at the top while its topic scrolls by; covers the box's own padding */
+.pp-icname {
+    grid-column: 1 / -1;
+    position: sticky;
+    top: calc(-1 * var(--c-studio-space-2));
+    padding: var(--c-studio-space-2);
+    background: var(--c-studio-surface-subtle);
+    color: var(--c-studio-text-weak);
+    font-size: var(--c-studio-fs-small);
+    font-weight: var(--c-studio-fw-strong);
 }
 
 .pp-ic {
@@ -318,7 +355,6 @@
 }
 
 .pp-icnone {
-    grid-column: 1 / -1;
     margin: 0;
 }
 

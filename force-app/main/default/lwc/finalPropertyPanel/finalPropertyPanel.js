@@ -33,7 +33,7 @@ import {
     toSchemaOptions
 } from 'c/finalChoiceLook';
 import { limitProblems, MAX_ENTRIES_PER_GROUP } from 'c/finalRepeatGroups';
-import { SECTION_ICONS } from 'c/finalSectionIcon';
+import { findIcons, iconLabel } from 'c/finalSectionIconNames';
 
 /**
  * finalPropertyPanel — the selected node's editor, a direct port of the
@@ -135,6 +135,22 @@ function renderAsChoicesFor(inputType, polymorphic) {
 /** The combobox's last option, with the permission: opens the inline box. */
 const CREATE_TOPIC_VALUE = '__create__';
 
+/** The icon nearest in the row below (dir 1) or above (dir -1). */
+function nextRow(all, at, dir) {
+    const spots = all.map((el) => el.getBoundingClientRect());
+    const here = spots[at];
+    const beyond = spots.filter((r) => (r.top - here.top) * dir > 1);
+    if (!beyond.length) return null;
+    const top = beyond.reduce(
+        (best, r) => ((best - r.top) * dir > 0 ? r.top : best),
+        beyond[0].top
+    );
+    const gap = (r) => Math.abs(r.left - here.left);
+    const row = beyond.filter((r) => Math.abs(r.top - top) <= 1);
+    const pick = row.reduce((a, r) => (gap(r) < gap(a) ? r : a));
+    return all[spots.indexOf(pick)];
+}
+
 export default class FinalPropertyPanel extends LightningElement {
     /** 'element' | 'section' | 'page' (block wrapper sections arrive as
      *  their inner element — the studio resolves that before passing). */
@@ -206,6 +222,8 @@ export default class FinalPropertyPanel extends LightningElement {
     uploading = false;
     uploadError;
     iconSearch = '';
+    /** The icon holding the picker's one tab stop while it has focus. */
+    _iconStop = null;
 
     @api
     get node() {
@@ -215,6 +233,9 @@ export default class FinalPropertyPanel extends LightningElement {
         // a "Name in formulas" error belongs to the answer that had it
         if ((value && value.id) !== (this._node && this._node.id)) {
             this._clearNameError = true;
+            // nor does an icon search follow you to the next section
+            this.iconSearch = '';
+            this._iconStop = null;
         }
         this._node = value;
         // undefined (not null) keeps the wire idle when there is no repeater
@@ -2054,27 +2075,35 @@ export default class FinalPropertyPanel extends LightningElement {
         return Boolean(this.n.icon);
     }
 
-    /** The drawn section icons (c/finalSectionIcon), searched by their
-     *  friendly name and words: "money" finds Money and Payment. */
-    get iconChoices() {
-        const q = this.iconSearch.trim().toLowerCase();
+    /** The chosen icon's name, shown beside the label: with 300 icons the
+     *  highlighted one is usually out of sight in the list. */
+    get iconNow() {
+        return iconLabel(this.n.icon);
+    }
+
+    /** The drawn section icons by topic, searched by their friendly names and
+     *  words (c/finalSectionIconNames). One tab stop: arrow keys move. */
+    get iconTopics() {
         const current = this.n.icon;
-        return SECTION_ICONS.filter(
-            (icon) =>
-                !q ||
-                `${icon.label} ${icon.words} ${icon.key}`
-                    .toLowerCase()
-                    .includes(q)
-        ).map((icon) => ({
-            key: icon.key,
-            label: icon.label,
-            pressed: String(icon.key === current),
-            cls: icon.key === current ? 'pp-ic on' : 'pp-ic'
+        const topics = findIcons(this.iconSearch);
+        const shown = topics.flatMap((t) => t.icons.map((i) => i.key));
+        const stop =
+            [this._iconStop, current].find((key) => shown.includes(key)) ||
+            shown[0];
+        return topics.map((topic) => ({
+            label: topic.label,
+            icons: topic.icons.map((icon) => ({
+                key: icon.key,
+                label: icon.label,
+                pressed: String(icon.key === current),
+                tab: icon.key === stop ? '0' : '-1',
+                cls: icon.key === current ? 'pp-ic on' : 'pp-ic'
+            }))
         }));
     }
 
     get noIconMatch() {
-        return this.iconSearch.trim() !== '' && this.iconChoices.length === 0;
+        return this.iconTopics.length === 0;
     }
 
     // ---- repeater inspector (§4.4 — DEDICATED) ----
@@ -2566,7 +2595,35 @@ export default class FinalPropertyPanel extends LightningElement {
         this.iconSearch = event.target.value;
     }
 
+    /** Arrows, Home and End move between icons. Up and Down go by what is on
+     *  screen, because a topic's last row is rarely full. */
+    handleIconKey(event) {
+        const all = [...this.template.querySelectorAll('.pp-ic')];
+        const at = all.indexOf(event.currentTarget);
+        const next = {
+            ArrowRight: () => all[at + 1],
+            ArrowLeft: () => all[at - 1],
+            ArrowDown: () => nextRow(all, at, 1),
+            ArrowUp: () => nextRow(all, at, -1),
+            Home: () => all[0],
+            End: () => all[all.length - 1]
+        }[event.key];
+        if (!next) return;
+        event.preventDefault();
+        const target = next();
+        if (!target) return;
+        this._iconStop = target.dataset.icon;
+        target.focus();
+    }
+
+    /** Leaving the picker hands the tab stop back to the chosen icon. */
+    handleIconBlur(event) {
+        const to = event.relatedTarget;
+        if (!to || !to.dataset || !to.dataset.icon) this._iconStop = null;
+    }
+
     handleSelectIcon(event) {
+        this._iconStop = event.currentTarget.dataset.icon;
         this._prop({ icon: event.currentTarget.dataset.icon });
     }
 

@@ -1424,7 +1424,15 @@
 
                 <template lwc:if={showHeader}>
                     <div class="pp-fld">
-                        <span class="pp-label">Header icon</span>
+                        <div class="pp-ichead">
+                            <span class="pp-label">Header icon</span>
+                            <span lwc:if={iconNow} class="pp-icnow">
+                                <c-final-section-icon
+                                    name={n.icon}
+                                ></c-final-section-icon>
+                                {iconNow}
+                            </span>
+                        </div>
                         <div class="pp-icsearch">
                             <lightning-input
                                 variant="label-hidden"
@@ -1444,27 +1452,54 @@
                                 ></lightning-button>
                             </template>
                         </div>
-                        <div class="pp-icgrid">
-                            <template for:each={iconChoices} for:item="ic">
-                                <button
-                                    key={ic.key}
-                                    type="button"
-                                    class={ic.cls}
-                                    data-icon={ic.key}
-                                    title={ic.label}
-                                    aria-label={ic.label}
-                                    aria-pressed={ic.pressed}
-                                    onclick={handleSelectIcon}
+                        <div
+                            class="pp-icgrid"
+                            role="toolbar"
+                            aria-label="Header icon"
+                        >
+                            <template for:each={iconTopics} for:item="topic">
+                                <div
+                                    key={topic.label}
+                                    class="pp-ictopic"
+                                    role="group"
+                                    aria-label={topic.label}
                                 >
-                                    <c-final-section-icon
-                                        name={ic.key}
-                                    ></c-final-section-icon>
-                                </button>
+                                    <span class="pp-icname" aria-hidden="true"
+                                        >{topic.label}</span
+                                    >
+                                    <template
+                                        for:each={topic.icons}
+                                        for:item="ic"
+                                    >
+                                        <button
+                                            key={ic.key}
+                                            type="button"
+                                            class={ic.cls}
+                                            data-icon={ic.key}
+                                            title={ic.label}
+                                            aria-label={ic.label}
+                                            aria-pressed={ic.pressed}
+                                            tabindex={ic.tab}
+                                            onclick={handleSelectIcon}
+                                            onkeydown={handleIconKey}
+                                            onblur={handleIconBlur}
+                                        >
+                                            <c-final-section-icon
+                                                name={ic.key}
+                                            ></c-final-section-icon>
+                                        </button>
+                                    </template>
+                                </div>
                             </template>
-                            <p lwc:if={noIconMatch} class="pp-hint pp-icnone">
-                                No icon matches. Try a word like person, money
-                                or dates.
-                            </p>
+                            <div role="status">
+                                <p
+                                    lwc:if={noIconMatch}
+                                    class="pp-hint pp-icnone"
+                                >
+                                    No icon matches. Try a word like person,
+                                    money or dates.
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </template>
