@@ -401,6 +401,9 @@
                     </template>
                 </div>
             </template>
+            <template lwc:if={saysRequired}>
+                <span id={requiredId} hidden>{requiredTitle}</span>
+            </template>
         </div>
     </template>
     <template lwc:elseif={isCalculated}>
@@ -575,7 +578,7 @@
                 lwc:ref="stagedQuestion"
                 tabindex="-1"
                 aria-label={uploadQuestionLabel}
-                aria-describedby={uploadDescription}
+                aria-describedby={describedBy}
             >
                 <c-final-file-upload
                     context-version={uploadContext}
@@ -588,12 +591,15 @@
                 ></c-final-file-upload>
             </div>
             <template lwc:if={hasErrors}
-                ><div id="upload-error" class="field-errors" role="alert">
+                ><div id={errorsId} class="field-errors" role="alert">
                     <template for:each={errors} for:item="msg"
                         ><p key={msg} class="field-error">{msg}</p></template
                     >
                 </div></template
             >
+            <template lwc:if={saysRequired}>
+                <span id={requiredId} hidden>{requiredTitle}</span>
+            </template>
         </div>
     </template>
     <template lwc:elseif={isFile}>
@@ -624,7 +630,8 @@
             <button
                 type="button"
                 class={fileDropClass}
-                aria-describedby={fileHintId}
+                aria-label={fileButtonLabel}
+                aria-describedby={fileDescribedBy}
                 ondragover={handleFileDragOver}
                 ondragleave={handleFileDragLeave}
                 ondrop={handleFileDrop}
@@ -675,7 +682,7 @@
             </template>
 
             <template lwc:if={fileError}>
-                <div id={errorsId} class="field-errors" role="alert">
+                <div id={fileErrorId} class="field-errors" role="alert">
                     <p class="field-error">{fileError}</p>
                 </div>
             </template>
@@ -685,6 +692,9 @@
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
                 </div>
+            </template>
+            <template lwc:if={saysRequired}>
+                <span id={requiredId} hidden>{requiredTitle}</span>
             </template>
         </div>
     </template>
@@ -1045,6 +1055,9 @@
                         <p key={msg} class="field-error">{msg}</p>
                     </template>
                 </div>
+            </template>
+            <template lwc:if={saysRequired}>
+                <span id={requiredId} hidden>{requiredTitle}</span>
             </template>
         </div>
     </template>

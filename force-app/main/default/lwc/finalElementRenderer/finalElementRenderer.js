@@ -922,10 +922,6 @@ export default class FinalElementRenderer extends LightningElement {
         return this.el.label || this.filePrompt;
     }
 
-    get uploadDescription() {
-        return this.hasErrors ? 'upload-error' : null;
-    }
-
     get uploadContext() {
         return this.el.upload?.context;
     }
@@ -1002,6 +998,16 @@ export default class FinalElementRenderer extends LightningElement {
         return this.fileMultiple
             ? this._t('Final_Run_AddFiles')
             : this._t('Final_Run_AddFile');
+    }
+
+    get fileButtonLabel() {
+        return this.el.label
+            ? `${this.filePrompt} — ${this.el.label}`
+            : this.filePrompt;
+    }
+
+    get fileDescribedBy() {
+        return this._describe(this.fileHintId);
     }
 
     get fileHint() {
@@ -1257,19 +1263,36 @@ export default class FinalElementRenderer extends LightningElement {
 
     termsId = 'terms';
 
+    requiredId = 'required-note';
+    fileErrorId = 'file-error';
+
     get shownInstructions() {
-        return this.showCustomLabel ? this.captionText : undefined;
+        const shown =
+            this.showCustomLabel ||
+            this.isStagedFile ||
+            (this.isFile && this.el.label);
+        return shown ? this.captionText : undefined;
+    }
+
+    /** These can't carry aria-required: a group of on/off buttons, an upload.
+     *  (Salesforce's own checkbox group says it by itself.) */
+    get saysRequired() {
+        const severalButtons =
+            this.choiceIsMulti && (this.isChipChoice || this.isImageChoice);
+        return Boolean(this.el.required && (severalButtons || this.isFile));
     }
 
     /** What a screen reader adds after a control's name: the instructions, a
-     *  hint of the control's own, then the error. Only ids that are on the
-     *  page right now. */
+     *  hint of the control's own, "Required", then the error. Only ids that
+     *  are on the page right now. */
     _describe(hintId) {
         const errorShown = this.isField ? this.showFieldErrors : this.hasErrors;
         return (
             [
                 this.shownInstructions && this.captionId,
                 hintId,
+                this.saysRequired && this.requiredId,
+                this.fileError && this.fileErrorId,
                 errorShown && this.errorsId
             ]
                 .filter(Boolean)

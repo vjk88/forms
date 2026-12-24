@@ -75,7 +75,14 @@ describe('file upload: one tag per question, rows from the server', () => {
         expect(uploader.multiple).toBe(true);
         expect(uploader.recordId).toBeUndefined();
         expect(uploader.label).toBeUndefined();
-        expect(group.getAttribute('aria-label')).toBe('Documents');
+        // the question names the group around this one; here, what it accepts
+        const guidance = group.getAttribute('aria-labelledby');
+        expect(
+            [...el.shadowRoot.querySelectorAll('.fu-help')].some(
+                (n) => n.id === guidance
+            )
+        ).toBe(true);
+        expect(group.hasAttribute('aria-label')).toBe(false);
         expect(group.getAttribute('aria-busy')).toBe('false');
         const later = new CustomEvent('drop', { cancelable: true });
         group.dispatchEvent(later);

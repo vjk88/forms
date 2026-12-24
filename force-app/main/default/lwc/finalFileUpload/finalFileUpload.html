@@ -16,12 +16,13 @@
             <p class="fu-help">{previewText}</p>
         </template>
         <!-- Upload Files straight away; disabled until the signed tag is ready.
-             No uploader label: the question's label already sits above, and
-             the group keeps that name for screen readers. -->
+             No uploader label: the question sits above, and the renderer's
+             group around this component is named by it. This one says what
+             the uploader accepts. -->
         <template lwc:if={showUploader}>
             <div
                 role="group"
-                aria-label={label}
+                aria-labelledby="guidance"
                 aria-busy={groupBusy}
                 ondragover={handleDisabledDrop}
                 ondrop={handleDisabledDrop}
@@ -39,7 +40,7 @@
                 ><p class="fu-help" role="status">{preparingText}</p></template
             >
         </template>
-        <p class="fu-help">{guidance}</p>
+        <p id="guidance" class="fu-help">{guidance}</p>
         <ul class="fu-list" aria-label={label}>
             <template for:each={rows} for:item="file">
                 <li key={file.key} class="fu-row">
