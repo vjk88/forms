@@ -471,4 +471,40 @@ private class FinalFreeformTemplatesTest {
         );
         Assert.isTrue(FinalUploadPolicy.staged(live), 'live takes files');
     }
+
+    @IsTest
+    static void aStarterWithNoFileQuestionPublishesWithoutUploads() {
+        insert new Final_Settings__c(Name = 'org', Uploads_Enabled__c = true);
+        Id formId = (Id) FinalFormCreateController.createFreeformFromTemplate(
+                'employee',
+                'Join us',
+                'nordic',
+                null,
+                null
+            )
+            .get('formId');
+        Test.startTest();
+        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+            (String) FinalStudioController.loadStudio(formId).get('specJson')
+        );
+        spec.put(
+            'resolved',
+            new Map<String, Object>{
+                'tokens' => new Map<String, Object>{ '--c-accent' => '#1e3a8a' }
+            }
+        );
+        Id versionId = FinalSpecController.publishSpec(
+            formId,
+            JSON.serialize(spec)
+        );
+        Test.stopTest();
+        Assert.isFalse(
+            FinalUploadPolicy.staged(
+                (Map<String, Object>) JSON.deserializeUntyped(
+                    FinalSpecController.getSpec(formId, versionId)
+                )
+            ),
+            'submitting never waits on upload setup'
+        );
+    }
 }

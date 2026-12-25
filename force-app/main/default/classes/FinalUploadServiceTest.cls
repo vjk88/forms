@@ -670,4 +670,23 @@ private with sharing class FinalUploadServiceTest {
         FinalUploadPolicy.followOrg(spec);
         Assert.areEqual(true, multipleOf(spec), 'several files');
     }
+
+    @IsTest
+    static void aLiveFormWithNoFileQuestionNeverDependsOnUploads() {
+        insert new Final_Settings__c(Name = 'org', Uploads_Enabled__c = true);
+        Map<String, Object> spec = new Map<String, Object>{
+            'pages' => new List<Object>()
+        };
+        Assert.isFalse(FinalUploadPolicy.forPublish(spec), 'left alone');
+
+        // Studio marks it, in case the author adds a file question
+        Assert.isTrue(FinalUploadPolicy.followOrg(spec), 'ready in Studio');
+        Assert.isTrue(
+            FinalUploadPolicy.forPublish(spec),
+            'unmarked on publish'
+        );
+        Assert.isFalse(FinalUploadPolicy.staged(spec), 'plain submit');
+
+        Assert.isTrue(FinalUploadPolicy.forPublish(fileDesign(null)), 'marked');
+    }
 }

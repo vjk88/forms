@@ -474,4 +474,35 @@ private with sharing class FinalUploadGuestTest {
         }
         Test.stopTest();
     }
+
+    @IsTest
+    static void aPublicFormStillSendsWithNothingAttachedWhereUploadsAreOff() {
+        Form_Version__c v = FinalUploadTestData.published(false);
+        update new Final_Settings__c(
+            Id = Final_Settings__c.getInstance('org').Id,
+            Uploads_Enabled__c = false
+        );
+        String payload = FinalGuestTicketTestUtil.withTicket(
+            v.Form__c,
+            JSON.serialize(
+                FinalUploadTestData.payload(
+                    v,
+                    null,
+                    new List<Map<String, Object>>(),
+                    true
+                )
+            )
+        );
+        Test.startTest();
+        Assert.isTrue(
+            FinalGuestController.submitGuest(v.Form__c, payload).success,
+            'sent'
+        );
+        Test.stopTest();
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM Contact WHERE LastName = 'Upload respondent'],
+            'saved once'
+        );
+    }
 }

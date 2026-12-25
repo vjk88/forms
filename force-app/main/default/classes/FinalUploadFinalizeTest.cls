@@ -531,4 +531,62 @@ private with sharing class FinalUploadFinalizeTest {
             'Attempt expired'
         );
     }
+
+    private static void switchUploadsOff() {
+        update new Final_Settings__c(
+            Id = Final_Settings__c.getInstance('org').Id,
+            Uploads_Enabled__c = false
+        );
+    }
+
+    private static String nothingAttached(Form_Version__c v) {
+        return JSON.serialize(
+            FinalUploadTestData.payload(
+                v,
+                null,
+                new List<Map<String, Object>>()
+            )
+        );
+    }
+
+    /** Nothing attached: no upload session, on a site that can't have one. */
+    @IsTest
+    static void nothingAttachedSubmitsWhereUploadsAreOff() {
+        Form_Version__c v = FinalUploadTestData.published(false);
+        switchUploadsOff();
+        String payload = nothingAttached(v);
+        Test.startTest();
+        FinalSubmitController.SubmitResult saved = FinalSubmitController.submitForm(
+            v.Form__c,
+            v.Id,
+            payload
+        );
+        FinalSubmitController.SubmitResult again = FinalSubmitController.submitForm(
+            v.Form__c,
+            v.Id,
+            payload
+        );
+        Test.stopTest();
+        Assert.isNotNull(saved.recordId, 'saved');
+        Assert.areEqual(
+            saved.recordId,
+            again.recordId,
+            'a retry saves nothing'
+        );
+        Assert.areEqual(0, [SELECT COUNT() FROM Form_Upload__c], 'no session');
+    }
+
+    @IsTest
+    static void aRequiredFileIsStillRequiredWithNoSession() {
+        Form_Version__c v = FinalUploadTestData.published(true);
+        String payload = nothingAttached(v);
+        Test.startTest();
+        try {
+            FinalSubmitController.submitForm(v.Form__c, v.Id, payload);
+            Assert.fail('The required file was missing');
+        } catch (AuraHandledException e) {
+            Assert.areEqual(0, [SELECT COUNT() FROM Contact], 'nothing saved');
+        }
+        Test.stopTest();
+    }
 }

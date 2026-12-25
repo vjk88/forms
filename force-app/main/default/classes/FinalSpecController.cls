@@ -166,7 +166,7 @@ public with sharing class FinalSpecController {
         }
 
         // The org decides how files travel, whatever the caller sent.
-        if (FinalUploadPolicy.followOrg(spec)) {
+        if (FinalUploadPolicy.forPublish(spec)) {
             specJson = JSON.serialize(spec);
         }
 

@@ -47,6 +47,22 @@ public with sharing class FinalUploadFinalizeService {
             throw FinalUploadService.refuse(null);
         }
         Context c = new Context();
+        if (
+            token == null &&
+            FinalUploadPolicy.listOf(payload.get('fileRefs')).isEmpty()
+        ) {
+            // Nothing was attached, so there is no upload to authorize: the
+            // form still sends where uploads are off or the site isn't set up
+            // for them. Required file questions are still enforced.
+            FinalUploadValidation.manifest(
+                spec,
+                new List<Map<String, Object>>(),
+                UserInfo.getUserType() == 'Guest'
+            );
+            c.empty = true;
+            current = c;
+            return c;
+        }
         c.attempt = FinalUploadService.authenticate(token);
         Form_Upload__c a = c.attempt;
         String key = FinalUploadPolicy.stringOf(meta.get('submissionKey'));
@@ -285,6 +301,7 @@ public with sharing class FinalUploadFinalizeService {
         if (
             current != null &&
             !current.replayed &&
+            !current.empty &&
             current.attempt.Status__c == 'CONSUMED'
         ) {
             current.attempt.Result_Child_Count__c = childCount;

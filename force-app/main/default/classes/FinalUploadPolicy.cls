@@ -64,8 +64,8 @@ public with sharing class FinalUploadPolicy {
     /**
      * The org decides how a form takes files, never its author: native uploads
      * wherever they are switched on, the small inline path (signed-in people
-     * only) where they aren't. Runs when Studio opens a form and on publish,
-     * so a live form changes only when it is published again.
+     * only) where they aren't. Studio asks when it opens a form, so a file
+     * question added there gets the right settings. See forPublish for live.
      *
      * With nothing said, the inline path takes one file and native uploads
      * take several, so a question that never said gets what it had.
@@ -73,23 +73,48 @@ public with sharing class FinalUploadPolicy {
      * @return Whether anything changed.
      */
     public static Boolean followOrg(Map<String, Object> spec) {
-        Boolean wantsNative = switchedOn();
-        if (wantsNative == staged(spec)) {
-            return false;
-        }
+        return useNative(spec, switchedOn());
+    }
+
+    /**
+     * The same choice for a form going live, except that a form with no file
+     * question never gets native uploads: every submit there would depend on
+     * upload setup it has no use for.
+     * @param spec The design, changed in place.
+     * @return Whether anything changed.
+     */
+    public static Boolean forPublish(Map<String, Object> spec) {
+        return useNative(spec, switchedOn() && !fileQuestions(spec).isEmpty());
+    }
+
+    private static List<Map<String, Object>> fileQuestions(
+        Map<String, Object> spec
+    ) {
+        List<Map<String, Object>> found = new List<Map<String, Object>>();
         for (Object page : listOf(spec.get('pages'))) {
             for (Object section : listOf(mapOf(page).get('sections'))) {
                 for (Object item : listOf(mapOf(section).get('elements'))) {
-                    Map<String, Object> element = mapOf(item);
-                    if (element.get('type') != 'file') {
-                        continue;
-                    }
-                    Map<String, Object> config = mapOf(element.get('config'));
-                    if (config.get('multiple') == null) {
-                        config.put('multiple', !wantsNative);
-                        element.put('config', config);
+                    if (mapOf(item).get('type') == 'file') {
+                        found.add(mapOf(item));
                     }
                 }
+            }
+        }
+        return found;
+    }
+
+    private static Boolean useNative(
+        Map<String, Object> spec,
+        Boolean wantsNative
+    ) {
+        if (wantsNative == staged(spec)) {
+            return false;
+        }
+        for (Map<String, Object> element : fileQuestions(spec)) {
+            Map<String, Object> config = mapOf(element.get('config'));
+            if (config.get('multiple') == null) {
+                config.put('multiple', !wantsNative);
+                element.put('config', config);
             }
         }
         Map<String, Object> settings = mapOf(spec.get('settings'));
