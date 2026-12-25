@@ -838,6 +838,12 @@
     height: 100%;
     min-height: 420px;
 }
+/* In Design the guide sets the height where the page scrolls, and scrolls
+   inside where the host has a height of its own */
+.st-body--np-nosy:not(.st-body--build) > c-final-nosy-panel {
+    flex: 1 1 auto;
+    height: auto;
+}
 @container studio-workspace (min-width:960px) and (max-width:1279px) {
     .st-body--nosy.st-body--np-editor > .st-blueprint {
         flex: 1;
@@ -879,6 +885,14 @@
     flex: 1 1 auto;
     flex-direction: column;
     height: auto;
+}
+
+/* Translate keeps the height it has without the tabs; its panes and the
+   guide scroll inside. */
+.st-body--narrow.st-body--translate {
+    flex: none;
+    height: calc(100vh - 118px);
+    min-height: 480px;
 }
 
 .st-body--narrow:not(.st-body--build) > .st-left {

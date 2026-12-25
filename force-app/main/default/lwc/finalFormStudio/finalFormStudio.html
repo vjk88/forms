@@ -429,7 +429,7 @@
                     <div
                         class="st-np-tabs"
                         role="tablist"
-                        aria-label="Editor or preview"
+                        aria-label={narrowTabsLabel}
                         onkeydown={handleNarrowTabKeydown}
                     >
                         <button
@@ -455,6 +455,7 @@
                             </template>
                         </button>
                         <button
+                            lwc:if={showPreviewTab}
                             type="button"
                             role="tab"
                             id="np-tab-preview"
@@ -562,6 +563,7 @@
                     <aside class="st-left st-left--design">
                         <c-final-design-panel
                             narrow={isNarrowEditing}
+                            compact={finishCompact}
                             spec={spec}
                             form-id={formId}
                             outcome-sources={outcomeSources}
@@ -587,6 +589,7 @@
                                 onpreviewexpand={handlePreviewExpand}
                                 onsessionconsumed={handlePreviewSessionConsumed}
                                 onpreviewvalues={handlePreviewValues}
+                                help-target={helpTarget}
                             ></c-final-preview-stage>
                         </div>
                     </main>
@@ -776,6 +779,7 @@
                     lwc:if={showNosy}
                     spec={spec}
                     topic={guideTopic}
+                    mode={mode}
                     selected={selectedQuestionId}
                     values={previewValues}
                     logic-index={logicIndex}

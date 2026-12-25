@@ -712,3 +712,50 @@ describe('files guide', () => {
         ).toContain('Find File Upload');
     });
 });
+
+describe('steps start from the screen you are on', () => {
+    const first = async (topic, mode) => {
+        const panel = setup(topic);
+        panel.mode = mode;
+        await Promise.resolve();
+        return panel.shadowRoot.querySelector('li').textContent;
+    };
+    it('drops the step you have already done', async () => {
+        expect(await first('look', 'design')).toBe(
+            'Click Change… on the Theme card.'
+        );
+        expect(await first('translate', 'translate')).toBe(
+            'Click Add a language.'
+        );
+        expect(await first('visibility', 'build')).toMatch(/^In Structure,/);
+    });
+    it('names the button at the top when the guide is about another screen', async () => {
+        expect(await first('look', 'build')).toBe(
+            'At the top, click Design. Click Change… on the Theme card.'
+        );
+        expect(await first('translate', 'design')).toBe(
+            'At the top, click Translate. Click Add a language.'
+        );
+        expect(await first('visibility', 'design')).toMatch(
+            /^At the top, click Build\. In Structure,/
+        );
+    });
+    it.each(['publish', 'emails'])(
+        'leaves %s alone: it works from every screen',
+        async (topic) => {
+            for (const mode of ['design', 'build', 'translate'])
+                // eslint-disable-next-line no-await-in-loop
+                expect(await first(topic, mode)).not.toMatch(
+                    /click (Build|Design|Translate)/
+                );
+        }
+    );
+    it('says where to see a rule work when there is no preview to wait for', async () => {
+        const panel = setup('visibility');
+        panel.values = {};
+        panel.mode = 'translate';
+        await Promise.resolve();
+        expect(card(panel)).toContain('Open Build to see this');
+        expect(card(panel)).not.toContain('Waiting for the preview');
+    });
+});

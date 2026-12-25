@@ -5,6 +5,7 @@ import listCreatableObjects from '@salesforce/apex/FinalMappingController.listCr
 import {
     guides,
     exampleFor,
+    firstStep,
     controlFor,
     description,
     directFieldNote,
@@ -45,6 +46,8 @@ function shownResult(el, result) {
 export default class FinalNosyPanel extends LightningElement {
     @api spec;
     @api topic;
+    /** Where the person is: 'build', 'design' or 'translate'. */
+    @api mode = 'build';
     @api selected;
     @api values;
     @api logicIndex = [];
@@ -94,6 +97,9 @@ export default class FinalNosyPanel extends LightningElement {
             guides(this.type).find((g) => g.id === this.topic) ||
             guides(this.type)[0]
         );
+    }
+    get first() {
+        return firstStep(this.current, this.mode);
     }
     get related() {
         const list = guides(this.type);
@@ -182,7 +188,13 @@ export default class FinalNosyPanel extends LightningElement {
                     'Add conditions',
                     'Edit conditions'
                 );
-            const d = description(this.spec, row, state);
+            // Translate has no form preview for the answers to come from.
+            const d = description(
+                this.spec,
+                row,
+                state,
+                this.mode === 'translate' && 'Open Build to see this'
+            );
             m.summary = v
                 ? d.summary
                 : 'Type an answer to see whether it passes.';

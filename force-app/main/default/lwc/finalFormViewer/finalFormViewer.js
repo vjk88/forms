@@ -569,7 +569,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         // Changing the selected guide need not redraw the form. Send its
         // initial result even if the admin has yet to edit any answer.
         Promise.resolve().then(() => {
-            if (this.isConnected && this.testing && this.model)
+            if (this.isConnected && this._helping && this.model)
                 this._sendPreviewValues();
         });
     }
@@ -577,7 +577,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _spotSequence = 0;
 
     _helpRow(id) {
-        if (!this.testing || !this.model || !id) return null;
+        if (!this._helping || !this.model || !id) return null;
         for (const page of this._inlineSpec.pages || []) {
             for (const section of page.sections || []) {
                 const el = section.elements?.find((q) => q.id === id);
@@ -589,6 +589,10 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     @api
     checkPreviewAnswer(id, value) {
+        return this.testing ? this._checkAnswer(id, value) : null;
+    }
+
+    _checkAnswer(id, value) {
         const row = this._helpRow(id);
         if (!row || row.section.repeat) return null;
         const ctx = this._ruleCtx();
@@ -638,16 +642,14 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 !repeated && rules.length
                     ? conditionResult(el.visibility, ctx)
                     : null,
-            check: checking
-                ? this.checkPreviewAnswer(id, this.answers[id])
-                : null,
+            check: checking ? this._checkAnswer(id, this.answers[id]) : null,
             // Re-evaluate an unapplied trial with each change in rule context.
             // Keep the actual answer's check separate for Apply and navigation.
             trial:
                 checking && trial !== undefined
                     ? {
                           value: trial,
-                          check: this.checkPreviewAnswer(id, trial)
+                          check: this._checkAnswer(id, trial)
                       }
                     : undefined
         };
@@ -655,6 +657,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
 
     @api
     showPreviewTarget(id) {
+        if (!this.testing) return null;
         const row = this._helpRow(id);
         if (!row || row.section.repeat) return null;
         const ctx = this._ruleCtx();
@@ -694,6 +697,18 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             this.preservePreview &&
             !!this._inlineSpec &&
             !this.delegateSubmit
+        );
+    }
+
+    /** Can answer Nosy's questions about a rule. Design's preview can too: it
+     *  only reads, so none of Build's testing tools come with it. */
+    get _helping() {
+        return (
+            this.testing ||
+            (!!this.helpTarget &&
+                this.preservePreview &&
+                !!this._inlineSpec &&
+                !this.delegateSubmit)
         );
     }
 
@@ -3824,7 +3839,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
     _sendPreviewValues() {
         if (!this.preservePreview && !this.authoring) return;
         const calculated = this._calc().results;
-        const help = this.testing && this.helpTarget ? this._helpState() : null;
+        const help =
+            this._helping && this.helpTarget ? this._helpState() : null;
         const signature = help ? JSON.stringify(help) : '';
         const sent = this._sentPreviewValues;
         if (
@@ -6512,7 +6528,7 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         // A language change may render a fresh surface while the save continues.
         if (this._submitting) this._lockSubmissionSurface(true);
-        if (this._formulaPlan || this.testing) this._sendPreviewValues();
+        if (this._formulaPlan || this._helping) this._sendPreviewValues();
         this._sendShownOutcome();
         if (
             this.testing &&

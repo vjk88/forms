@@ -84,6 +84,8 @@ export default class FinalDesignPanel extends LightningElement {
     @api formId;
     /** Narrow Studio workspace: the rail becomes a strip above the settings. */
     @api narrow = false;
+    /** Finish in one column: something else needs the room (Nosy). */
+    @api compact = false;
     /** After-submit outcomes: the questions their conditions may read. */
     @api outcomeSources = [];
     @api outcomeSourceIndex;
@@ -206,7 +208,7 @@ export default class FinalDesignPanel extends LightningElement {
         return [
             'panel-root',
             this.narrow ? 'panel-root--narrow' : '',
-            this.isFinish ? 'panel-root--finish' : ''
+            this.isFinish && !this.compact ? 'panel-root--finish' : ''
         ]
             .filter(Boolean)
             .join(' ');
