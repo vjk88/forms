@@ -421,6 +421,7 @@ the guard's `SPECIMENS` map.
 - **`lightning/confirm` never settles in the VF Studio.** Use the inline confirm in `finalStudioDialog`.
 - **`container-type: inline-size` on a flex or grid item collapses it.** Give it `width: 100%`.
 - **`lightning-formatted-rich-text` overrides `overflow-wrap` on its host.** Set `anywhere` on the host.
+- **Long words wrap (2026-12-24, respondent side).** The page frame sets `overflow-wrap: break-word` once and the whole form inherits it; it never changes a width, so do not repeat it. Words that share a flex row with an icon or button need `anywhere` on their own box, but only where the row can spare the room: a short row breaks ordinary words ("Suppor/t"). There, cap the box (`max-width`) or let the buttons wrap below, as ranking rows and Yes/No do. The platform radio and checkbox groups need `word-break: break-word` on the host.
 - **Synthetic shadow retargets events.** Preview clicks are announced by `finalSectionRenderer`'s composed
   `elementclick`; a way back down would need a new `@api` (DEFERRED 48).
 - **The public site serves a published snapshot.** A deploy doesn't reach guests until it's republished.
@@ -442,6 +443,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-24 v2.43.** Long words wrap everywhere on the respondent side; a ranking row moves its arrows under a word that does not fit beside them.
 - **2026-12-24 v2.42.** Section style: Plain, edge cases: Fill opacity no longer switches it off, and folded sections and hidden loose questions leave no empty space.
 - **2026-12-24 v2.41.** Section style: Plain is finished (respondent side): one left edge, no empty padding, a thin line between stacked sections.
 - **2026-12-24 v2.40.** §9: no page leaves on a timer.

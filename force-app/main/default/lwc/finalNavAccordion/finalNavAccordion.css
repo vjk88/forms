@@ -42,6 +42,12 @@
     border-radius: var(--c-radius);
 }
 
+/* Shares its row with the arrow: a long word breaks, the arrow stays put. */
+.trigger-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .chevron {
     --sds-c-icon-color-foreground-default: var(--c-text-weak);
     transition: transform 0.15s ease;

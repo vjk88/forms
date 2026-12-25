@@ -238,6 +238,8 @@
     letter-spacing: var(--c-q-title-tracking, var(--c-label-tracking, normal));
     line-height: var(--c-q-title-lh, 1.3);
     color: var(--c-label-color, var(--c-text));
+    /* a flex row (star, words): only anywhere lets its words break */
+    overflow-wrap: anywhere;
 }
 
 .field-req {
@@ -448,6 +450,10 @@
 .callout-icon {
     flex: none;
     margin-top: 2px;
+}
+
+.block-callout lightning-formatted-rich-text {
+    min-width: 0;
 }
 
 /* Consent: checkbox beside the rich terms text — one row, one answer. */
@@ -1153,6 +1159,8 @@
 }
 .rank-row {
     display: flex;
+    /* a word that does not fit beside the arrows sends the arrows under it */
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     border: 1.5px solid var(--c-field-border);
@@ -1216,10 +1224,23 @@
 }
 .rank-label {
     flex: 1;
+    /* the grip and the number keep their 60px; only a word wider than the rest
+       of the row breaks. Not `anywhere`: that broke "Support" on a 320px phone
+       and "Third" into single letters in a narrow column. */
+    max-width: calc(100% - 60px);
 }
 .rank-arrows {
     display: flex;
+    margin-inline-start: auto;
     gap: 4px;
+}
+/* A 320px phone: 17px less air in the row, so a word like "Support" or
+   "Flexibility" still sits beside its arrows. */
+@container section (max-width: 260px) {
+    .rank-row {
+        gap: 7px;
+        padding-inline: 8px;
+    }
 }
 /* The arrows are answer controls: the density's control height on every
    screen (44px Comfortable, the page frame lifts it to 44px on phones). */
@@ -1289,6 +1310,8 @@
 }
 .mx-col {
     text-align: center;
+    /* a heading a hair wider than its 70px column stays one word */
+    overflow-wrap: normal;
 }
 .mx-row {
     display: grid;
@@ -1302,6 +1325,7 @@
     border-bottom: 1px solid var(--c-field-border);
 }
 .mx-statement {
+    overflow-wrap: anywhere;
     font-size: var(--c-fs-answer);
     padding-right: 8px;
 }
@@ -1427,6 +1451,31 @@
 }
 
 /* ---- Card Deck parity round 2 (owner 2026-08-01) ---- */
+
+/* Long words (2026-12-24): a choice is never wider than its row, so the word
+   inside breaks. A cap, not `overflow-wrap: anywhere`: the capped choice still
+   asks for its longest word, so Yes and No never squeeze a word that fits. */
+.choice-chip,
+.choice-card {
+    max-width: 100%;
+}
+.yn-btn {
+    max-width: min(200px, 100%);
+}
+.choice-chip .chip-text,
+.yn-btn .chip-text {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* The platform's own fieldset is never narrower than its longest word, and we
+   cannot style it: only inherited settings get inside. Its labels carry SLDS's
+   overflow-wrap: break-word, so an inherited `anywhere` stops there. This older
+   spelling means the same and applies whatever overflow-wrap says. */
+.field lightning-radio-group,
+.field lightning-checkbox-group {
+    word-break: break-word;
+}
 
 /* per-option emoji badge + text stack (choice chips AND cards) */
 .choice-emo {
@@ -1642,12 +1691,14 @@
 
 .scale-group.nps-group .scale-endlabels > :first-child {
     grid-area: left;
+    overflow-wrap: anywhere;
     justify-self: start;
     margin-bottom: 4px;
 }
 
 .scale-group.nps-group .scale-endlabels > :last-child {
     grid-area: right;
+    overflow-wrap: anywhere;
     justify-self: end;
     margin-top: 4px;
 }
@@ -1704,12 +1755,14 @@
 
     .scale-group .scale-endlabels > :first-child {
         grid-area: left;
+        overflow-wrap: anywhere;
         justify-self: start;
         margin-bottom: 4px;
     }
 
     .scale-group .scale-endlabels > :last-child {
         grid-area: right;
+        overflow-wrap: anywhere;
         justify-self: end;
         margin-top: 4px;
     }

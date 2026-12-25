@@ -231,6 +231,8 @@
     font-size: var(--c-fs-section);
     font-weight: var(--c-font-display-weight, 600);
     color: var(--c-text);
+    /* shares its row with the icon and the fold arrow: let a long word give */
+    overflow-wrap: anywhere;
 }
 
 /* Collapsible fold toggle — rides the title row's far edge. */
@@ -325,6 +327,7 @@
 
 .rep-entry-label {
     flex: 1;
+    overflow-wrap: anywhere;
     font-size: var(--c-fs-secondary);
     font-weight: 600;
     color: var(--c-text-weak);

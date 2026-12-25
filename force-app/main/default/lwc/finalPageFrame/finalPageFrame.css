@@ -14,6 +14,14 @@
     container: final-form-viewport / inline-size;
 
     /*
+     * A word wider than its line (a web address, a long German word) breaks
+     * onto the next one instead of running off the screen. Every part of the
+     * form inherits this. break-word, not anywhere: it never changes how wide
+     * anything asks to be, so a form whose words fit draws exactly as before.
+     */
+    overflow-wrap: break-word;
+
+    /*
      * Neutral base — the "no theme" render (ARCH §3.1 rule 5).
      * Declared ONCE, here only. The engine's inline tokens on this same host win.
      * Children everywhere consume bare var(--c-x) — no per-file fallbacks.
