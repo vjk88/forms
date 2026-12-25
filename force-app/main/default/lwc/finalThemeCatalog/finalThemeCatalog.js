@@ -1308,7 +1308,7 @@ export function listThemeFamilies() {
 const BRAND_COPY = {
     serviceDesk: {
         title: 'Get Help',
-        subtitle: 'Tell us what went wrong and we will take it from there.'
+        subtitle: 'Tell us what went wrong.'
     },
     clinic: {
         title: 'New Patient Form',
@@ -1328,7 +1328,7 @@ const BRAND_COPY = {
     },
     poster: {
         title: 'Block Party',
-        subtitle: 'Saturday, noon till late. Save your spot.'
+        subtitle: 'Saturday, noon till late.'
     },
     editorialIvory: {
         title: 'The Gazette',

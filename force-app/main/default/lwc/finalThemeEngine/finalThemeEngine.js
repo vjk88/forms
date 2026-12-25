@@ -66,7 +66,7 @@ const RADIUS = {
 
 // How much bigger than the type scale a theme's form title is (Poster).
 const TITLE_SIZES = {
-    huge: 2
+    huge: 2.5
 };
 
 const DENSITY = {

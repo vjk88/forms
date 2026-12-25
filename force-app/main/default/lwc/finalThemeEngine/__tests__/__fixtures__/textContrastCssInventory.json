@@ -244,6 +244,7 @@
     "finalSubmitBar | .back-link:hover | color: var(--c-text)",
     "finalThemeCard | .tc-card | background-color: var(--c-card-backing, var(--c-content-bg, #ffffff))",
     "finalThemeCard | .tc-h | color: var(--c-text, #1f2937)",
+    "finalThemeCard | .tc-head .tc-h | color: var(--c-header-text, var(--c-text, #1f2937))",
     "finalThemeCard | .tc-p | color: var(--c-text-weak, #6b7280)",
     "finalThemeCard | .tc-flabel | color: var(--c-text, #1f2937)",
     "finalThemeCard | .tc-btn | background: var(--c-submit-bg, var(--c-accent, #6366f1))",

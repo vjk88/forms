@@ -48,6 +48,6 @@ describe('the six job looks', () => {
                     ] !== undefined
             );
         expect(scaled).toEqual(['poster']);
-        expect(publish('poster').tokens['--c-title-scale']).toBe(2);
+        expect(publish('poster').tokens['--c-title-scale']).toBe(2.5);
     });
 });

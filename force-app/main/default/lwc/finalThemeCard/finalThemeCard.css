@@ -113,6 +113,11 @@
     color: var(--c-text, #1f2937);
 }
 
+/* the title wears the header's own colour, as on the form */
+.tc-head .tc-h {
+    color: var(--c-header-text, var(--c-text, #1f2937));
+}
+
 .tc-p {
     margin: 3px 0 0;
     font-size: 0.62rem;
