@@ -479,6 +479,17 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         }
         return this._fileUploadSession;
     }
+    _hasUploads() {
+        return (
+            !!this._uploads().token ||
+            Object.entries(this.answers).some(
+                ([id, rows]) =>
+                    this._ruleTypeIndex.get(id) === 'file' &&
+                    Array.isArray(rows) &&
+                    rows.length > 0
+            )
+        );
+    }
     async handleUploadOperation(event) {
         event.stopPropagation();
         const { operation, resolve, reject } = event.detail;
@@ -5896,7 +5907,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             }
             this._submitting = true;
             try {
-                await this._uploads().ensure();
+                // Nothing attached and no upload started: nothing to ask the
+                // server for, so a site that can't take files still submits.
+                if (this._hasUploads()) await this._uploads().ensure();
                 if (submitGeneration !== this._submitGeneration) return;
             } catch (error) {
                 if (submitGeneration !== this._submitGeneration) return;

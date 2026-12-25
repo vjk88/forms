@@ -99,6 +99,24 @@ function server(viewer, arrived = () => []) {
     });
     return actions;
 }
+/** A file the respondent already attached. */
+function attach(viewer) {
+    find(viewer.shadowRoot, 'c-final-file-upload').dispatchEvent(
+        new CustomEvent('valuechange', {
+            detail: {
+                value: [
+                    {
+                        kind: 'stagedV1',
+                        key: 'file-a',
+                        state: 'ready',
+                        name: 'one.pdf'
+                    }
+                ]
+            }
+        })
+    );
+    return flush();
+}
 it('passes an arrived file through the renderer into fileRefs without Base64', async () => {
     let arrived = [];
     let actions;
@@ -224,6 +242,7 @@ it('drops a submit awaiting an attempt after the respondent context changes', as
             release = event.detail.resolve;
         else event.detail.resolve({});
     });
+    await attach(viewer);
     find(viewer.shadowRoot, 'c-final-submit-bar').dispatchEvent(
         new CustomEvent('submit')
     );
@@ -541,6 +560,7 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
             true,
             () => Promise.reject({ body: { message: 'Upload unavailable' } })
         );
+        await attach(viewer);
         submit();
         await flush();
         expect(payloads).toHaveLength(0);
@@ -549,6 +569,22 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
             'Upload unavailable'
         );
         expect(find(viewer.shadowRoot, 'c-final-after-submit')).toBeNull();
+    });
+
+    it('still submits with nothing attached where uploads are not available', async () => {
+        const { viewer, payloads, submit } = await mountRuntime(
+            host,
+            true,
+            () => Promise.reject({ body: { message: 'Upload unavailable' } })
+        );
+        submit();
+        await flush();
+        await flush();
+        expect(payloads).toHaveLength(1);
+        expect(payloads[0].fileRefs).toEqual([]);
+        expect(payloads[0].meta.uploadSessionToken).toBeUndefined();
+        expect(payloads[0].meta.confirmOnly).toBeUndefined();
+        expect(viewer.submitError).not.toBe('Upload unavailable');
     });
 
     it('requests only confirmation if a saved attempt cannot open another upload session', async () => {
@@ -567,6 +603,7 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
                 return action === 'reserve' ? slot : {};
             }
         );
+        await attach(viewer);
         submit();
         await flush();
         expect(viewer.submitError).toBe('Please retry.');

@@ -210,7 +210,9 @@ private class FinalTextAnswersTest {
             )
             .spec;
         String asText = JSON.serialize(copy.get('settings'));
-        Assert.isFalse(asText.contains('el_a'), asText);
+        // the whole id: a fresh one is random and can start with "a" too
+        Assert.isFalse(asText.contains('el_a|'), asText);
+        Assert.isFalse(asText.contains('el_a}'), asText);
         Assert.isTrue(asText.contains('|there}'), asText);
     }
 
