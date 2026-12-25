@@ -9,8 +9,9 @@ import { buildSampleSpec } from 'c/finalSampleSpec';
 // the SAME literal against Apex layoutBlock, so the new-form preview and the
 // created form cannot drift apart.
 const NEW_LAYOUT_TABLE =
-    'scroll:medium:-|stepper:medium:-|tabs:medium:-|accordion:medium:-|' +
-    'rail:medium:-|oneAtATime:medium:-|splitHero:wide:false';
+    'scroll:medium:-:plain|stepper:medium:-:plain|tabs:medium:-:plain|' +
+    'accordion:medium:-:plain|rail:medium:-:plain|' +
+    'oneAtATime:medium:-:plain|splitHero:wide:false:plain';
 const LAYOUTS = [
     'scroll',
     'stepper',
@@ -22,7 +23,9 @@ const LAYOUTS = [
 ];
 const row = (type, block) => {
     const bleed = block.options.fullBleed;
-    return `${type}:${block.maxWidth}:${bleed === undefined ? '-' : bleed}`;
+    return `${type}:${block.maxWidth}:${bleed === undefined ? '-' : bleed}:${
+        block.sectionDefault
+    }`;
 };
 
 describe('newLayoutDefaults', () => {
@@ -41,8 +44,27 @@ describe('newLayoutDefaults', () => {
                 paneFlow: 'oneAtATime'
             },
             maxWidth: 'wide',
-            zonesDefault: { arrangement: 'single', gap: 'md' }
+            zonesDefault: { arrangement: 'single', gap: 'md' },
+            sectionDefault: 'plain'
         });
+    });
+
+    it('a layout switch keeps how the sections start, and never adds it', () => {
+        LAYOUTS.forEach((t) => {
+            expect(
+                layoutAfterSwitch(newLayoutDefaults('scroll'), t).sectionDefault
+            ).toBe('plain');
+            expect(
+                'sectionDefault' in layoutAfterSwitch({ type: 'scroll' }, t)
+            ).toBe(false);
+        });
+    });
+
+    it('the preview draws sections with no style of their own', () => {
+        const styles = buildSampleSpec({ layout: 'scroll' }).pages.flatMap(
+            (p) => p.sections.map((s) => s.style)
+        );
+        expect(new Set(styles)).toEqual(new Set([undefined]));
     });
 
     it('pane flow never rides off Split', () => {

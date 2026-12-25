@@ -8,6 +8,9 @@
  */
 public with sharing class FinalFormCreateController {
     private static final Integer MAX_STARTER_FIELDS = 6;
+    /** New forms start their sections Plain (owner 2026-12-25). A form without
+     *  this key draws Card, so never add it to a form that already exists. */
+    private static final String SECTIONS_START = 'plain';
 
     /**
      * Every object the running user can UPDATE (owner request) — plus the
@@ -212,7 +215,8 @@ public with sharing class FinalFormCreateController {
             'zonesDefault' => new Map<String, Object>{
                 'arrangement' => 'single',
                 'gap' => 'md'
-            }
+            },
+            'sectionDefault' => SECTIONS_START
         };
     }
 
@@ -251,7 +255,6 @@ public with sharing class FinalFormCreateController {
                         new Map<String, Object>{
                             'id' => 'sec_1',
                             'title' => objDesc.getLabel() + ' details',
-                            'style' => 'card',
                             'columns' => 2,
                             'elements' => starterElements(objectApi, objDesc)
                         }
@@ -779,7 +782,10 @@ public with sharing class FinalFormCreateController {
         tpl.spec = new Map<String, Object>{
             'specVersion' => 1,
             'form' => new Map<String, Object>{ 'type' => 'survey' },
-            'layout' => new Map<String, Object>{ 'type' => 'oneAtATime' },
+            'layout' => new Map<String, Object>{
+                'type' => 'oneAtATime',
+                'sectionDefault' => SECTIONS_START
+            },
             'settings' => settings,
             'pages' => new List<Object>{
                 new Map<String, Object>{

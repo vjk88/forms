@@ -206,8 +206,9 @@ private class FinalFormCreateControllerTest {
     // (newLayoutDefaults.test.js) pins the SAME literal, so the new-form
     // preview and the created form cannot drift apart.
     private static final String NEW_LAYOUT_TABLE =
-        'scroll:medium:-|stepper:medium:-|tabs:medium:-|accordion:medium:-|' +
-        'rail:medium:-|oneAtATime:medium:-|splitHero:wide:false';
+        'scroll:medium:-:plain|stepper:medium:-:plain|tabs:medium:-:plain|' +
+        'accordion:medium:-:plain|rail:medium:-:plain|' +
+        'oneAtATime:medium:-:plain|splitHero:wide:false:plain';
 
     @IsTest
     static void layoutBlock_matchesTheSharedTable() {
@@ -236,10 +237,78 @@ private class FinalFormCreateControllerTest {
                     ':' +
                     block.get('maxWidth') +
                     ':' +
-                    (bleed == null ? '-' : String.valueOf(bleed))
+                    (bleed == null ? '-' : String.valueOf(bleed)) +
+                    ':' +
+                    block.get('sectionDefault')
             );
         }
         Assert.areEqual(NEW_LAYOUT_TABLE, String.join(rows, '|'), 'table');
+    }
+
+    // New forms start their sections Plain (owner 2026-12-25), whichever way
+    // they are made. The AI action creates through these same three methods.
+    @IsTest
+    static void everyCreator_startsSectionsPlain() {
+        Test.startTest();
+        Map<String, Object> made = new Map<String, Object>{
+            'form' => FinalFormCreateController.createForm(
+                    'Plain form',
+                    'Contact',
+                    'tabs',
+                    'marbleSplit',
+                    null
+                )
+                .get('versionId'),
+            'survey' => FinalFormCreateController.createSurveyFromTemplate(
+                    'csat',
+                    'Plain survey',
+                    null,
+                    null,
+                    null,
+                    null
+                )
+                .get('versionId'),
+            'survey, layout picked' => FinalFormCreateController.createSurveyFromTemplate(
+                    'nps',
+                    'Plain scroll survey',
+                    null,
+                    null,
+                    'scroll',
+                    null
+                )
+                .get('versionId'),
+            'freeform' => FinalFormCreateController.createFreeformFromTemplate(
+                    'contact',
+                    'Plain freeform',
+                    null,
+                    null,
+                    null
+                )
+                .get('versionId')
+        };
+        Test.stopTest();
+
+        for (String kind : made.keySet()) {
+            Map<String, Object> spec = specOf((Id) made.get(kind));
+            Assert.areEqual(
+                'plain',
+                ((Map<String, Object>) spec.get('layout'))
+                    .get('sectionDefault'),
+                kind + ' starts Plain'
+            );
+            for (Object page : (List<Object>) spec.get('pages')) {
+                for (
+                    Object section : (List<Object>) ((Map<String, Object>) page)
+                        .get('sections')
+                ) {
+                    // a style of its own would beat the start
+                    Assert.isFalse(
+                        ((Map<String, Object>) section).containsKey('style'),
+                        kind + ' leaves the style to the start'
+                    );
+                }
+            }
+        }
     }
 
     @IsTest
@@ -303,15 +372,16 @@ private class FinalFormCreateControllerTest {
     }
 
     private static Map<String, Object> specLayout(Id versionId) {
+        return (Map<String, Object>) specOf(versionId).get('layout');
+    }
+
+    private static Map<String, Object> specOf(Id versionId) {
         Form_Version__c v = [
             SELECT Spec_JSON__c
             FROM Form_Version__c
             WHERE Id = :versionId
         ];
-        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
-            v.Spec_JSON__c
-        );
-        return (Map<String, Object>) spec.get('layout');
+        return (Map<String, Object>) JSON.deserializeUntyped(v.Spec_JSON__c);
     }
 
     @isTest

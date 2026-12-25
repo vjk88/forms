@@ -86,7 +86,7 @@ Open items first in each table; a **Waiting on owner** item cannot start until t
 
 | # | Status | Item | What it is | Spec lives at | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 61 | Waiting on owner | **Layout cleanliness audit** | Other layouts share One at a time's box-in-box look, ragged edges and cramped phone view. | specs/LAYOUT_CLEANLINESS_RECOMMENDATIONS.md (untracked in git) | Section style: Plain finished 2026-12-24 (one edge, no box in box, a line between sections); open: should Plain be the default for new forms? The other decisions from 2026-10-09 still wait; one of them changes every existing form. Related sections already went flat (PR 447). |
+| 61 | Waiting on owner | **Layout cleanliness audit** | Other layouts share One at a time's box-in-box look, ragged edges and cramped phone view. | specs/LAYOUT_CLEANLINESS_RECOMMENDATIONS.md (untracked in git) | Section style: Plain finished 2026-12-24 (one edge, no box in box, a line between sections) and the start for every new form since 2026-12-25 (owner); existing forms keep Card. The other decisions from 2026-10-09 still wait; one of them changes every existing form. Related sections already went flat (PR 447). |
 
 ## Very nice to have
 

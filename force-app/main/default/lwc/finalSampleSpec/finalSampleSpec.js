@@ -19,7 +19,6 @@ const SAMPLE_PAGES = [
             {
                 id: 'sec_sample_contact',
                 title: 'Contact',
-                style: 'card',
                 columns: 2,
                 elements: [
                     field('first', 'First name', 'text', true),
@@ -31,7 +30,6 @@ const SAMPLE_PAGES = [
             {
                 id: 'sec_sample_address',
                 title: 'Address',
-                style: 'card',
                 columns: 2,
                 elements: [
                     field('street', 'Street', 'text', false),
@@ -47,7 +45,6 @@ const SAMPLE_PAGES = [
             {
                 id: 'sec_sample_project',
                 title: 'Project',
-                style: 'card',
                 columns: 1,
                 elements: [
                     field('date', 'Preferred date', 'date', false),
@@ -63,7 +60,6 @@ const SAMPLE_PAGES = [
             {
                 id: 'sec_sample_confirm',
                 title: 'Confirm',
-                style: 'card',
                 columns: 1,
                 elements: [
                     field('updates', 'Send me updates', 'checkbox', false)

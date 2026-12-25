@@ -940,6 +940,28 @@ describe('c-final-design-panel', () => {
         expect(lastSpec(handler).layout.options.narrowMode).toBe('progressBar');
     });
 
+    it.each([
+        ['a new form', 'plain', 'Default (Plain)'],
+        ['a form made before', undefined, 'Default (Card)']
+    ])('Section style on %s', async (_n, sectionDefault, label) => {
+        const spec = buildSampleSpec({ layout: 'scroll', themeKey: 'nordic' });
+        if (sectionDefault) {
+            spec.layout.sectionDefault = sectionDefault;
+        } else {
+            delete spec.layout.sectionDefault;
+        }
+        const el = mount(spec);
+        await goAdvanced(el);
+        await openArea(el, 'fields');
+        const style = el.shadowRoot.querySelector(
+            'lightning-combobox[data-key="sectionStyle"]'
+        );
+        expect(style.options[0].label).toBe(label);
+        expect(style.value).toBe(style.options[0].value);
+        // how a form starts is not a change the author made
+        expect(el.shadowRoot.querySelector('.changes-reset')).toBeNull();
+    });
+
     it('audit batch: sections group, no Focus control, oaat bleed, scroll dividers', async () => {
         // Body › Sections writes a sparse sectionStyle override
         const el = mount();

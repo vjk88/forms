@@ -172,6 +172,10 @@ export function layoutNamesPages(type, options, pageCount) {
 /** Width every other layout starts with (FinalFormCreateController too). */
 const NEW_FORM_MAX_WIDTH = 'medium';
 
+/** New forms start their sections Plain (owner 2026-12-25). A form made before
+ *  has no `sectionDefault` and draws Card; never add one to an existing form. */
+const NEW_FORM_SECTIONS = 'plain';
+
 /**
  * The layout block a brand-new form starts with. FinalFormCreateController
  * writes the same thing (its `layoutBlock`); a jest test and an Apex test pin
@@ -187,7 +191,8 @@ export function newLayoutDefaults(type, paneFlow) {
         type: type || DEFAULT_TYPE,
         options,
         maxWidth: (row && row.maxWidth) || NEW_FORM_MAX_WIDTH,
-        zonesDefault: { arrangement: 'single', gap: 'md' }
+        zonesDefault: { arrangement: 'single', gap: 'md' },
+        sectionDefault: NEW_FORM_SECTIONS
     };
 }
 
@@ -195,7 +200,7 @@ export function newLayoutDefaults(type, paneFlow) {
  * The layout block after Studio switches a form to `type` (+ paneFlow).
  * Options are layout-specific, so they are rebuilt: a stale splitHero
  * paneFlow must never ride into a stepper spec. Layout-agnostic keys
- * (maxWidth, zonesDefault) carry over. Coming INTO Split from another layout
+ * (maxWidth, zonesDefault, sectionDefault) carry over. Coming INTO Split from another layout
  * takes Split's new-form start (carded, Wide); a Split ↔ Conversational switch
  * keeps the form's own full-bleed and width.
  */

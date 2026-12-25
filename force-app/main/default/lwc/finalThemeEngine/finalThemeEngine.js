@@ -1188,9 +1188,11 @@ function computeReadableText({
 /**
  * @param {object|null} themeProps    theme-property shape (ARCH §4.1) or null = no theme
  * @param {object|null} formOverrides SPARSE same-shape deltas (spec `theme.overrides`)
+ * @param {string} [sectionDefault]   the look a section without a style of its own
+ *   starts with (spec `layout.sectionDefault`); Card when the form doesn't say
  * @returns {object} full `--c-*` → value map, or `{}` when nothing is themed
  */
-export function resolveTokens(themeProps, formOverrides) {
+export function resolveTokens(themeProps, formOverrides, sectionDefault) {
     if (!themeProps && !formOverrides) {
         return {};
     }
@@ -1349,8 +1351,9 @@ export function resolveTokens(themeProps, formOverrides) {
             : MESHES[fx.mesh] || [];
     const submitBg = pal.submitBg || pal.accent;
     const sectionLook = SECTION_LOOKS[p.sectionStyle] || null;
-    // Swatch basis: unset global style = each section's default preset (card).
-    const sectionSwatchLook = sectionLook || SECTION_LOOKS.card;
+    // Unset global style = the look this form's sections start with.
+    const sectionStart = SECTION_LOOKS[sectionDefault] || SECTION_LOOKS.card;
+    const sectionSwatchLook = sectionLook || sectionStart;
     // A real translucency choice (<100) counts as a section customization —
     // it must never be an inert slider when the style is unset.
     const sectionBgOpacityOn =
@@ -1546,7 +1549,7 @@ export function resolveTokens(themeProps, formOverrides) {
         // win over the look; Fill opacity wraps whatever fill is in play
         // (every surface fill gets one — owner ruling 2026-07-08, sections
         // caught up 2026-07-12). Setting ONLY the opacity activates the
-        // default card tint so the slider is never inert.
+        // look the sections start with, so on Card the slider is never inert.
         '--c-section-pad': density.sectionPad,
         // Section headers (owner 2026-07-31): 'hidden' removes every title
         // row (display:none — gone from the a11y tree too). Unset = show;
@@ -1558,7 +1561,7 @@ export function resolveTokens(themeProps, formOverrides) {
                 (sectionLook
                     ? sectionLook.bg
                     : sectionBgOpacityOn
-                      ? SECTION_LOOKS.card.bg
+                      ? sectionStart.bg
                       : null),
             pal.sectionBgOpacity
         ),

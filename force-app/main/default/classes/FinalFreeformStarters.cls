@@ -41,7 +41,6 @@ public with sharing class FinalFreeformStarters {
                         new Map<String, Object>{
                             'id' => 'sec_' + id,
                             'title' => title,
-                            'style' => 'card',
                             'columns' => 2,
                             'elements' => questions
                         }

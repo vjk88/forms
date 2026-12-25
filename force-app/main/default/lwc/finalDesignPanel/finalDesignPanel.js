@@ -494,7 +494,27 @@ export default class FinalDesignPanel extends LightningElement {
     }
 
     get tokens() {
-        return resolveTokens(this.themeProps, this.overrides);
+        return resolveTokens(
+            this.themeProps,
+            this.overrides,
+            this.sectionDefault
+        );
+    }
+
+    /** How this form's sections look until a Section style is picked. */
+    get sectionDefault() {
+        return this._spec.layout && this._spec.layout.sectionDefault;
+    }
+
+    /** A control's choices, worded for this form. */
+    _optionsOf(control) {
+        if (this.sectionDefault !== 'plain') {
+            return control.options;
+        }
+        return control.options.map((o) => ({
+            ...o,
+            label: o.plainStartLabel || o.label
+        }));
     }
 
     get layoutType() {
@@ -803,7 +823,7 @@ export default class FinalDesignPanel extends LightningElement {
                     // glass over an opaque fill does nothing: a real warning
                     vm.hintClass = 'ctl-hint ctl-hint--warn';
                 }
-                vm.options = c.options.map((o) => ({
+                vm.options = this._optionsOf(c).map((o) => ({
                     ...o,
                     selected: o.value === current
                 }));
@@ -811,7 +831,7 @@ export default class FinalDesignPanel extends LightningElement {
                 // It reads '' as "nothing picked", so the empty option gets a
                 // stand-in value; a value no option has shows the first one,
                 // as the browser's own dropdown did.
-                vm.comboOptions = c.options.map((o) => ({
+                vm.comboOptions = this._optionsOf(c).map((o) => ({
                     label: o.label,
                     value: comboValue(o.value)
                 }));

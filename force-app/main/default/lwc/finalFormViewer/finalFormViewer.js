@@ -100,7 +100,13 @@ import {
     minimumMessage
 } from 'c/finalRepeatGroups';
 import { headerFade, headerHasSurface, paneFadeEligible } from './headerFade';
-import { isPlainSectionStyle, flatSection } from './plainSections';
+import {
+    isPlainSectionStyle,
+    flatSection,
+    ownStylesShow,
+    plainStart,
+    startsPlain
+} from './plainSections';
 import {
     // The engine's two-argument reconcile, as the call below always meant:
     // previewSession's three-argument copy was imported by mistake and,
@@ -1796,7 +1802,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
                 ? spec.resolved.tokens
                 : resolveTokens(
                       theme,
-                      spec.theme ? spec.theme.overrides : null
+                      spec.theme ? spec.theme.overrides : null,
+                      spec.layout ? spec.layout.sectionDefault : null
                   );
         // No theme and no overrides: the engine returns nothing and the page
         // frame's own defaults paint the form. Their focus glow is faint, so
@@ -1900,9 +1907,13 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         this._formulaPlan = plan.order.length ? plan : null;
         this._releaseCalc();
         this._indexAnswerTexts(spec);
-        const drawnPages = this._formulaPlan
-            ? withoutHelpers(spec.pages || [])
+        const plainByDefault = startsPlain(spec);
+        const specPages = plainByDefault
+            ? plainStart(spec.pages)
             : spec.pages || [];
+        const drawnPages = this._formulaPlan
+            ? withoutHelpers(specPages)
+            : specPages;
         const effectivePages = onePerScreen
             ? splitOnePerScreen(drawnPages)
             : drawnPages;
@@ -2259,7 +2270,8 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             !onePerScreen &&
             (!zonesDefault.arrangement ||
                 zonesDefault.arrangement === 'single') &&
-            isPlainSectionStyle(this.tokens);
+            isPlainSectionStyle(this.tokens, plainByDefault);
+        const ownStyles = plainByDefault && ownStylesShow(this.tokens);
         if (flatSections) {
             options = { ...options, flat: true };
         }
@@ -2301,7 +2313,9 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             pages: effectivePages.map((page, i) => ({
                 ...page,
                 sections: flatSections
-                    ? (withFocus(page) || []).map(flatSection)
+                    ? (withFocus(page) || []).map((section) =>
+                          flatSection(section, ownStyles)
+                      )
                     : withFocus(page),
                 // Reveal identity: authored id / split key, else full-list
                 // position. Reveal bookkeeping must never use the FILTERED
