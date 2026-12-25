@@ -91,6 +91,7 @@ const TRANSLATED = [
 
 /** Properties known NOT to be author text. Alphabetical. */
 const NOT_TEXT = [
+    'flat', // viewer-stamped true/false (Section style: Plain), not words
     'questionLabels', // viewer-only overrides for built-in labels, never authored text
     'upload', // viewer-stamped transport/preview context, not author text
     'accept', // file types, not words

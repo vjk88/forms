@@ -130,8 +130,11 @@ export default class FinalSectionRenderer extends LightningElement {
         // a related section (repeat group / related list) draws without the
         // section box: its rows are the structure (owner 2026-11-13)
         const related = this.isRepeat ? `${base} sec-related` : base;
+        // Section style: Plain — stamped by the viewer, nothing painted so
+        // nothing inset (an authored Padding is inline and still wins)
+        const flat = this.sec.flat ? `${related} sec-flat` : related;
         // conversational scale — stamped by the viewer's one-per-screen split
-        return this.sec.convo ? `${related} sec-convo` : related;
+        return this.sec.convo ? `${flat} sec-convo` : flat;
     }
 
     get surfaceStyle() {

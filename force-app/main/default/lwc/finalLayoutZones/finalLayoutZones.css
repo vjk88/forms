@@ -24,6 +24,14 @@
     gap: var(--c-space-5);
 }
 
+/* Section style: Plain. The line sits a little closer to the title below it than
+   to the questions above, so the title belongs to what follows. */
+.zone-ruled {
+    margin-top: var(--c-space-4);
+    padding-top: var(--c-space-5);
+    border-top: 1px solid color-mix(in srgb, var(--c-text) 18%, transparent);
+}
+
 .arr-twocol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }

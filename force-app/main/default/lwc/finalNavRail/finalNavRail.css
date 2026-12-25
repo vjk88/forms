@@ -231,10 +231,31 @@
     }
 }
 
+/* — Section style: Plain — the links keep their tap area and focus ring; the rail
+     moves out by their inset so the page numbers sit on the header's edge. The
+     current page keeps its tint: Plain clears --c-section-bg, which this link
+     borrows. — */
+.edge-flat .rail-link.active {
+    background: color-mix(in srgb, var(--c-text) 7%, transparent);
+}
+
+.edge-flat.side-left .rail {
+    margin-inline-start: calc(-1 * var(--c-space-3));
+}
+
+.edge-flat.side-left .rail-progress {
+    margin-inline-start: var(--c-space-3);
+}
+
 /* — Narrow behaviors (container-driven enum) — */
 @container railnav (max-width: 540px) {
     .layout {
         display: block;
+    }
+
+    .edge-flat.side-left .rail,
+    .edge-flat.side-left .rail-progress {
+        margin-inline-start: 0;
     }
 
     /* topBar: the rail becomes a horizontal chip row */

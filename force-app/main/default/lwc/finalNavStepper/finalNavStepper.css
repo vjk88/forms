@@ -338,6 +338,19 @@
     }
 }
 
+/* — Section style: Plain — the strip gives up its side inset. On a narrow form
+     the dots keep it: their 44px tap areas reach past the dot, and without the
+     inset the outer two would hang off a 320px screen. — */
+.steps.edge-flat {
+    padding-inline: 0;
+}
+
+@container stepper (max-width: 540px) {
+    .steps.edge-flat:not(.narrow-bar):not(.mode-progressBar) {
+        padding-inline: var(--c-space-2);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .page-panel {
         animation: none;

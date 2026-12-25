@@ -94,7 +94,9 @@ export default class FinalNavRail extends LightningElement {
         // (viewport-capped height, same model as splitHero's form pane).
         const dock =
             this.opts.contentSized || this.opts.dock === false ? '' : ' dock';
-        return `layout ${side} ${width} ${narrow}${sticky}${dock}`;
+        // Section style: Plain — the page numbers start on the header's edge
+        const flat = this.opts.flat ? ' edge-flat' : '';
+        return `layout ${side} ${width} ${narrow}${sticky}${dock}${flat}`;
     }
 
     /** Dock height = the viewport below this layout's own top edge. Measured

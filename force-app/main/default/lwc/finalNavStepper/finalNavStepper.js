@@ -165,7 +165,9 @@ export default class FinalNavStepper extends LightningElement {
         // fit-* = measured ladder (fit beats width); is-stuck = paint-when-pinned
         const fit = this.fitTier === 'full' ? '' : ` fit-${this.fitTier}`;
         const stuck = this.stuck ? ' is-stuck' : '';
-        return `steps mode-${this.mode} ${narrow}${fit}${stuck}`;
+        // Section style: Plain — the strip starts on the questions' edge
+        const flat = this.opts.flat ? ' edge-flat' : '';
+        return `steps mode-${this.mode} ${narrow}${fit}${stuck}${flat}`;
     }
 
     /** The bar markup also mounts when it's only the NARROW collapse target —
