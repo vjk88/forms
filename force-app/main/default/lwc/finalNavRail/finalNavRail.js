@@ -28,6 +28,10 @@ const RAIL_WIDTH_CLASS = {
     wide: 'rail-wide'
 };
 
+/** The least height, from the rail's top to the window's bottom, that docking
+ *  needs. Below it the questions would get under about 300px. */
+const MIN_DOCK_ROOM_PX = 360;
+
 export default class FinalNavRail extends LightningElement {
     @api pages = [];
     @api currentPageIndex = 0;
@@ -61,7 +65,22 @@ export default class FinalNavRail extends LightningElement {
     _disconnectStuck = null;
     _disconnectPinTop = null;
 
+    /** True while the window is too short to dock (a laptop at 150% zoom, a
+     *  tall header): the whole page scrolls instead of a sliver of it. */
+    cramped = false;
+    _dockTop;
+    _checkRoom = () => {
+        this.cramped =
+            this._dockTop !== undefined &&
+            window.innerHeight - this._dockTop < MIN_DOCK_ROOM_PX;
+    };
+
+    connectedCallback() {
+        window.addEventListener('resize', this._checkRoom);
+    }
+
     disconnectedCallback() {
+        window.removeEventListener('resize', this._checkRoom);
         if (this._disconnectPinTop) {
             this._disconnectPinTop();
             this._disconnectPinTop = null;
@@ -92,8 +111,11 @@ export default class FinalNavRail extends LightningElement {
         // Docked by DEFAULT (owner 2026-07-11): the whole page holds still —
         // background, header, rail — and ONLY the content column scrolls
         // (viewport-capped height, same model as splitHero's form pane).
+        // Not in a short window: see `cramped`.
         const dock =
-            this.opts.contentSized || this.opts.dock === false ? '' : ' dock';
+            this.opts.contentSized || this.opts.dock === false || this.cramped
+                ? ''
+                : ' dock';
         // Section style: Plain — the page numbers start on the header's edge
         const flat = this.opts.flat ? ' edge-flat' : '';
         return `layout ${side} ${width} ${narrow}${sticky}${dock}${flat}`;
@@ -131,6 +153,8 @@ export default class FinalNavRail extends LightningElement {
         const top = Math.max(0, Math.round(layout.getBoundingClientRect().top));
         this.template.host.style.setProperty('--rail-dock-top', `${top}px`);
         this._dockMeasured = true;
+        this._dockTop = top;
+        this._checkRoom();
     }
 
     get railClass() {
