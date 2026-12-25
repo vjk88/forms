@@ -197,7 +197,7 @@ Everything merged and live, all cases:
 
 ## Found on the way, not part of this plan
 
-- **Side rail in a very short window:** its height is the window minus everything above it. In Lightning at 1280 x 420 (about a laptop at 150% zoom) nothing is left and the questions disappear. It was like this before these repairs.
+- **Side rail in a very short window:** its height is the window minus everything above it. In Lightning at 1280 x 420 (about a laptop at 150% zoom) nothing is left and the questions disappear. It was like this before these repairs. **Fixed 2026-12-25:** with less than 360px between the page list's top and the window's bottom, the whole page scrolls instead (`cramped` in `finalNavRail`). Taller windows are unchanged.
 
 ## NVDA run by Claude, 2026-12-24
 
