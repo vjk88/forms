@@ -6,7 +6,11 @@
  * from the engine, as whole 2% steps toward the main text.
  */
 import { resolveTokens } from 'c/finalThemeEngine';
-import { listThemeFamilies, getBuiltinTheme } from 'c/finalThemeCatalog';
+import {
+    listThemeFamilies,
+    listBuiltinThemes,
+    getBuiltinTheme
+} from 'c/finalThemeCatalog';
 import {
     mix,
     textScope,
@@ -17,7 +21,7 @@ import {
     MARK_AIM,
     PAGE_TEXT_TOKENS
 } from 'c/finalReadableText';
-import { rangeFromToken, over } from 'c/finalFocusTreatment';
+import { exact, rangeFromToken, over } from 'c/finalFocusTreatment';
 import BEFORE from '../../finalThemeCatalog/__tests__/__fixtures__/tokensBeforeTextContrast.json';
 
 const GALLERY = listThemeFamilies().flatMap((f) => f.members.map((m) => m.key));
@@ -279,19 +283,68 @@ describe('text contrast PR B: the error banner on the open page', () => {
         ).toBeUndefined();
     });
 
-    it.each(GALLERY)(
-        '%s error words read on the card and open-page banners',
-        (key) => {
-            const tokens = resolve(key);
-            for (const scope of [tokens, pageView(tokens)]) {
-                const range = rangeFromToken(scope['--c-text-under']);
-                if (!range) continue;
-                const rgb = parseInt(scope['--c-field-error'].slice(1), 16);
-                const tint = `rgba(${rgb >> 16}, ${(rgb >> 8) & 255}, ${rgb & 255}, 0.08)`;
-                expect(
-                    worstOn(scope['--c-error-text'], [range, over(tint, range)])
-                ).toBeGreaterThanOrEqual(4.5);
+    // What error words are painted on: the card (and a section's own fill over
+    // it) or the open page, each bare and under the message's 8% error tint.
+    // The retired looks get no readable-text range (their plain colours never
+    // needed one), so they are judged on the colours they paint.
+    const errorSurfaces = (scope, tokens, bare) => {
+        const base = rangeFromToken(scope['--c-text-under']) || exact(bare);
+        const surfaces = [base];
+        if (scope === tokens && tokens['--c-section-bg']) {
+            surfaces.push(over(tokens['--c-section-bg'], base));
+        }
+        const rgb = parseInt(tokens['--c-field-error'].slice(1), 16);
+        const tint = `rgba(${rgb >> 16}, ${(rgb >> 8) & 255}, ${rgb & 255}, 0.08)`;
+        return [...surfaces, ...surfaces.map((s) => over(tint, s))];
+    };
+    const errorRatios = (key, sectionDefault, ink) => {
+        const tokens = resolveTokens(
+            getBuiltinTheme(key),
+            null,
+            sectionDefault
+        );
+        const page = { ...tokens, ...pageView(tokens) };
+        return [
+            [tokens, '--c-content-bg'],
+            [page, '--c-page-bg']
+        ].map(([scope, bare]) =>
+            worstOn(
+                ink === 'theme'
+                    ? tokens['--c-field-error']
+                    : scope['--c-error-text'] || tokens['--c-field-error'],
+                errorSurfaces(scope, tokens, tokens[bare])
+            )
+        );
+    };
+
+    // every look, the ones retired from the picker included: a form can still
+    // be on one. Forms start with Card sections (older) or Plain (new ones).
+    it.each(
+        listBuiltinThemes().flatMap(({ key }) => [
+            [key, undefined],
+            [key, 'plain']
+        ])
+    )(
+        '%s (sections start: %s) error words read on the card and the open page',
+        (key, sectionDefault) => {
+            for (const ratio of errorRatios(key, sectionDefault)) {
+                expect(ratio).toBeGreaterThanOrEqual(4.5);
             }
         }
     );
+
+    // DEFERRED 46: what these looks' own error colour gives on the card, so
+    // the test above can't pass by measuring the wrong thing.
+    it.each([
+        ['sunsetDunes', 3.47],
+        ['desertOasis', 3.99],
+        ['forestMist', 4.12],
+        ['silkLuxury', 4.12],
+        ['cosmicVortex', 4.19],
+        ['auroraBorealis', 4.49]
+    ])('%s needs it: its own error colour gives %s', (key, ratio) => {
+        const [card] = errorRatios(key, undefined, 'theme');
+        expect(card).toBeCloseTo(ratio, 1);
+        expect(card).toBeLessThan(4.5);
+    });
 });
