@@ -1024,7 +1024,7 @@ describe('c-final-form-studio', () => {
         await flush();
         const panel = root.querySelector('c-final-nosy-panel');
         expect(panel.topic).toBe('look');
-        expect(root.querySelector('c-final-design-panel')).toBeNull();
+        expect(root.querySelector('c-final-design-panel')).not.toBeNull();
         panel.dispatchEvent(
             new CustomEvent('showguide', { detail: { topic: 'look' } })
         );
@@ -1034,8 +1034,6 @@ describe('c-final-form-studio', () => {
             'c-final-gallery-picker'
         );
         expect(picker.mode).toBe('theme');
-        root.querySelector('.st-nosy').click();
-        await flush();
         root.querySelector('.st-nosy').click();
     });
 

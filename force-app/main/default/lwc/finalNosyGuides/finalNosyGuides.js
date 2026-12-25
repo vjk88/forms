@@ -18,6 +18,8 @@ import {
 import { textReads } from 'c/finalTextAnswers';
 import { readsOf, RECORD } from 'c/finalAnswerWords';
 
+// Steps start in Build. A guide about another screen names it in `home`;
+// 'any' works from every screen (firstStep adds the step that gets you there).
 // Steps name the controls as Studio labels them. Renaming a control in
 // Studio means changing its step here. `tips` is for what a guide's three
 // steps can't hold: each is one more thing the feature does.
@@ -135,7 +137,8 @@ const topics = [
         id: 'look',
         title: 'Choose a look',
         terms: 'theme design colour color font typeface logo brand branding style styling appearance background layout dark light picture photo header button pretty service desk clinic campus good cause boardroom poster',
-        first: 'At the top, click Design. Then click Change… on the Theme card.',
+        home: 'Design',
+        first: 'Click Change… on the Theme card.',
         second: 'Click a preview to use it. The dots below a preview show its other looks, and Preview in shows them all in another layout.',
         action: 'Open themes',
         tips: [
@@ -166,6 +169,7 @@ const topics = [
         id: 'publish',
         title: 'Publish and share',
         terms: 'link URL public site guest signed in release activate website share link',
+        home: 'any',
         first: 'Test the draft, then click Publish at the top.',
         second: 'Read any warnings, then confirm to make this version live.',
         action: 'Review Publish',
@@ -198,6 +202,7 @@ const topics = [
         id: 'emails',
         title: 'Send emails about responses',
         terms: 'email notify notification confirmation confirm copy receipt alert team recipient message respondent',
+        home: 'any',
         first: 'At the top, click the gear for Form settings, then Emails.',
         second: 'Under Tell my team, add the people to email about each new response.',
         action: 'Open Emails',
@@ -207,7 +212,8 @@ const topics = [
         id: 'translate',
         title: 'Translate your form',
         terms: 'language translation locale multilingual localization',
-        first: 'At the top, click Translate, then Add a language.',
+        home: 'Translate',
+        first: 'Click Add a language.',
         second: 'Translate the questions and buttons.',
         action: 'Choose a language',
         related: ['testing', 'publish', 'look']
@@ -221,6 +227,13 @@ function recordTip(type) {
     if (type === FORM)
         return 'The fields come from the record this form is editing, or the one a personal link is made for.';
     return 'The fields come from the record a personal link is made for. You choose its object once, and all your text uses it.';
+}
+
+/** The first step, starting from the mode the person is in. */
+export function firstStep({ home = 'Build', first }, mode) {
+    return home === 'any' || home.toLowerCase() === mode
+        ? first
+        : 'At the top, click ' + home + '. ' + first;
 }
 
 export function guides(type, query = '') {
@@ -450,7 +463,7 @@ export function mappingTarget(spec, id) {
     );
 }
 
-export function description(spec, row, state) {
+export function description(spec, row, state, noState) {
     if (!row) return {};
     const { el, section, page } = row;
     const labels = new Map(),
@@ -478,7 +491,7 @@ export function description(spec, row, state) {
                   ? 'Not met'
                   : state
                     ? 'Unavailable'
-                    : 'Waiting for the preview';
+                    : noState || 'Waiting for the preview';
         if (result === 'unknown' && record)
             status = 'No record is available in this preview.';
         if (result === 'unknown' && user)

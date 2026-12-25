@@ -103,6 +103,12 @@ const STALE_REFUSAL =
 const isStaleRefusal = (error) => error?.body?.message === STALE_REFUSAL;
 /** Workspace width under which Build and Design show Editor / Preview tabs. */
 const NARROW_WORKSPACE_PX = 700;
+/** Under this, an open Nosy is a tab instead of a panel beside the work. */
+const NOSY_DOCK_PX = 1280;
+/** Under this, Design > Finish side by side plus Nosy leaves no preview. */
+const NOSY_FINISH_PX = 1760;
+/** The guide Nosy opens on in each mode; Build follows the selection. */
+const MODE_GUIDE = { design: 'look', translate: 'translate' };
 
 /** Schema §6: prefixed, crypto-random, client-minted, 8+ chars. */
 /** renderAs lives INSIDE config - the renderer reads cfg.renderAs and the
@@ -616,6 +622,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this.guideId = null;
         this.guideTrial = null;
         this.guideTool = null;
+        this._whenPreviewReady = null;
         this._helpOrigin = null;
         this.editorDot = false;
         this.narrowNote = '';
@@ -1200,8 +1207,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
      *  spec, undo history, autosave or storage. */
     narrow = false;
 
-    /** Which half of the narrow workspace shows: 'editor' | 'preview'. Kept
-     *  across Build/Design switches; resets when another form loads. */
+    /** What the narrow workspace shows: 'editor' | 'preview' | 'nosy'. Kept
+     *  across mode switches (shownTab covers a mode without that tab);
+     *  resets when another form loads. */
     narrowTab = 'editor';
     nosyOpen = tabFlag('nosyOpen');
     guideId;
@@ -1210,7 +1218,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     workspaceWidth = 0;
     guideAnnouncement = '';
     get showNosy() {
-        return this.nosyOpen && this.mode === 'build' && !this.isReadOnly;
+        return this.nosyOpen && !this.isReadOnly;
     }
     get showNosyButton() {
         return !this.isReadOnly;
@@ -1218,6 +1226,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     get guideTopic() {
         return (
             this.guideId ||
+            MODE_GUIDE[this.mode] ||
             suggested(this.spec, this.selectedQuestionId, this.guideTool)
         );
     }
@@ -1239,10 +1248,13 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return target;
     }
     get nosyTabSelected() {
-        return String(this.narrowTab === 'nosy');
+        return String(this.shownTab === 'nosy');
     }
     get nosyTabIndex() {
-        return this.narrowTab === 'nosy' ? '0' : '-1';
+        return this.shownTab === 'nosy' ? '0' : '-1';
+    }
+    get finishCompact() {
+        return this.showNosy && this.workspaceWidth < NOSY_FINISH_PX;
     }
     get guideCanPublish() {
         return !this.publishDisabled;
@@ -1255,9 +1267,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
     _openNosy() {
         if (this.isReadOnly) return;
-        if (this.isTranslate) this.guideId = 'translate';
-        if (this.isDesign) this.guideId = 'look';
-        this.handleModeBuild();
         this.nosyOpen = tabFlag('nosyOpen', true);
         this.previewExpanded = false;
         Promise.resolve().then(() =>
@@ -1299,8 +1308,19 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         // the live rules without changing answers or the draft.
         this.guideTrial = event.detail;
     }
+    /** Runs `then` in Build: now, or once its preview has the form in it. */
+    _inBuild(then) {
+        if (this.mode === 'build') {
+            then();
+            return;
+        }
+        this.handleModeBuild();
+        this._whenPreviewReady = then;
+    }
     handleTryAnswer(event) {
-        const { source, id, value } = event.detail;
+        this._inBuild(() => this._tryAnswer(event.detail));
+    }
+    _tryAnswer({ source, id, value }) {
         const stage = this.nosyStage;
         if (!stage?.setPreviewAnswer(source, value)) {
             this.nosyPanel?.showResult('This input is unavailable in Preview.');
@@ -1338,6 +1358,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (topic === 'translate') {
             this._setNarrowTab('editor');
             this.handleModeTranslate();
+            // the full preview may be covering the pane
+            this.translatePreview = false;
             Promise.resolve().then(() =>
                 this.template
                     .querySelector('c-final-translate-pane')
@@ -1348,6 +1370,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         if (topic === 'look') {
             this._setNarrowTab('editor');
             this.handleModeDesign();
+            // the picker lives in the settings an expanded preview hides
+            this.previewExpanded = false;
             Promise.resolve().then(() =>
                 this.template
                     .querySelector('c-final-design-panel')
@@ -1355,6 +1379,8 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             );
             return;
         }
+        // Everything else is edited or tried in Build.
+        this.handleModeBuild();
         if (topic === 'testing') {
             if (this.isNarrowEditing) this._setNarrowTab('preview');
             Promise.resolve().then(() => this.nosyStage?.focusTesting());
@@ -1433,17 +1459,41 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this._workspaceBox = undefined;
     }
 
-    /** Narrow applies to Build and Design only; Translate keeps its own
-     *  layout and read-only history keeps its notice + preview. */
+    /** Narrow applies to Build and Design; Translate keeps its own layout
+     *  until Nosy needs a tab there. Read-only history keeps its notice +
+     *  preview. */
     get isNarrowEditing() {
+        const nosyTab =
+            this.showNosy &&
+            this.workspaceWidth > 0 &&
+            this.workspaceWidth < NOSY_DOCK_PX;
         return (
-            (this.narrow ||
-                (this.showNosy &&
-                    this.workspaceWidth > 0 &&
-                    this.workspaceWidth < 1280)) &&
-            !this.isReadOnly &&
-            !this.isTranslate
+            (nosyTab || (this.narrow && !this.isTranslate)) && !this.isReadOnly
         );
+    }
+
+    /** The tabs on screen. Translate has its preview inside its own pane. */
+    get _tabOrder() {
+        return [
+            'editor',
+            ...(this.isTranslate ? [] : ['preview']),
+            ...(this.showNosy ? ['nosy'] : [])
+        ];
+    }
+
+    /** The selected tab, or Editor while this mode has no such tab. */
+    get shownTab() {
+        return this._tabOrder.includes(this.narrowTab)
+            ? this.narrowTab
+            : 'editor';
+    }
+
+    get showPreviewTab() {
+        return !this.isTranslate;
+    }
+
+    get narrowTabsLabel() {
+        return this.isTranslate ? 'Editor or Nosy' : 'Editor or preview';
     }
 
     get showNarrowTabs() {
@@ -1458,20 +1508,20 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     get editorTabSelected() {
-        return String(this.narrowTab === 'editor');
+        return String(this.shownTab === 'editor');
     }
 
     get previewTabSelected() {
-        return String(this.narrowTab === 'preview');
+        return String(this.shownTab === 'preview');
     }
 
     // roving tabindex: ONE tab stop, the selected tab
     get editorTabIndex() {
-        return this.narrowTab === 'editor' ? '0' : '-1';
+        return this.shownTab === 'editor' ? '0' : '-1';
     }
 
     get previewTabIndex() {
-        return this.narrowTab === 'preview' ? '0' : '-1';
+        return this.shownTab === 'preview' ? '0' : '-1';
     }
 
     get barClass() {
@@ -1481,9 +1531,9 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     /** Names the tabpanel (a static id, so LWC can scope it; the text follows
      *  the selected tab). */
     get narrowPanelLabel() {
-        if (this.showNosy && this.narrowTab === 'nosy') return 'Nosy';
+        if (this.shownTab === 'nosy') return 'Nosy';
         return this.isNarrowEditing
-            ? this.narrowTab === 'preview'
+            ? this.shownTab === 'preview'
                 ? 'Preview'
                 : 'Editor'
             : '';
@@ -1545,13 +1595,11 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         this._setNarrowTab(event.currentTarget.dataset.np);
     }
 
-    /** Tabs pattern: Left/Right wrap, Home/End jump; moving selects. Both
+    /** Tabs pattern: Left/Right wrap, Home/End jump; moving selects. The
      *  tabs stay mounted, so focus can move before the re-render. */
     handleNarrowTabKeydown(event) {
-        const order = this.showNosy
-            ? ['editor', 'preview', 'nosy']
-            : ['editor', 'preview'];
-        const at = order.indexOf(this.narrowTab);
+        const order = this._tabOrder;
+        const at = order.indexOf(this.shownTab);
         let next;
         if (event.key === 'ArrowRight') {
             next = order[(at + 1) % order.length];
@@ -1585,6 +1633,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     get bodyClass() {
         let cls = 'st-body';
         if (this.showNosy) cls += ' st-body--nosy';
+        if (this.isTranslate) cls += ' st-body--translate';
         if (!this.isReadOnly && !this.isDesign && !this.isTranslate) {
             cls += ' st-body--build';
         }
@@ -1592,7 +1641,13 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
             // Both halves stay MOUNTED; CSS hides the other one (never
             // lwc:if), so typed test answers, the selection and unapplied
             // inspector edits survive switching. Expanded has no meaning here.
-            cls += ` st-body--narrow st-body--np-${this.narrowTab}`;
+            // Translate has one pane or its full preview, so its Editor tab
+            // must not wear np-editor, which hides previews.
+            const tab =
+                this.isTranslate && this.shownTab === 'editor'
+                    ? 'translate'
+                    : this.shownTab;
+            cls += ` st-body--narrow st-body--np-${tab}`;
         } else if (this.previewExpanded) {
             cls += ' st-body--expanded';
         }
@@ -1668,9 +1723,17 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
 
     handlePreviewSessionConsumed() {
         this.previewSession = undefined;
+        const then = this._whenPreviewReady;
+        this._whenPreviewReady = null;
+        if (!then) return;
+        // The form reports in while it is still setting itself up.
+        Promise.resolve().then(() => {
+            if (this.mode === 'build' && this.nosyStage) then();
+        });
     }
 
     capturePreviewSession() {
+        this._whenPreviewReady = null; // the person moved on
         if (!this.isReadOnly) {
             this.previewSession = this.template
                 .querySelector('c-final-preview-stage')
@@ -1693,7 +1756,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleModeDesign() {
-        if (this.narrowTab === 'nosy') this._setNarrowTab('editor');
         if (this.isReadOnly) {
             return;
         }
@@ -1707,7 +1769,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     }
 
     handleModeTranslate() {
-        if (this.narrowTab === 'nosy') this._setNarrowTab('editor');
         if (this.isReadOnly) {
             return;
         }
