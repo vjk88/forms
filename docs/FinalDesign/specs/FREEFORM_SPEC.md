@@ -75,7 +75,7 @@ Freeform = "I know what I want to ask; I'll decide where it goes."
 | **F1**   | The type, both objects, creation, Studio, submit, reader, reports                                                                                                                  | —          |
 | **F2**   | Salesforce Mapping page: record actions, question→field mappings, fixed values, links between created records, publish validation, failure handling + retry. Multi-object Autofill | F1         |
 | **F2.5** | Invitations redesign for all three types                                                                                                                                           | F2         |
-| **F3**   | Partner Application template, with mapping suggestions resolved against the customer's org                                                                                         | F2         |
+| **F3**   | **Built 2026-12-24 (§6.1).** Starters with mapping suggestions resolved against the customer's org                                                                                       | F2         |
 | **F4**   | Catalog: curated templates, reusable sections, save as an org template                                                                                                             | F3         |
 
 ---
@@ -280,15 +280,30 @@ A third card joins Form and Survey on the kind screen:
 > **Freeform** — I know what I want to ask; I'll decide where the answers go later.
 > _Pick a template, layout & theme →_
 
-Path: **template → layout → theme → name**. No object step anywhere. The starter shelf includes
-**Blank freeform**, **Contact Request**, **Event Registration**, **Support Request**, and
-**Partner Application**. The curated starters contain editable, unbound questions grouped into
-pages; the author still chooses the layout and theme. Blank freeform remains empty.
+Path: **template → layout → theme → name**. No object step anywhere. The shelf (2026-12-24):
 
-The starter catalog adds question content only: answers stay in the Freeform submission store
-until the author configures Salesforce mappings. It does not implement F3's org-resolved mapping
-suggestions or F4's reusable sections and save-as-template features. Templates do not depend on
-custom business objects, survey topics, or guest file uploads.
+| Starter | Opens with these Salesforce steps |
+| --- | --- |
+| Blank freeform, Contact Request, Event Registration, Job Application | none |
+| Support Request | find or create a Contact by email, then create a Case for it |
+| Demo Request | create a Lead |
+| Partner Application | create an Account, then a Contact on it |
+| Employee Request, Incident Report | create a Case |
+| Volunteer Application | find or create a Contact by email |
+
+Starter rules:
+
+- Questions and suggested steps live in `FinalFreeformStarters`; the shelf's names and blurbs in
+  `finalCreationGallery`. Starter keys and element ids are permanent.
+- `FinalStarterMapping.fit` runs on create. It drops a step whose object this org doesn't have or the
+  author can't create, and a row whose field is missing, isn't writable, is the wrong type, or is a
+  picklist without every value the starter can send. Publish still checks everything.
+- A find-or-create step opens **without** `onMatch`: reuse or update stays the author's call (F2 spec
+  D32), and Publish refuses until it is answered.
+- Steps are ordinary mapping steps. This is a one-time exception to "nothing is added to the create
+  list automatically" (F2 spec D60), approved by the owner 2026-12-24.
+- A question that can be hidden is never required. Nothing depends on custom objects or survey topics.
+- Not here: reusable sections and save-as-template (F4).
 
 On create: `Form_Type__c = 'Freeform'`, `Primary_Context_Object__c` blank, spec `form.type =
 'freeform'` with no `targetObject`, chosen layout + theme, then land in Build (same as today).

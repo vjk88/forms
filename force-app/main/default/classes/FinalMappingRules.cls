@@ -256,7 +256,8 @@ public with sharing class FinalMappingRules {
             : Decimal.valueOf(String.valueOf(raw));
     }
 
-    private static Set<String> activeValues(Schema.DescribeFieldResult fd) {
+    /** The values a picklist field accepts today. */
+    public static Set<String> activeValues(Schema.DescribeFieldResult fd) {
         Set<String> out = new Set<String>();
         for (Schema.PicklistEntry pe : fd.getPicklistValues()) {
             if (pe.isActive()) {

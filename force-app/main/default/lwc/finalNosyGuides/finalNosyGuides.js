@@ -42,10 +42,17 @@ const topics = [
     {
         id: 'mapping',
         title: 'Save answers into Salesforce',
-        terms: 'mapping save record create find contact case update field link Salesforce destination where stored database',
+        terms: 'mapping save record create find contact case update field link Salesforce destination where stored database starter template prefilled lead account',
         first: 'In the tools, click Mapping and open the mapping screen.',
         second: 'Add a record, then connect its fields to answers. If it can find an existing record, choose what happens on a match.',
         action: 'Open Mapping',
+        tips: [
+            'Some freeform starters open with steps already filled in: Support, Demo, Partner, Employee, Incident and Volunteer. Check them, change them or delete them.',
+            'Support Request and Volunteer Application look for a Contact with the same email. You can’t publish until you choose what happens on a match: use it as it is, or update it.',
+            'A starter leaves out any field or choice your org doesn’t have, so your steps can be shorter than a colleague’s.',
+            'Change a question’s choices and check its step again. A picklist field only takes values it already has.',
+            'Job Application, Contact Request and Event Registration have no steps. Their answers stay with the submission until you add some.'
+        ],
         related: ['autofill', 'testing', 'publish']
     },
     {

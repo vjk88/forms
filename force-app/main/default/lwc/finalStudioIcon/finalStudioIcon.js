@@ -75,7 +75,14 @@ const DRAWINGS = new Map(
         dropdown: 'M3 5h18v14H3z M8 10l4 4 4-4',
         single_choice:
             'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
-        lookup: 'M3 3h13v8 M3 3v13h7 M6 7h7 M6 11h4 M19 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M18.2 18.2 21 21'
+        lookup: 'M3 3h13v8 M3 3v13h7 M6 7h7 M6 11h4 M19 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M18.2 18.2 21 21',
+        // starter cards
+        demo: 'M3 4h18v13H3z M10 7.5v6l5-3z M8 21h8 M12 17v4',
+        badge: 'M5 6h14v15H5z M9 6V3h6v3 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M8.5 18a3.5 3.5 0 0 1 7 0',
+        incident: 'M12 3 2.5 20h19z M12 9.5v5 M12 17.2h.01',
+        volunteer:
+            'M12 11 8.2 7.3a2.4 2.4 0 0 1 3.8-3 2.4 2.4 0 0 1 3.8 3z M3 14h4l3 2h4a1.5 1.5 0 0 1 0 3h-4 M14.5 17.5 20 14.5a1.5 1.5 0 0 1 1 2.6L14 21H7l-4-1',
+        job: 'M3 8h18v12H3z M9 8V4h6v4 M3 13h7 M14 13h7 M10 11.5h4v3h-4z'
     })
 );
 // Only true synonyms. Never point two different meanings at one drawing:
