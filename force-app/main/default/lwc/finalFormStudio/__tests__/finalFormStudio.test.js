@@ -1004,6 +1004,41 @@ describe('c-final-form-studio', () => {
         root.querySelector('.st-nosy').click();
     });
 
+    it('opens Nosy on looks from Design, and the theme picker from Nosy', async () => {
+        loadStudio.mockResolvedValue({
+            name: 'Intake',
+            formType: 'Freeform',
+            specJson: JSON.stringify(SPEC),
+            draftVersionId: 'a0V1',
+            versionNumber: 2,
+            activeVersionNumber: 1
+        });
+        const root = mount().shadowRoot;
+        CurrentPageReference.emit({ state: { c__formId: 'a0F1' } });
+        await flush();
+        if (!root.querySelector('c-final-design-panel')) {
+            root.querySelectorAll('.st-mode')[1].click();
+            await flush();
+        }
+        root.querySelector('.st-nosy').click();
+        await flush();
+        const panel = root.querySelector('c-final-nosy-panel');
+        expect(panel.topic).toBe('look');
+        expect(root.querySelector('c-final-design-panel')).toBeNull();
+        panel.dispatchEvent(
+            new CustomEvent('showguide', { detail: { topic: 'look' } })
+        );
+        await flush();
+        const design = root.querySelector('c-final-design-panel');
+        const picker = design.shadowRoot.querySelector(
+            'c-final-gallery-picker'
+        );
+        expect(picker.mode).toBe('theme');
+        root.querySelector('.st-nosy').click();
+        await flush();
+        root.querySelector('.st-nosy').click();
+    });
+
     it('follows a selected text block in Nosy, and opens it at Insert answer', async () => {
         const text = (elements) => ({
             ...SPEC,

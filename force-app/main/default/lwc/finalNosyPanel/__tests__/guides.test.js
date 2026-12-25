@@ -7,6 +7,7 @@ import {
     mappingSteps,
     suggested
 } from 'c/finalNosyGuides';
+import { listThemeFamilies } from 'c/finalThemeCatalog';
 const reply = {
     id: 'reply',
     label: 'Reply by',
@@ -90,7 +91,7 @@ afterEach(() => document.body.replaceChildren());
 it.each(['form', 'survey', 'freeform'])(
     'has a full set of searchable guides on %s',
     (type) => {
-        expect(guides(type)).toHaveLength(type === 'survey' ? 12 : 11);
+        expect(guides(type)).toHaveLength(type === 'survey' ? 13 : 12);
         for (const word of ['hide', 'skip', 'conditional', 'visibility'])
             expect(guides(type, word)[0].id).toBe('visibility');
         for (const word of [
@@ -380,6 +381,78 @@ it('explains survey results on surveys only', async () => {
     expect(panel.shadowRoot.querySelector('.ny-action').textContent).toContain(
         'Show available questions'
     );
+});
+it('says which look the form has, and whether it was changed', async () => {
+    const panel = setup('look');
+    const shown = async (extra) => {
+        panel.spec = { ...spec, ...extra };
+        await Promise.resolve();
+        return [...panel.shadowRoot.querySelectorAll('.ny-card h3, .ny-card p')]
+            .map((n) => n.textContent)
+            .join(' / ');
+    };
+    expect(
+        await shown({
+            theme: { source: 'builtin', name: 'poster', overrides: {} },
+            layout: { type: 'splitHero', options: { paneFlow: 'oneAtATime' } }
+        })
+    ).toBe(
+        'Poster / Layout: Split Hero · Conversational. You haven’t changed any of the theme’s settings.'
+    );
+    expect(
+        await shown({
+            theme: {
+                source: 'custom',
+                name: 'a01',
+                overrides: { palette: { accent: '#000000' } }
+            },
+            layout: { type: 'stepper' }
+        })
+    ).toBe(
+        'A theme your org saved / Layout: Stepper. You’ve changed some of the theme’s settings.'
+    );
+    expect(await shown({ theme: undefined, layout: undefined })).toContain(
+        'No theme yet'
+    );
+});
+it.each(['form', 'survey', 'freeform'])(
+    'offers the looks guide on a %s and finds it by plain words',
+    (type) => {
+        for (const word of ['theme', 'colour', 'font', 'logo', 'Boardroom'])
+            expect(guides(type, word).map((g) => g.id)).toContain('look');
+    }
+);
+it('talks about starters on freeforms only', () => {
+    const tips = (type) =>
+        guides(type)
+            .find((g) => g.id === 'mapping')
+            .tips.join(' ');
+    expect(tips('freeform')).toContain('Support Request');
+    expect(tips('survey')).not.toMatch(/starter|Support Request/i);
+    expect(tips('survey')).toContain('Text length');
+    expect(tips('form')).toBe('');
+});
+it('names every look that is made for a job, and the family it sits in', () => {
+    const text = guides('form')
+        .find((g) => g.id === 'look')
+        .tips.join(' ');
+    const jobs = [
+        'serviceDesk',
+        'clinic',
+        'campus',
+        'goodCause',
+        'boardroom',
+        'poster'
+    ];
+    const families = listThemeFamilies().filter((f) =>
+        f.members.some((m) => jobs.includes(m.key))
+    );
+    const looks = families.flatMap((f) =>
+        f.members.filter((m) => jobs.includes(m.key))
+    );
+    expect(looks).toHaveLength(jobs.length);
+    for (const { name } of [...families, ...looks])
+        expect(text).toContain(name);
 });
 it('has one action button per guide', async () => {
     const panel = setup('visibility');

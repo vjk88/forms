@@ -303,6 +303,11 @@ Starter rules:
 - Steps are ordinary mapping steps. This is a one-time exception to "nothing is added to the create
   list automatically" (F2 spec D60), approved by the owner 2026-12-24.
 - A question that can be hidden is never required. Nothing depends on custom objects or survey topics.
+- A typed answer that fills a short field carries a Text length check that fits it. One answer too
+  long would otherwise stop every record on that submission.
+- Employee Request and Incident Report write the Case subject from a hidden calculated answer
+  (“Facilities: Broken chair”, “Injury at Warehouse 2, 2026-12-24: Fell off a ladder”), so a list of
+  Cases says who should act.
 - Not here: reusable sections and save-as-template (F4).
 
 On create: `Form_Type__c = 'Freeform'`, `Primary_Context_Object__c` blank, spec `form.type =
