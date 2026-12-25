@@ -252,7 +252,7 @@ const MIN_COLUMN = 236;
 const MIN_TARGET = 43.5;
 // What the public site's own page leaves beside the form. The Studio's preview frame draws the same
 // number (previewFrame.js, HOSTS "public"); if this fails, the preview is lying again: update both.
-const PAGE_MARGIN = 15;
+const PAGE_MARGIN = 0;
 
 /**
  * The failures of one measured run, as readable sentences. Scales are only
@@ -312,7 +312,7 @@ function selfTest() {
         vw: 320,
         scrollWidth: 320,
         answerColumn: 238,
-        sideMargin: [15, 15],
+        sideMargin: [0, 0],
         scales: [
             {
                 name: 'Rating 5',

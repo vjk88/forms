@@ -6,7 +6,7 @@
 | --- | --- |
 | Sideways scroll | none |
 | Answer column | at least 236px (five 44px buttons and four 4px gaps) |
-| Page margin | the public site leaves 15px on each side of the form, the number the Studio's "Public site" preview frame draws (`previewFrame.js`) |
+| Page margin | the public site leaves nothing beside the form, which is what the Studio's "Public site" preview frame draws (`previewFrame.js`). If it fails, someone gave the form component a margin or padding on the site's page (GUEST_SITE_SETUP.md, 4b) |
 | Every scale (rating 5 / 10, opinion scale 5 / 7 / 10, emoji, 0-10, standard and conversational) | **one row whenever its buttons fit**, **no lone last button**, **centered** |
 | Every control of ours, in every layout (scrolling page, wizard steps, tabbed pages, side rail, accordion, one at a time, split hero) | at least 44 x 44px |
 

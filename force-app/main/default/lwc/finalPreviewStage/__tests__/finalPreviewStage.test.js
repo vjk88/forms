@@ -501,11 +501,12 @@ describe('c-final-preview-stage', () => {
             const el = await mount();
             groupButton(el, 'devices', 'mobile').click();
             await flush();
+            await pick(el, 'lightning');
             const style = styleOf(el);
             expect(style).toContain('width:390px');
-            expect(style).toContain('padding-inline:15px');
+            expect(style).toContain('padding-inline:28px');
             expect(style).toContain('box-sizing:border-box');
-            expect(style).toContain('--ps-margin:15px');
+            expect(style).toContain('--ps-margin:28px');
             // the synthetic phone screen keeps its height
             expect(style).toContain('calc(100dvh - 844px)');
         });
@@ -531,7 +532,7 @@ describe('c-final-preview-stage', () => {
             await flush();
             const style = styleOf(el);
             expect(style).toContain('width:320px');
-            expect(style).toContain('padding-inline:15px');
+            expect(style).toContain('padding-inline:0px');
             expect(style).toContain('calc(100dvh - 568px)');
             expect(
                 groupButton(el, 'phones', '320').getAttribute('aria-pressed')
@@ -543,7 +544,7 @@ describe('c-final-preview-stage', () => {
             expect(styleOf(el)).toContain('width:768px');
         });
 
-        it('the Page margin dropdown defaults to the Public site and names the margin each page leaves', async () => {
+        it('the Page margin dropdown defaults to the Public site and names the margin a page leaves (the public site leaves none)', async () => {
             const el = await mount();
             const select = hostSelect(el);
             expect(select.tagName).toBe('SELECT');
@@ -554,7 +555,7 @@ describe('c-final-preview-stage', () => {
                     o.textContent.trim()
                 ]);
             expect(options()).toEqual([
-                ['public', 'Public site · 15 px'],
+                ['public', 'Public site'],
                 ['lightning', 'Lightning tab · 16 px'],
                 ['none', 'None (edge to edge)']
             ]);
@@ -578,7 +579,7 @@ describe('c-final-preview-stage', () => {
             await pick(el, 'none');
             expect(styleOf(el)).toContain('padding-inline:0px');
             await pick(el, 'public');
-            expect(styleOf(el)).toContain('padding-inline:15px');
+            expect(styleOf(el)).toContain('padding-inline:0px');
             // the SAME viewer: no remount, so answers and page position survive
             expect(el.shadowRoot.querySelector('c-final-form-viewer')).toBe(
                 viewer

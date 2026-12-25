@@ -137,6 +137,20 @@ gate oracle).
 
 Salesforce sends HTTP 404 for a missing LWR route even when the Error page renders the form in a browser. Link previews and automated link checkers may report an error. For these clients, use the regular page with `?f=service-feedback` or keep using the ID link. Reserve a page prefix that does not overlap actual site routes. A real page takes priority over the Error view.
 
+### 4b. A white frame or band around the form
+
+The form paints its own background right up to the edges of the space the page gives it. A white frame means the **page** is leaving a gap, and on a dark or photo theme it shows. The form can't remove it, because a gap an admin added on purpose looks exactly the same to it.
+
+In Experience Builder, open the form's page, then:
+
+1. **A frame on every screen size.** Click the form so the **Final Guest Form Host** panel opens on the right. On the **Style** tab, under **Layout**, set **Margin** to 0 and **Padding** to 0 (with **Make all values equal** ticked, only **Top** needs typing). A newly placed form has neither, so this is only needed when someone added them.
+2. **White bands above and below, on phones only.** Open **Theme** (the paintbrush on the left), then **Site Spacing**, then the **Mobile** tab, and set **Section Padding: Top & Bottom** to 0. This also closes the thin gray band an empty site header or footer leaves on a phone. It applies to every page of the site. If other pages need that space, leave it and open **Page Structure** (third icon on the left) instead: under **Content**, click **Section**, then on its **Style** tab set **Padding** to 0. That fixes the form's own section only; an empty header or footer keeps its band.
+3. **Publish** the site. Check a published form signed out, on a computer and at phone width.
+
+A site header or footer with something in it stays, as it should. The website embed page (section 6) has no header, footer or spacing to begin with.
+
+The Studio preview's **Page margin: Public site** draws the form edge to edge, which is what a page set up this way gives.
+
 ## 5. Images
 
 Config images (logo, background) uploaded **while the form was private** are
@@ -299,6 +313,7 @@ to confirm.
 - [ ] LWR site with public/guest access enabled
 - [ ] Guest profile → Apex access → `FinalGuestController` ONLY
 - [ ] `c/finalGuestHost` placed, Form Id set (or `?formId=` used)
+- [ ] No white frame around the form, on a computer or a phone (section 4b)
 - [ ] Site published; guest URL loads the form in an incognito window
 - [ ] (Embed) embedding domain allow-listed for framing
 - [ ] (Embed) submit verified in an incognito iframe (third-party cookies)

@@ -65,7 +65,7 @@ Chromium ran all nine cases on the ordinary TestSite route on 19 December 2026. 
 
 These measurements describe the legacy page. Never compensate for this site's spacing with a hard-coded pixel adjustment.
 
-On the ordinary route the four geometry cases fail too: the root starts 51 px down and ends 51 px before the document end.
+On the ordinary route the four geometry cases fail too: the root starts 51 px down and ends 51 px before the document end. (That was `/form` until its spacing was removed on 25 December 2026, see [GUEST_SITE_SETUP.md](../../docs/FinalDesign/GUEST_SITE_SETUP.md) 4b. The measurements in the next section are from before then too.)
 
 ## Embed page setup (verified 19 December 2026)
 

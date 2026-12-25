@@ -10,15 +10,17 @@ import {
  * Stage 5 of the cross-host audit (docs/FinalDesign/IMPL_PLAN_STAGE4_5_TYPED_FONT_AND_PREVIEW_FRAME.md).
  *
  * The expected form widths are what the REAL hosts gave the same in-memory form
- * on 2026-10-11 (signed-out public site, Lightning viewer tab): the screen minus
- * the margin the host's own page leaves on each side.
+ * (Lightning viewer tab 2026-10-11, signed-out public site 2026-12-25): the
+ * screen minus the margin the host's own page leaves on each side. The public
+ * page leaves none: the 15px it used to leave was typed into our dev site's form
+ * page by hand (docs/FinalDesign/GUEST_SITE_SETUP.md, section 4).
  */
 const MEASURED = [
-    { device: 'mobile', phone: '320', public: 290, lightning: 264 },
-    { device: 'mobile', phone: '360', public: 330, lightning: 304 },
-    { device: 'mobile', phone: '390', public: 360, lightning: 334 },
-    { device: 'tablet', phone: '390', public: 738, lightning: 736 },
-    { device: 'desktop', phone: '390', public: 1250, lightning: 1248 }
+    { device: 'mobile', phone: '320', public: 320, lightning: 264 },
+    { device: 'mobile', phone: '360', public: 360, lightning: 304 },
+    { device: 'mobile', phone: '390', public: 390, lightning: 334 },
+    { device: 'tablet', phone: '390', public: 768, lightning: 736 },
+    { device: 'desktop', phone: '390', public: 1280, lightning: 1248 }
 ];
 
 describe('preview frame model', () => {
@@ -104,12 +106,12 @@ describe('preview frame model', () => {
         expect([phone.screenWidth, phone.screenHeight]).toEqual([320, 568]);
     });
 
-    it('Lightning leaves more room on a phone than on a tablet or desktop; the public site leaves the same everywhere', () => {
+    it('Lightning leaves more room on a phone than on a tablet or desktop; the public site leaves none anywhere', () => {
         const margin = (host, device) =>
             resolveFrame({ device, phone: '390', host }).margin;
         expect(
             ['mobile', 'tablet', 'desktop'].map((d) => margin('public', d))
-        ).toEqual([15, 15, 15]);
+        ).toEqual([0, 0, 0]);
         expect(
             ['mobile', 'tablet', 'desktop'].map((d) => margin('lightning', d))
         ).toEqual([28, 16, 16]);
