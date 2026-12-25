@@ -21,8 +21,10 @@ export const isDrawn = (section) =>
     );
 
 /** It paints a box of its own, which already shows where it ends. */
-const hasOwnBox = ({ surface }) =>
-    Boolean(surface && (surface.bg || surface.border || surface.shadow));
+const hasOwnBox = ({ surface, ownBox }) =>
+    Boolean(
+        ownBox || (surface && (surface.bg || surface.border || surface.shadow))
+    );
 
 /** A Divider or Spacer the author placed between sections. */
 const isSeparator = (section) =>

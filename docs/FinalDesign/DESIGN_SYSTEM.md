@@ -279,6 +279,8 @@ segmented: intensities (Subtle / Medium / Strong), glass blur, max content width
 
 **Section style: Plain (2026-12-24, DEFERRED 61):** respondent side only, in Continuous scroll, Wizard steps, Tabbed pages, Side rail and Accordion panels. Nothing is painted around a section, so nothing is inset for it: the header, the page navigation and the questions share one left edge. The viewer decides once (`plainSections.js`, from the three `--c-section-*` tokens) and hands `flat` to the layout, its sections and the header. A thin line (1px, `--c-text` at 18%) parts stacked sections, by the rules in `finalPlainLines`: never before the first or after the last, never beside an authored Divider or Spacer, never between loose questions in a row. A header or a section with a fill, border or photo of its own keeps its padding; so do sections placed side by side. A control moved to the edge reaches 6px past it, so its focus ring clears the words. Fill opacity on top of Plain is still Plain. A folded section keeps no gap under its title, and a loose question hidden by a rule takes no room. Every other Section style draws exactly as before.
 
+**New forms start Plain (2026-12-25, DEFERRED 61):** the layout block of a new form says `sectionDefault: 'plain'`, whichever way it is made (New form, a starter, the AI action). It is how the form starts, not a change: the Design panel shows "Default (Plain)", counts no change, and a theme switch or Reset keeps it. A picked Section style, a fill or a border still wins, and a loose question's own Block style (Card, Boxed) keeps its box. A form without the key draws Card and its panel says "Default (Card)"; a copy or an import looks like its source.
+
 **File uploads (2026-11-25):** `finalFileUpload` is a respondent control using native `lightning-file-upload`, a text attachment list, verified/pending status, Retry, and named Remove actions. It reads only respondent tokens. The embedded `finalUploadSettings` section reuses Studio settings fields/actions and Studio tokens; guest defaults are separate from signed-in restrictions.
 
 ### Authoring identity and navigation (2026-12-16)
@@ -443,6 +445,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-25 v2.45.** New forms start with Section style: Plain; existing forms are unchanged.
 - **2026-12-25 v2.44.** Nosy opens beside Design and Translate instead of jumping to Build, stays open across the modes and after a reload, and suits its guide to the mode.
 - **2026-12-24 v2.43.** Long words wrap everywhere on the respondent side; a ranking row moves its arrows under a word that does not fit beside them.
 - **2026-12-24 v2.42.** Section style: Plain, edge cases: Fill opacity no longer switches it off, and folded sections and hidden loose questions leave no empty space.

@@ -129,7 +129,11 @@ Version records are never edited in place. "Fix the live form" = edit records �
       // engine; raw px never crosses the wire (UIUX review #12)
       "collapseOrder": "source"
     },
-    "maxWidth": "medium" // narrow|medium|wide|full — structural, so it lives here.
+    "maxWidth": "medium", // narrow|medium|wide|full — structural, so it lives here.
+    "sectionDefault": "plain", // how a section with no "style" of its own draws until a Section style
+    // is picked in Design. Every new form has it (owner 2026-12-25). ABSENT = "card": forms made
+    // before it rely on that, so never add it to an existing form. Clone, import and a layout
+    // switch carry it as it is. theme.overrides.sectionStyle still beats it.
     // NO "density" key (UIUX review #22): density is a THEME property
     // (ARCH §4.1); form-level density = theme.overrides.density — the one
     // cascade, never a second plumbing path. Rule of thumb: in the ARCH
@@ -213,7 +217,7 @@ Version records are never edited in place. "Fix the live form" = edit records �
       "title": "Contact",
       "description": null,
       "icon": null,
-      "style": "card", // preset: plain|card|boxed|outline|subtle|flat
+      "style": "card", // plain|card|boxed. New forms leave it out, so layout.sectionDefault decides
       "surface": {
         // explicit values — WIN over the preset (the cascade, ARCH §4.3)
         "bg": null,

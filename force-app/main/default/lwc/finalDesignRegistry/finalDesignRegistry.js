@@ -1008,7 +1008,12 @@ const AREAS = [
                         themePath: 'sectionStyle',
                         emptyAsNull: true,
                         options: [
-                            { value: '', label: 'Default (Card)' },
+                            {
+                                value: '',
+                                label: 'Default (Card)',
+                                // a form whose sections start Plain
+                                plainStartLabel: 'Default (Plain)'
+                            },
                             { value: 'plain', label: 'Plain' },
                             { value: 'card', label: 'Card' },
                             { value: 'boxed', label: 'Boxed' },

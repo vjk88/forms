@@ -164,6 +164,51 @@ private class FinalFormActionsControllerTest {
         );
     }
 
+    // A copy looks like its source: an older form keeps its cards, a newer one
+    // keeps starting Plain (owner 2026-12-25).
+    @IsTest
+    static void shouldKeepHowSectionsStart_WhenCloning() {
+        Form__c source = createForm('Form', 'Contact', 'Look source');
+        Map<String, Object> older = baseSpec('form', 'Look source', 'Contact');
+        Map<String, Object> newer = baseSpec('form', 'Look source', 'Contact');
+        mapAt(newer, 'layout').put('sectionDefault', 'plain');
+
+        Test.startTest();
+        FinalFormActionsService.CloneResult olderCopy = FinalFormActionsService.cloneForm(
+            source.Id,
+            JSON.serialize(older),
+            'Older copy'
+        );
+        FinalFormActionsService.CloneResult newerCopy = FinalFormActionsService.cloneForm(
+            source.Id,
+            JSON.serialize(newer),
+            'Newer copy'
+        );
+        Test.stopTest();
+
+        Assert.isFalse(
+            layoutOf(olderCopy.versionId).containsKey('sectionDefault'),
+            'A copy of an older form keeps its cards.'
+        );
+        Assert.areEqual(
+            'plain',
+            layoutOf(newerCopy.versionId).get('sectionDefault'),
+            'A copy of a newer form keeps starting Plain.'
+        );
+    }
+
+    private static Map<String, Object> layoutOf(Id versionId) {
+        Form_Version__c version = [
+            SELECT Spec_JSON__c
+            FROM Form_Version__c
+            WHERE Id = :versionId
+        ];
+        return mapAt(
+            (Map<String, Object>) JSON.deserializeUntyped(version.Spec_JSON__c),
+            'layout'
+        );
+    }
+
     @IsTest
     static void shouldCloneSurveyWithoutObject_WhenSurveyIsDisconnected() {
         Form__c source = createForm('Survey', 'Contact', 'Survey source');

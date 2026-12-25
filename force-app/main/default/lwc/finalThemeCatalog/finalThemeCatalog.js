@@ -1496,7 +1496,11 @@ export function resolveSpecForPublish(spec, customThemeProps) {
         theme = customThemeProps;
     }
     const overrides = out.theme ? out.theme.overrides : null;
-    const tokens = resolveTokens(theme, overrides);
+    const tokens = resolveTokens(
+        theme,
+        overrides,
+        out.layout ? out.layout.sectionDefault : null
+    );
     out.resolved = {
         // no theme and no overrides: freeze the focus tokens for the page
         // frame's neutral colours (IMPL_PLAN_FOCUS_CONTRAST v5 §6b)

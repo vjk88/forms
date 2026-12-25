@@ -1,7 +1,8 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
 import { resolveTokens } from 'c/finalThemeEngine';
-import { isPlainSectionStyle, flatSection } from '../plainSections';
+import { linesAbove } from 'c/finalPlainLines';
+import { isPlainSectionStyle, flatSection, plainStart } from '../plainSections';
 
 jest.mock('c/finalThemeCatalog', () => ({
     getBuiltinTheme: jest.fn(() => null)
@@ -158,6 +159,109 @@ describe('Section style: Plain on the five page layouts', () => {
             })
         );
         expect(isFlat(nav).sections).toEqual([false, true]);
+    });
+});
+
+// New forms start their sections Plain (owner 2026-12-25). The start is a note
+// in the layout block, so a form made before has none and draws as it did.
+describe('A form whose sections start Plain', () => {
+    const start = (type, extra) => ({
+        type,
+        sectionDefault: 'plain',
+        ...extra
+    });
+    const stylesOf = (nav) =>
+        nav.pages.flatMap((p) => p.sections.map((s) => s.style));
+
+    it.each(FIVE)('%s: draws like Plain without a pick', async (type) => {
+        const { nav, header } = await mount(SPEC({ layout: start(type) }));
+        expect(isFlat(nav)).toEqual(ALL);
+        expect(stylesOf(nav)).toEqual(['plain', 'plain']);
+        expect(header.aligned).toBe(true);
+    });
+
+    it('published: a snapshot with no section colours is still Plain', async () => {
+        const { nav } = await mount(
+            SPEC({
+                layout: start('scroll'),
+                tokens: { '--c-accent': '#123456' }
+            })
+        );
+        expect(isFlat(nav)).toEqual(ALL);
+    });
+
+    it('a form without the note keeps its cards', async () => {
+        const { nav } = await mount(SPEC({ layout: { type: 'scroll' } }));
+        expect(isFlat(nav)).toEqual(NONE);
+        expect(stylesOf(nav)).toEqual([undefined, undefined]);
+    });
+
+    it('One at a time keeps its open sections', async () => {
+        const { nav } = await mount(SPEC({ layout: start('oneAtATime') }));
+        expect(nav.options.openSections).toBe(true);
+        expect(isFlat(nav).options).toBe(false);
+    });
+
+    it('sections side by side go Plain but keep their padding', async () => {
+        const { nav } = await mount(
+            SPEC({
+                layout: start('scroll', {
+                    zonesDefault: { arrangement: 'grid' }
+                })
+            })
+        );
+        expect(isFlat(nav)).toEqual(NONE);
+        expect(stylesOf(nav)).toEqual(['plain', 'plain']);
+    });
+
+    it.each([
+        ['Card', { ...PLAIN, '--c-section-bg': '#eee' }],
+        ['a fill of its own', { '--c-section-bg': '#ffffff' }],
+        ['a border of its own', { '--c-section-border': '1px solid #333' }]
+    ])('%s picked in Design wins', async (_n, tokens) => {
+        const { nav } = await mount(SPEC({ layout: start('scroll'), tokens }));
+        expect(isFlat(nav)).toEqual(NONE);
+    });
+
+    const withBox = [
+        {
+            id: 's1',
+            title: '',
+            style: 'card',
+            block: true,
+            columns: 1,
+            elements: [field('a')]
+        },
+        { id: 's2', title: 'B', columns: 1, elements: [field('b')] }
+    ];
+
+    it("a loose question's own Card style still draws its box", async () => {
+        const { nav } = await mount(
+            SPEC({ layout: start('scroll'), sections: withBox })
+        );
+        expect(isFlat(nav).sections).toEqual([false, true]);
+        expect(nav.pages[0].sections[0].style).toBe('card');
+        // its box already shows where it ends, so no line beside it
+        expect(linesAbove(nav.pages[0].sections)).toEqual([false, false]);
+    });
+
+    it('...until Plain is picked for every section', async () => {
+        const { nav } = await mount(
+            SPEC({ layout: start('scroll'), sections: withBox, tokens: PLAIN })
+        );
+        expect(isFlat(nav)).toEqual(ALL);
+        expect(linesAbove(nav.pages[0].sections)).toEqual([false, true]);
+    });
+
+    it('never changes the form it was given', () => {
+        const pages = Object.freeze([
+            Object.freeze({
+                id: 'p',
+                sections: Object.freeze([Object.freeze({ id: 's' })])
+            })
+        ]);
+        expect(plainStart(pages)[0].sections[0].style).toBe('plain');
+        expect(pages[0].sections[0].style).toBeUndefined();
     });
 });
 

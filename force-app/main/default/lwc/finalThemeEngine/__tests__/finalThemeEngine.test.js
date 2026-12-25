@@ -326,6 +326,20 @@ describe('c-final-theme-engine', () => {
             expect(explicit['--c-section-border-swatch']).toBe('#3fd0c9');
         });
 
+        it('sections that start Plain: Fill opacity alone paints no box', () => {
+            const palette = { sectionBgOpacity: 40 };
+            const card = resolveTokens(theme(), { palette });
+            expect(card['--c-section-bg']).toContain('var(--c-text) 4%');
+            const plain = resolveTokens(theme(), { palette }, 'plain');
+            expect(plain['--c-section-bg']).toBe(
+                'color-mix(in srgb, transparent 40%, transparent)'
+            );
+            // the pickers show what is painted: the card itself, no border
+            const t = resolveTokens(theme(), null, 'plain');
+            expect(t['--c-section-bg']).toBeUndefined();
+            expect(t['--c-section-border-swatch']).toBeUndefined();
+        });
+
         it('the Input fill swatch is solid over a see-through card (Neon Nights)', () => {
             // 6% white fill on an 8% white card over #08060f used to reach the
             // panel as rgba, which the colour box showed as #ffffff

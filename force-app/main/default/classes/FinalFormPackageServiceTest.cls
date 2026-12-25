@@ -186,6 +186,50 @@ private class FinalFormPackageServiceTest {
         );
     }
 
+    // An imported form looks like the one exported: a file from an older form
+    // keeps its cards, a newer one keeps starting Plain (owner 2026-12-25).
+    @IsTest
+    static void shouldKeepHowSectionsStart_WhenImporting() {
+        Map<String, Object> older = baseSpec('form', 'Contact');
+        Map<String, Object> newer = baseSpec('form', 'Contact');
+        mapAt(newer, 'layout').put('sectionDefault', 'plain');
+
+        Test.startTest();
+        FinalFormActionsService.CloneResult olderForm = FinalFormActionsService.importForm(
+            packageJson(older, 'form', 'Contact'),
+            'Older import',
+            new List<String>()
+        );
+        FinalFormActionsService.CloneResult newerForm = FinalFormActionsService.importForm(
+            packageJson(newer, 'form', 'Contact'),
+            'Newer import',
+            new List<String>()
+        );
+        Test.stopTest();
+
+        Assert.isFalse(
+            layoutOf(olderForm.versionId).containsKey('sectionDefault'),
+            'A form from an older file keeps its cards.'
+        );
+        Assert.areEqual(
+            'plain',
+            layoutOf(newerForm.versionId).get('sectionDefault'),
+            'A form from a newer file keeps starting Plain.'
+        );
+    }
+
+    private static Map<String, Object> layoutOf(Id versionId) {
+        Form_Version__c version = [
+            SELECT Spec_JSON__c
+            FROM Form_Version__c
+            WHERE Id = :versionId
+        ];
+        return mapAt(
+            mapValue(JSON.deserializeUntyped(version.Spec_JSON__c)),
+            'layout'
+        );
+    }
+
     @IsTest
     static void shouldCreateCustomTheme_WhenApprovedDependencyIsMissing() {
         Map<String, Object> spec = baseSpec('form', 'Contact');
