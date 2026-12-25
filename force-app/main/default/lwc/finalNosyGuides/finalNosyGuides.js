@@ -3,7 +3,8 @@ import {
     usesAutofill,
     usesAnalytics,
     FORM,
-    SURVEY
+    SURVEY,
+    FREEFORM
 } from 'c/finalFormTypes';
 import { actionsOf, answerIndex } from 'c/finalMappingModel';
 import { isAnswerable } from 'c/finalRepeatGroups';
@@ -47,10 +48,14 @@ const topics = [
         second: 'Add a record, then connect its fields to answers. If it can find an existing record, choose what happens on a match.',
         action: 'Open Mapping',
         tips: [
+            'A picklist field only takes values it already has. Change a question’s choices and check its step again.',
+            'If one answer is too long for its field, no records are made for that submission. To prevent it, add a Text length check to the question, under Checks.'
+        ],
+        starterTips: [
             'Some freeform starters open with steps already filled in: Support, Demo, Partner, Employee, Incident and Volunteer. Check them, change them or delete them.',
             'Support Request and Volunteer Application look for a Contact with the same email. You can’t publish until you choose what happens on a match: use it as it is, or update it.',
             'A starter leaves out any field or choice your org doesn’t have, so your steps can be shorter than a colleague’s.',
-            'Change a question’s choices and check its step again. A picklist field only takes values it already has.',
+            'Employee Request and Incident Report put several answers in the Case subject. To change it, edit the formula of Case subject, a calculated answer people don’t see.',
             'Job Application, Contact Request and Event Registration have no steps. Their answers stay with the submission until you add some.'
         ],
         related: ['autofill', 'testing', 'publish']
@@ -109,6 +114,28 @@ const topics = [
         related: ['testing', 'visibility', 'checks']
     },
     {
+        id: 'look',
+        title: 'Choose a look',
+        terms: 'theme design colour color font typeface logo brand branding style styling appearance background layout dark light picture photo header button pretty service desk clinic campus good cause boardroom poster',
+        first: 'At the top, click Design. Then click Change… on the Theme card.',
+        second: 'Click a preview to use it. The dots below a preview show its other looks, and Preview in shows them all in another layout.',
+        action: 'Open themes',
+        tips: [
+            'Six looks are made for a job: Service Desk for support, Clinic for patients, Campus for schools, Good Cause for volunteers, Boardroom for formal events and Poster for parties. Look under Front desk, Community, Dark and Poster.',
+            'To use your own brand, click Create from your brand above the previews. Add a logo or pick a color. Everyone in your org can use the theme you make.',
+            'Themes your org has saved are at the end of the list, under Your custom themes.',
+            'To change how people move through the form, click Change… on the Layout card. The theme and your questions stay as they are.',
+            'To change just the main color, stay in Simple and pick one under Accent color. Studio tells you when a color is hard to read.',
+            'For everything else, click Advanced design. Fonts, logo and header are in Brand, the background and corners are in Page, and Colors lists every color.',
+            'Not sure where a setting is? Type it into the Find a design setting… box.',
+            'If you changed settings yourself and then switch themes, choose Keep my customizations or Use theme as-is. Reset all takes every change back to the theme.',
+            'To make a theme of your own from this one, click Edit theme… on the Theme card in Advanced design. Fix for me corrects colors that are hard to read.',
+            'Saving a theme you already use changes it for every form on it. Live forms keep their look until you publish them again.',
+            'A new form starts with this choice too: you pick its layout and theme on one page.'
+        ],
+        related: ['testing', 'publish', 'translate']
+    },
+    {
         id: 'testing',
         title: 'Test your rules',
         terms: 'preview sample test hidden simulate try restart example dummy data troubleshoot',
@@ -165,7 +192,7 @@ const topics = [
         first: 'At the top, click Translate, then Add a language.',
         second: 'Translate the questions and buttons.',
         action: 'Choose a language',
-        related: ['testing', 'publish', 'visibility']
+        related: ['testing', 'publish', 'look']
     }
 ];
 
@@ -188,6 +215,11 @@ export function guides(type, query = '') {
         .map((topic) => {
             if (topic.id === 'textRecord')
                 return { ...topic, tips: [recordTip(type), ...topic.tips] };
+            if (topic.id === 'mapping' && type === FREEFORM)
+                return {
+                    ...topic,
+                    tips: [...topic.starterTips, ...topic.tips]
+                };
             if (!direct) return topic;
             if (topic.id === 'mapping')
                 return {
@@ -195,6 +227,7 @@ export function guides(type, query = '') {
                     first: 'In the tools, click Fields and add a field.',
                     second: 'In Structure, the note on each question says which field it reads or saves.',
                     action: 'Show field properties',
+                    tips: [],
                     terms: topic.terms + ' binding'
                 };
             if (topic.id === 'formula')

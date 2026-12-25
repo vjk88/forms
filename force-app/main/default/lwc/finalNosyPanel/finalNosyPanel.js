@@ -19,6 +19,8 @@ import {
 import { usesMappingSteps, SURVEY } from 'c/finalFormTypes';
 import { formatResult } from 'c/finalFormulaEngine';
 import { emailsStatus } from 'c/finalFormEmails';
+import { listBuiltinThemes } from 'c/finalThemeCatalog';
+import { layoutCardName } from 'c/finalGalleryPicker';
 
 const EMAILS = {
     Off: 'No emails are set up yet.',
@@ -387,6 +389,24 @@ export default class FinalNosyPanel extends LightningElement {
             if (!el) m.action = 'Show available questions';
             m.last =
                 'Click Refresh. Use Survey and Submitted at the top to narrow it down.';
+        } else if (topic === 'look') {
+            const { theme, layout } = this.spec;
+            m.title =
+                theme?.source === 'custom'
+                    ? 'A theme your org saved'
+                    : listBuiltinThemes().find((t) => t.key === theme?.name)
+                          ?.name || 'No theme yet';
+            const layoutName = layoutCardName(
+                layout?.type || 'scroll',
+                layout?.options?.paneFlow
+            );
+            m.summary =
+                (layoutName ? 'Layout: ' + layoutName + '. ' : '') +
+                (Object.keys(theme?.overrides || {}).length
+                    ? 'You’ve changed some of the theme’s settings.'
+                    : 'You haven’t changed any of the theme’s settings.');
+            m.last =
+                'Check it in the preview, on Desktop and on Mobile. People see it after you publish.';
         } else if (topic === 'emails') {
             m.title = 'Emails for this form';
             m.summary = EMAILS[emailsStatus(this.spec)];

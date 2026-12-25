@@ -1260,6 +1260,7 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
     _openNosy() {
         if (this.isReadOnly) return;
         if (this.isTranslate) this.guideId = 'translate';
+        if (this.isDesign) this.guideId = 'look';
         this.handleModeBuild();
         this.nosyOpen = tabFlag('nosyOpen', true);
         this.previewExpanded = false;
@@ -1345,6 +1346,16 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
                 this.template
                     .querySelector('c-final-translate-pane')
                     ?.focusLanguage()
+            );
+            return;
+        }
+        if (topic === 'look') {
+            this._setNarrowTab('editor');
+            this.handleModeDesign();
+            Promise.resolve().then(() =>
+                this.template
+                    .querySelector('c-final-design-panel')
+                    ?.openThemeGallery()
             );
             return;
         }

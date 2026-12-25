@@ -85,11 +85,11 @@ private class FinalFreeformTemplatesTest {
                 Assert.isTrue(id.startsWith('el_'), id);
                 Assert.isNull(question.get('binding'), id);
                 Assert.isFalse(question.containsKey('analytics'), id);
-                Boolean required = (Boolean) question.get('required');
+                Boolean required = question.get('required') == true;
                 hasRequired = hasRequired || required;
                 Assert.areEqual(
-                    required ? 1 : 0,
-                    ((List<Object>) question.get('validation')).size(),
+                    required,
+                    check(question, 'required') != null,
                     id + ': required is what the runtime checks'
                 );
                 Map<String, Object> rule = (Map<String, Object>) question.get(
@@ -130,6 +130,138 @@ private class FinalFreeformTemplatesTest {
                 !steps.isEmpty(),
                 spec.containsKey('mapping'),
                 key + ' has a mapping block only when it has steps'
+            );
+        }
+    }
+
+    private static Map<String, Object> check(
+        Map<String, Object> question,
+        String type
+    ) {
+        for (Object o : FinalMappingRules.asList(question.get('validation'))) {
+            Map<String, Object> entry = (Map<String, Object>) o;
+            if (entry.get('type') == type) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    /** One answer too long for its field would stop every record being made. */
+    @isTest
+    static void typedAnswersFitTheFieldTheyFill() {
+        Integer checked = 0;
+        for (String key : STEPS_BY_KEY.keySet()) {
+            Map<String, Object> spec = newSpec(key);
+            Map<String, Map<String, Object>> questions = FinalMappingRules.questionMap(
+                spec
+            );
+            for (Map<String, Object> step : FinalMappingRules.actionsOf(spec)) {
+                Map<String, Schema.SObjectField> fields = Schema.getGlobalDescribe()
+                    .get((String) step.get('object'))
+                    .getDescribe()
+                    .fields.getMap();
+                for (Object r : (List<Object>) step.get('fields')) {
+                    Map<String, Object> row = (Map<String, Object>) r;
+                    Map<String, Object> question = questions.get(
+                        (String) ((Map<String, Object>) row.get('source'))
+                            .get('elementKey')
+                    );
+                    if (question == null) {
+                        continue;
+                    }
+                    String input = (String) ((Map<String, Object>) question.get(
+                            'config'
+                        ))
+                        .get('inputType');
+                    if (input != 'text' && input != 'url') {
+                        continue;
+                    }
+                    Map<String, Object> cap = check(question, 'pattern');
+                    Assert.isNotNull(cap, question.get('id') + ' has a limit');
+                    Assert.isTrue(
+                        (Integer) cap.get('maxLen') <=
+                        fields.get((String) row.get('field'))
+                            .getDescribe()
+                            .getLength(),
+                        question.get('id') + ' fits ' + row.get('field')
+                    );
+                    checked++;
+                }
+            }
+        }
+        Assert.isTrue(checked > 10, 'the starters type into short fields');
+    }
+
+    /** The calculated Case subjects compile, name the team, and always fit. */
+    @isTest
+    static void caseSubjectsSayWhatTheCaseIsAbout() {
+        Map<String, Map<String, Object>> answersByKey = new Map<String, Map<String, Object>>{
+            'employee' => new Map<String, Object>{
+                'el_employee_kind' => 'Facilities',
+                'el_employee_subject' => 'x'.repeat(200)
+            },
+            'incident' => new Map<String, Object>{
+                'el_incident_hurt' => true,
+                'el_incident_place' => 'p'.repeat(100),
+                'el_incident_date' => '2026-12-30',
+                'el_incident_subject' => 'x'.repeat(120)
+            }
+        };
+        Map<String, String> startByKey = new Map<String, String>{
+            'employee' => 'Facilities: xxx',
+            'incident' => 'Injury at ppp'
+        };
+        for (String key : answersByKey.keySet()) {
+            Map<String, Object> spec = newSpec(key);
+            Id formId = (Id) ((Map<String, Object>) spec.get('form')).get('id');
+            spec.put(
+                'resolved',
+                new Map<String, Object>{
+                    'tokens' => new Map<String, Object>{
+                        '--c-accent' => '#000'
+                    }
+                }
+            );
+            Id versionId = FinalSpecController.publishSpec(
+                formId,
+                JSON.serialize(spec)
+            );
+            Map<String, Object> answers = answersByKey.get(key);
+            answers.put('el_' + key + '_name', 'Jo Bloggs');
+            answers.put('el_' + key + '_email', 'jo@example.com');
+            answers.put('el_employee_urgency', 'Low');
+            answers.put('el_incident_details', 'Details');
+            FinalSubmitController.submitForm(
+                formId,
+                versionId,
+                JSON.serialize(
+                    new Map<String, Object>{
+                        'formVersionId' => versionId,
+                        'answers' => answers,
+                        'meta' => new Map<String, Object>{
+                            'sessionId' => 'starter-' + key
+                        },
+                        'calculated' => new Map<String, Object>{
+                            'el_' +
+                            key +
+                            '_case_subject' => ''
+                        }
+                    }
+                )
+            );
+            String subject = [
+                SELECT Text_Value__c
+                FROM Form_Submission_Answer__c
+                WHERE
+                    Form_Submission__r.Form__c = :formId
+                    AND Element_Key__c = :'el_' + key + '_case_subject'
+            ]
+            .Text_Value__c;
+            Assert.isTrue(subject.startsWith(startByKey.get(key)), subject);
+            Assert.isTrue(
+                subject.length() <= Case.Subject.getDescribe().getLength(),
+                key + ' fits: ' + subject.length()
             );
         }
     }

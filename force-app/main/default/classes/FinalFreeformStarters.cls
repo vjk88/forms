@@ -169,8 +169,22 @@ public with sharing class FinalFreeformStarters {
                 'support_you',
                 'Your details',
                 new List<Object>{
-                    must(half(ask('support_first', 'First name', SHORT_TEXT))),
-                    must(half(ask('support_last', 'Last name', SHORT_TEXT))),
+                    must(
+                        half(
+                            atMost(
+                                40,
+                                ask('support_first', 'First name', SHORT_TEXT)
+                            )
+                        )
+                    ),
+                    must(
+                        half(
+                            atMost(
+                                80,
+                                ask('support_last', 'Last name', SHORT_TEXT)
+                            )
+                        )
+                    ),
                     must(half(ask('support_email', 'Email address', EMAIL))),
                     half(ask('support_phone', 'Phone number', PHONE))
                 }
@@ -192,10 +206,13 @@ public with sharing class FinalFreeformStarters {
                         )
                     ),
                     must(
-                        ask(
-                            'support_subject',
-                            'What do you need help with?',
-                            SHORT_TEXT
+                        atMost(
+                            255,
+                            ask(
+                                'support_subject',
+                                'What do you need help with?',
+                                SHORT_TEXT
+                            )
                         )
                     ),
                     must(ask('support_description', 'Tell us more', LONG_TEXT)),
@@ -259,12 +276,35 @@ public with sharing class FinalFreeformStarters {
                 'demo',
                 'About you',
                 new List<Object>{
-                    must(half(ask('demo_first', 'First name', SHORT_TEXT))),
-                    must(half(ask('demo_last', 'Last name', SHORT_TEXT))),
+                    must(
+                        half(
+                            atMost(
+                                40,
+                                ask('demo_first', 'First name', SHORT_TEXT)
+                            )
+                        )
+                    ),
+                    must(
+                        half(
+                            atMost(
+                                80,
+                                ask('demo_last', 'Last name', SHORT_TEXT)
+                            )
+                        )
+                    ),
                     must(half(ask('demo_email', 'Work email', EMAIL))),
                     half(ask('demo_phone', 'Phone number', PHONE)),
-                    must(half(ask('demo_company', 'Company', SHORT_TEXT))),
-                    half(ask('demo_title', 'Job title', SHORT_TEXT))
+                    must(
+                        half(
+                            atMost(
+                                255,
+                                ask('demo_company', 'Company', SHORT_TEXT)
+                            )
+                        )
+                    ),
+                    half(
+                        atMost(128, ask('demo_title', 'Job title', SHORT_TEXT))
+                    )
                 }
             )
             .page(
@@ -340,29 +380,38 @@ public with sharing class FinalFreeformStarters {
                 new List<Object>{
                     must(
                         half(
-                            ask(
-                                'partner_company',
-                                'Organization name',
-                                SHORT_TEXT
+                            atMost(
+                                255,
+                                ask(
+                                    'partner_company',
+                                    'Organization name',
+                                    SHORT_TEXT
+                                )
                             )
                         )
                     ),
-                    half(ask('partner_website', 'Website', LINK)),
+                    half(atMost(255, ask('partner_website', 'Website', LINK))),
                     must(
                         half(
-                            ask(
-                                'partner_first',
-                                'Contact’s first name',
-                                SHORT_TEXT
+                            atMost(
+                                40,
+                                ask(
+                                    'partner_first',
+                                    'Contact’s first name',
+                                    SHORT_TEXT
+                                )
                             )
                         )
                     ),
                     must(
                         half(
-                            ask(
-                                'partner_last',
-                                'Contact’s last name',
-                                SHORT_TEXT
+                            atMost(
+                                80,
+                                ask(
+                                    'partner_last',
+                                    'Contact’s last name',
+                                    SHORT_TEXT
+                                )
                             )
                         )
                     ),
@@ -429,7 +478,14 @@ public with sharing class FinalFreeformStarters {
                 'employee',
                 'About you',
                 new List<Object>{
-                    must(half(ask('employee_name', 'Your name', SHORT_TEXT))),
+                    must(
+                        half(
+                            atMost(
+                                80,
+                                ask('employee_name', 'Your name', SHORT_TEXT)
+                            )
+                        )
+                    ),
                     must(half(ask('employee_email', 'Work email', EMAIL))),
                     ask('employee_team', 'Team or department', SHORT_TEXT)
                 }
@@ -439,11 +495,14 @@ public with sharing class FinalFreeformStarters {
                 'Your request',
                 new List<Object>{
                     must(
-                        choose(
-                            'employee_kind',
-                            'Who should help you?',
-                            RADIOS,
-                            new List<String>{ 'IT', 'HR', 'Facilities' }
+                        named(
+                            'Who_should_help_you',
+                            choose(
+                                'employee_kind',
+                                'Who should help you?',
+                                RADIOS,
+                                new List<String>{ 'IT', 'HR', 'Facilities' }
+                            )
                         )
                     ),
                     showWhen(
@@ -488,10 +547,16 @@ public with sharing class FinalFreeformStarters {
                         'Facilities'
                     ),
                     must(
-                        ask(
-                            'employee_subject',
-                            'Your request in a few words',
-                            SHORT_TEXT
+                        named(
+                            'Your_request_in_a_few_words',
+                            atMost(
+                                200,
+                                ask(
+                                    'employee_subject',
+                                    'Your request in a few words',
+                                    SHORT_TEXT
+                                )
+                            )
                         )
                     ),
                     ask(
@@ -509,7 +574,13 @@ public with sharing class FinalFreeformStarters {
                             )
                         )
                     ),
-                    half(ask('employee_by', 'When do you need it by?', DAY))
+                    half(ask('employee_by', 'When do you need it by?', DAY)),
+                    // the Case says which team, wherever it is listed
+                    workedOut(
+                        'employee_case_subject',
+                        'Case subject',
+                        'TEXT({!el_employee_kind}) & ": " & {!el_employee_subject}'
+                    )
                 }
             )
             .step(
@@ -517,7 +588,7 @@ public with sharing class FinalFreeformStarters {
                     'employee_case',
                     'Case',
                     new List<Object>{
-                        fromAnswer('Subject', 'employee_subject'),
+                        fromAnswer('Subject', 'employee_case_subject'),
                         fromAnswer('Description', 'employee_details'),
                         fromAnswer('Priority', 'employee_urgency'),
                         fromAnswer('SuppliedName', 'employee_name'),
@@ -535,19 +606,38 @@ public with sharing class FinalFreeformStarters {
                 'What happened',
                 new List<Object>{
                     must(
-                        ask(
-                            'incident_subject',
-                            'What happened, in a few words?',
-                            SHORT_TEXT
+                        named(
+                            'What_happened_in_a_few_words',
+                            atMost(
+                                120,
+                                ask(
+                                    'incident_subject',
+                                    'What happened, in a few words?',
+                                    SHORT_TEXT
+                                )
+                            )
                         )
                     ),
-                    must(half(ask('incident_date', 'Date', DAY))),
+                    must(
+                        half(
+                            named(
+                                'Date_Answer',
+                                ask('incident_date', 'Date', DAY)
+                            )
+                        )
+                    ),
                     half(ask('incident_time', 'About what time?', SHORT_TEXT)),
                     must(
-                        ask(
-                            'incident_place',
-                            'Where did it happen?',
-                            SHORT_TEXT
+                        named(
+                            'Where_did_it_happen',
+                            atMost(
+                                100,
+                                ask(
+                                    'incident_place',
+                                    'Where did it happen?',
+                                    SHORT_TEXT
+                                )
+                            )
                         )
                     ),
                     must(
@@ -564,7 +654,12 @@ public with sharing class FinalFreeformStarters {
                 'incident_people',
                 'People involved',
                 new List<Object>{
-                    must(yesNo('incident_hurt', 'Was anyone hurt?')),
+                    must(
+                        named(
+                            'Was_anyone_hurt',
+                            yesNo('incident_hurt', 'Was anyone hurt?')
+                        )
+                    ),
                     showWhen(
                         ask(
                             'incident_who',
@@ -598,8 +693,24 @@ public with sharing class FinalFreeformStarters {
                         'incident_seen',
                         'true'
                     ),
-                    must(half(ask('incident_name', 'Your name', SHORT_TEXT))),
-                    must(half(ask('incident_email', 'Your email', EMAIL)))
+                    must(
+                        half(
+                            atMost(
+                                80,
+                                ask('incident_name', 'Your name', SHORT_TEXT)
+                            )
+                        )
+                    ),
+                    must(half(ask('incident_email', 'Your email', EMAIL))),
+                    // the Case says where, when and whether anyone was hurt
+                    workedOut(
+                        'incident_case_subject',
+                        'Case subject',
+                        'IF({!el_incident_hurt}, "Injury at ", "Incident at ")' +
+                            ' & {!el_incident_place} & ", "' +
+                            ' & TEXT({!el_incident_date}) & ": "' +
+                            ' & {!el_incident_subject}'
+                    )
                 }
             )
             .step(
@@ -607,7 +718,7 @@ public with sharing class FinalFreeformStarters {
                     'incident_case',
                     'Case',
                     new List<Object>{
-                        fromAnswer('Subject', 'incident_subject'),
+                        fromAnswer('Subject', 'incident_case_subject'),
                         fromAnswer('Description', 'incident_details'),
                         fromAnswer('SuppliedName', 'incident_name'),
                         fromAnswer('SuppliedEmail', 'incident_email'),
@@ -624,9 +735,21 @@ public with sharing class FinalFreeformStarters {
                 'About you',
                 new List<Object>{
                     must(
-                        half(ask('volunteer_first', 'First name', SHORT_TEXT))
+                        half(
+                            atMost(
+                                40,
+                                ask('volunteer_first', 'First name', SHORT_TEXT)
+                            )
+                        )
                     ),
-                    must(half(ask('volunteer_last', 'Last name', SHORT_TEXT))),
+                    must(
+                        half(
+                            atMost(
+                                80,
+                                ask('volunteer_last', 'Last name', SHORT_TEXT)
+                            )
+                        )
+                    ),
                     must(half(ask('volunteer_email', 'Email address', EMAIL))),
                     half(ask('volunteer_phone', 'Phone number', PHONE))
                 }
@@ -841,18 +964,82 @@ public with sharing class FinalFreeformStarters {
         return element(id, 'file', label, config);
     }
 
+    /**
+     * A hidden calculated answer that joins others into one line. The names
+     * are what the formula editor shows for the questions it reads.
+     */
+    private static Map<String, Object> workedOut(
+        String id,
+        String label,
+        String formula
+    ) {
+        return new Map<String, Object>{
+            'id' => 'el_' + id,
+            'type' => FinalFormulaSpec.FORMULA_TYPE,
+            'binding' => null,
+            'label' => label,
+            'formulaName' => label.replace(' ', '_'),
+            'visibility' => null,
+            'width' => 2,
+            'config' => new Map<String, Object>{
+                'resultType' => 'text',
+                'decimals' => 2,
+                'blanks' => 'zero',
+                'formula' => formula,
+                'showOnForm' => false
+            }
+        };
+    }
+
+    /** The name a formula reads this question by. */
+    private static Map<String, Object> named(
+        String name,
+        Map<String, Object> question
+    ) {
+        question.put('formulaName', name);
+        return question;
+    }
+
     private static Map<String, Object> must(Map<String, Object> question) {
         question.put('required', true);
-        question.put(
-            'validation',
-            new List<Object>{
+        checks(question)
+            .add(
                 new Map<String, Object>{
                     'type' => 'required',
                     'message' => 'This field is required.'
                 }
-            }
-        );
+            );
         return question;
+    }
+
+    /**
+     * Stops an answer the Salesforce field can't hold. Without it one long
+     * answer fails the step, and no record is made (F2 spec: all or nothing).
+     */
+    private static Map<String, Object> atMost(
+        Integer max,
+        Map<String, Object> question
+    ) {
+        checks(question)
+            .add(
+                new Map<String, Object>{
+                    'type' => 'pattern',
+                    'preset' => 'length',
+                    'minLen' => 0,
+                    'maxLen' => max,
+                    'pattern' => '^[\\s\\S]{0,' +
+                    max +
+                    '}$',
+                    'message' => 'Use ' +
+                    max +
+                    ' characters or fewer.'
+                }
+            );
+        return question;
+    }
+
+    private static List<Object> checks(Map<String, Object> question) {
+        return (List<Object>) question.get('validation');
     }
 
     /** Shares its line with the next question when there is room. */
