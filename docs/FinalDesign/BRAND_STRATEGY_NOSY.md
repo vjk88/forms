@@ -95,7 +95,7 @@ Lead with looks. Every rival built on Salesforce can say "native"; very few can 
 
 ### What we can point to today
 
-- 7 layouts, and 26 ready-made looks in 9 families
+- 7 layouts, and 32 ready-made looks in 12 families
 - Create a theme from your own brand colors and fonts
 - Ratings, NPS (a 0 to 10 "would you recommend us?" score), ranking, matrix and picture choices
 - Answers that create or update Salesforce records, plus forms filled in ahead from a record or link

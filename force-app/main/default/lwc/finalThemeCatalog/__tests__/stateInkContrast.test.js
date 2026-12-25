@@ -80,7 +80,7 @@ describe('error and required inks are legible on every built-in theme', () => {
     const keys = listBuiltinThemes().map((t) => t.key);
 
     it('covers the whole roster', () => {
-        expect(keys).toHaveLength(32);
+        expect(keys).toHaveLength(38);
     });
 
     it.each(keys)('%s', (key) => {

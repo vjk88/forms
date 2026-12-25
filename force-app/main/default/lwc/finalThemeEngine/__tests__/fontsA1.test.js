@@ -53,19 +53,24 @@ describe('fonts A1: legacy regime is byte-for-byte unchanged', () => {
         );
     });
 
-    it.each(listBuiltinThemes().map((t) => t.key))(
-        'theme %s resolves exactly as before',
-        (key) => {
-            expect(
-                withoutFamiliesChanges(
-                    key,
-                    withoutLater(resolveTokens(getBuiltinTheme(key), null))
-                )
-            ).toStrictEqual(
-                withoutFamiliesChanges(key, withoutLater(BEFORE.themes[key]))
-            );
-        }
-    );
+    // the themes that existed then; later ones have no "before"
+    const THEN = listBuiltinThemes()
+        .map((t) => t.key)
+        .filter((k) => BEFORE.themes[k]);
+    it('covers all 32 themes of the time', () => {
+        expect(THEN).toHaveLength(32);
+    });
+
+    it.each(THEN)('theme %s resolves exactly as before', (key) => {
+        expect(
+            withoutFamiliesChanges(
+                key,
+                withoutLater(resolveTokens(getBuiltinTheme(key), null))
+            )
+        ).toStrictEqual(
+            withoutFamiliesChanges(key, withoutLater(BEFORE.themes[key]))
+        );
+    });
 
     it('the fixture really covers the cases the plan names', () => {
         const names = BEFORE.cases.map((c) => c.name);

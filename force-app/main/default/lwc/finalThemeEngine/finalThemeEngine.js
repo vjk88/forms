@@ -64,6 +64,11 @@ const RADIUS = {
     pill: '24px'
 };
 
+// How much bigger than the type scale a theme's form title is (Poster).
+const TITLE_SIZES = {
+    huge: 2.5
+};
+
 const DENSITY = {
     comfortable: {
         space: ['4px', '8px', '12px', '16px', '24px', '32px'],
@@ -497,6 +502,9 @@ const DEFAULT_PROPS = {
     // LEX tab paints the scene as a deliberate rounded canvas; the guest page
     // owns the viewport and stays square/full-bleed). Conditional token.
     pageRadius: null,
+    // Form title size (TITLE_SIZES key); unset = the type scale's own size.
+    // Conditional token.
+    titleSize: null,
     labelPosition: 'top', // top | left
     labelStyle: 'default', // default | monoCaps | mutedSm | caps
     // Global section look (plain|card|boxed|outline|subtle): null = each
@@ -1482,6 +1490,8 @@ export function resolveTokens(themeProps, formOverrides) {
         // Conditional: unset = square (guest/full-bleed default; embedded CSS
         // falls back to 0)
         '--c-page-radius': RADIUS[p.pageRadius],
+        // Conditional: unset = the type scale's title size
+        '--c-title-scale': TITLE_SIZES[p.titleSize],
 
         // Effects (finalPageFrame .fx ONLY — fixed slots, one layer per token)
         '--c-fx-mesh-1': mesh[0]

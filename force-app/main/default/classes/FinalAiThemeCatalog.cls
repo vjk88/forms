@@ -27,7 +27,13 @@ public with sharing class FinalAiThemeCatalog {
         'vintagePaper' => 'Vintage Paper',
         'auroraBorealis' => 'Palm Dusk',
         'silkLuxury' => 'Rose & Leaf',
-        'neonNights' => 'Neon Nights'
+        'neonNights' => 'Neon Nights',
+        'serviceDesk' => 'Service Desk',
+        'clinic' => 'Clinic',
+        'campus' => 'Campus',
+        'goodCause' => 'Good Cause',
+        'boardroom' => 'Boardroom',
+        'poster' => 'Poster'
     };
     // prettier-ignore
     private static final Map<String, String> LAYOUT_LABELS = new Map<String, String>{

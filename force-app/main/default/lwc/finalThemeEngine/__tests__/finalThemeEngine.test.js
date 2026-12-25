@@ -801,7 +801,7 @@ describe('c-final-theme-catalog', () => {
 
     it('listing exposes key/name/tags/layout/hidden only — never recipes', () => {
         const list = listBuiltinThemes();
-        expect(list.length).toBe(32); // 31 + neonNights (immersive pass)
+        expect(list.length).toBe(38); // 32 + the six looks of 2026-12-24
         const ivory = list.find((t) => t.key === 'editorialIvory');
         expect(ivory).toEqual({
             key: 'editorialIvory',

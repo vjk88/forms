@@ -46,6 +46,9 @@ describe('c-final-theme-gallery: families', () => {
         expect(keys).toEqual([
             'clean',
             'editorial',
+            'frontDesk',
+            'community',
+            'poster',
             'dark',
             'photoHeader',
             'scenic',

@@ -107,10 +107,15 @@
 .tc-h {
     margin: 0;
     font-family: var(--c-font-display, inherit);
-    font-size: 0.82rem;
+    font-size: calc(0.82rem * var(--c-title-scale, 1));
     font-weight: var(--c-font-display-weight, 700);
     line-height: 1.2;
     color: var(--c-text, #1f2937);
+}
+
+/* the title wears the header's own colour, as on the form */
+.tc-head .tc-h {
+    color: var(--c-header-text, var(--c-text, #1f2937));
 }
 
 .tc-p {
