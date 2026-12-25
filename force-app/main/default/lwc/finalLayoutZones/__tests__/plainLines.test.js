@@ -71,6 +71,34 @@ describe('the line between Plain sections', () => {
     );
 });
 
+describe('a loose question that a rule hides', () => {
+    const empty = { id: 'h', block: true, elements: [] };
+    const classes = (sections, flat = true) =>
+        [
+            ...mount('c-final-layout-zones', FinalLayoutZones, {
+                sections,
+                zones: { flat }
+            }).shadowRoot.querySelectorAll('c-final-section-renderer')
+        ].map((s) => s.classList.contains('zone-empty'));
+
+    it('takes no room in a Plain form', () => {
+        expect(classes([sec('a'), empty, sec('b')])).toEqual([
+            false,
+            true,
+            false
+        ]);
+    });
+
+    it('stays when the preview says why it is hidden', () => {
+        const why = { ...empty, previewHidden: [{ id: 'x', index: 0 }] };
+        expect(classes([sec('a'), why])).toEqual([false, false]);
+    });
+
+    it('is left alone in every other section style', () => {
+        expect(classes([sec('a'), empty], false)).toEqual([false, false]);
+    });
+});
+
 describe('the line between pages in Continuous scroll', () => {
     const pages = [
         { id: 'p0', sections: [] },

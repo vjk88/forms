@@ -132,7 +132,8 @@ export default class FinalSectionRenderer extends LightningElement {
         const related = this.isRepeat ? `${base} sec-related` : base;
         // Section style: Plain — stamped by the viewer, nothing painted so
         // nothing inset (an authored Padding is inline and still wins)
-        const flat = this.sec.flat ? `${related} sec-flat` : related;
+        const folded = this.showBody ? '' : ' sec-folded';
+        const flat = this.sec.flat ? `${related} sec-flat${folded}` : related;
         // conversational scale — stamped by the viewer's one-per-screen split
         return this.sec.convo ? `${flat} sec-convo` : flat;
     }

@@ -1,5 +1,6 @@
 import { createElement } from 'lwc';
 import FinalFormViewer from 'c/finalFormViewer';
+import { resolveTokens } from 'c/finalThemeEngine';
 import { isPlainSectionStyle, flatSection } from '../plainSections';
 
 jest.mock('c/finalThemeCatalog', () => ({
@@ -174,6 +175,28 @@ describe('isPlainSectionStyle', () => {
         ['a shadow', { '--c-section-shadow': '0 1px 2px #000' }]
     ])('%s still draws a box', (_name, change) => {
         expect(isPlainSectionStyle({ ...PLAIN, ...change })).toBe(false);
+    });
+
+    // Tested 2026-12-24: the slider at 50 put the unfinished look back.
+    it.each([
+        ['plain', 0, true],
+        ['plain', 50, true],
+        ['plain', 100, true],
+        ['card', 50, false],
+        ['boxed', 50, false]
+    ])('Section style %s with Fill opacity %i', (style, pct, plain) => {
+        const tokens = resolveTokens({
+            sectionStyle: style,
+            palette: { sectionBgOpacity: pct }
+        });
+        expect(isPlainSectionStyle(tokens)).toBe(plain);
+    });
+
+    it('a half-clear colour is still a colour', () => {
+        const half = 'color-mix(in srgb, #fff 50%, transparent)';
+        expect(isPlainSectionStyle({ ...PLAIN, '--c-section-bg': half })).toBe(
+            false
+        );
     });
 
     it('a border switched off alone is not Plain (the fill is still there)', () => {

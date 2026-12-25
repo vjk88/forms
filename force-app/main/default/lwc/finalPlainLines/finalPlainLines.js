@@ -10,9 +10,15 @@ const SEPARATORS = new Set(['divider', 'spacer']);
 const isBlock = (section) => Boolean(section.block);
 
 /** A rule hides a loose question, never the wrapper around it, so an empty
- *  wrapper is still in the list but draws nothing. */
-const isDrawn = (section) =>
-    Boolean(section) && !(isBlock(section) && !(section.elements || []).length);
+ *  wrapper is still in the list but draws nothing. The Studio preview can put a
+ *  line there that says why the question is hidden: that one is drawn. */
+export const isDrawn = (section) =>
+    Boolean(section) &&
+    !(
+        isBlock(section) &&
+        !(section.elements || []).length &&
+        !(section.previewHidden || []).length
+    );
 
 /** It paints a box of its own, which already shows where it ends. */
 const hasOwnBox = ({ surface }) =>
@@ -21,7 +27,7 @@ const hasOwnBox = ({ surface }) =>
 /** A Divider or Spacer the author placed between sections. */
 const isSeparator = (section) =>
     isBlock(section) &&
-    section.elements.some((el) => SEPARATORS.has(el && el.type));
+    (section.elements || []).some((el) => SEPARATORS.has(el && el.type));
 
 /** The section closes with a Divider: a second line would only double it. */
 const endsWithDivider = (section) => {
