@@ -209,6 +209,7 @@ Narrow-screen behavior:
 | Publish and share | The Publish dialog for review. The admin decides whether to publish. |
 | Translate your form | Translate and its language selector |
 | Choose a look (2026-12-24) | Design, with the theme picker open. Opening Nosy from Design starts here. |
+| Let people attach files (2026-12-24) | The first file question's properties, or File Upload in the tools when there is none. |
 
 Adapt wording, related guides and actions to what each form type can do. Leaving for another screen keeps unsaved dialog changes and the existing “Discard your changes?” question.
 

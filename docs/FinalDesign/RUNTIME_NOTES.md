@@ -89,9 +89,13 @@ Final Forms uses Salesforce transactions and the existing row locks for concurre
 
 ## Native file uploads — `settings.uploads.transport = stagedV1`
 
-Published forms opt into native Salesforce Files uploads in Studio. The browser sends bytes through
+Forms use native Salesforce Files uploads wherever the org has them switched on; authors have no
+switch (owner 2026-12-24). `FinalUploadPolicy.followOrg` writes the transport when Studio opens a
+form and again on publish. The browser sends bytes through
 `lightning-file-upload`, without a record ID. Apex receives metadata and receipt references, not
-Base64. Existing forms retain the legacy inline path until explicitly switched and republished.
+Base64. A form already live keeps the inline path (879 KB in all, signed-in people only) until it is
+published again. Orgs with uploads switched off stay on the inline path, and Publish warns when a
+public form there asks for files.
 
 - **Nothing is saved until a file arrives** (PR 495, `specs/IMPL_PLAN_UPLOAD_RECORDS_ON_ARRIVAL.md`).
   The session and each file question's tag are signed tokens (`FinalUploadToken`: HMAC bound to the

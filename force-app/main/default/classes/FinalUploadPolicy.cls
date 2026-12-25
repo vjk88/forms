@@ -56,6 +56,54 @@ public with sharing class FinalUploadPolicy {
                 .get('transport') == 'stagedV1';
     }
 
+    /** Uploads switched on for the org (Final Settings, File uploads). */
+    public static Boolean switchedOn() {
+        return Final_Settings__c.getInstance('org')?.Uploads_Enabled__c == true;
+    }
+
+    /**
+     * The org decides how a form takes files, never its author: native uploads
+     * wherever they are switched on, the small inline path (signed-in people
+     * only) where they aren't. Runs when Studio opens a form and on publish,
+     * so a live form changes only when it is published again.
+     *
+     * With nothing said, the inline path takes one file and native uploads
+     * take several, so a question that never said gets what it had.
+     * @param spec The design, changed in place.
+     * @return Whether anything changed.
+     */
+    public static Boolean followOrg(Map<String, Object> spec) {
+        Boolean wantsNative = switchedOn();
+        if (wantsNative == staged(spec)) {
+            return false;
+        }
+        for (Object page : listOf(spec.get('pages'))) {
+            for (Object section : listOf(mapOf(page).get('sections'))) {
+                for (Object item : listOf(mapOf(section).get('elements'))) {
+                    Map<String, Object> element = mapOf(item);
+                    if (element.get('type') != 'file') {
+                        continue;
+                    }
+                    Map<String, Object> config = mapOf(element.get('config'));
+                    if (config.get('multiple') == null) {
+                        config.put('multiple', !wantsNative);
+                        element.put('config', config);
+                    }
+                }
+            }
+        }
+        Map<String, Object> settings = mapOf(spec.get('settings'));
+        Map<String, Object> uploads = mapOf(settings.get('uploads'));
+        if (wantsNative) {
+            uploads.put('transport', 'stagedV1');
+        } else {
+            uploads.remove('transport');
+        }
+        settings.put('uploads', uploads);
+        spec.put('settings', settings);
+        return true;
+    }
+
     /** Query-free map of non-repeating file questions, including requirement applicability. */
     public static Map<String, Map<String, Object>> elements(
         Map<String, Object> spec
@@ -183,7 +231,7 @@ public with sharing class FinalUploadPolicy {
 
     /** Admission is separate from enrollment so the off switch cannot bypass the guard. */
     public static Boolean enabled() {
-        if (Final_Settings__c.getInstance('org')?.Uploads_Enabled__c != true) {
+        if (!switchedOn()) {
             return false;
         }
         if (UserInfo.getUserType() != 'Guest') {

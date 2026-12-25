@@ -374,6 +374,11 @@ export default class FinalPropertyPanel extends LightningElement {
     get fileMaxMiBValue() {
         return this.cfg.maxSizeBytes ? this.cfg.maxSizeBytes / 1048576 : null;
     }
+    get fileHint() {
+        return this.stagedUploads
+            ? 'Leave a limit blank to add none. People who aren’t signed in also have the limits your admin set in Final Settings, under File uploads.'
+            : 'File uploads are off for your org, so only signed-in people can attach files, up to 879 KB in all. An admin can turn them on in Final Settings, under File uploads.';
+    }
     handleFileAccept(event) {
         this._config({ accept: event.target.value });
     }

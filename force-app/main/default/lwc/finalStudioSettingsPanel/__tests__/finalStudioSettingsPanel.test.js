@@ -250,3 +250,9 @@ describe('studio settings panel', () => {
         ).toBeNull();
     });
 });
+
+it('asks nothing about how files travel: the org decides', () => {
+    const panel = mount({ section: 'availability' });
+    expect(inputByLabel(panel, 'Open at')).toBeTruthy();
+    expect(inputByLabel(panel, 'Upload files when selected')).toBeUndefined();
+});

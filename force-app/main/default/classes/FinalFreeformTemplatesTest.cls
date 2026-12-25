@@ -428,4 +428,47 @@ private class FinalFreeformTemplatesTest {
         }
         Assert.isTrue(rejected, 'unknown template key rejected');
     }
+
+    /** A public applicant could not attach the required résumé (2026-12-24). */
+    @IsTest
+    static void aStarterTakesFilesFromThePublicWithNothingToSwitchOn() {
+        insert new Final_Settings__c(Name = 'org', Uploads_Enabled__c = true);
+        Map<String, Object> made = FinalFormCreateController.createFreeformFromTemplate(
+            'job',
+            'Apply here',
+            'nordic',
+            null,
+            null
+        );
+        Id formId = (Id) made.get('formId');
+
+        Test.startTest();
+        Map<String, Object> opened = FinalStudioController.loadStudio(formId);
+        Map<String, Object> spec = (Map<String, Object>) JSON.deserializeUntyped(
+            (String) opened.get('specJson')
+        );
+        Assert.isTrue(
+            FinalUploadPolicy.staged(spec),
+            'Studio previews the uploader people will get'
+        );
+
+        // a caller that never opened Studio gets it too
+        spec.put('settings', new Map<String, Object>());
+        spec.put(
+            'resolved',
+            new Map<String, Object>{
+                'tokens' => new Map<String, Object>{ '--c-accent' => '#1e3a8a' }
+            }
+        );
+        Id versionId = FinalSpecController.publishSpec(
+            formId,
+            JSON.serialize(spec)
+        );
+        Test.stopTest();
+
+        Map<String, Object> live = (Map<String, Object>) JSON.deserializeUntyped(
+            FinalSpecController.getSpec(formId, versionId)
+        );
+        Assert.isTrue(FinalUploadPolicy.staged(live), 'live takes files');
+    }
 }
