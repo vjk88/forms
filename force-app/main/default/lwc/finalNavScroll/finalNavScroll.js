@@ -1,6 +1,7 @@
 import { LightningElement, api } from 'lwc';
 import { relayFormTarget } from 'c/finalViewDestination';
 import { isRealPageName } from 'c/finalPageName';
+import { linesAbovePages } from 'c/finalPlainLines';
 
 /**
  * finalNavScroll — continuous-flow nav primitive (catalog §2 contract).
@@ -15,11 +16,18 @@ export default class FinalNavScroll extends LightningElement {
     @api pages = [];
     @api currentPageIndex = 0;
     @api pageValidity = [];
-    /** Spec layout.options — scroll reads only showDividers. */
+    /** Spec layout.options — scroll reads showDividers, plus the viewer-derived
+     *  flat (Section style: Plain). */
     @api options;
 
     get pageList() {
         const dividers = this.showPageDividers;
+        // Plain sections have no box, so where a page heading doesn't already
+        // part two pages, the same thin line does.
+        const lines =
+            this.options && this.options.flat && !dividers
+                ? linesAbovePages(this.pages)
+                : [];
         return (this.pages || []).map((page, index) => {
             // A divider heads a page only when the page has a name somebody
             // chose. A placeholder ("Page 3") would become the loudest heading
@@ -31,6 +39,9 @@ export default class FinalNavScroll extends LightningElement {
                 key: page.id || `pg_${index}`,
                 sections: page.sections || [],
                 named,
+                blockClass: lines[index]
+                    ? 'page-block page-ruled'
+                    : 'page-block',
                 quietClass:
                     index === 0
                         ? 'divider divider-quiet divider-first'

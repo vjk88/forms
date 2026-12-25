@@ -45,6 +45,12 @@ export default class FinalFormHeader extends LightningElement {
     @api flush = false;
 
     /**
+     * Aligned mode (Section style: Plain): the header paints nothing of its own,
+     * so it gives up its padding and its words start on the questions' edge.
+     */
+    @api aligned = false;
+
+    /**
      * The header text fade (IMPL_PLAN_HEADER_FADE), decided by the viewer from
      * the resolved tokens: `{ on, eligible, exposed }`. Eligible = the theme
      * engine works out a text plate for this surface; on = paint the wash
@@ -110,12 +116,13 @@ export default class FinalFormHeader extends LightningElement {
         // 'minimal' deleted 2026-07-18 (owner ruling — its background:none
         // silently ate the Fill); legacy specs render standard.
         const flush = this.flush ? ' hdr--flush' : '';
+        const aligned = this.aligned ? ' hdr--aligned' : '';
         // a form's own banner photo: the text reads its banner plate and
         // colours (IMPL_PLAN_TEXT_CONTRAST, header)
         const banner = this.bannerStyle ? ' has-banner' : '';
         const f = this.fade || {};
         const fade = f.eligible && f.exposed ? ' hdr--exposed' : '';
-        return `hdr style-standard ${ARRANGEMENT_CLASS[this.arrangement]}${flush}${banner}${fade}`;
+        return `hdr style-standard ${ARRANGEMENT_CLASS[this.arrangement]}${flush}${aligned}${banner}${fade}`;
     }
 
     /** The wash itself: only where a plate is due and the switch is on. */

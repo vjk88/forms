@@ -100,6 +100,7 @@ import {
     minimumMessage
 } from 'c/finalRepeatGroups';
 import { headerFade, headerHasSurface, paneFadeEligible } from './headerFade';
+import { isPlainSectionStyle, flatSection } from './plainSections';
 import {
     // The engine's two-argument reconcile, as the call below always meant:
     // previewSession's three-argument copy was imported by mistake and,
@@ -2220,6 +2221,22 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
         };
         const bleedOn = Boolean(layout.bleed) && options.fullBleed !== false;
         const headerFlush = Boolean(layout.ownsAdvance) && bleedOn;
+        // Section style: Plain, finished (owner 2026-12-24). Nothing is painted
+        // around a section, so nothing is inset for it either: the header, the
+        // page navigation and the questions share one left edge, and a thin
+        // line parts the sections. Split Hero and One at a time have their own
+        // rules, "One question per page" is a centred stage, and sections side
+        // by side need their padding to stay apart.
+        const flatSections =
+            !layout.ownsHeader &&
+            !ownsAdvance &&
+            !onePerScreen &&
+            (!zonesDefault.arrangement ||
+                zonesDefault.arrangement === 'single') &&
+            isPlainSectionStyle(this.tokens);
+        if (flatSections) {
+            options = { ...options, flat: true };
+        }
         // Header text fade (IMPL_PLAN_HEADER_FADE): decided from the resolved
         // tokens, never measured. The Split pane is the header there, so it
         // follows the same switch, mapped every time (with or without its own
@@ -2257,13 +2274,17 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             // schema'd but no writer ever existed.)
             pages: effectivePages.map((page, i) => ({
                 ...page,
-                sections: withFocus(page),
+                sections: flatSections
+                    ? (withFocus(page) || []).map(flatSection)
+                    : withFocus(page),
                 // Reveal identity: authored id / split key, else full-list
                 // position. Reveal bookkeeping must never use the FILTERED
                 // index — visibility rules renumber that list live and
                 // index-keyed reveals drifted onto neighboring pages.
                 revealKey: page.id || page.key || `pg_${i}`,
-                zones: { ...zonesDefault }
+                zones: flatSections
+                    ? { ...zonesDefault, flat: true }
+                    : { ...zonesDefault }
             })),
             submit: spec.submit || {},
             // Action-row arrangement (LAYOUT_REFINEMENTS §3): form override wins,
@@ -2294,6 +2315,11 @@ export default class FinalFormViewer extends NavigationMixin(LightningElement) {
             // One at a time on the open page: a progress strip follows the
             // header, so the header runs flush with it (finalFormHeader).
             headerFlush,
+            // Plain sections: the header's words start on the questions' edge.
+            // A header with a fill or photo of its own keeps its padding.
+            headerAligned:
+                flatSections &&
+                !headerHasSurface({ tokens: this.tokens, header }),
             // ...and when that header is a filled band, the strip's progress
             // line becomes the band's bottom edge (DEFERRED #16)
             // ("banner" when the band is the form's own photo, whose words

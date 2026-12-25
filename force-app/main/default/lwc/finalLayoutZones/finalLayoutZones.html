@@ -1,13 +1,13 @@
 <template>
     <div class="zones">
         <div class={gridClass}>
-            <template for:each={sectionList} for:item="section">
+            <template for:each={sectionList} for:item="item">
                 <c-final-section-renderer
                     onformtargetready={handleTargetReady}
                     onvaluechange={handleValueChange}
-                    key={section.id}
-                    class="zone"
-                    section={section}
+                    key={item.section.id}
+                    class={item.cls}
+                    section={item.section}
                 ></c-final-section-renderer>
             </template>
         </div>

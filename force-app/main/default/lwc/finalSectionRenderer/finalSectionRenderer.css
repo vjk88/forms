@@ -157,6 +157,13 @@
     padding: min(var(--c-section-pad), var(--c-pad-cap, 9999px));
 }
 
+/* Section style: Plain. The invisible box used to keep its padding, which left
+   the questions narrower than the page navigation and off its edge. */
+.section.sec-flat {
+    padding: 0;
+    border-radius: 0;
+}
+
 .sec-head {
     /* Design > Sections > "Section headers: Hide" — display:none also pulls
        the header (and its collapse chevron) out of the a11y tree. */

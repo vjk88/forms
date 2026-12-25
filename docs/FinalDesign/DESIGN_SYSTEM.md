@@ -277,6 +277,8 @@ segmented: intensities (Subtle / Medium / Strong), glass blur, max content width
 
 **Survey question polish (2026-12-02, DEFERRED 25):** respondent side only, respondent tokens only. Ranking drags by its `⠿` grip (the only part with `touch-action: none`, so a swipe elsewhere still scrolls); where the item will land is a 2px `--c-accent-mark` line in the gap, and the dragged row dims to 50%. A polite live region says "Beach moved to 2 of 5" after a drag or an arrow press; the arrows are `--c-control-h` square. A chip that turns bold when chosen reserves its bold width with a hidden zero-height copy of its words (`.chip-text::after`, empty alternative text), so nothing moves. Matrix column headings are sticky at the top of the scroll area on the surface they sit on (`--c-sec-fill` over the card colour, made opaque where the browser can). They pin at `top: var(--c-pin-top, 0px)`: a pinned step, tab or top-bar rail strip hands its own height down as `--c-pin-top` (`c/finalStuck` `observePinTop`), so the headings sit under the strip, never behind it. **Any new sticky element inside the content must use `--c-pin-top` too.** Studio: a picture option's row stacks its Label box over an optional "Describe the picture" box (settings row 5.4, label hidden).
 
+**Section style: Plain (2026-12-24, DEFERRED 61):** respondent side only, in Continuous scroll, Wizard steps, Tabbed pages, Side rail and Accordion panels. Nothing is painted around a section, so nothing is inset for it: the header, the page navigation and the questions share one left edge. The viewer decides once (`plainSections.js`, from the three `--c-section-*` tokens) and hands `flat` to the layout, its sections and the header. A thin line (1px, `--c-text` at 18%) parts stacked sections, by the rules in `finalPlainLines`: never before the first or after the last, never beside an authored Divider or Spacer, never between loose questions in a row. A header or a section with a fill, border or photo of its own keeps its padding; so do sections placed side by side. A control moved to the edge reaches 6px past it, so its focus ring clears the words. Every other Section style draws exactly as before.
+
 **File uploads (2026-11-25):** `finalFileUpload` is a respondent control using native `lightning-file-upload`, a text attachment list, verified/pending status, Retry, and named Remove actions. It reads only respondent tokens. The embedded `finalUploadSettings` section reuses Studio settings fields/actions and Studio tokens; guest defaults are separate from signed-in restrictions.
 
 ### Authoring identity and navigation (2026-12-16)
@@ -440,6 +442,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-24 v2.41.** Section style: Plain is finished (respondent side): one left edge, no empty padding, a thin line between stacked sections.
 - **2026-12-24 v2.40.** §9: no page leaves on a timer.
 - **2026-12-24 v2.39.** §9: after a blocked click, one error speaks.
 - **2026-12-24 v2.38.** §9: focus on a new page goes to its name, never to the box around its questions.

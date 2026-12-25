@@ -65,6 +65,18 @@
     padding: var(--c-space-2) var(--c-space-2) var(--c-space-5);
 }
 
+/* Section style: Plain: rows, answers and buttons start on one edge. The row
+   reaches 6px past it on both sides, so its focus ring clears the words. */
+.edge-flat .trigger {
+    width: calc(100% + 12px);
+    margin-inline: -6px;
+    padding-inline: 6px;
+}
+
+.edge-flat .body {
+    padding-inline: 0;
+}
+
 /* Phone budget (stage 3): every other layout keeps 238px of a 320px screen for
    answers (page 4 + card 1 + 8 + section 1 + 12 a side). The panel body added 8px
    a side of its own on top, which left 222px, so on a narrow form the section card

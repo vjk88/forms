@@ -74,10 +74,22 @@ export default class FinalNavTabs extends LightningElement {
     /** True only while the strip is pinned — the ONLY time it paints a surface. */
     stuck = false;
 
+    /** Section style: Plain only: tabs are scrolled out of sight on that side. */
+    moreStart = false;
+    moreEnd = false;
+
     _disconnectStuck = null;
     _disconnectPinTop = null;
+    _fadeObserver = null;
 
     renderedCallback() {
+        this.measureFade();
+        if (!this._fadeObserver && typeof ResizeObserver !== 'undefined') {
+            this._fadeObserver = new ResizeObserver(() => this.measureFade());
+            this._fadeObserver.observe(
+                this.template.querySelector('.tab-list')
+            );
+        }
         if (this._disconnectPinTop === null) {
             // matrix headings pin below this strip, never under it
             this._disconnectPinTop = observePinTop(
@@ -98,6 +110,10 @@ export default class FinalNavTabs extends LightningElement {
     }
 
     disconnectedCallback() {
+        if (this._fadeObserver) {
+            this._fadeObserver.disconnect();
+            this._fadeObserver = null;
+        }
         if (this._disconnectPinTop) {
             this._disconnectPinTop();
             this._disconnectPinTop = null;
@@ -108,8 +124,25 @@ export default class FinalNavTabs extends LightningElement {
         }
     }
 
+    /** The first tab of a Plain form sits on the questions' edge, where the
+     *  usual fade would wash out its first letter. So there the fade shows only
+     *  on a side that really has more tabs. */
+    measureFade() {
+        const list = this.template.querySelector('.tab-list');
+        if (!this.opts.flat || !list) {
+            return;
+        }
+        const scrolled = Math.abs(list.scrollLeft);
+        this.moreStart = scrolled > 1;
+        this.moreEnd = list.scrollWidth - list.clientWidth - scrolled > 1;
+    }
+
     get stripClass() {
-        return this.stuck ? 'tab-strip is-stuck' : 'tab-strip';
+        const stuck = this.stuck ? ' is-stuck' : '';
+        const flat = this.opts.flat ? ` edge-flat strip-${this.tabStyle}` : '';
+        const start = flat && this.moreStart ? ' more-start' : '';
+        const end = flat && this.moreEnd ? ' more-end' : '';
+        return `tab-strip${stuck}${flat}${start}${end}`;
     }
 
     get opts() {
