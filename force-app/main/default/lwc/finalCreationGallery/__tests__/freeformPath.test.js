@@ -42,6 +42,19 @@ async function mount() {
     return el;
 }
 
+/** Every starter on the shelf but Blank, by key. */
+const STARTERS = {
+    contact: 'Contact Request',
+    support: 'Support Request',
+    demo: 'Demo Request',
+    eventRegistration: 'Event Registration',
+    partner: 'Partner Application',
+    employee: 'Employee Request',
+    incident: 'Incident Report',
+    volunteer: 'Volunteer Application',
+    job: 'Job Application'
+};
+
 function typeCard(el, name) {
     return [...el.shadowRoot.querySelectorAll('.type-card')].find(
         (c) => c.querySelector('.type-name').textContent === name
@@ -57,14 +70,7 @@ async function walkToDetails(el, templateKey = 'blank') {
     ].find(
         (card) =>
             card.getAttribute('key') === templateKey ||
-            card.textContent.includes(
-                {
-                    contact: 'Contact Request',
-                    eventRegistration: 'Event Registration',
-                    support: 'Support Request',
-                    partner: 'Partner Application'
-                }[templateKey] || 'Blank freeform'
-            )
+            card.textContent.includes(STARTERS[templateKey] || 'Blank freeform')
     );
     template.click();
     await flush();
@@ -95,15 +101,14 @@ describe('freeform creation path', () => {
         typeCard(el, 'Freeform').click();
         await flush();
         const cards = el.shadowRoot.querySelectorAll('.tpl-grid .tpl-card');
-        expect(cards.length).toBe(5);
+        expect(cards.length).toBe(10);
         expect(cards[0].textContent).toContain('Blank freeform');
         expect([...cards].map((card) => card.textContent)).toEqual(
-            expect.arrayContaining([
-                expect.stringContaining('Contact Request'),
-                expect.stringContaining('Event Registration'),
-                expect.stringContaining('Support Request'),
-                expect.stringContaining('Partner Application')
-            ])
+            expect.arrayContaining(
+                Object.values(STARTERS).map((name) =>
+                    expect.stringContaining(name)
+                )
+            )
         );
         expect(
             [...cards].map((card) => card.textContent).join(' ')
@@ -164,30 +169,41 @@ describe('freeform creation path', () => {
         });
     });
 
+    it.each(Object.entries(STARTERS))(
+        'creates the %s template with its suggested name',
+        async (key, name) => {
+            const el = await mount();
+            await walkToDetails(el, key);
+            expect(
+                el.shadowRoot.querySelector('.d-config .d-input').placeholder
+            ).toBe(name);
+            expect(
+                el.shadowRoot.querySelector('c-final-form-viewer').spec.header
+                    .title
+            ).toBe(name);
+            el.shadowRoot.querySelector('.cg-create').click();
+            await flush();
+
+            expect(createFreeformFromTemplate).toHaveBeenCalledWith({
+                templateKey: key,
+                formName: null,
+                themeName: 'nordic',
+                layoutType: 'stepper',
+                paneFlow: null
+            });
+        }
+    );
+
     it.each([
-        ['contact', 'Contact Request'],
-        ['eventRegistration', 'Event Registration'],
-        ['support', 'Support Request'],
-        ['partner', 'Partner Application']
-    ])('creates the %s template with its suggested name', async (key, name) => {
+        ['blank', 'Nothing is written to Salesforce records until'],
+        ['job', 'Nothing is written to Salesforce records until'],
+        ['support', 'set up to save them to Salesforce too']
+    ])('says where the answers of %s go', async (key, words) => {
         const el = await mount();
         await walkToDetails(el, key);
-        expect(
-            el.shadowRoot.querySelector('.d-config .d-input').placeholder
-        ).toBe(name);
-        expect(
-            el.shadowRoot.querySelector('c-final-form-viewer').spec.header.title
-        ).toBe(name);
-        el.shadowRoot.querySelector('.cg-create').click();
-        await flush();
-
-        expect(createFreeformFromTemplate).toHaveBeenCalledWith({
-            templateKey: key,
-            formName: null,
-            themeName: 'nordic',
-            layoutType: 'stepper',
-            paneFlow: null
-        });
+        expect(el.shadowRoot.querySelector('.d-config').textContent).toContain(
+            words
+        );
     });
 
     it('creates without a name, letting the server default it', async () => {

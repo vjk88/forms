@@ -83,7 +83,8 @@ const SURVEY_TEMPLATES = [
     }
 ];
 
-/** The Freeform shelf (FREEFORM_SPEC D5). */
+/** The Freeform shelf. Keys match FinalFreeformStarters.cls; `hasSteps` = it
+ *  opens with Salesforce steps filled in (FREEFORM_SPEC 6.1). */
 const FREEFORM_TEMPLATES = [
     {
         key: 'blank',
@@ -98,22 +99,58 @@ const FREEFORM_TEMPLATES = [
         blurb: 'Collect a visitor’s details and what they need help with.'
     },
     {
+        key: 'support',
+        hasSteps: true,
+        name: 'Support Request',
+        icon: 'help',
+        blurb: 'Capture an issue, how urgent it is and a screenshot. Set up to create a Case for the right Contact.'
+    },
+    {
+        key: 'demo',
+        hasSteps: true,
+        name: 'Demo Request',
+        icon: 'demo',
+        blurb: 'Find out who’s asking and what they want to see. Set up to create a Lead.'
+    },
+    {
         key: 'eventRegistration',
         name: 'Event Registration',
         icon: 'event',
-        blurb: 'Gather attendee details and registration preferences.'
-    },
-    {
-        key: 'support',
-        name: 'Support Request',
-        icon: 'help',
-        blurb: 'Capture an issue and how to reach the requester.'
+        blurb: 'Gather attendee details and the date they’ll come.'
     },
     {
         key: 'partner',
+        hasSteps: true,
         name: 'Partner Application',
         icon: 'people',
-        blurb: 'Learn about an organization and its partnership goals.'
+        blurb: 'Learn about an organization and its goals. Set up to create an Account and a Contact.'
+    },
+    {
+        key: 'employee',
+        hasSteps: true,
+        name: 'Employee Request',
+        icon: 'badge',
+        blurb: 'One form for IT, HR and Facilities. The questions follow the team they pick. Set up to create a Case.'
+    },
+    {
+        key: 'incident',
+        hasSteps: true,
+        name: 'Incident Report',
+        icon: 'incident',
+        blurb: 'What happened, where, and who was hurt, with photos. Set up to create a Case.'
+    },
+    {
+        key: 'volunteer',
+        hasSteps: true,
+        name: 'Volunteer Application',
+        icon: 'volunteer',
+        blurb: 'Interests, free times and an emergency contact. Set up to find or create a Contact.'
+    },
+    {
+        key: 'job',
+        name: 'Job Application',
+        icon: 'job',
+        blurb: 'Contact details, the role and a résumé. Applications stay with the form’s submissions.'
     }
 ];
 
@@ -318,8 +355,18 @@ export default class FinalCreationGallery extends LightningElement {
     }
     get templatesSub() {
         return this.isFreeformType
-            ? 'Answers are kept with the submission. You pick the layout and theme next, and can map answers to Salesforce later.'
+            ? 'Every question can be changed. Where a starter is set up for Salesforce, you check its steps under Mapping before you publish.'
             : 'Complete and ready: answers land in the answer store. You pick the layout and theme next.';
+    }
+
+    /** What happens to the answers, said on the Freeform details page. */
+    get freeformNote() {
+        const starter = FREEFORM_TEMPLATES.find(
+            (t) => t.key === this.chosenTemplate
+        );
+        return starter?.hasSteps
+            ? 'Answers are kept with the submission, and this starter is set up to save them to Salesforce too. Check its steps under Mapping before you publish.'
+            : 'Answers are kept with the submission. Nothing is written to Salesforce records until you set up mapping, and you can add that later without touching your questions.';
     }
 
     get chosenTemplateName() {
