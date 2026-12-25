@@ -58,7 +58,7 @@
 .hdr-title {
     margin: 0;
     font-family: var(--c-font-display);
-    font-size: var(--c-fs-title);
+    font-size: calc(var(--c-fs-title) * var(--c-title-scale, 1));
     font-weight: var(--c-font-display-weight, 700);
     line-height: 1.2;
     color: var(--c-header-title-fill, var(--hdr-text));

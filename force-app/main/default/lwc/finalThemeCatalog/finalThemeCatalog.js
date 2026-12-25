@@ -11,7 +11,8 @@
  * Colours map raw; radius/shadow/border quantize onto the engine's named scales (§3.3).
  * `layout` = affinity metadata (classic|stepped|split) — drives gallery preview + a
  * suggested-layout default; NEVER forces a layout (themes stay decoupled, §0). Fonts are
- * `system` for now (owner: SF-native; fonts revisited later). Page/split images come from
+ * `system`, except on the six looks of 2026-12-24, which use bundled fonts through
+ * `fonts` (c/finalFontFamilies). Page/split images come from
  * the `formThemeAssets` static resource (guest-safe). Split themes paint their brand pane
  * via `palette.headerBg` (finalNavSplitHero consumes --c-header-bg when unconfigured).
  */
@@ -1010,6 +1011,167 @@ const THEMES = {
         },
         // error and required nudged lighter (same hues) to clear 4.5 : 1 on the glass panel
         fieldStates: { focus: '#ff2e93', error: '#ff617b', required: '#ff59a9' }
+    },
+
+    // Six looks named for the job they suit (owner 2026-12-24). The first
+    // built-in themes on bundled fonts; each has one thing you remember.
+
+    // a solid teal header on plain white
+    serviceDesk: {
+        name: 'Service Desk',
+        tags: ['light', 'minimalist'],
+        layout: 'classic',
+        palette: {
+            accent: '#0b6b72',
+            inkMode: 'contrast',
+            onAccent: '#ffffff',
+            pageBg: '#ffffff',
+            contentBg: '#ffffff',
+            text: '#16282b',
+            textWeak: '#526468',
+            headerBg: '#0a5a61',
+            headerText: '#ffffff',
+            headerTextWeak: '#d5ebed',
+            borderColor: '#bccdd0'
+        },
+        fonts: {
+            display: { source: 'bundled', key: 'publicSans' },
+            body: { source: 'bundled', key: 'publicSans' }
+        },
+        radius: 'xs',
+        border: 'hairline',
+        density: 'comfortable',
+        effects: { shadow: 'none', glass: false, texture: null, mesh: null }
+    },
+
+    // pale aqua and very round
+    clinic: {
+        name: 'Clinic',
+        tags: ['light', 'minimalist'],
+        layout: 'classic',
+        palette: {
+            accent: '#1b628f',
+            inkMode: 'contrast',
+            onAccent: '#ffffff',
+            pageBg: '#d3edf0',
+            contentBg: '#ffffff',
+            text: '#143443',
+            textWeak: '#4c6875',
+            headerBg: 'transparent',
+            borderColor: '#b5d5db'
+        },
+        fonts: {
+            display: { source: 'bundled', key: 'figtree' },
+            body: { source: 'bundled', key: 'figtree' }
+        },
+        radius: 'xl',
+        border: 'hairline',
+        density: 'comfortable',
+        effects: { shadow: 'none', glass: false, texture: null, mesh: null }
+    },
+
+    // a forest-green header and a bookish serif
+    campus: {
+        name: 'Campus',
+        tags: ['light', 'editorial'],
+        layout: 'classic',
+        palette: {
+            accent: '#1f5638',
+            inkMode: 'contrast',
+            onAccent: '#ffffff',
+            pageBg: '#ece7d3',
+            contentBg: '#fffdf5',
+            text: '#1d2a22',
+            textWeak: '#56625a',
+            headerBg: '#1c4a31',
+            headerText: '#fdf8e4',
+            headerTextWeak: '#d9e2cf',
+            borderColor: '#cfc8ae'
+        },
+        fonts: {
+            display: { source: 'bundled', key: 'libreBaskerville' },
+            body: { source: 'bundled', key: 'sourceSerif4' }
+        },
+        radius: 'sharp',
+        border: 'hairline',
+        density: 'comfortable',
+        effects: { shadow: 'none', glass: false, texture: null, mesh: null }
+    },
+
+    // a coral wash and pill shapes
+    goodCause: {
+        name: 'Good Cause',
+        tags: ['light', 'creative'],
+        layout: 'classic',
+        palette: {
+            accent: '#c23a2a',
+            inkMode: 'contrast',
+            onAccent: '#ffffff',
+            pageBg: '#ffd0c2',
+            contentBg: '#ffffff',
+            text: '#43201a',
+            textWeak: '#7d564e',
+            headerBg: 'transparent',
+            borderColor: '#f0c3b6'
+        },
+        fonts: { pairing: 'friendly' },
+        radius: 'pill',
+        border: 'hairline',
+        density: 'comfortable',
+        effects: { shadow: 'soft', glass: false, texture: null, mesh: null }
+    },
+
+    // charcoal and brass
+    boardroom: {
+        name: 'Boardroom',
+        tags: ['dark', 'editorial'],
+        layout: 'classic',
+        palette: {
+            accent: '#cdb07a',
+            inkMode: 'contrast',
+            onAccent: '#1f1e1b',
+            pageBg: '#242321',
+            contentBg: '#302f2c',
+            text: '#f1eee6',
+            textWeak: '#b5b0a4',
+            headerBg: 'transparent',
+            borderColor: '#55524b'
+        },
+        fonts: {
+            display: { source: 'bundled', key: 'ebGaramond' },
+            body: { source: 'bundled', key: 'lato' }
+        },
+        radius: 'sharp',
+        border: 'hairline',
+        density: 'comfortable',
+        effects: { shadow: 'none', glass: false, texture: null, mesh: null },
+        fieldStates: { error: ERROR_ON_DARK, required: ERROR_ON_DARK }
+    },
+
+    // one ink on coloured paper, and an enormous headline
+    poster: {
+        name: 'Poster',
+        tags: ['light', 'creative'],
+        layout: 'classic',
+        palette: {
+            accent: '#2433c9',
+            inkMode: 'contrast',
+            onAccent: '#ffffff',
+            pageBg: '#a5efc5',
+            contentBg: '#ffffff',
+            text: '#10153f',
+            textWeak: '#4b5178',
+            headerBg: 'transparent',
+            headerText: '#2433c9',
+            headerTextWeak: '#10153f',
+            borderColor: '#2433c9'
+        },
+        fonts: { pairing: 'poster' },
+        titleSize: 'huge',
+        radius: 'sharp',
+        border: 'bold',
+        density: 'comfortable',
+        effects: { shadow: 'none', glass: false, texture: null, mesh: null }
     }
 };
 
@@ -1072,7 +1234,22 @@ const THEME_FAMILIES = Object.freeze([
         name: 'Editorial',
         members: ['editorialIvory', 'sandstone', 'vintagePaper']
     },
-    { key: 'dark', name: 'Dark', members: ['dracula', 'tokyo'] },
+    {
+        key: 'frontDesk',
+        name: 'Front desk',
+        members: ['serviceDesk', 'clinic']
+    },
+    {
+        key: 'community',
+        name: 'Community',
+        members: ['campus', 'goodCause']
+    },
+    { key: 'poster', name: 'Poster', members: ['poster'] },
+    {
+        key: 'dark',
+        name: 'Dark',
+        members: ['dracula', 'tokyo', 'boardroom']
+    },
     {
         key: 'photoHeader',
         name: 'Photo header',
@@ -1129,6 +1306,30 @@ export function listThemeFamilies() {
 // (theme cards, the creation flow's live sample form) shares. Matches the
 // theme-comparison.html identities; unknown keys get the generic lockup.
 const BRAND_COPY = {
+    serviceDesk: {
+        title: 'Get Help',
+        subtitle: 'Tell us what went wrong and we will take it from there.'
+    },
+    clinic: {
+        title: 'New Patient Form',
+        subtitle: 'A few details before your first visit.'
+    },
+    campus: {
+        title: 'Autumn Admissions',
+        subtitle: 'Apply for a place in the coming year.'
+    },
+    goodCause: {
+        title: 'Lend a Hand',
+        subtitle: 'Volunteer an hour or a whole weekend.'
+    },
+    boardroom: {
+        title: 'Annual Dinner',
+        subtitle: 'Kindly reply by the first of March.'
+    },
+    poster: {
+        title: 'Block Party',
+        subtitle: 'Saturday, noon till late. Save your spot.'
+    },
     editorialIvory: {
         title: 'The Gazette',
         subtitle: 'Subscribe to our weekly print edition.'

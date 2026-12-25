@@ -50,7 +50,14 @@ const PAGE_STEPS = {
     auraSplit: [0, 0, 0, 0],
     terminal: [17, 0, 0, 0],
     retroStepper: [24, 0, 0, 1],
-    neoBrutalism: [0, 15, 6, 0]
+    neoBrutalism: [0, 15, 6, 0],
+    // the six looks of 2026-12-24
+    serviceDesk: [0, 0, 0, 0],
+    clinic: [10, 0, 0, 0],
+    campus: [6, 0, 0, 0],
+    goodCause: [12, 15, 0, 0],
+    boardroom: [0, 0, 0, 0],
+    poster: [1, 0, 0, 0]
 };
 
 // Plan §3.1b: scope → [backing colour, opacity %, muted, words, marks, idle]

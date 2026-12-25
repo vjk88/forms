@@ -254,7 +254,7 @@ engine uses, so it can't drift.
 - `addAutofillRule`, `updateAutofillRule`, `removeAutofillRule` (the Autofill rule shape)
 
 **Look & settings (action 8)**
-- `setTheme`: a **gallery look** key (the 9 families / 26 looks; hidden catalog themes are refused)
+- `setTheme`: a **gallery look** key (the 12 families / 32 looks; hidden catalog themes are refused)
   or an existing custom theme id, plus overrides from a **short safe list only** (*my call*): accent
   colour, density, corner radius. Fonts, full palettes and gradients stay Studio-only in v1.
 - `setLayout`

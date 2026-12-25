@@ -100,7 +100,7 @@ describe('catalog cut: gallery vs hidden themes', () => {
 
     it('every theme is still listed for lookups; after the families build 6 are hidden', () => {
         const all = listBuiltinThemes();
-        expect(all).toHaveLength(32);
+        expect(all).toHaveLength(38);
         expect(
             all
                 .filter((t) => t.hidden)
@@ -221,15 +221,19 @@ describe('catalog cut: titles on Ocean Breeze and Desert Oasis (P6)', () => {
     );
 });
 
-// IMPL_PLAN_THEME_FAMILIES (agreed 2026-10-25): 9 families, 26 themes.
+// IMPL_PLAN_THEME_FAMILIES (agreed 2026-10-25): 9 families, 26 themes; the
+// six looks of 2026-12-24 make it 12 and 32.
 describe('theme families', () => {
     const families = listThemeFamilies();
     const members = families.flatMap((f) => f.members.map((m) => m.key));
 
-    it('nine families, 26 themes, no theme in two families', () => {
+    it('twelve families, 32 themes, no theme in two families', () => {
         expect(families.map((f) => f.key)).toEqual([
             'clean',
             'editorial',
+            'frontDesk',
+            'community',
+            'poster',
             'dark',
             'photoHeader',
             'scenic',
@@ -238,8 +242,8 @@ describe('theme families', () => {
             'neonNights',
             'neoBrutalism'
         ]);
-        expect(members).toHaveLength(26);
-        expect(new Set(members).size).toBe(26);
+        expect(members).toHaveLength(32);
+        expect(new Set(members).size).toBe(32);
     });
 
     it('the gallery is exactly the family members, and every member resolves', () => {

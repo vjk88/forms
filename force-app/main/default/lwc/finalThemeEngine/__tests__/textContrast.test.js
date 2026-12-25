@@ -15,7 +15,6 @@ import {
 import { buildBrandTheme } from 'c/finalBrandTheme';
 import {
     mix,
-    ratio,
     PAGE_TEXT_TOKENS,
     textScope,
     worstOn,
@@ -31,6 +30,8 @@ import {
 } from './textContrastContract';
 
 const GALLERY = listThemeFamilies().flatMap((f) => f.members.map((m) => m.key));
+// the 26 looks there were before the text treatment
+const THEN = GALLERY.filter((k) => BEFORE.themes[k]);
 const HIDDEN = listBuiltinThemes()
     .filter((t) => t.hidden)
     .map((t) => t.key);
@@ -74,7 +75,14 @@ const CARD_STEPS = {
     retroStepper: [30, 0, 0, 6],
     // PR B: on its backing (#08060f at 87%), plan §3.1b
     neonNights: [0, 24, 5, 0],
-    neoBrutalism: [0, 12, 2, 0]
+    neoBrutalism: [0, 12, 2, 0],
+    // the six looks of 2026-12-24
+    serviceDesk: [0, 0, 0, 0],
+    clinic: [0, 0, 0, 0],
+    campus: [0, 0, 0, 0],
+    goodCause: [0, 0, 0, 0],
+    boardroom: [7, 4, 0, 0],
+    poster: [0, 0, 0, 0]
 };
 
 const resolve = (key, overrides = null) =>
@@ -93,7 +101,7 @@ function cardScope(t) {
 }
 
 describe('text contrast PR A: the card scope', () => {
-    it('covers exactly the 26 gallery looks', () => {
+    it('covers exactly the gallery looks', () => {
         expect(Object.keys(CARD_STEPS).sort()).toEqual([...GALLERY].sort());
     });
 
@@ -173,7 +181,7 @@ describe('text contrast PR A: the card scope', () => {
         expect(backed.sort()).toEqual(['neonNights', 'oceanBreeze']);
     });
 
-    it.each(GALLERY)(
+    it.each(THEN)(
         '%s: every other token is byte-identical to before',
         (key) => {
             expect(withoutTextTreatment(resolve(key))).toEqual(
@@ -209,7 +217,7 @@ describe('text contrast PR A: the card scope', () => {
     it("the header's description is judged on the header now (header follow-up)", () => {
         // the original muted copy (§T1 line 1287) is replaced by a colour
         // that reads on the header's own surface: headerContrast.test.js
-        GALLERY.forEach((key) =>
+        THEN.forEach((key) =>
             expect(resolve(key)['--c-header-text-weak-src']).toBe(
                 BEFORE.themes[key]['--c-header-text-weak']
             )

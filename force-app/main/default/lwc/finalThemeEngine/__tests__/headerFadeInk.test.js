@@ -10,10 +10,14 @@ import MAIN from './__fixtures__/headerInkMain.json';
  * header text colours, in every scope, are exactly what main drew
  * (__fixtures__/headerInkMain.json, generated from main's engine).
  */
-const GALLERY = listThemeFamilies().flatMap((f) => f.members.map((m) => m.key));
+// the 26 looks of the time; later ones have no "main" to match
+const GALLERY = listThemeFamilies()
+    .flatMap((f) => f.members.map((m) => m.key))
+    .filter((k) => MAIN[k]);
 
 describe('header fade: the header ink never changes', () => {
-    it('the fixture covers the whole gallery', () => {
+    it('the fixture covers the whole gallery of the time', () => {
+        expect(GALLERY).toHaveLength(26);
         expect(Object.keys(MAIN).sort()).toEqual([...GALLERY].sort());
     });
 
@@ -25,20 +29,17 @@ describe('header fade: the header ink never changes', () => {
     };
     it.each(GALLERY)('%s keeps main header ink', (key) => {
         const t = resolveTokens(getBuiltinTheme(key), null);
-        Object.entries(MAIN[key]).forEach(([token, was]) => {
+        const moved = Object.entries(MAIN[key]).filter(([token, was]) => {
             const now = t[token] === undefined ? null : t[token];
             if (!token.includes('-weak') || was === null || now === null) {
-                expect([token, now]).toEqual([token, was]);
-            } else {
-                expect([token, lightness(now) > 382]).toEqual([
-                    token,
-                    lightness(was) > 382
-                ]);
-                expect(Math.abs(lightness(now) - lightness(was))).toBeLessThan(
-                    24
-                );
+                return now !== was;
             }
+            return (
+                lightness(now) > 382 !== lightness(was) > 382 ||
+                Math.abs(lightness(now) - lightness(was)) >= 24
+            );
         });
+        expect(moved).toEqual([]);
     });
 
     it('marble still gets the white wash the owner picked', () => {
