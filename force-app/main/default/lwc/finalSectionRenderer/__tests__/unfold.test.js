@@ -81,3 +81,30 @@ describe('a folded section unfolds for a blocked click', () => {
         expect(questions(again)).toBe(0);
     });
 });
+
+describe('a folded Plain section keeps no gap under its title', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+    });
+
+    const box = async (extra) => {
+        const cmp = createElement('c-final-section-renderer', {
+            is: FinalSectionRenderer
+        });
+        cmp.section = SECTION(extra);
+        document.body.appendChild(cmp);
+        await flush();
+        return cmp.shadowRoot.querySelector('.section');
+    };
+
+    it('only while folded, and only when Plain', async () => {
+        const plain = await box({ flat: true });
+        expect(plain.classList.contains('sec-folded')).toBe(true);
+        plain.querySelector('.sec-fold').click();
+        await flush();
+        expect(plain.classList.contains('sec-folded')).toBe(false);
+        expect((await box()).classList.contains('sec-folded')).toBe(false);
+    });
+});

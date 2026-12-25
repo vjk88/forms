@@ -32,6 +32,12 @@
     border-top: 1px solid color-mix(in srgb, var(--c-text) 18%, transparent);
 }
 
+/* Section style: Plain. A loose question that a rule hides leaves its wrapper
+   behind. Out of the grid, so it takes no gap. */
+.zone-empty {
+    display: none;
+}
+
 .arr-twocol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }

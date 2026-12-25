@@ -164,6 +164,12 @@
     border-radius: 0;
 }
 
+/* Folded: the title's gap to the questions has no questions to part it from, and
+   it left more room under the title than above it. */
+.sec-flat.sec-folded .sec-head {
+    margin-bottom: 0;
+}
+
 .sec-head {
     /* Design > Sections > "Section headers: Hide" — display:none also pulls
        the header (and its collapse chevron) out of the a11y tree. */

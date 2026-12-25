@@ -1,5 +1,13 @@
 import { isClear } from './headerFade';
 
+/** Fill opacity below 100 wraps Plain's "no fill" in a mix. Any share of
+ *  nothing is still nothing. */
+const FADED_NOTHING =
+    /^color-mix\(\s*in srgb,\s*transparent\s+[\d.]+%,\s*transparent\s*\)$/i;
+
+const paintsNothing = (fill) =>
+    isClear(fill) || FADED_NOTHING.test(String(fill).trim());
+
 /**
  * Section style: Plain (owner 2026-12-24). Read from the resolved tokens, not
  * from the theme's setting, so a form published earlier follows too. The engine
@@ -10,7 +18,7 @@ export function isPlainSectionStyle(tokens) {
     const t = tokens || {};
     return (
         t['--c-section-bg'] !== undefined &&
-        isClear(t['--c-section-bg']) &&
+        paintsNothing(t['--c-section-bg']) &&
         t['--c-section-border'] === 'none' &&
         t['--c-section-shadow'] === 'none'
     );
