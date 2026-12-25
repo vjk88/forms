@@ -1096,10 +1096,6 @@ export default class FinalFormStudio extends NavigationMixin(LightningElement) {
         return this.spec?.settings?.uploads?.transport === 'stagedV1';
     }
 
-    get uploads() {
-        return this.spec?.settings?.uploads || {};
-    }
-
     get availability() {
         return this.spec?.settings?.availability || {};
     }

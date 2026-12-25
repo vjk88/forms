@@ -165,6 +165,11 @@ public with sharing class FinalSpecController {
             specJson = JSON.serialize(spec);
         }
 
+        // The org decides how files travel, whatever the caller sent.
+        if (FinalUploadPolicy.followOrg(spec)) {
+            specJson = JSON.serialize(spec);
+        }
+
         // Server-side Autofill validation (IMPL_PLAN_AUTOFILL_RULES §9)
         FinalUploadPolicy.validateSpec(spec);
         FinalAutofillValidator.validateForPublish(formId, spec);

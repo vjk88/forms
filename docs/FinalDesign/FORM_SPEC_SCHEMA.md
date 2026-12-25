@@ -537,8 +537,8 @@ evaluates both — one evaluator, build + runtime (catalog §5 note).
   reworded. Repeated answers additionally carry `Entry_Index__c` — without it, two entries'
   answers to the same question are indistinguishable.
 
-**Native upload variant:** `settings.uploads.transport = "stagedV1"` opts a published form into
-upload-on-selection. The payload omits `files` and file answers and sends:
+**Native upload variant:** `settings.uploads.transport = "stagedV1"` means upload-on-selection. The
+server writes it to match the org's upload switch (`FinalUploadPolicy.followOrg`); authors don't. The payload omits `files` and file answers and sends:
 
 ```json
 {

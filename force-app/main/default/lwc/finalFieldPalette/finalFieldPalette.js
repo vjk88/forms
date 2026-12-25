@@ -452,7 +452,8 @@ export default class FinalFieldPalette extends LightningElement {
         this.tab =
             topic === 'autofill'
                 ? 'autofill'
-                : isTextGuide(topic) ||
+                : topic === 'files' ||
+                    isTextGuide(topic) ||
                     (topic === 'formula' && !this.usesQuestions)
                   ? 'blocks'
                   : 'fields';
@@ -466,6 +467,7 @@ export default class FinalFieldPalette extends LightningElement {
             let find = '.fp-search,.fp-item';
             if (topic === 'formula') find = '[data-type="calculated"]';
             if (isTextGuide(topic)) find = '[data-type="richText"]';
+            if (topic === 'files') find = '[data-type="file"]';
             const target = this.template.querySelector(find);
             target?.scrollIntoView?.({ block: 'nearest' });
             target?.focus();

@@ -203,7 +203,7 @@ public with sharing class FinalStudioController {
                 // record-level fallback: pre-creation-controller specs may
                 // lack form.targetObject; the palette needs SOME object
                 'objectApi' => forms[0].Primary_Context_Object__c,
-                'specJson' => copy.specJson,
+                'specJson' => withOrgUploads(copy.specJson),
                 // sent back with each save to catch a stale tab (review 7-2)
                 'stamp' => stampOf(copy.specJson),
                 'draftVersionId' => draft != null ? (Object) draft.Id : null,
@@ -230,6 +230,22 @@ public with sharing class FinalStudioController {
         } catch (Exception e) {
             throw new AuraHandledException('The form could not be loaded.');
         }
+    }
+
+    /**
+     * The design as Studio edits it: files travel the way this org takes them
+     * (FinalUploadPolicy.followOrg), so the preview matches what Publish makes
+     * live. Nothing is saved here, and the stamp stays the stored copy's.
+     */
+    private static String withOrgUploads(String specJson) {
+        Object parsed = JSON.deserializeUntyped(specJson);
+        if (!(parsed instanceof Map<String, Object>)) {
+            return specJson;
+        }
+        Map<String, Object> spec = (Map<String, Object>) parsed;
+        return FinalUploadPolicy.followOrg(spec)
+            ? JSON.serialize(spec)
+            : specJson;
     }
 
     /** The version rows and stored JSON that an editor can read. */

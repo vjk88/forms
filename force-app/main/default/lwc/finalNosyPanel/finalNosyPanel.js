@@ -389,6 +389,26 @@ export default class FinalNosyPanel extends LightningElement {
             if (!el) m.action = 'Show available questions';
             m.last =
                 'Click Refresh. Use Survey and Submitted at the top to narrow it down.';
+        } else if (topic === 'files') {
+            m.title = 'No file question yet';
+            m.summary =
+                'Add File Upload to collect a résumé, a photo or any document.';
+            if (el) {
+                aboutQuestion();
+                const { accept, multiple, maxSizeBytes } = el.config || {};
+                m.summary =
+                    'Takes ' +
+                    (multiple === false ? 'one file' : 'several files') +
+                    ' · ' +
+                    (accept || 'any type') +
+                    (maxSizeBytes
+                        ? ' · up to ' +
+                          Math.round((maxSizeBytes / 1048576) * 10) / 10 +
+                          ' MB each'
+                        : '');
+            } else m.action = 'Find File Upload';
+            m.last =
+                'Publish, open the live form and send a real file to check it.';
         } else if (topic === 'look') {
             const { theme, layout } = this.spec;
             m.title =

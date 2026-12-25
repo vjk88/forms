@@ -41,6 +41,24 @@ const topics = [
         related: ['visibility', 'testing', 'mapping']
     },
     {
+        id: 'files',
+        title: 'Let people attach files',
+        terms: 'file upload attachment attach document pdf photo picture resume résumé cv screenshot size limit MB drop',
+        first: 'In the tools, click Blocks and add File Upload. It can’t go in a repeating section.',
+        second: 'In its properties, choose the Allowed file types, how many files and the Maximum file size.',
+        action: 'Show file settings',
+        tips: [
+            'Type file types with a dot and commas between them: .pdf,.docx. Leave it empty to take any type.',
+            'To take one file only, turn off Allow multiple files.',
+            'People who aren’t signed in also have your org’s limits. They start at 10 MB a file, 5 files and 25 MB in all. An admin can change them in Final Settings, under File uploads.',
+            'Signed-in people have no limit of ours unless you set one on the question.',
+            'The preview only pretends to upload. To try a real file, publish and open the live form.',
+            'Files are saved in Salesforce Files and attached to what the form saves when someone submits.',
+            'If the public can’t attach files yet, Publish says so and tells you what to turn on.'
+        ],
+        related: ['checks', 'mapping', 'publish']
+    },
+    {
         id: 'mapping',
         title: 'Save answers into Salesforce',
         terms: 'mapping save record create find contact case update field link Salesforce destination where stored database starter template prefilled lead account',
@@ -261,6 +279,15 @@ export function questions(spec) {
         )
     );
 }
+function fileQuestions(spec) {
+    return (spec?.pages || []).flatMap((page) =>
+        (page.sections || []).flatMap((section) =>
+            (section.elements || [])
+                .filter((el) => el.type === 'file')
+                .map((el) => ({ el, section, page }))
+        )
+    );
+}
 /** The two guides about text, and the blocks they are about. */
 export const isTextGuide = (id) => id === 'textAnswers' || id === 'textRecord';
 function textBlocks(spec) {
@@ -328,6 +355,10 @@ export function exampleFor(spec, selected, id) {
             ) ||
             blocks[0]
         );
+    }
+    if (id === 'files') {
+        const files = fileQuestions(spec);
+        return files.find((x) => x.el.id === selected) || files[0];
     }
     const all = questions(spec);
     const eligible = all.filter(({ el }) => {

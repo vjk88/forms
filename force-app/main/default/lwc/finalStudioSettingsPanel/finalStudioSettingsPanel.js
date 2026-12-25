@@ -9,24 +9,8 @@ const TRACKING_NONE = '__dont_save__';
 export default class FinalStudioSettingsPanel extends LightningElement {
     @api objectSaving;
     @api section = 'availability';
-    @api uploads;
     /** The draft, for the Emails section. */
     @api spec;
-    get nativeUploads() {
-        return this.uploads?.transport === 'stagedV1';
-    }
-    handleNativeUploads(event) {
-        this.dispatchEvent(
-            new CustomEvent('settingschange', {
-                detail: {
-                    uploads: {
-                        ...(this.uploads || {}),
-                        transport: event.target.checked ? 'stagedV1' : null
-                    }
-                }
-            })
-        );
-    }
 
     /**
      * The spec's form type. Two different questions used to hide behind one

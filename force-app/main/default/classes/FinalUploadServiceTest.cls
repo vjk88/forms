@@ -606,4 +606,68 @@ private with sharing class FinalUploadServiceTest {
         }
         Test.stopTest();
     }
+
+    private static Map<String, Object> fileDesign(Object multiple) {
+        Map<String, Object> config = new Map<String, Object>();
+        if (multiple != null) {
+            config.put('multiple', multiple);
+        }
+        return new Map<String, Object>{
+            'pages' => new List<Object>{
+                new Map<String, Object>{
+                    'sections' => new List<Object>{
+                        new Map<String, Object>{
+                            'elements' => new List<Object>{
+                                new Map<String, Object>{
+                                    'id' => 'el_cv',
+                                    'type' => 'file',
+                                    'config' => config
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        };
+    }
+
+    private static Object multipleOf(Map<String, Object> spec) {
+        return FinalUploadPolicy.mapOf(
+                FinalUploadPolicy.elements(spec).get('el_cv').get('config')
+            )
+            .get('multiple');
+    }
+
+    @IsTest
+    static void formsFollowTheOrgsUploadSwitch() {
+        Map<String, Object> spec = fileDesign(null);
+        Assert.isFalse(
+            FinalUploadPolicy.followOrg(spec),
+            'uploads are off and the design already says so'
+        );
+
+        Final_Settings__c s = new Final_Settings__c(
+            Name = 'org',
+            Uploads_Enabled__c = true
+        );
+        insert s;
+        Assert.isTrue(FinalUploadPolicy.followOrg(spec), 'switched on');
+        Assert.isTrue(FinalUploadPolicy.staged(spec), 'native uploads');
+        Assert.areEqual(false, multipleOf(spec), 'still takes one file');
+        Assert.isFalse(FinalUploadPolicy.followOrg(spec), 'settled');
+
+        s.Uploads_Enabled__c = false;
+        update s;
+        Assert.isTrue(FinalUploadPolicy.followOrg(spec), 'switched off');
+        Assert.isFalse(FinalUploadPolicy.staged(spec), 'back to inline');
+        Assert.areEqual(false, multipleOf(spec), 'the author’s value stays');
+    }
+
+    @IsTest
+    static void whatTheAuthorSaidAboutSeveralFilesIsKept() {
+        insert new Final_Settings__c(Name = 'org', Uploads_Enabled__c = true);
+        Map<String, Object> spec = fileDesign(true);
+        FinalUploadPolicy.followOrg(spec);
+        Assert.areEqual(true, multipleOf(spec), 'several files');
+    }
 }

@@ -662,9 +662,10 @@ public with sharing class FinalPublishWarnings {
      * applies to the guest at upload time).
      */
     private static String guestUploadGap() {
-        if (Final_Settings__c.getInstance('org')?.Uploads_Enabled__c != true) {
-            return 'file uploads are switched off. Turn on "Enable native' +
-                ' form uploads" under Settings, File uploads.';
+        if (!FinalUploadPolicy.switchedOn()) {
+            return 'file uploads are switched off for your org. An admin turns' +
+                ' on "Enable native form uploads" in Final Settings, under' +
+                ' File uploads. Then publish this form again.';
         }
         Boolean admitted = guestAdmittedForTest;
         if (admitted == null) {

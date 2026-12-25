@@ -91,7 +91,7 @@ afterEach(() => document.body.replaceChildren());
 it.each(['form', 'survey', 'freeform'])(
     'has a full set of searchable guides on %s',
     (type) => {
-        expect(guides(type)).toHaveLength(type === 'survey' ? 13 : 12);
+        expect(guides(type)).toHaveLength(type === 'survey' ? 14 : 13);
         for (const word of ['hide', 'skip', 'conditional', 'visibility'])
             expect(guides(type, word)[0].id).toBe('visibility');
         for (const word of [
@@ -655,5 +655,60 @@ describe('text that shows answers and record details', () => {
         panel.topic = 'publish';
         await Promise.resolve();
         expect(tips()).toBeNull();
+    });
+});
+describe('files guide', () => {
+    const withFile = (config) => ({
+        ...spec,
+        pages: [
+            {
+                id: 'p',
+                sections: [
+                    {
+                        id: 's',
+                        elements: [
+                            { id: 'cv', type: 'file', label: 'Résumé', config }
+                        ]
+                    }
+                ]
+            }
+        ]
+    });
+    it.each(['form', 'survey', 'freeform'])(
+        'is found on a %s by what people call it',
+        (type) => {
+            for (const word of ['upload', 'attach', 'resume', 'pdf'])
+                expect(guides(type, word)[0].id).toBe('files');
+        }
+    );
+    it('says what the question takes, and opens it', async () => {
+        const panel = setup('files');
+        const go = jest.fn();
+        panel.addEventListener('showguide', go);
+        panel.spec = withFile({
+            accept: '.pdf,.docx',
+            multiple: false,
+            maxSizeBytes: 5 * 1048576
+        });
+        await Promise.resolve();
+        expect(card(panel)).toContain(
+            'Takes one file · .pdf,.docx · up to 5 MB each'
+        );
+        panel.shadowRoot.querySelector('.ny-action').click();
+        expect(go.mock.calls[0][0].detail).toMatchObject({
+            topic: 'files',
+            id: 'cv'
+        });
+        panel.spec = withFile({});
+        await Promise.resolve();
+        expect(card(panel)).toContain('Takes several files · any type');
+    });
+    it('helps you add one when there is none', async () => {
+        const panel = setup('files');
+        await Promise.resolve();
+        expect(card(panel)).toContain('No file question yet');
+        expect(
+            panel.shadowRoot.querySelector('.ny-action').textContent
+        ).toContain('Find File Upload');
     });
 });
