@@ -8,6 +8,7 @@
                 role="tablist"
                 aria-label={navLabel}
                 onkeydown={handleKeydown}
+                onscroll={measureFade}
             >
                 <template for:each={tabList} for:item="tab">
                     <button

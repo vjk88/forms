@@ -1,7 +1,7 @@
 <template>
     <div class="flow">
         <template for:each={pageList} for:item="page">
-            <section class="page-block" key={page.key}>
+            <section class={page.blockClass} key={page.key}>
                 <template lwc:if={showPageDividers}>
                     <template lwc:if={page.named}>
                         <h2 class="divider">{page.name}</h2>

@@ -1,5 +1,6 @@
 import { LightningElement, api } from 'lwc';
 import { relayFormTarget } from 'c/finalViewDestination';
+import { linesAbove } from 'c/finalPlainLines';
 
 /**
  * finalLayoutZones — arranges one page's sections into columns / grid (catalog §1).
@@ -27,7 +28,12 @@ export default class FinalLayoutZones extends LightningElement {
     @api zones;
 
     get sectionList() {
-        return this.sections || [];
+        const sections = this.sections || [];
+        const lines = this.zones && this.zones.flat ? linesAbove(sections) : [];
+        return sections.map((section, i) => ({
+            section,
+            cls: lines[i] ? 'zone zone-ruled' : 'zone'
+        }));
     }
 
     get gridClass() {

@@ -244,6 +244,23 @@
 }
 
 /*
+ * Aligned (Section style: Plain): no fill to inset from, so no padding. The
+ * words start on the same edge as the questions, and one gap (not a padding plus
+ * a margin) parts them from what follows. Doubled class for the same reason.
+ */
+.hdr.hdr--aligned {
+    margin-bottom: var(--c-space-6);
+    padding: 0;
+    border-radius: 0;
+}
+
+@container final-form-viewport (max-width: 540px) {
+    .hdr.hdr--aligned {
+        margin-bottom: var(--c-space-5);
+    }
+}
+
+/*
  * Exposed (One at a time, the header straight on the page with nothing of its
  * own behind it): the wash's top and bottom edges would cut a hard band
  * across the page, so they soften too, inside reserved edge room (32px, a

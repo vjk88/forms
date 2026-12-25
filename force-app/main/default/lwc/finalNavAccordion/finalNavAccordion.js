@@ -125,6 +125,11 @@ export default class FinalNavAccordion extends LightningElement {
         return this._openKeys;
     }
 
+    /** Section style: Plain (viewer-derived): rows and answers share one edge. */
+    get rootClass() {
+        return this.opts.flat ? 'accordion edge-flat' : 'accordion';
+    }
+
     get iconTrailing() {
         return this.opts.iconPosition === 'trailing';
     }

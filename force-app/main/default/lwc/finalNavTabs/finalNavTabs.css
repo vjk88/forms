@@ -154,6 +154,64 @@
     );
 }
 
+/* — Section style: Plain — the tabs start on the questions' edge, so a side is
+     faded only while tabs are scrolled out of sight there. The tabs fade, not the
+     strip: its own fill has to hide the questions passing under it. — */
+.tab-strip.edge-flat {
+    --fade-start: 0px;
+    --fade-end: 0px;
+    mask-image: none;
+}
+
+.edge-flat .tab-list {
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade-start),
+        #000 calc(100% - var(--fade-end)),
+        transparent
+    );
+}
+
+.tab-strip.more-start {
+    --fade-start: var(--c-space-5);
+}
+
+.tab-strip.more-end {
+    --fade-end: var(--c-space-5);
+}
+
+/* Underline: the words and the lines sit on the edge. The strip reaches 6px past
+   it on both sides, so the focus ring still clears the letters. */
+.edge-flat.strip-underline {
+    margin-inline: -6px;
+}
+
+.edge-flat .style-underline {
+    gap: var(--c-space-5);
+    border-bottom: none;
+    background: linear-gradient(var(--c-field-border), var(--c-field-border))
+        6px 100% / calc(100% - 12px) 1px no-repeat;
+}
+
+.edge-flat .style-underline .tab {
+    position: relative;
+    margin-bottom: 0;
+    padding-inline: 6px;
+}
+
+.edge-flat .style-underline .tab.active {
+    border-bottom-color: transparent;
+}
+
+.edge-flat .style-underline .tab.active::after {
+    content: '';
+    position: absolute;
+    inset: auto 6px -2px;
+    height: 2px;
+    background: var(--c-accent-mark, var(--c-accent));
+}
+
 /* — Narrow: left-anchor so the fade + scroll read naturally — */
 @container tabs (max-width: 540px) {
     .align-center {
