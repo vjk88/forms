@@ -182,7 +182,8 @@ export const EN = {
     Final_Run_UploadReady: 'Attached',
     Final_Run_UploadPending:
         'Finish or cancel the pending upload before submitting.',
-    Final_Run_UploadPreview: 'Preview only. Files are not uploaded.',
+    Final_Run_UploadPreview:
+        'This is a preview. Your file won’t be uploaded here, but it will on the live form.',
     Final_Run_UploadCancel: 'Cancel this upload',
     Final_Run_EmailCopy: 'Email me a copy of my responses',
     Final_Run_EmailCopyTo: 'We’ll send it to {0}.',
