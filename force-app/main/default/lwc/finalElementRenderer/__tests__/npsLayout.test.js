@@ -1,5 +1,6 @@
 /**
- * The 0-10 (NPS) question: centered, balanced rows, labels at the ends
+ * The 0-10 (NPS) question: one line lines up with the question, a row that
+ * wraps is centered and balanced, labels at the ends
  * (docs/FinalDesign/IMPL_PLAN_NPS_LAYOUT.md, wrapping reworked in
  * docs/FinalDesign/IMPL_PLAN_STAGE3_NARROW_FORMS.md).
  *
@@ -72,14 +73,17 @@ describe('only the 0-10 question gets the new layout', () => {
     );
 });
 
-describe('the 0-10 block is centered, with its labels at the ends', () => {
-    it('is a three-row grid (left label, buttons, right label), centered in the column', () => {
+describe('the 0-10 block has its labels at the ends', () => {
+    it('is a three-row grid (left label, buttons, right label), centered unless the buttons fit on one line', () => {
         const body = bodiesFor(GROUP);
         expect(body).toMatch(/display\s*:\s*grid\s*;/);
         expect(body).toMatch(
             /grid-template-areas\s*:\s*['"]left['"]\s*['"]row['"]\s*['"]right['"]/
         );
-        expect(body).toMatch(/align-self\s*:\s*center\s*;/);
+        // finalScaleLayout writes the property when all eleven fit on one line
+        expect(body).toMatch(
+            /align-self\s*:\s*var\(--scale-block-align,\s*center\)\s*;/
+        );
     });
 
     it('the end-label container disappears so its two spans become grid items', () => {

@@ -25,6 +25,10 @@
  * The cap is written as --scale-row-max on the row (finalElementRenderer.css
  * turns it into max-width), a squeezed gap as --scale-row-gap and the shrink as
  * --c-q-control-h. No cap = the property is removed = max-width: none.
+ *
+ * It also says whether the buttons ended up on one line, as --scale-block-align
+ * on the group around the row. Only the 0-10 question reads it: one line lines up
+ * with the question, a row that wraps stays centered (owner 2026-12-25).
  */
 
 /** A hair of room so a button never wraps for want of a sub-pixel. A button is
@@ -192,6 +196,22 @@ export function applyScaleRowLayout(field) {
     }
     write(row, '--scale-row-max', plan.max, Math.ceil);
     write(row, '--scale-row-gap', plan.gap, Math.floor);
+    alignBlock(field, row.parentElement, plan.max === null);
+}
+
+/** One line sits where the question sits: at the left, or wherever a
+ *  conversational stage puts it (--c-q-justify). With the label at the side the
+ *  field is a row, where align-self moves things up and down, so it is left out. */
+function alignBlock(field, group, oneLine) {
+    const flow = window.getComputedStyle(field).flexDirection || '';
+    if (oneLine && !flow.startsWith('row')) {
+        group.style.setProperty(
+            '--scale-block-align',
+            'var(--c-q-justify, flex-start)'
+        );
+    } else {
+        group.style.removeProperty('--scale-block-align');
+    }
 }
 
 /** Writes a pixel custom property to a tenth of a pixel, rounded the safe way. */
