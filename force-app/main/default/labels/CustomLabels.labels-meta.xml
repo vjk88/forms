@@ -1356,7 +1356,7 @@
         >FinalRuntime</categories><language>en_US</language><protected
         >false</protected><shortDescription
         >File upload: UploadPreview</shortDescription><value
-        >Preview only. Files are not uploaded.</value></labels>
+        >This is a preview. Your file won’t be uploaded here, but it will on the live form.</value></labels>
 <labels><fullName>Final_Run_UploadCancel</fullName><categories
         >FinalRuntime</categories><language>en_US</language><protected
         >false</protected><shortDescription
