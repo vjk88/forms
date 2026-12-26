@@ -219,7 +219,7 @@ export default class FinalFileUpload extends LightningElement {
                 );
         }
     }
-    /** A tag lasts two hours, and the server refuses files after that. Swap in
+    /** A tag ends with its session, and the server refuses files after that. Swap in
      *  a fresh one when it ends, or when the person comes back to the tab, so
      *  a form left open still takes files. The old tag stays until then. If
      *  this fails, nothing is said: the check after the next upload renews it. */

@@ -6,8 +6,12 @@
  */
 public with sharing class FinalUploadService {
     public static final Integer JSON_CAP = 64000;
-    /** How long an attempt (and its tags) stays open, counted from session start. */
-    public static final Integer ATTEMPT_HOURS = 2;
+    /**
+     * How long an attempt (and its tags) stays open, counted from session start.
+     * A day, so someone can attach a file early, take a long break and still
+     * submit. Cleanup removes abandoned files after it.
+     */
+    public static final Integer ATTEMPT_HOURS = 24;
 
     /** Dispatch non-cacheable upload operations from the guest or authenticated controller. */
     public static Map<String, Object> handle(
@@ -163,6 +167,8 @@ public with sharing class FinalUploadService {
         }
         Map<String, Object> result = receipt(attempt);
         result.put('sessionToken', FinalUploadToken.session(c));
+        // A length, not a time: the browser's clock may be wrong.
+        result.put('lifetimeMs', ATTEMPT_HOURS * 60 * 60 * 1000);
         FinalFormActivity.recordFilling(versionId);
         return result;
     }

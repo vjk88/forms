@@ -420,8 +420,8 @@ describe('file upload: one tag per question, rows from the server', () => {
         expect(css).not.toMatch(/var\(--c-error[,)]/);
     });
 
-    describe('a form left open past the two hours a tag lasts', () => {
-        const TWO_HOURS = 2 * 60 * 60 * 1000;
+    describe('a form left open longer than a tag lasts', () => {
+        const LIFETIME = 24 * 60 * 60 * 1000;
         let visibility;
         let renewals;
         beforeEach(() => {
@@ -452,7 +452,7 @@ describe('file upload: one tag per question, rows from the server', () => {
                 return resolve({
                     ...TAG,
                     tag: `tag-${calls.length}`,
-                    endsAt: Date.now() + TWO_HOURS
+                    endsAt: Date.now() + LIFETIME
                 });
             });
             document.body.appendChild(el);
@@ -462,7 +462,7 @@ describe('file upload: one tag per question, rows from the server', () => {
 
         it('swaps in a fresh tag, and the button stays usable meanwhile', async () => {
             const { el, calls } = await open();
-            await advance(TWO_HOURS - 1);
+            await advance(LIFETIME - 1);
             expect(calls).toEqual(['reserve']);
             await advance(1);
             expect(calls).toEqual(['reserve', 'reserve']);
@@ -473,7 +473,7 @@ describe('file upload: one tag per question, rows from the server', () => {
         it('waits while the tab is in the background, and renews when the person returns', async () => {
             const { el, calls } = await open();
             visibility.mockReturnValue('hidden');
-            await advance(3 * TWO_HOURS);
+            await advance(3 * LIFETIME);
             expect(calls).toEqual(['reserve']);
             visibility.mockReturnValue('visible');
             document.dispatchEvent(new CustomEvent('visibilitychange'));
@@ -484,7 +484,7 @@ describe('file upload: one tag per question, rows from the server', () => {
         it('a renewal that fails says nothing; the next upload check gets the tag', async () => {
             const { el, calls } = await open();
             renewals = 'fail';
-            await advance(TWO_HOURS);
+            await advance(LIFETIME);
             expect(calls).toEqual(['reserve', 'reserve']);
             expect(el.shadowRoot.querySelector('.fu-error')).toBeNull();
             renewals = 'work';
@@ -499,7 +499,7 @@ describe('file upload: one tag per question, rows from the server', () => {
         it('stops asking once the question is gone', async () => {
             const { el, calls } = await open();
             el.remove();
-            await advance(2 * TWO_HOURS);
+            await advance(2 * LIFETIME);
             document.dispatchEvent(new CustomEvent('visibilitychange'));
             await advance(0);
             expect(calls).toEqual(['reserve']);

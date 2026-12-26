@@ -115,11 +115,11 @@ A republish while the respondent has the page open keeps today's behavior: the s
 
 ### Files
 
-[FinalUploadService](../../force-app/main/default/classes/FinalUploadService.cls) currently grants two-hour attempts. [FinalUploadCleanupBatch](../../force-app/main/default/classes/FinalUploadCleanupBatch.cls) expires open attempts. **A draft keeps one upload session for its whole life**, because submit accepts files from only one session.
+[FinalUploadService](../../force-app/main/default/classes/FinalUploadService.cls) currently grants 24-hour attempts. [FinalUploadCleanupBatch](../../force-app/main/default/classes/FinalUploadCleanupBatch.cls) expires open attempts. **A draft keeps one upload session for its whole life**, because submit accepts files from only one session.
 
 1. Wait for in-flight uploads or offer to return to editing. Never silently omit a file. On Save verify current actor, attempt, form, version, question, repeat row, size and file state. Link the upload session to the draft and move its record expiry and cleanup date to the draft's expiry, under lock. If the first file arrives after the first save, the next save does this. Keep server-only file associations and minimal safe display metadata. Support inline files by staging them privately first or block enabling unsupported configurations at publish.
 2. Update cleanup and removal together. Cleanup already follows the session's dates, so a saved draft's files stay until the draft expires. Removing an attachment on a later save releases it only after that save commits. Failed saves leave the previous set intact.
-3. On restore show file names and sizes after verification. Issue a fresh upload token for the same session, so files added later join the saved ones. Tokens keep their two-hour life. Today a token copies the session record's expiry, so separate the two or a token would last 30 days. Reuse the existing limits and finalize checks across retained and new files. No public download links. Preserve any restrictions on viewing a guest file.
+3. On restore show file names and sizes after verification. Issue a fresh upload token for the same session, so files added later join the saved ones. Tokens keep their 24-hour life. Today a token copies the session record's expiry, so separate the two or a token would last 30 days. Reuse the existing limits and finalize checks across retained and new files. No public download links. Preserve any restrictions on viewing a guest file.
 4. The upload session records the version it started on. When a draft reopens on a newer version, move the session and its files to it under lock after rechecking the live question, file types and limits. Files whose question is gone or no longer accepts them are dropped with that answer, and released only after the next successful save.
 5. At submission finalize the session's files exactly once through FinalUploadFinalizeService. Expiry cleanup must skip finalized or otherwise referenced files. Test save versus cleanup and submit versus cleanup under concurrent requests.
 
@@ -138,7 +138,7 @@ Schedule bounded, retryable cleanup using a private batch. Enforce expiry before
 | Step | Deliverable | Evidence before advancing |
 | --- | --- | --- |
 | **Release A: signed-in** | | |
-| A0. Feasibility | Dev-org spikes for files kept past two hours, reopening on a republished form with files, and realistic maximum payload | Measured limits and documented supported combinations. |
+| A0. Feasibility | Dev-org spikes for files kept past the 24-hour upload session, reopening on a republished form with files, and realistic maximum payload | Measured limits and documented supported combinations. |
 | A1. Storage | Metadata, private service, locks, permissions, cleanup and feature flag default off | Apex tests for partial saves, access separation, retry, expiry, purge and rollback. No guest object permissions. |
 | A2. Journey | Viewer state, navigation, private chooser, restore, autosave and submit | Jest plus Lightning browser run from page 3 through reload and final submit. Separate user cannot see it. |
 | A3. Integration | One upload session per draft, reopening after a republish, lookup names, defaults, calculations, limits and submission-key replay | Race tests, second-device restore and saved-record inspection. Unsupported combinations explicitly gated. |
@@ -156,7 +156,7 @@ Schedule bounded, retryable cleanup using a private batch. Enforce expiry before
 - [ ] Try Cancel, Continue, Done, resend, failed sends and overlapping requests. The latest valid address wins. Losing the original session ends correction access. Never leave an inaccessible draft labelled as successfully emailed.
 - [ ] Open in a private browser. Verify no answers or filenames before verification. Opening the link alone sends nothing. **Send code** reaches only the saved address. Test expired, wrong, reused and superseded codes, retry limits, successful resume and another return requiring a new code.
 - [ ] Signed-in user returns to one and multiple drafts. A second user sees none. Guest and signed-in paths never merge by email.
-- [ ] Restore repeated entries, explicit blanks, translated labels, hidden pages, calculated values, uploads older than two hours and changed lookup access. Test offline edits, stale tabs, failed autosave, oversized answers and navigation during save.
+- [ ] Restore repeated entries, explicit blanks, translated labels, hidden pages, calculated values, uploads older than 24 hours and changed lookup access. Test offline edits, stale tabs, failed autosave, oversized answers and navigation during save.
 - [ ] Save, republish with a reworded, deleted, new and retyped question and a removed choice, then resume. Verify matching answers and files return, the rest are dropped, and the change message shows. Republish while the page is open and confirm the last save survives.
 - [ ] Keep a verified page open past two hours and save. Refresh and confirm a new code is required.
 - [ ] Open a personalized link as a guest and signed in. No save action, the server refuses a save, and submit works as before.

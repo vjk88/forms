@@ -34,8 +34,8 @@ private with sharing class FinalUploadServiceTest {
         Assert.isFalse(a.Public_Host__c, 'Host taken from the marker');
         Assert.isNull(a.Guest_User_Id__c, 'Signed-in attempt');
         Assert.isTrue(
-            a.Expires_At__c > System.now().addMinutes(110),
-            'Two-hour attempt expiry taken from the marker'
+            a.Expires_At__c > System.now().addMinutes(23 * 60 + 50),
+            'A day to finish the form, taken from the marker'
         );
         Assert.areEqual('OPEN', status.get('state'), 'Open attempt');
         Assert.isFalse(
@@ -45,6 +45,24 @@ private with sharing class FinalUploadServiceTest {
         Assert.isFalse(
             JSON.serialize(status).contains('recordId'),
             'No ledger IDs returned'
+        );
+    }
+    @IsTest
+    static void sessionTellsThePageHowLongItLasts() {
+        Form_Version__c v = FinalUploadTestData.published(false);
+        Test.startTest();
+        Map<String, Object> created = FinalUploadTestData.call(
+            new Map<String, Object>{
+                'action' => 'create',
+                'formId' => v.Form__c,
+                'versionId' => v.Id
+            }
+        );
+        Test.stopTest();
+        Assert.areEqual(
+            24 * 60 * 60 * 1000,
+            created.get('lifetimeMs'),
+            'The page renews by this, so it must match the signed expiry'
         );
     }
     @IsTest

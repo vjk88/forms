@@ -1,6 +1,3 @@
-/** How long the server keeps a session open: FinalUploadService.ATTEMPT_HOURS. */
-const SESSION_MS = 2 * 60 * 60 * 1000;
-
 /** Memory-only upload lifecycle. No capabilities are written to browser storage or URLs. */
 export function createFileUploadSession(request, context) {
     const boundedRequest = async (operation) => {
@@ -24,7 +21,7 @@ export function createFileUploadSession(request, context) {
         }
     };
     let token;
-    let openedAt;
+    let endsAt;
     let holdsFiles = false;
     let creating;
     let generation = 0;
@@ -33,12 +30,12 @@ export function createFileUploadSession(request, context) {
         if (disposed || captured !== generation)
             throw new Error('Upload context changed.');
     };
-    /** The usable token. A session past its two hours takes nothing more, so
+    /** The usable token. A session that is over takes nothing more, so
      *  one without files counts as none and the next step opens another. One
      *  that holds files is kept: they belong to it. Counted from the reply, so
      *  it is never dropped while the server would still accept a file. */
     const liveToken = () => {
-        const over = Date.now() - openedAt >= SESSION_MS;
+        const over = Date.now() >= endsAt;
         return over && !holdsFiles ? undefined : token;
     };
     const ensure = async () => {
@@ -59,7 +56,7 @@ export function createFileUploadSession(request, context) {
                         assertCurrent(captured);
                     }
                     token = result.sessionToken;
-                    openedAt = Date.now();
+                    endsAt = Date.now() + result.lifetimeMs;
                     return token;
                 })
                 .finally(() => {
@@ -85,7 +82,7 @@ export function createFileUploadSession(request, context) {
                 );
             // a question's tag ends with its session
             return operation.action === 'reserve'
-                ? { ...result, endsAt: openedAt + SESSION_MS }
+                ? { ...result, endsAt }
                 : result;
         },
         dispose() {
