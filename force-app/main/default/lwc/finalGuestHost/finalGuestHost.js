@@ -138,27 +138,55 @@ export default class FinalGuestHost extends LightningElement {
 
     async handleUploadRequest(event) {
         const { operation, resolve, reject } = event.detail;
-        const generation = this._loadGen;
         try {
-            const request = { ...operation };
-            if (request.action === 'create' && isGuest) {
-                const entry = this._entry;
-                if (!entry) throw new Error(t('Final_Run_UploadUnavailable'));
-                request.ticket = entry.ticket;
-                request.nonce = await this._nonceFor(entry);
-                await this._waitForTicketAge(entry);
-            }
-            if (generation !== this._loadGen)
+            resolve(await this._runUpload(operation, this._loadGen));
+        } catch (error) {
+            // a bot code is NEVER shown raw (see _failureFor)
+            reject(
+                botCode(error)
+                    ? new Error(t('Final_Run_UploadUnavailable'))
+                    : error
+            );
+        }
+    }
+
+    /** Send one upload step. Starting an upload proves the page ticket like a
+     *  submit does, so an EXPIRED one is renewed and the start is sent ONCE
+     *  more. Without that, a file question first reached after two hours could
+     *  never take a file: its Retry sent the same dead ticket. */
+    async _runUpload(operation, gen, renewed = false) {
+        const assertCurrent = () => {
+            if (gen !== this._loadGen)
                 throw new Error(t('Final_Run_UploadUnavailable'));
-            const result = await uploadRequest({
+        };
+        const request = { ...operation };
+        const starting = request.action === 'create' && isGuest;
+        const entry = this._entry;
+        if (starting) {
+            if (!entry) throw new Error(t('Final_Run_UploadUnavailable'));
+            request.ticket = entry.ticket;
+            request.nonce = await this._nonceFor(entry);
+            await this._waitForTicketAge(entry);
+        }
+        assertCurrent();
+        let result;
+        try {
+            result = await uploadRequest({
                 requestJson: JSON.stringify(request)
             });
-            if (generation !== this._loadGen)
-                throw new Error(t('Final_Run_UploadUnavailable'));
-            resolve(result);
         } catch (error) {
-            reject(error);
+            assertCurrent();
+            if (
+                !starting ||
+                renewed ||
+                botCode(error) !== BOT_PREFIX + 'EXPIRED'
+            )
+                throw error;
+            await this._renewTicket(entry, gen);
+            return this._runUpload(operation, gen, true);
         }
+        assertCurrent();
+        return result;
     }
 
     // ----- redraw a form wiped from the page -----
@@ -739,6 +767,22 @@ export default class FinalGuestHost extends LightningElement {
             return null;
         }
         return this._startTicket(ticket);
+    }
+
+    /** Replace this expired ticket, once however many uploads ask: the first
+     *  asks the server, the rest wait for it or find it already replaced. A
+     *  failed renewal is forgotten, so Retry can ask again. */
+    _renewTicket(entry, gen) {
+        if (this._entry !== entry) return undefined;
+        if (!entry.renewal) {
+            entry.renewal = this._refreshTicket(
+                this.effectiveFormId,
+                gen
+            ).finally(() => {
+                entry.renewal = undefined;
+            });
+        }
+        return entry.renewal;
     }
 
     // ----- submit -----
