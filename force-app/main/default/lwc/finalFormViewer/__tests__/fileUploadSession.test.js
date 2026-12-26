@@ -56,6 +56,68 @@ describe('memory-only file upload session', () => {
             request.mock.calls.filter(([op]) => op.action === 'cancel')
         ).toHaveLength(0);
     });
+    describe('a form left open past the two hours a session lasts', () => {
+        const TWO_HOURS = 2 * 60 * 60 * 1000;
+        const file = { key: 'f1', elementId: 'a', state: 'READY' };
+        let now;
+        let files;
+        let request;
+        let session;
+        const tokens = (action) =>
+            request.mock.calls
+                .filter(([op]) => op.action === action)
+                .map(([op]) => op.sessionToken);
+        beforeEach(() => {
+            now = 1000;
+            files = [];
+            jest.spyOn(Date, 'now').mockImplementation(() => now);
+            let created = 0;
+            request = jest.fn(async ({ action }) => {
+                if (action !== 'create') return { files };
+                created += 1;
+                return { sessionToken: `session-${created}` };
+            });
+            session = createFileUploadSession(request, context);
+        });
+        afterEach(() => jest.restoreAllMocks());
+
+        it('opens a new session for the next step when nothing was uploaded', async () => {
+            await session.run({ action: 'reserve', elementId: 'a' });
+            now += TWO_HOURS - 1;
+            await session.run({ action: 'reserve', elementId: 'b' });
+            now += 1;
+            // Submit asks for this: nothing to send for a finished session
+            expect(session.token).toBeUndefined();
+            await Promise.all([
+                session.run({ action: 'reserve', elementId: 'a' }),
+                session.run({ action: 'reserve', elementId: 'b' })
+            ]);
+            expect(tokens('reserve')).toEqual([
+                'session-1',
+                'session-1',
+                'session-2',
+                'session-2'
+            ]);
+            expect(session.token).toBe('session-2');
+        });
+
+        it('says when a tag ends', async () => {
+            const { endsAt } = await session.run({ action: 'reserve' });
+            expect(endsAt).toBe(now + TWO_HOURS);
+        });
+
+        it('keeps the session its files belong to, until they are removed', async () => {
+            files = [file];
+            await session.run({ action: 'status' });
+            now += TWO_HOURS;
+            expect(session.token).toBe('session-1');
+            files = [];
+            await session.run({ action: 'remove', fileKey: 'f1' });
+            await session.run({ action: 'reserve', elementId: 'a' });
+            expect(tokens('remove')).toEqual(['session-1']);
+            expect(tokens('reserve')).toEqual(['session-2']);
+        });
+    });
     it('retains the same token after a retryable operation failure', async () => {
         const request = jest
             .fn()

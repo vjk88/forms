@@ -1,3 +1,6 @@
+/** How long the server keeps a session open: FinalUploadService.ATTEMPT_HOURS. */
+const SESSION_MS = 2 * 60 * 60 * 1000;
+
 /** Memory-only upload lifecycle. No capabilities are written to browser storage or URLs. */
 export function createFileUploadSession(request, context) {
     const boundedRequest = async (operation) => {
@@ -21,6 +24,8 @@ export function createFileUploadSession(request, context) {
         }
     };
     let token;
+    let openedAt;
+    let holdsFiles = false;
     let creating;
     let generation = 0;
     let disposed = false;
@@ -28,9 +33,17 @@ export function createFileUploadSession(request, context) {
         if (disposed || captured !== generation)
             throw new Error('Upload context changed.');
     };
+    /** The usable token. A session past its two hours takes nothing more, so
+     *  one without files counts as none and the next step opens another. One
+     *  that holds files is kept: they belong to it. Counted from the reply, so
+     *  it is never dropped while the server would still accept a file. */
+    const liveToken = () => {
+        const over = Date.now() - openedAt >= SESSION_MS;
+        return over && !holdsFiles ? undefined : token;
+    };
     const ensure = async () => {
         if (disposed) throw new Error('Upload context changed.');
-        if (token) return token;
+        if (liveToken()) return token;
         if (!creating) {
             const captured = generation;
             // No 30 s bound here: for a guest, starting a session waits on the
@@ -46,6 +59,7 @@ export function createFileUploadSession(request, context) {
                         assertCurrent(captured);
                     }
                     token = result.sessionToken;
+                    openedAt = Date.now();
                     return token;
                 })
                 .finally(() => {
@@ -56,7 +70,7 @@ export function createFileUploadSession(request, context) {
     };
     return {
         get token() {
-            return token;
+            return liveToken();
         },
         ensure,
         async run(operation) {
@@ -65,7 +79,14 @@ export function createFileUploadSession(request, context) {
             assertCurrent(captured);
             const result = await boundedRequest({ ...operation, sessionToken });
             assertCurrent(captured);
-            return result;
+            if (Array.isArray(result?.files))
+                holdsFiles = result.files.some(
+                    (file) => file.state === 'READY'
+                );
+            // a question's tag ends with its session
+            return operation.action === 'reserve'
+                ? { ...result, endsAt: openedAt + SESSION_MS }
+                : result;
         },
         dispose() {
             disposed = true;

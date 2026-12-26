@@ -587,6 +587,28 @@ describe.each(['guest', 'signed-in'])('%s attachment submission', (host) => {
         expect(viewer.submitError).not.toBe('Upload unavailable');
     });
 
+    it('submits without the finished upload session after two hours with nothing attached', async () => {
+        const asked = [];
+        const { payloads, submit } = await mountRuntime(
+            host,
+            true,
+            ({ action }) => {
+                asked.push(action);
+                return action === 'create'
+                    ? { sessionToken: 'original' }
+                    : slot;
+            }
+        );
+        const later = Date.now() + 2 * 60 * 60 * 1000 + 1000;
+        const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
+        submit();
+        await flush();
+        clock.mockRestore();
+        expect(asked).toEqual(['create', 'reserve']);
+        expect(payloads).toHaveLength(1);
+        expect(payloads[0].meta.uploadSessionToken).toBeUndefined();
+    });
+
     it('requests only confirmation if a saved attempt cannot open another upload session', async () => {
         let reconnecting = false;
         const { viewer, payloads, submit } = await mountRuntime(

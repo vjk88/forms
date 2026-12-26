@@ -420,6 +420,92 @@ describe('file upload: one tag per question, rows from the server', () => {
         expect(css).not.toMatch(/var\(--c-error[,)]/);
     });
 
+    describe('a form left open past the two hours a tag lasts', () => {
+        const TWO_HOURS = 2 * 60 * 60 * 1000;
+        let visibility;
+        let renewals;
+        beforeEach(() => {
+            jest.useFakeTimers();
+            renewals = 'work';
+            visibility = jest
+                .spyOn(document, 'visibilityState', 'get')
+                .mockReturnValue('visible');
+        });
+        afterEach(() => {
+            document.body.replaceChildren();
+            visibility.mockRestore();
+            jest.useRealTimers();
+        });
+        const advance = (ms) => jest.advanceTimersByTimeAsync(ms);
+        const uploader = (el) =>
+            el.shadowRoot.querySelector('lightning-file-upload');
+        async function open() {
+            const el = mount();
+            const calls = [];
+            el.addEventListener('uploadoperation', (event) => {
+                const { operation, resolve, reject } = event.detail;
+                calls.push(operation.action);
+                if (operation.action !== 'reserve')
+                    return resolve({ files: [] });
+                if (calls.length > 1 && renewals === 'fail')
+                    return reject(new Error('offline'));
+                return resolve({
+                    ...TAG,
+                    tag: `tag-${calls.length}`,
+                    endsAt: Date.now() + TWO_HOURS
+                });
+            });
+            document.body.appendChild(el);
+            await advance(0);
+            return { el, calls };
+        }
+
+        it('swaps in a fresh tag, and the button stays usable meanwhile', async () => {
+            const { el, calls } = await open();
+            await advance(TWO_HOURS - 1);
+            expect(calls).toEqual(['reserve']);
+            await advance(1);
+            expect(calls).toEqual(['reserve', 'reserve']);
+            expect(uploader(el).fileFieldValue).toBe('tag-2');
+            expect(uploader(el).disabled).toBe(false);
+        });
+
+        it('waits while the tab is in the background, and renews when the person returns', async () => {
+            const { el, calls } = await open();
+            visibility.mockReturnValue('hidden');
+            await advance(3 * TWO_HOURS);
+            expect(calls).toEqual(['reserve']);
+            visibility.mockReturnValue('visible');
+            document.dispatchEvent(new CustomEvent('visibilitychange'));
+            await advance(0);
+            expect(uploader(el).fileFieldValue).toBe('tag-2');
+        });
+
+        it('a renewal that fails says nothing; the next upload check gets the tag', async () => {
+            const { el, calls } = await open();
+            renewals = 'fail';
+            await advance(TWO_HOURS);
+            expect(calls).toEqual(['reserve', 'reserve']);
+            expect(el.shadowRoot.querySelector('.fu-error')).toBeNull();
+            renewals = 'work';
+            finish(el, ['cv.pdf']); // refused by the server: its tag was over
+            await advance(0);
+            // no row is left behind to hold Submit, and the tag is fresh
+            expect(el.value).toEqual([]);
+            expect(uploader(el).fileFieldValue).toBe('tag-4');
+            expect(uploader(el).disabled).toBe(false);
+        });
+
+        it('stops asking once the question is gone', async () => {
+            const { el, calls } = await open();
+            el.remove();
+            await advance(2 * TWO_HOURS);
+            document.dispatchEvent(new CustomEvent('visibilitychange'));
+            await advance(0);
+            expect(calls).toEqual(['reserve']);
+        });
+    });
+
     it('ignores a tag response after the control unmounts', async () => {
         const el = mount();
         const changed = jest.fn();
