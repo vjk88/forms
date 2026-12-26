@@ -80,3 +80,6 @@ force-app/main/default/applications/Form_Viewer_App.app-meta.xml
 force-app/main/default/tabs/Form_Viewer_Page.tab-meta.xml
 scripts/generate_test_objects.js
 scripts/update_profile.js
+
+# personal Claude instructions (owner only)
+CLAUDE.local.md
