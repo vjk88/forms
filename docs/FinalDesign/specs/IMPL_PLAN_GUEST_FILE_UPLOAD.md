@@ -109,7 +109,7 @@ Use integer bytes internally and label MiB honestly in the UI (`1 MiB = 1,048,57
 | Files per submission | 5; admin-configurable | No app default limit |
 | File selections per native dialog                 | 1                                 | 1                         |
 | Upload slot lifetime                              | 10 minutes                        | 10 minutes                |
-| Upload session lifetime                           | 2 hours, absolute                 | 2 hours, absolute         |
+| Upload session lifetime (was 2 hours until 2026-12-25) | 24 hours, absolute           | 24 hours, absolute        |
 | Pending-file retention                            | Expiry followed by hourly cleanup | Same                      |
 
 One-file selection per reserved slot makes capability reuse/count enforcement explicit and works on Android. `multiple: true` means the respondent can add several file rows through repeated uploads, not that a single grant can upload an unlimited batch. Multi-select batch grants can be a later extension.
@@ -336,7 +336,7 @@ The after-insert size check prevents an oversized file from being **committed**.
 
 ### Multiple files on the same attempt
 
-Apply the admin-configurable guest defaults: **five files**, **10 MiB per file**, and **25 MiB total** initially. Admins can raise or lower them. **Logged-in users have no app default size, total-byte, or file-count limit**; apply only explicitly configured restrictions and Salesforce limits. The initial guest lifetime-entry limit is 20 and is admin-configurable; logged-in users have no default lifetime-entry count. Every attempt must still fit the bounded JSON field. Each entry gets a ten-minute upload token; the attempt expires after two hours.
+Apply the admin-configurable guest defaults: **five files**, **10 MiB per file**, and **25 MiB total** initially. Admins can raise or lower them. **Logged-in users have no app default size, total-byte, or file-count limit**; apply only explicitly configured restrictions and Salesforce limits. The initial guest lifetime-entry limit is 20 and is admin-configurable; logged-in users have no default lifetime-entry count. Every attempt must still fit the bounded JSON field. Each entry gets a ten-minute upload token; the attempt expires after 24 hours.
 
 Before issuing a marker, lock the attempt, read the latest JSON, and check its per-element and total file counts. For the attempt's byte allowance, count each active `RESERVED` entry at its server-calculated maximum size and each committed pending file at its verified actual size. When a size/total restriction exists, limit a new reservation to the smaller applicable per-file maximum and remaining total-byte allowance; refuse if no capacity remains. Represent absent limits as null/unbounded, never zero or a guest default. For logged-in uploads without either restriction, issue the marker without an app byte reservation and record actual size after upload; Salesforce controls transport/storage. Apply count checks only when a count limit is configured. Return that effective maximum to the UI. This reserves room only within this attempt, not in Salesforce storage.
 
@@ -433,7 +433,7 @@ New `FinalUploadCleanupBatch` plus `FinalUploadCleanupScheduler` run hourly, wit
 - Persist success/failure and retry state per JSON file entry on the attempt record. Retry transient failures with backoff; alert if pending files exceed expiry plus 24 hours. Count a removed file as still present for that attempt until deletion is confirmed; do not claim a failed deletion freed storage.
 - Removed files are eligible immediately; expired abandoned files are eligible after session expiry. Soft-deleted Files may still affect storage/recycle-bin behavior: verify actual storage reclamation during batch 1/cleanup QA and document administrator purge requirements. Do not silently hard-delete unrelated data.
 
-After successful submission, the file belongs to the business record's lifecycle, not the two-hour staging TTL. Retain its attachment ledger. A periodic orphan audit may mark it for review when the original target has been permanently deleted or the link is gone, but **do not automatically delete consumed files by age**. Respect record undelete/retention and any additional sharing. An admin-confirmed purge can delete only demonstrably app-owned, unshared orphans after the configured retention; shared files must be retained.
+After successful submission, the file belongs to the business record's lifecycle, not the 24-hour staging TTL. Retain its attachment ledger. A periodic orphan audit may mark it for review when the original target has been permanently deleted or the link is gone, but **do not automatically delete consumed files by age**. Respect record undelete/retention and any additional sharing. An admin-confirmed purge can delete only demonstrably app-owned, unshared orphans after the configured retention; shared files must be retained.
 
 This distinction gives abandoned uploads automatic cleanup without turning parent-record deletion into accidental loss of files someone later reused.
 

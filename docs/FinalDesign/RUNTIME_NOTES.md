@@ -121,7 +121,8 @@ public form there asks for files.
   default size/count/total limits; explicit published restrictions still apply.
 - There is no usage object or shared storage cap. Salesforce enforces org storage limits.
   The JSON manifest has a technical 64,000-character budget.
-- Sessions, tags and attempts last 2 hours. Removal/abandonment permits cleanup of
+- Sessions, tags and attempts last 24 hours (`FinalUploadService.ATTEMPT_HOURS`; the page is told
+  the length and renews a finished session that holds no files). Removal/abandonment permits cleanup of
   unconsumed, unshared files; consumed or independently shared files are retained.
 - Guests get no direct access to the attempt object or internal form records. Narrow
   system-context helpers enforce the public gates.

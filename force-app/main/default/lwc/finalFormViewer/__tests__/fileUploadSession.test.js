@@ -56,8 +56,8 @@ describe('memory-only file upload session', () => {
             request.mock.calls.filter(([op]) => op.action === 'cancel')
         ).toHaveLength(0);
     });
-    describe('a form left open past the two hours a session lasts', () => {
-        const TWO_HOURS = 2 * 60 * 60 * 1000;
+    describe('a form left open longer than a session lasts', () => {
+        const LIFETIME = 5000; // whatever the server says
         const file = { key: 'f1', elementId: 'a', state: 'READY' };
         let now;
         let files;
@@ -75,7 +75,10 @@ describe('memory-only file upload session', () => {
             request = jest.fn(async ({ action }) => {
                 if (action !== 'create') return { files };
                 created += 1;
-                return { sessionToken: `session-${created}` };
+                return {
+                    sessionToken: `session-${created}`,
+                    lifetimeMs: LIFETIME
+                };
             });
             session = createFileUploadSession(request, context);
         });
@@ -83,7 +86,7 @@ describe('memory-only file upload session', () => {
 
         it('opens a new session for the next step when nothing was uploaded', async () => {
             await session.run({ action: 'reserve', elementId: 'a' });
-            now += TWO_HOURS - 1;
+            now += LIFETIME - 1;
             await session.run({ action: 'reserve', elementId: 'b' });
             now += 1;
             // Submit asks for this: nothing to send for a finished session
@@ -103,13 +106,13 @@ describe('memory-only file upload session', () => {
 
         it('says when a tag ends', async () => {
             const { endsAt } = await session.run({ action: 'reserve' });
-            expect(endsAt).toBe(now + TWO_HOURS);
+            expect(endsAt).toBe(now + LIFETIME);
         });
 
         it('keeps the session its files belong to, until they are removed', async () => {
             files = [file];
             await session.run({ action: 'status' });
-            now += TWO_HOURS;
+            now += LIFETIME;
             expect(session.token).toBe('session-1');
             files = [];
             await session.run({ action: 'remove', fileKey: 'f1' });

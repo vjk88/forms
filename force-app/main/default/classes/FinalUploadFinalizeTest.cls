@@ -508,6 +508,43 @@ private with sharing class FinalUploadFinalizeTest {
         );
     }
     @IsTest
+    static void fileAttachedHoursBeforeSubmitIsStillAccepted() {
+        Form_Version__c v = FinalUploadTestData.published(false);
+        String token = FinalUploadTestData.attempt(v);
+        Map<String, Object> slot = FinalUploadTestData.reserve(token);
+        FinalUploadTestData.upload((String) slot.get('tag'), 'early.txt');
+        // Three hours pass: everything the attempt was given is that much older.
+        Form_Upload__c a = [
+            SELECT Expires_At__c, Cleanup_After__c
+            FROM Form_Upload__c
+            LIMIT 1
+        ];
+        a.Expires_At__c = a.Expires_At__c.addHours(-3);
+        a.Cleanup_After__c = a.Cleanup_After__c.addHours(-3);
+        update a;
+        String payload = JSON.serialize(
+            FinalUploadTestData.payload(
+                v,
+                token,
+                new List<Map<String, Object>>{ slot }
+            )
+        );
+        Test.startTest();
+        new FinalUploadCleanupScheduler().execute(null);
+        Test.stopTest();
+        Id target = FinalSubmitController.submitForm(v.Form__c, v.Id, payload)
+            .recordId;
+        Assert.areEqual(
+            1,
+            [
+                SELECT COUNT()
+                FROM ContentDocumentLink
+                WHERE LinkedEntityId = :target
+            ],
+            'The early file is on the saved record'
+        );
+    }
+    @IsTest
     static void schedulerCleansExpiredAttempts() {
         Form_Version__c v = FinalUploadTestData.published(false);
         String token = FinalUploadTestData.attempt(v);

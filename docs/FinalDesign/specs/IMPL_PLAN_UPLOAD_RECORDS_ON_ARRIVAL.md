@@ -29,7 +29,7 @@ Follow-up to PR 492 (#53). Owner rulings, 2026-11-26:
 
 - **Session:** `s1.<publicKey>.<versionId>.<flags>.<attemptExpiry>.<sig>`
 - **Tag:** `t1.<publicKey>.<versionId>.<elementId b64url>.<attemptExpiry>.<flags>.<sig>`, about 160 characters (the field holds 255; `elementId` is at most 40 characters).
-- `flags` holds the public-host and guest bits. Expiry is in epoch seconds: the attempt's 2 hours.
+- `flags` holds the public-host and guest bits. Expiry is in epoch seconds: the attempt's 24 hours.
 - The signature is an HMAC over the token **plus the caller's user Id**, which is not stored in the token, so only the user a token was issued to can present it.
 - The key is derived from the `FinalLinkKeys` MAC key, the same root the guest tickets use.
 - Why signed rather than a plain random code: a random code can only be checked later if it was saved, and saving one per page load is the spam this removes.

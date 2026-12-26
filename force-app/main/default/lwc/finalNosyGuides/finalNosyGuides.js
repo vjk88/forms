@@ -56,6 +56,7 @@ const topics = [
             'Signed-in people have no limit of ours unless you set one on the question.',
             'The preview only pretends to upload. To try a real file, publish and open the live form.',
             'Files are saved in Salesforce Files and attached to what the form saves when someone submits.',
+            'Someone who attaches a file has 24 hours to submit the form. After that, they need to attach it again.',
             'If the public can’t attach files yet, Publish says so and tells you what to turn on.'
         ],
         related: ['checks', 'mapping', 'publish']
