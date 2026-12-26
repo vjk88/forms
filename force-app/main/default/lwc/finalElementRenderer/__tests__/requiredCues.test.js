@@ -142,3 +142,57 @@ describe('an upload sent with the form', () => {
         expect(words[3]).toBe('Add a file.');
     });
 });
+
+/** Told "required", Salesforce draws a star of its own beside a tick box or a
+ *  switch, next to the one on the question (seen 2026-12-25 on all hosts). */
+describe.each([
+    ['a tick box', { inputType: 'checkbox' }],
+    ['a switch', { inputType: 'checkbox', renderAs: 'Toggle' }]
+])('%s', (name, config) => {
+    const question = (extra) => ({
+        type: 'field',
+        label: 'I live here',
+        required: true,
+        config,
+        ...extra
+    });
+    const parts = (el) => ({
+        stars: el.shadowRoot.querySelectorAll('.field-req').length,
+        input: el.shadowRoot.querySelector('lightning-input')
+    });
+
+    it('shows one star, and still says it is required', () => {
+        const { stars, input } = parts(mount(question()));
+        expect(stars).toBe(1);
+        expect(input.required).toBe(false);
+        expect(input.label).toBe('I live here. required');
+    });
+
+    it('keeps the star beside the control when the label is hidden', () => {
+        const { stars, input } = parts(
+            mount(question({ labelPosition: 'hidden' }))
+        );
+        expect(stars).toBe(0);
+        expect(input.required).toBe(true);
+        expect(input.label).toBe('I live here');
+    });
+
+    it('says nothing extra when it is optional', () => {
+        const { stars, input } = parts(mount(question({ required: false })));
+        expect(stars).toBe(0);
+        expect(input.required).toBe(false);
+        expect(input.label).toBe('I live here');
+    });
+});
+
+it('a text box still tells Salesforce it is required', () => {
+    const el = mount({
+        type: 'field',
+        label: 'First name',
+        required: true,
+        config: { inputType: 'text' }
+    });
+    const input = el.shadowRoot.querySelector('lightning-input');
+    expect(input.required).toBe(true);
+    expect(input.label).toBe('First name');
+});
