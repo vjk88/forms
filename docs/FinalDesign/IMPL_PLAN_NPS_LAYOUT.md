@@ -2,11 +2,15 @@
 
 Status: building (2026-10-11). Stacked on #377. The owner sent a reference picture (a 0 to 10 question with the buttons centered in two balanced rows, "Not at all likely" above the 0 and "Extremely likely" below the 10) and said "NPS should be like this ... centered and having messages displayed at 0 and 10 ... do that next".
 
+> **Changed 2026-12-25 (owner, from a product review): one line lines up with its question.** When all eleven buttons fit on one line, the block starts where the question starts, like every other scale on a wide form. Centered under a left-aligned question it sat 45px in and looked adrift. Rows that wrap stay centered (point 2 below), and the end labels stay at the real ends of the block.
+>
+> How: `finalScaleLayout` already measures whether the row wraps. On one line it writes `--scale-block-align` on the group, which resolves to the section's own cue (`--c-q-justify`): left on a normal page and on One at a time, centered on a centered conversational stage. Wrapped, or with the label at the side, it writes nothing and the block keeps `center`. Rating, opinion scale and emoji already lined up on wide forms and are not touched. On a narrow form (540px or less) those three stay centered even on one line (owner 2026-10-11); a 0-10 only fits one line there with Compact spacing.
+
 ## 1. In plain words
 
 Today the 0-10 row is left-aligned, wraps greedily (at the default comfortable density it ends with a lone "10" on its own line, and "Not likely" then sits under that lone 10), and the two end labels share one line under the buttons. After this change:
 
-1. The block of buttons is **centered** in the answer column (the question text stays left, as in the picture).
+1. The block of buttons is **centered** in the answer column (the question text stays left, as in the picture). *Since 2026-12-25: only when the buttons wrap.*
 2. When the buttons do not fit on one line they wrap into **balanced, centered rows**: 6 + 5, then 4 + 4 + 3, then 3 + 3 + 3 + 2. Never 10 + 1.
 3. The **left label sits above the 0** (at the left edge of the block) and the **right label below the 10** (at the right edge), exactly as in the picture. This holds on one row too (diagonal: above-left, below-right).
 

@@ -1660,10 +1660,12 @@
     max-width: 100%;
 }
 
-/* The 0-10 question (owner 2026-10-11, from a reference picture). The block of
-   buttons is centered in the column (the question text stays left). When the
-   buttons do not fit on one line they wrap into BALANCED, centered rows (6 + 5,
-   never 10 + a lone "10"; the cap is the measured --scale-row-max above). The
+/* The 0-10 question (owner 2026-10-11, from a reference picture). When all
+   eleven buttons fit on one line the block lines up with its question (owner
+   2026-12-25: centered under a left-aligned question it looked adrift);
+   finalScaleLayout then writes --scale-block-align. When they do not fit they
+   wrap into BALANCED rows (6 + 5, never 10 + a lone "10"; the cap is the measured
+   --scale-row-max above) and the block is centered in the column. The
    left label sits ABOVE the 0 at the left edge of the block and the right label
    BELOW the 10 at the right edge, on one row too. The group shrinks to the
    capped row, so the labels land on the block's real ends. The end-label
@@ -1676,7 +1678,7 @@
         'left'
         'row'
         'right';
-    align-self: center;
+    align-self: var(--scale-block-align, center);
 }
 
 .scale-group.nps-group .scale-row {

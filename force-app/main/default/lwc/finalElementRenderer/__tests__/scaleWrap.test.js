@@ -95,6 +95,18 @@ describe('a scale is measured when it renders and when its column resizes', () =
         expect(row.style.getPropertyValue('--scale-row-max')).toBe('');
     });
 
+    it('the block lines up with the question on one line and is centered when it wraps', () => {
+        const el = mount(NPS);
+        const { row } = size(el, { column: 238, button: 44, gap: 4 });
+        const align = () =>
+            row.parentElement.style.getPropertyValue('--scale-block-align');
+        observers[0].callback();
+        expect(align()).toBe('');
+        size(el, { column: 700, button: 44, gap: 4 });
+        observers[0].callback();
+        expect(align()).toBe('var(--c-q-justify, flex-start)');
+    });
+
     it('measures again after a render (an answer is picked)', async () => {
         const el = mount(NPS);
         const { row } = size(el, { column: 238, button: 44, gap: 4 });

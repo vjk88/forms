@@ -1584,10 +1584,11 @@ export default class FinalElementRenderer extends LightningElement {
         this.dispatchValue(v);
     }
 
-    /** The 0-10 question lays out centered with its end labels above the 0 and
-     *  below the 10 on every screen, so its group carries a class of its own.
-     *  Rating, opinion scale and emoji share the markup and get the same look on
-     *  a narrow form (finalElementRenderer.css). */
+    /** The 0-10 question puts its end labels above the 0 and below the 10 on
+     *  every screen, so its group carries a class of its own. On one line it
+     *  lines up with the question; wrapped, it is centered. Rating, opinion
+     *  scale and emoji share the markup and get the wrapped look on a narrow
+     *  form (finalElementRenderer.css). */
     get scaleGroupClass() {
         return this.isNps ? 'scale-group nps-group' : 'scale-group';
     }

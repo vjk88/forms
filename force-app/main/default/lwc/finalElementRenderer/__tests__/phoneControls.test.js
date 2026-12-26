@@ -165,7 +165,12 @@ describe('every scale is centered like the 0-10 question on a narrow form (owner
 
     it('the narrow-form block gives EVERY scale group the 0-10 look: the same declarations, rule for rule', () => {
         PARTS.forEach(([zero, all]) => {
-            const wanted = bodiesFor(wideRenderer, `${ZERO_TO_TEN}${zero}`);
+            // the 0-10 block alone lines up with its question when all eleven
+            // fit on one line (npsLayout.test.js); wrapped, it is centered
+            const wanted = bodiesFor(
+                wideRenderer,
+                `${ZERO_TO_TEN}${zero}`
+            ).replace('var(--scale-block-align, center)', 'center');
             const got = bodiesFor(narrowRenderer, `${ALL}${all}`);
             expect(wanted).not.toBe('');
             expect(got).toBe(wanted);

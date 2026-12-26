@@ -251,6 +251,58 @@ describe('applyScaleRowLayout: measures the real elements and writes the cap', (
         expect(row.style.getPropertyValue('--scale-row-max')).toBe('');
     });
 
+    // Owner 2026-12-25: the 0-10 row lines up with its question when every
+    // button is on one line; a row that wraps stays centered.
+    describe('says where the block sits, for the 0-10 question', () => {
+        const ALIGN = '--scale-block-align';
+        const WITH_QUESTION = 'var(--c-q-justify, flex-start)';
+        const alignOf = (row) =>
+            row.parentElement.style.getPropertyValue(ALIGN);
+
+        it('one line: where the question sits', () => {
+            const { field, row } = build(11, 44, 8, 700);
+            applyScaleRowLayout(field);
+            expect(alignOf(row)).toBe(WITH_QUESTION);
+        });
+
+        it('one line kept by squeezing the gaps counts as one line', () => {
+            const { field, row } = build(11, 44, 8, 560);
+            applyScaleRowLayout(field);
+            expect(row.style.getPropertyValue('--scale-row-gap')).not.toBe('');
+            expect(alignOf(row)).toBe(WITH_QUESTION);
+        });
+
+        it('a row that wraps says nothing, so it stays centered, and it changes back and forth with the width', () => {
+            const { field, row } = build(11, 44, 4, 238);
+            const resize = (width) => {
+                fake(field, {
+                    width: px(width),
+                    paddingLeft: '0px',
+                    paddingRight: '0px'
+                });
+                applyScaleRowLayout(field);
+            };
+            applyScaleRowLayout(field);
+            expect(alignOf(row)).toBe('');
+            resize(700);
+            expect(alignOf(row)).toBe(WITH_QUESTION);
+            resize(238);
+            expect(alignOf(row)).toBe('');
+        });
+
+        it('a label at the side: left alone (there the same property would move the block up and down)', () => {
+            const { field, row } = build(11, 44, 8, 700);
+            fake(field, {
+                width: px(700),
+                paddingLeft: '0px',
+                paddingRight: '0px',
+                flexDirection: 'row'
+            });
+            applyScaleRowLayout(field);
+            expect(alignOf(row)).toBe('');
+        });
+    });
+
     it('does nothing for a field without a scale row', () => {
         const field = document.createElement('div');
         field.className = 'field';
