@@ -1407,6 +1407,29 @@ export default class FinalElementRenderer extends LightningElement {
         ]);
     }
 
+    /** A tick box or a switch under our own label, which already has the star.
+     *  Told "required", Salesforce draws a second one beside the control and
+     *  offers no way to hide it, so the hidden label says "required" instead.
+     *  With our label hidden, Salesforce's star is the only one: it stays.
+     *  The viewer checks the answer either way. */
+    get _starIsOnTheLabel() {
+        return Boolean(
+            this.el.required &&
+            this.showCustomLabel &&
+            this.inputType === 'checkbox'
+        );
+    }
+
+    get inputRequired() {
+        return this._starIsOnTheLabel ? false : this.el.required;
+    }
+
+    get inputLabel() {
+        return this._starIsOnTheLabel
+            ? this._sayAll([this.el.label, this.requiredTitle])
+            : this.el.label;
+    }
+
     /** ⓘ content: authored help wins; else description-as-help. */
     get helpContent() {
         if (this.el.help) {

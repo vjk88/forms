@@ -395,6 +395,7 @@ Adding an exception = one row here + a comment on the selector naming this secti
 - Reduced motion honored everywhere.
 - State never rides on color alone: selection has a bar or check, errors have text and an icon.
 - **A group of buttons says everything in its name** (several-answer chips, cards and pictures, instant uploads): label, required, instructions, error. NVDA skips a group's description when Tab lands on a button (heard 2026-12-24).
+- **One star per required question.** It sits on the question's label. Salesforce adds its own beside a tick box or switch, so those are not told "required"; their hidden label says it. When the question's label is hidden, Salesforce's star is the only one and stays.
 - **No page leaves on a timer.** A thank-you page stays until its button is pressed; Toast & go opens the next page at once. Neither gives people a time limit (WCAG 2.2.1).
 - **After a blocked click, one error speaks:** the question you land on, or one you change afterwards. Every other message shows without `role="alert"` (`errorsRole` in `finalElementRenderer`).
 - **Focus on a new page goes to its name, never to the box around its questions.** A screen reader reads out all of whatever takes focus. `finalPageFocus` has the pair: `.page-focus-name` (hidden, takes focus) followed by `.page-body` (shows the ring).
@@ -445,6 +446,7 @@ the missing one here first.
 
 ## Change log
 
+- **2026-12-25 v2.46.** §9: one star per required question; a tick box or switch no longer shows a second one.
 - **2026-12-25 v2.45.** New forms start with Section style: Plain; existing forms are unchanged.
 - **2026-12-25 v2.44.** Nosy opens beside Design and Translate instead of jumping to Build, stays open across the modes and after a reload, and suits its guide to the mode.
 - **2026-12-24 v2.43.** Long words wrap everywhere on the respondent side; a ranking row moves its arrows under a word that does not fit beside them.

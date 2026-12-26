@@ -139,9 +139,9 @@
                 <lightning-input
                     type="toggle"
                     aria-describedby={describedBy}
-                    label={el.label}
+                    label={inputLabel}
                     checked={toggleChecked}
-                    required={el.required}
+                    required={inputRequired}
                     disabled={el.readOnly}
                     variant="label-hidden"
                     message-toggle-active=""
@@ -398,11 +398,11 @@
                     aria-describedby={describedBy}
                     formatter={nativeNumberFormatter}
                     step={nativeNumberStep}
-                    label={el.label}
+                    label={inputLabel}
                     value={nativeInputValue}
                     checked={nativeInputChecked}
                     placeholder={el.placeholder}
-                    required={el.required}
+                    required={inputRequired}
                     read-only={el.readOnly}
                     field-level-help={nativeHelp}
                     variant="label-hidden"

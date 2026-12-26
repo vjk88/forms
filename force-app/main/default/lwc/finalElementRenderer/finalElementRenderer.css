@@ -238,13 +238,13 @@
     --dxp-g-neutral-3: var(--c-icon);
 }
 
-/* The required star the platform draws beside a checkbox (DEFERRED 43). On
-   every other question that star is hidden and ours (.field-req) shows; here
-   the platform's own is on screen, in a fixed red that ignores the theme: 2.1
-   to 2.7 : 1 on Dracula. Each host reads its own setting (measured 2026-12-25
-   on the consent box): Lightning -error-1, the Studio -error-base-40, the
-   public site -destructive. Checkboxes only: elsewhere the same settings
-   colour the platform's error borders. */
+/* The required star the platform draws beside a checkbox (DEFERRED 43): on the
+   consent box, and on a tick box or switch whose question label is hidden.
+   Everywhere else ours (.field-req) shows. The platform's is a fixed red that
+   ignores the theme: 2.1 to 2.7 : 1 on Dracula. Each host reads its own
+   setting (measured 2026-12-25 on the consent box): Lightning -error-1, the
+   Studio -error-base-40, the public site -destructive. Checkboxes only:
+   elsewhere the same settings colour the platform's error borders. */
 .field-checkbox > lightning-input,
 .block-consent lightning-input {
     --slds-g-color-error-1: var(--c-field-required);
