@@ -316,6 +316,96 @@ describe('file upload: one tag per question, rows from the server', () => {
         expect(el.shadowRoot.querySelector('[role="alert"]')).toBeNull();
     });
 
+    describe('what it says when something fails', () => {
+        const PLAIN =
+            'Files could not be verified. Try again or reload the form.';
+        const alertText = (el) =>
+            el.shadowRoot.querySelector('[role="alert"]')?.textContent;
+        /** The first request (the question's tag) fails with `error`. */
+        const failWith = async (error, config) => {
+            const el = mount({ config });
+            el.addEventListener('uploadoperation', (event) =>
+                event.detail.reject(error)
+            );
+            document.body.appendChild(el);
+            await flush();
+            return el;
+        };
+
+        it.each([
+            [
+                'a public page',
+                {
+                    status: 500,
+                    body: { message: 'Failed to get error from response' }
+                }
+            ],
+            [
+                'a Lightning page',
+                { status: 500, body: { message: 'Disconnected or Canceled' } }
+            ],
+            ['no reply at all', { status: 0, body: { message: 'x' } }],
+            ['the browser', new TypeError('Failed to fetch')]
+        ])(
+            'a lost connection gets plain words, not the raw text from %s',
+            async (_from, error) => {
+                expect(alertText(await failWith(error))).toBe(PLAIN);
+            }
+        );
+
+        it('a reason the server gives stays as it is', async () => {
+            const reason = 'This form reached its response limit.';
+            const el = await failWith({
+                status: 500,
+                body: { message: reason }
+            });
+            expect(alertText(el)).toBe(reason);
+        });
+
+        it("the plain words follow the question's own translation", async () => {
+            const words = 'Fichiers non vérifiés. Réessayez.';
+            const el = await failWith(
+                { status: 500, body: { message: 'Disconnected or Canceled' } },
+                {
+                    multiple: true,
+                    questionLabels: { Final_Run_UploadUnavailable: words }
+                }
+            );
+            expect(alertText(el)).toBe(words);
+        });
+
+        it('losing the connection while checking or removing a file is plain too', async () => {
+            const el = mount();
+            let failing;
+            el.addEventListener('uploadoperation', (event) => {
+                const { operation, resolve, reject } = event.detail;
+                if (operation.action === failing)
+                    reject({
+                        status: 500,
+                        body: { message: 'Disconnected or Canceled' }
+                    });
+                else if (operation.action === 'reserve') resolve(TAG);
+                else resolve({ files: [ready('k1', 'a.txt')] });
+            });
+            document.body.appendChild(el);
+            await flush();
+            failing = 'status';
+            finish(el, ['a.txt']);
+            await flush();
+            expect(alertText(el)).toBe(
+                'Upload status is unknown. Retry checking or cancel this upload.'
+            );
+            failing = 'remove';
+            [...el.shadowRoot.querySelectorAll('lightning-button')]
+                .find((b) => b.label === 'Retry')
+                .click();
+            await flush();
+            el.shadowRoot.querySelector('lightning-button-icon').click();
+            await flush();
+            expect(alertText(el)).toBe(PLAIN);
+        });
+    });
+
     it('paints its error like every other error on the form, in the color the theme keeps readable', () => {
         // It once asked for --c-error, a name nothing sets, so the message
         // fell back to the normal text color.

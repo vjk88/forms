@@ -1075,6 +1075,7 @@ describe('c-final-guest-host bot checks and submit', () => {
 
     it.each([
         'Failed to get error from response',
+        'Disconnected or Canceled',
         'Failed to fetch',
         'NetworkError when attempting to fetch resource.'
     ])(
