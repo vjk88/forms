@@ -22,6 +22,16 @@ async function mount(element) {
     return cmp;
 }
 
+/** Salesforce's own lookup loads on demand (c/finalStandardLookup), one
+ *  component down, so it needs a real turn to arrive. */
+async function standardLookupIn(cmp) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const holder = cmp.shadowRoot.querySelector('.std-lookup > *');
+    return holder && holder.shadowRoot
+        ? holder.shadowRoot.querySelector('lightning-input-field')
+        : null;
+}
+
 describe('c-final-element-renderer', () => {
     afterEach(() => {
         while (document.body.firstChild) {
@@ -343,9 +353,7 @@ describe('c-final-element-renderer', () => {
                     config: { inputType: 'reference' }
                 })
             );
-            expect(
-                cmp.shadowRoot.querySelector('lightning-input-field')
-            ).not.toBeNull();
+            expect(await standardLookupIn(cmp)).not.toBeNull();
             expect(cmp.shadowRoot.querySelector('c-final-lookup')).toBeNull();
         });
 
@@ -362,7 +370,7 @@ describe('c-final-element-renderer', () => {
             );
             const handler = jest.fn();
             cmp.addEventListener('valuechange', handler);
-            const field = cmp.shadowRoot.querySelector('lightning-input-field');
+            const field = await standardLookupIn(cmp);
 
             field.dispatchEvent(
                 new CustomEvent('change', {
@@ -396,9 +404,7 @@ describe('c-final-element-renderer', () => {
                     }
                 })
             );
-            expect(
-                cmp.shadowRoot.querySelector('lightning-input-field')
-            ).not.toBeNull();
+            expect(await standardLookupIn(cmp)).not.toBeNull();
             expect(cmp.shadowRoot.querySelector('c-final-lookup')).toBeNull();
         });
 

@@ -176,7 +176,7 @@ const focusDone = new Set();
  *  roving radio/chip group's current stop, then any plain control. Tiers,
  *  because one selector list answers in DOCUMENT order, not list order. */
 const FOCUS_TIERS = [
-    'lightning-input, lightning-textarea, lightning-combobox, lightning-radio-group, lightning-checkbox-group, lightning-slider, lightning-input-field, c-final-lookup',
+    'lightning-input, lightning-textarea, lightning-combobox, lightning-radio-group, lightning-checkbox-group, lightning-slider, c-final-lookup',
     '[tabindex="0"]',
     'input:not([tabindex="-1"]), textarea, select, button:not([disabled])'
 ];
@@ -247,6 +247,7 @@ export default class FinalElementRenderer extends LightningElement {
         ) {
             this._hydrateChoice();
         }
+        this._loadStandardLookup();
     }
 
     /** Keyboard-advance must be decided HERE: past this shadow boundary LWS
@@ -264,6 +265,11 @@ export default class FinalElementRenderer extends LightningElement {
     _advanceWired = false;
 
     connectedCallback() {
+        // The public site can put a kept page back into a fresh world, which
+        // refuses a class from the old one: fetch it again every time
+        // (finalFormViewer._refreshNavCtor tells the whole story).
+        this.standardLookup = undefined;
+        this._loadStandardLookup();
         if (this._advanceWired) {
             return;
         }
@@ -574,6 +580,34 @@ export default class FinalElementRenderer extends LightningElement {
             (this.cfg.polymorphic || this.renderAs !== 'Filtered_Search') &&
             Boolean(this.nativeObjectApiName && this.nativeFieldName)
         );
+    }
+
+    /** c/finalStandardLookup once it has arrived. Kept out of the first
+     *  download because `lightning-input-field` carries a text editor and a
+     *  data table, and no public form or survey ever shows it. */
+    standardLookup;
+    standardLookupFailed = false;
+
+    async _loadStandardLookup() {
+        if (!this.isNativeLookup || this.standardLookup) {
+            return;
+        }
+        try {
+            const module = await import('c/finalStandardLookup');
+            this.standardLookup = module.default;
+            this.standardLookupFailed = false;
+        } catch {
+            this.standardLookupFailed = true;
+        }
+    }
+
+    handleStandardLookupRetry() {
+        this.standardLookupFailed = false;
+        this._loadStandardLookup();
+    }
+
+    get tryAgainLabel() {
+        return this._t('Final_Run_TryAgain');
     }
 
     get nativeObjectApiName() {
@@ -2223,8 +2257,19 @@ export default class FinalElementRenderer extends LightningElement {
     _takeFocusRequest() {
         const n = this.el.focusRequest;
         if (!n || focusDone.has(n)) return;
+        // The standard lookup may still be on its way: the render that brings
+        // it in takes the request.
+        if (
+            this.isNativeLookup &&
+            !this.standardLookup &&
+            !this.standardLookupFailed
+        ) {
+            return;
+        }
         focusDone.add(n);
-        let target = this.isStagedFile ? this.refs.stagedQuestion : null;
+        let target = this.isStagedFile
+            ? this.refs.stagedQuestion
+            : this.refs.standardLookup;
         for (const tier of FOCUS_TIERS) {
             if (target) break;
             target = this.template.querySelector(tier);

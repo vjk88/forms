@@ -1,3 +1,8 @@
+// Salesforce's own controls, and c/finalStandardLookup, which only wraps one.
+const PLATFORM_CONTROL = /^LIGHTNING-|-FINAL-STANDARD-LOOKUP$/;
+const isPlatformControl = (control) =>
+    PLATFORM_CONTROL.test(control?.tagName || '');
+
 // DOM stays with its owning component. Only a viewport coordinate leaves it.
 export function targetTop(element) {
     if (!element?.isConnected || element.hidden) return null;
@@ -77,7 +82,7 @@ export function placeValidationTarget(
         const top = targetTop(anchor);
         const wait =
             top !== null &&
-            control?.tagName.startsWith('LIGHTNING-') &&
+            isPlatformControl(control) &&
             anchor.getBoundingClientRect().bottom > window.innerHeight + 1;
         if (!wait) control?.focus({ preventScroll: true });
         if (top !== null) relayFormTarget(owner, { n, top });
@@ -126,7 +131,7 @@ function placeLocalTarget(anchor, control, model, rect, visible, current) {
     if (!visible && anchor.scrollIntoView) {
         // Lightning can scroll as soon as it receives focus. Finish local
         // alignment first so WebKit doesn't interrupt it at a clipped edge.
-        const lightning = control?.tagName.startsWith('LIGHTNING-');
+        const lightning = isPlatformControl(control);
         const reduced = window.matchMedia?.(
             '(prefers-reduced-motion: reduce)'
         ).matches;

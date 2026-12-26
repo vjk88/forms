@@ -182,24 +182,39 @@
             </template>
             <!-- Native mode: the author asked for the platform's own field,
                  so the platform renders it and applies whatever it applies.
-                 We supply the label chrome and read the value back out. -->
+                 We supply the label chrome and read the value back out.
+                 It loads only when a question needs it (_loadStandardLookup):
+                 public forms never do, and it is a big download. -->
             <template lwc:elseif={isNativeLookup}>
-                <lightning-record-edit-form
-                    object-api-name={nativeObjectApiName}
-                    record-id={nativeRecordId}
+                <div
+                    class="std-lookup"
                     role="group"
                     aria-label={el.label}
                     aria-describedby={describedBy}
                 >
-                    <lightning-input-field
-                        field-name={nativeFieldName}
-                        value={el.value}
-                        required={el.required}
-                        disabled={nativeDisabled}
-                        variant="label-hidden"
-                        onchange={handleNativeFieldChange}
-                    ></lightning-input-field>
-                </lightning-record-edit-form>
+                    <template lwc:if={standardLookupFailed}>
+                        <button
+                            type="button"
+                            class="std-lookup-retry"
+                            onclick={handleStandardLookupRetry}
+                        >
+                            {tryAgainLabel}
+                        </button>
+                    </template>
+                    <template lwc:else>
+                        <lwc:component
+                            lwc:is={standardLookup}
+                            lwc:ref="standardLookup"
+                            object-api-name={nativeObjectApiName}
+                            record-id={nativeRecordId}
+                            field-name={nativeFieldName}
+                            value={el.value}
+                            required={el.required}
+                            disabled={nativeDisabled}
+                            onlookupchange={handleNativeFieldChange}
+                        ></lwc:component>
+                    </template>
+                </div>
             </template>
             <template lwc:elseif={isLookup}>
                 <c-final-lookup

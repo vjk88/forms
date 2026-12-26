@@ -130,6 +130,32 @@
     margin-bottom: 0;
 }
 
+/* Salesforce's own lookup arrives a moment after the form (c/finalStandardLookup).
+   Hold its row, one platform input tall, so the questions below don't jump. */
+.std-lookup {
+    min-height: 2rem;
+}
+
+/* Only if it never arrives. Same look as a related list's Try again. */
+.std-lookup-retry {
+    border: 1px solid color-mix(in srgb, var(--c-text) 35%, transparent);
+    border-radius: var(--c-radius);
+    background: none;
+    color: var(--c-accent-text, var(--c-accent, var(--c-text)));
+    font: inherit;
+    font-size: var(--c-fs-button);
+    font-weight: 600;
+    padding: var(--c-space-1) var(--c-space-3);
+    cursor: pointer;
+}
+
+.std-lookup-retry:focus-visible {
+    outline: 2px solid
+        var(--c-focus-outline, var(--c-field-focus, var(--c-accent)));
+    outline-offset: 1px;
+    box-shadow: var(--c-focus-shadow, none);
+}
+
 /* Radio and checkbox option text, and the open dropdown list, are sized by the
    platform widgets themselves, so the font-size on .field never reaches them.
    Each host family reads its own custom property (measured in the dev org):
