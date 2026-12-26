@@ -155,6 +155,29 @@ describe('platform widgets take the theme colours through their own hooks', () =
         );
     });
 
+    it('the star the platform draws on a checkbox is the theme required colour', () => {
+        // Every other question shows our own star. A checkbox is the one
+        // control whose platform star is on screen, in the platform's fixed
+        // red: 2.1 to 2.7 : 1 on Dracula, where our own star reads 6.24.
+        for (const selector of [
+            '.field-checkbox > lightning-input',
+            '.block-consent lightning-input'
+        ]) {
+            const body = bodiesFor(selector);
+            for (const hook of [
+                '--slds-g-color-error-1', // Lightning Experience
+                '--slds-g-color-error-base-40', // the Studio
+                '--dxp-g-destructive' // the public site
+            ]) {
+                expect(body).toMatch(declares(hook, 'var(--c-field-required)'));
+            }
+        }
+        // a text box or dropdown keeps the platform's own error colours
+        expect(bodiesFor('.field lightning-input')).not.toMatch(
+            /color-error|destructive/
+        );
+    });
+
     it('none of the colour hooks sit on .field', () => {
         const field = bodiesFor('.field');
         for (const name of [
@@ -164,7 +187,10 @@ describe('platform widgets take the theme colours through their own hooks', () =
             '--dxp-s-form-element-label-color',
             '--dxp-g-neutral-3',
             '--slds-c-icon-color-foreground',
-            '--slds-c-button-text-color-hover'
+            '--slds-c-button-text-color-hover',
+            '--slds-g-color-error-1',
+            '--slds-g-color-error-base-40',
+            '--dxp-g-destructive'
         ]) {
             expect(field).not.toContain(name);
         }
