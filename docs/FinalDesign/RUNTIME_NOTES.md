@@ -38,6 +38,12 @@ supported. Native values are normalised at the single point they enter our code 
 `finalElementRenderer.handleNativeFieldChange` — so the answers map, Autofill and submit only ever
 see a plain record Id.
 
+**The standard lookup loads on demand (2026-12-25).** `lightning-input-field` brings a rich text
+editor and a data table with it, about 380 KB compressed. It lives alone in `finalStandardLookup`, which
+`finalElementRenderer` fetches with `import()` only when a question shows it. Public forms and surveys
+never do. Writing either tag straight into another `final*` template puts the download back on
+every public form; `finalStandardLookup/__tests__/onDemand.test.js` fails if someone does.
+
 **Why this is law (2026-09-13):** passing the array through made Autofill's record read wait
 forever — an array is not a record Id, so LDS `getRecord` never resolves — and the form sat on
 "Finishing Autofill…" until its 10-second timeout while filling nothing. Submit would also have

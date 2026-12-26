@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description
+    >Salesforce's own lookup field, kept apart so finalElementRenderer can load it only when a question needs it. Never import it directly: that puts about 380 KB back on every public form.</description>
+</LightningComponentBundle>

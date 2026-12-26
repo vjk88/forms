@@ -4,4 +4,7 @@
     <isExposed>false</isExposed>
     <description
     >Renders one spec element (rebuild, P0: field type only) with unknown-type placeholder. Widget-registry resolution lands in P4.</description>
+    <capabilities>
+        <capability>lightning__dynamicComponent</capability>
+    </capabilities>
 </LightningComponentBundle>
