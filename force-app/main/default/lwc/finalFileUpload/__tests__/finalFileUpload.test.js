@@ -1,5 +1,7 @@
 import { createElement } from 'lwc';
 import FinalFileUpload from 'c/finalFileUpload';
+import { readFileSync } from 'fs';
+import { resolve as path } from 'path';
 
 const flush = () =>
     new Promise((resolve) => {
@@ -312,6 +314,20 @@ describe('file upload: one tag per question, rows from the server', () => {
             el.shadowRoot.querySelector('lightning-file-upload').disabled
         ).toBe(false);
         expect(el.shadowRoot.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('paints its error like every other error on the form, in the color the theme keeps readable', () => {
+        // It once asked for --c-error, a name nothing sets, so the message
+        // fell back to the normal text color.
+        const css = readFileSync(
+            path(__dirname, '../finalFileUpload.css'),
+            'utf8'
+        );
+        const rule = css.match(/\.fu-error\s*\{([^}]*)\}/)[1];
+        expect(rule).toMatch(
+            /color:\s*var\(--c-error-text,\s*var\(--c-field-error,\s*#b42318\)\)/
+        );
+        expect(css).not.toMatch(/var\(--c-error[,)]/);
     });
 
     it('ignores a tag response after the control unmounts', async () => {
