@@ -7,6 +7,7 @@ import getGuestAutofillContext from '@salesforce/apex/FinalGuestController.getGu
 import submitGuest from '@salesforce/apex/FinalGuestController.submitGuest';
 import resolveLinkName from '@salesforce/apex/FinalGuestController.resolveLinkName';
 import guestTicket from '@salesforce/apex/FinalGuestController.guestTicket';
+import uploadRequest from '@salesforce/apex/FinalGuestController.uploadRequest';
 import { solveTicket } from 'c/finalProofOfWork';
 import { t, setLabelOverrides, clearLabelOverrides } from 'c/finalTranslate';
 
@@ -38,6 +39,15 @@ jest.mock(
     () => ({ default: jest.fn() }),
     { virtual: true }
 );
+jest.mock(
+    '@salesforce/apex/FinalGuestController.uploadRequest',
+    () => ({ default: jest.fn() }),
+    { virtual: true }
+);
+// a signed-out visitor: only they carry a page ticket (signed in: linkPlan.test.js)
+jest.mock('@salesforce/user/isGuest', () => ({ default: true }), {
+    virtual: true
+});
 // the puzzle itself is covered by finalProofOfWork's own tests; here it is a
 // controllable promise so the host's ordering and cancelling can be proven
 jest.mock('c/finalProofOfWork', () => ({ solveTicket: jest.fn() }));
@@ -974,6 +984,127 @@ describe('c-final-guest-host bot checks and submit', () => {
         expect(failSpy).not.toHaveBeenCalled();
     });
 
+    describe('starting an upload', () => {
+        const PLAIN =
+            'Files could not be verified. Try again or reload the form.';
+        /** The viewer asks the page to run an upload step. */
+        const upload = (viewer, operation = { action: 'create' }) => {
+            const reply = { resolve: jest.fn(), reject: jest.fn() };
+            viewer.dispatchEvent(
+                new CustomEvent('uploadrequest', {
+                    detail: { operation, ...reply }
+                })
+            );
+            return reply;
+        };
+        const sentTickets = () =>
+            uploadRequest.mock.calls.map(
+                ([args]) => JSON.parse(args.requestJson).ticket
+            );
+        /** What the respondent would read. */
+        const words = ({ reject }) => {
+            const error = reject.mock.calls[0][0];
+            return error.body?.message || error.message;
+        };
+        beforeEach(() => uploadRequest.mockReset());
+
+        it('an expired page ticket is renewed and the upload starts, with nothing for the person to do', async () => {
+            uploadRequest
+                .mockRejectedValueOnce(botError('EXPIRED'))
+                .mockResolvedValueOnce({ sessionToken: 's' });
+            const { viewer } = await mountReady();
+            await advance(2 * 60 * 60 * 1000 + 1000);
+            const reply = upload(viewer);
+            await advance(0);
+            // the fresh ticket waits out its own two seconds
+            expect(uploadRequest).toHaveBeenCalledTimes(1);
+            await advance(2000);
+            expect(sentTickets()).toEqual([
+                ticketText('one'),
+                ticketText('two')
+            ]);
+            expect(reply.resolve).toHaveBeenCalledWith({ sessionToken: 's' });
+            expect(reply.reject).not.toHaveBeenCalled();
+        });
+
+        it('expired twice: one renewal only, then plain words', async () => {
+            uploadRequest.mockRejectedValue(botError('EXPIRED'));
+            const { viewer } = await mountReady();
+            const reply = upload(viewer);
+            await advance(10000);
+            expect(uploadRequest).toHaveBeenCalledTimes(2);
+            expect(guestTicket).toHaveBeenCalledTimes(1);
+            expect(words(reply)).toBe(PLAIN);
+        });
+
+        it.each(['INVALID', 'PROOF', 'USED', 'TOO_FAST', 'SOMETHING_NEW'])(
+            'never shows the internal code %s, and does not renew for it',
+            async (code) => {
+                uploadRequest.mockRejectedValue(botError(code));
+                const { viewer } = await mountReady();
+                const reply = upload(viewer);
+                await advance(10000);
+                expect(uploadRequest).toHaveBeenCalledTimes(1);
+                expect(guestTicket).not.toHaveBeenCalled();
+                expect(words(reply)).toBe(PLAIN);
+            }
+        );
+
+        it('the form closed meanwhile: the person reads that', async () => {
+            const closed = { body: { message: 'This form is closed.' } };
+            uploadRequest.mockRejectedValue(botError('EXPIRED'));
+            const { viewer } = await mountReady();
+            guestTicket.mockRejectedValue(closed);
+            const reply = upload(viewer);
+            await advance(10000);
+            expect(reply.reject).toHaveBeenCalledWith(closed);
+        });
+
+        it('two starts at once share one renewal', async () => {
+            uploadRequest.mockImplementation(async ({ requestJson }) => {
+                if (JSON.parse(requestJson).ticket === ticketText('one'))
+                    throw botError('EXPIRED');
+                return { sessionToken: 's' };
+            });
+            const { viewer } = await mountReady();
+            const first = upload(viewer);
+            const second = upload(viewer);
+            await advance(10000);
+            expect(guestTicket).toHaveBeenCalledTimes(1);
+            expect(first.resolve).toHaveBeenCalledTimes(1);
+            expect(second.resolve).toHaveBeenCalledTimes(1);
+        });
+
+        it('a renewal that failed is asked again on Retry', async () => {
+            uploadRequest
+                .mockRejectedValueOnce(botError('EXPIRED'))
+                .mockRejectedValueOnce(botError('EXPIRED'))
+                .mockResolvedValue({ sessionToken: 's' });
+            const { viewer } = await mountReady();
+            guestTicket.mockRejectedValueOnce(new Error('network'));
+            const lost = upload(viewer);
+            await advance(10000);
+            expect(lost.reject).toHaveBeenCalledTimes(1);
+            const retry = upload(viewer);
+            await advance(10000);
+            expect(guestTicket).toHaveBeenCalledTimes(2);
+            expect(retry.resolve).toHaveBeenCalledWith({ sessionToken: 's' });
+        });
+
+        it('later upload steps carry no ticket and are sent once', async () => {
+            const refused = { body: { message: 'No more files.' } };
+            uploadRequest.mockRejectedValue(refused);
+            const { viewer } = await mountReady();
+            const reply = upload(viewer, {
+                action: 'reserve',
+                sessionToken: 's'
+            });
+            await advance(10000);
+            expect(sentTickets()).toEqual([undefined]);
+            expect(reply.reject).toHaveBeenCalledWith(refused);
+        });
+    });
+
     it('EXPIRED twice: one refresh only, then the ordinary "could not save"', async () => {
         submitGuest.mockRejectedValue(botError('EXPIRED'));
         const { viewer, failSpy, doneSpy } = await mountReady();
@@ -1075,6 +1206,7 @@ describe('c-final-guest-host bot checks and submit', () => {
 
     it.each([
         'Failed to get error from response',
+        'Disconnected or Canceled',
         'Failed to fetch',
         'NetworkError when attempting to fetch resource.'
     ])(

@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { submissionFailure } from 'c/finalSubmitFeedback';
 import { questionText } from 'c/finalTranslate';
 
 /**
@@ -16,6 +17,11 @@ export default class FinalFileUpload extends LightningElement {
         return questionText(this.config?.questionLabels, name, ...args);
     }
 
+    /** The server's own reason, or plain words when the connection failed. */
+    _failure(error, fallback) {
+        return submissionFailure(error, fallback, (name) => this._t(name));
+    }
+
     @api elementId;
     @api label;
     @api config = {};
@@ -30,6 +36,9 @@ export default class FinalFileUpload extends LightningElement {
     _connected = false;
     /** After a removal, move focus to the uploader once it is usable. */
     _refocus = false;
+    /** Timer for the moment this tag ends. */
+    _renewal;
+    _onVisibility = () => this._renewTag();
 
     @api
     get contextVersion() {
@@ -56,9 +65,13 @@ export default class FinalFileUpload extends LightningElement {
     }
     connectedCallback() {
         this._connected = true;
-        this._reserve();
+        document.addEventListener('visibilitychange', this._onVisibility);
+        if (this.grant) this._renewTag();
+        else this._reserve();
     }
     disconnectedCallback() {
+        document.removeEventListener('visibilitychange', this._onVisibility);
+        clearTimeout(this._renewal);
         this._connected = false;
         this._generation += 1;
     }
@@ -197,12 +210,38 @@ export default class FinalFileUpload extends LightningElement {
             const grant = await this._request({ action: 'reserve' });
             if (generation !== this._generation) return;
             this.grant = grant;
+            this._renewTag();
         } catch (error) {
             if (generation === this._generation)
-                this.error =
-                    error?.body?.message ||
-                    error?.message ||
-                    this._t('Final_Run_UploadUnavailable');
+                this.error = this._failure(
+                    error,
+                    'Final_Run_UploadUnavailable'
+                );
+        }
+    }
+    /** A tag lasts two hours, and the server refuses files after that. Swap in
+     *  a fresh one when it ends, or when the person comes back to the tab, so
+     *  a form left open still takes files. The old tag stays until then. If
+     *  this fails, nothing is said: the check after the next upload renews it. */
+    async _renewTag() {
+        clearTimeout(this._renewal);
+        const endsAt = this.grant?.endsAt;
+        if (!endsAt || !this._connected) return;
+        const left = endsAt - Date.now();
+        if (left > 0) {
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            this._renewal = setTimeout(() => this._renewTag(), left);
+            return;
+        }
+        if (this.hasPending || document.visibilityState === 'hidden') return;
+        const generation = this._generation;
+        try {
+            const grant = await this._request({ action: 'reserve' });
+            if (generation !== this._generation) return;
+            this.grant = grant;
+            if (grant.endsAt > endsAt) this._renewTag();
+        } catch {
+            // see above
         }
     }
     handleFinished(event) {
@@ -247,11 +286,13 @@ export default class FinalFileUpload extends LightningElement {
                 }));
             this._emit(next);
             this.error = undefined;
+            this._renewTag();
         } catch (error) {
             if (generation === this._generation)
-                this.error =
-                    error?.body?.message ||
-                    this._t('Final_Run_UploadStatusFailed');
+                this.error = this._failure(
+                    error,
+                    'Final_Run_UploadStatusFailed'
+                );
         } finally {
             if (generation === this._generation) this.busy = false;
         }
@@ -279,6 +320,7 @@ export default class FinalFileUpload extends LightningElement {
             if (generation !== this._generation) return;
             this._emit(this._rows.filter((file) => file.key !== key));
             this._refocus = true;
+            this._renewTag();
         } catch (error) {
             // The reply can be lost after deletion. Retry checks the server
             // before either sending this key or omitting it.
@@ -290,9 +332,10 @@ export default class FinalFileUpload extends LightningElement {
                             : file;
                     })
                 );
-                this.error =
-                    error?.body?.message ||
-                    this._t('Final_Run_UploadUnavailable');
+                this.error = this._failure(
+                    error,
+                    'Final_Run_UploadUnavailable'
+                );
             }
         } finally {
             if (generation === this._generation) this.busy = false;

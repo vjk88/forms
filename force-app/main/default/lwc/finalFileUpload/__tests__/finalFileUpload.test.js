@@ -316,6 +316,96 @@ describe('file upload: one tag per question, rows from the server', () => {
         expect(el.shadowRoot.querySelector('[role="alert"]')).toBeNull();
     });
 
+    describe('what it says when something fails', () => {
+        const PLAIN =
+            'Files could not be verified. Try again or reload the form.';
+        const alertText = (el) =>
+            el.shadowRoot.querySelector('[role="alert"]')?.textContent;
+        /** The first request (the question's tag) fails with `error`. */
+        const failWith = async (error, config) => {
+            const el = mount({ config });
+            el.addEventListener('uploadoperation', (event) =>
+                event.detail.reject(error)
+            );
+            document.body.appendChild(el);
+            await flush();
+            return el;
+        };
+
+        it.each([
+            [
+                'a public page',
+                {
+                    status: 500,
+                    body: { message: 'Failed to get error from response' }
+                }
+            ],
+            [
+                'a Lightning page',
+                { status: 500, body: { message: 'Disconnected or Canceled' } }
+            ],
+            ['no reply at all', { status: 0, body: { message: 'x' } }],
+            ['the browser', new TypeError('Failed to fetch')]
+        ])(
+            'a lost connection gets plain words, not the raw text from %s',
+            async (_from, error) => {
+                expect(alertText(await failWith(error))).toBe(PLAIN);
+            }
+        );
+
+        it('a reason the server gives stays as it is', async () => {
+            const reason = 'This form reached its response limit.';
+            const el = await failWith({
+                status: 500,
+                body: { message: reason }
+            });
+            expect(alertText(el)).toBe(reason);
+        });
+
+        it("the plain words follow the question's own translation", async () => {
+            const words = 'Fichiers non vérifiés. Réessayez.';
+            const el = await failWith(
+                { status: 500, body: { message: 'Disconnected or Canceled' } },
+                {
+                    multiple: true,
+                    questionLabels: { Final_Run_UploadUnavailable: words }
+                }
+            );
+            expect(alertText(el)).toBe(words);
+        });
+
+        it('losing the connection while checking or removing a file is plain too', async () => {
+            const el = mount();
+            let failing;
+            el.addEventListener('uploadoperation', (event) => {
+                const { operation, resolve, reject } = event.detail;
+                if (operation.action === failing)
+                    reject({
+                        status: 500,
+                        body: { message: 'Disconnected or Canceled' }
+                    });
+                else if (operation.action === 'reserve') resolve(TAG);
+                else resolve({ files: [ready('k1', 'a.txt')] });
+            });
+            document.body.appendChild(el);
+            await flush();
+            failing = 'status';
+            finish(el, ['a.txt']);
+            await flush();
+            expect(alertText(el)).toBe(
+                'Upload status is unknown. Retry checking or cancel this upload.'
+            );
+            failing = 'remove';
+            [...el.shadowRoot.querySelectorAll('lightning-button')]
+                .find((b) => b.label === 'Retry')
+                .click();
+            await flush();
+            el.shadowRoot.querySelector('lightning-button-icon').click();
+            await flush();
+            expect(alertText(el)).toBe(PLAIN);
+        });
+    });
+
     it('paints its error like every other error on the form, in the color the theme keeps readable', () => {
         // It once asked for --c-error, a name nothing sets, so the message
         // fell back to the normal text color.
@@ -328,6 +418,92 @@ describe('file upload: one tag per question, rows from the server', () => {
             /color:\s*var\(--c-error-text,\s*var\(--c-field-error,\s*#b42318\)\)/
         );
         expect(css).not.toMatch(/var\(--c-error[,)]/);
+    });
+
+    describe('a form left open past the two hours a tag lasts', () => {
+        const TWO_HOURS = 2 * 60 * 60 * 1000;
+        let visibility;
+        let renewals;
+        beforeEach(() => {
+            jest.useFakeTimers();
+            renewals = 'work';
+            visibility = jest
+                .spyOn(document, 'visibilityState', 'get')
+                .mockReturnValue('visible');
+        });
+        afterEach(() => {
+            document.body.replaceChildren();
+            visibility.mockRestore();
+            jest.useRealTimers();
+        });
+        const advance = (ms) => jest.advanceTimersByTimeAsync(ms);
+        const uploader = (el) =>
+            el.shadowRoot.querySelector('lightning-file-upload');
+        async function open() {
+            const el = mount();
+            const calls = [];
+            el.addEventListener('uploadoperation', (event) => {
+                const { operation, resolve, reject } = event.detail;
+                calls.push(operation.action);
+                if (operation.action !== 'reserve')
+                    return resolve({ files: [] });
+                if (calls.length > 1 && renewals === 'fail')
+                    return reject(new Error('offline'));
+                return resolve({
+                    ...TAG,
+                    tag: `tag-${calls.length}`,
+                    endsAt: Date.now() + TWO_HOURS
+                });
+            });
+            document.body.appendChild(el);
+            await advance(0);
+            return { el, calls };
+        }
+
+        it('swaps in a fresh tag, and the button stays usable meanwhile', async () => {
+            const { el, calls } = await open();
+            await advance(TWO_HOURS - 1);
+            expect(calls).toEqual(['reserve']);
+            await advance(1);
+            expect(calls).toEqual(['reserve', 'reserve']);
+            expect(uploader(el).fileFieldValue).toBe('tag-2');
+            expect(uploader(el).disabled).toBe(false);
+        });
+
+        it('waits while the tab is in the background, and renews when the person returns', async () => {
+            const { el, calls } = await open();
+            visibility.mockReturnValue('hidden');
+            await advance(3 * TWO_HOURS);
+            expect(calls).toEqual(['reserve']);
+            visibility.mockReturnValue('visible');
+            document.dispatchEvent(new CustomEvent('visibilitychange'));
+            await advance(0);
+            expect(uploader(el).fileFieldValue).toBe('tag-2');
+        });
+
+        it('a renewal that fails says nothing; the next upload check gets the tag', async () => {
+            const { el, calls } = await open();
+            renewals = 'fail';
+            await advance(TWO_HOURS);
+            expect(calls).toEqual(['reserve', 'reserve']);
+            expect(el.shadowRoot.querySelector('.fu-error')).toBeNull();
+            renewals = 'work';
+            finish(el, ['cv.pdf']); // refused by the server: its tag was over
+            await advance(0);
+            // no row is left behind to hold Submit, and the tag is fresh
+            expect(el.value).toEqual([]);
+            expect(uploader(el).fileFieldValue).toBe('tag-4');
+            expect(uploader(el).disabled).toBe(false);
+        });
+
+        it('stops asking once the question is gone', async () => {
+            const { el, calls } = await open();
+            el.remove();
+            await advance(2 * TWO_HOURS);
+            document.dispatchEvent(new CustomEvent('visibilitychange'));
+            await advance(0);
+            expect(calls).toEqual(['reserve']);
+        });
     });
 
     it('ignores a tag response after the control unmounts', async () => {
