@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { submissionFailure } from 'c/finalSubmitFeedback';
 import { questionText } from 'c/finalTranslate';
 
 /**
@@ -14,6 +15,11 @@ import { questionText } from 'c/finalTranslate';
 export default class FinalFileUpload extends LightningElement {
     _t(name, ...args) {
         return questionText(this.config?.questionLabels, name, ...args);
+    }
+
+    /** The server's own reason, or plain words when the connection failed. */
+    _failure(error, fallback) {
+        return submissionFailure(error, fallback, (name) => this._t(name));
     }
 
     @api elementId;
@@ -199,10 +205,10 @@ export default class FinalFileUpload extends LightningElement {
             this.grant = grant;
         } catch (error) {
             if (generation === this._generation)
-                this.error =
-                    error?.body?.message ||
-                    error?.message ||
-                    this._t('Final_Run_UploadUnavailable');
+                this.error = this._failure(
+                    error,
+                    'Final_Run_UploadUnavailable'
+                );
         }
     }
     handleFinished(event) {
@@ -249,9 +255,10 @@ export default class FinalFileUpload extends LightningElement {
             this.error = undefined;
         } catch (error) {
             if (generation === this._generation)
-                this.error =
-                    error?.body?.message ||
-                    this._t('Final_Run_UploadStatusFailed');
+                this.error = this._failure(
+                    error,
+                    'Final_Run_UploadStatusFailed'
+                );
         } finally {
             if (generation === this._generation) this.busy = false;
         }
@@ -290,9 +297,10 @@ export default class FinalFileUpload extends LightningElement {
                             : file;
                     })
                 );
-                this.error =
-                    error?.body?.message ||
-                    this._t('Final_Run_UploadUnavailable');
+                this.error = this._failure(
+                    error,
+                    'Final_Run_UploadUnavailable'
+                );
             }
         } finally {
             if (generation === this._generation) this.busy = false;

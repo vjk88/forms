@@ -1,11 +1,18 @@
 import { t } from 'c/finalTranslate';
 
-// LWR sometimes supplies a transport diagnostic in the same field as the
-// server's actionable refusal. Keep genuine closure and version messages.
+// LWR and Lightning ("Disconnected or Canceled") supply a transport diagnostic
+// in the same field as the server's actionable refusal. Keep genuine closure
+// and version messages.
 const TRANSPORT_ERROR =
-    /^(?:failed to get error from response|failed to fetch|networkerror when attempting to fetch resource|load failed|network error)\.?$/i;
+    /^(?:failed to get error from response|disconnected or canceled|failed to fetch|networkerror when attempting to fetch resource|load failed|network error)\.?$/i;
 
-export function submissionFailure(error, fallback = 'Final_Run_SaveFailed') {
+/** `translate` turns the fallback's label name into words (a question passes
+ *  its own, so its translation wins). */
+export function submissionFailure(
+    error,
+    fallback = 'Final_Run_SaveFailed',
+    translate = t
+) {
     const message = error?.body?.message;
     if (
         typeof message !== 'string' ||
@@ -13,7 +20,7 @@ export function submissionFailure(error, fallback = 'Final_Run_SaveFailed') {
         error?.status === 0 ||
         TRANSPORT_ERROR.test(message.trim())
     ) {
-        return t(fallback);
+        return translate(fallback);
     }
     return message;
 }
