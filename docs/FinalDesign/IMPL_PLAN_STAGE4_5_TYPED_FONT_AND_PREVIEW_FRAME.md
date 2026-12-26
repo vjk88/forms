@@ -6,7 +6,7 @@ Source: `qa/CROSS_HOST_RENDER_AUDIT_2026-10-10.md` (3B for B3, 3E and section 9 
 
 ## 0. Decisions (owner, 2026-10-11)
 
-- **Default preview profile: Public site, 15 px a side.**
+- **Default preview profile: Public site, 15 px a side.** *(Changed 2026-12-25: the public site leaves 0. The 15 px was spacing typed by hand into our dev site's form page, not something Experience Builder adds; the form component has no spacing on the six other pages it is placed on in this org. The site was fixed, and `previewFrame.js`, `phone-check.cjs` and [GUEST_SITE_SETUP.md](GUEST_SITE_SETUP.md) 4b follow. The measurements below are what the page gave until then.)*
 - **B5 (a themed focus ring for radios, checkboxes and the toggle): skipped entirely.** Nothing is built for it.
 - **Merge policy.** Stage 5 only changes the Studio's preview chrome, so it is merged as soon as it is green. Stage 4 (B3) restyles typed text on every published public form whose font is not the system font, so it waits for the owner's word.
 - **The roughly 50 merged branches on GitHub are left as they are.** The repository keeps a merged branch on purpose (the setting `delete_branch_on_merge` is off); no branch is deleted.

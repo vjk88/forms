@@ -8,18 +8,21 @@
  * container queries, theme padding and layout rules run against the width the
  * real page gives it. Nothing here hard-codes a form width.
  *
- * Margins measured 2026-10-11 on the same in-memory form (signed-out public
- * site, Lightning viewer tab); form width, answer column:
+ * Lightning's margins were measured 2026-10-11 on its viewer tab; form width,
+ * answer column:
  *
- *   screen   public site     Lightning tab
- *   320      290 / 238       264 / 212
- *   360      330 / 278       304 / 252
- *   390      360 / 308       334 / 282
- *   768      738 / 642       736 / 640
- *   1280     1250 / 688      1248 / 688
+ *   screen   Lightning tab
+ *   320      264 / 212
+ *   360      304 / 252
+ *   390      334 / 282
+ *   768      736 / 640
+ *   1280     1248 / 688
  *
- * The public site leaves 15 px a side at every width; Lightning leaves 28 px on
- * a phone (320, 360 and 390 alike) and 16 px at tablet and desktop.
+ * Lightning leaves 28 px on a phone (320, 360 and 390 alike) and 16 px at tablet
+ * and desktop. The public site leaves nothing: Experience Builder adds no spacing
+ * to the form component. (Until 2026-12-25 this said 15 px, which was spacing
+ * typed by hand into our dev site's form page.) An admin who gives the component
+ * a margin there gets that margin on the live page, not in this preview.
  */
 
 export const DEVICES = [
@@ -58,7 +61,7 @@ export const HOSTS = [
     {
         key: 'public',
         label: 'Public site',
-        margin: { desktop: 15, tablet: 15, mobile: 15 }
+        margin: { desktop: 0, tablet: 0, mobile: 0 }
     },
     {
         key: 'lightning',
